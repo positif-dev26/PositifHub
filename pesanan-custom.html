@@ -441,10 +441,25 @@ h3.tog{cursor:pointer;margin-bottom:0}h3.tog+*{margin-top:10px}
 .dcol{position:relative;min-height:240px}
 .dci{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px}
 .dmi .ih{display:grid;grid-template-columns:2fr 1.4fr 1.4fr 1.4fr;gap:8px;align-items:end}@media (max-width:1100px){.dmi .ih{grid-template-columns:1fr 1fr}}@media (max-width:600px){.dmi .ih{grid-template-columns:minmax(0,1fr)}}
+.szwrap{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;align-items:flex-start}
+.szg{border:1px solid var(--line);border-radius:14px;padding:8px 10px;background:rgba(255,255,255,.015);flex:0 1 auto;min-width:0}
+.szgl{font-size:12px;color:var(--muted);margin:0 0 6px 2px}.szgl.v{color:var(--acc);margin-top:8px}
+.szr{display:grid;grid-auto-flow:column;grid-auto-columns:76px;gap:6px}
+.szc{display:grid;gap:2px;border:1px solid var(--line);border-radius:12px;padding:5px 6px 4px;background:var(--bg);cursor:text;text-align:center}
+.szc.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.szu{font-weight:700;font-size:13px}.szc input{text-align:center;padding:5px 4px;font-size:17px;font-weight:700;border:0;background:transparent;width:100%}
+.szc input::placeholder{color:rgba(255,255,255,.18)}.szc input:focus{outline:none;background:rgba(255,255,255,.06);border-radius:8px}
+.szp{background:none;border:0;color:var(--muted);font-size:11px;padding:1px 0;cursor:pointer;font-family:inherit}.szp:hover{color:var(--acc)}.szp.pre{opacity:.55}.szp.warn{color:var(--warn)}
+.ppick{margin-top:10px}.ppick .chips .btn{padding:12px 16px;font-size:14px}
+.sbh{cursor:pointer;gap:8px;flex-wrap:nowrap;padding:8px 0 2px}.sbh .sbs{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.tmbk{border-top:1px dashed var(--line);margin-top:10px;padding-top:8px}.npk{margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:14px}
+.dpwrap{border:1px solid var(--line);border-radius:14px;padding:12px;background:rgba(255,255,255,.015)}
+.dsc.drop{outline:2px dashed var(--acc);outline-offset:-6px}
+@media (max-width:600px){.szg{flex:1 1 100%}.szr{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-columns:auto}.szc input{font-size:18px}}
 .sbt td{padding:4px 6px}.sbt input,.sbt select{padding:6px 8px}.sblk{border-top:1px dashed var(--line);margin-top:10px}
 .dci .dsc{flex:1 1 0;min-height:0;overflow:auto}.dci .dsc.fx{flex:0 0 auto;max-height:45%}
 .dcol.st{min-height:0;margin-bottom:12px}.dcol.st .dci{position:static;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-@media (max-width:900px){.dcol{min-height:0}.dci{position:static}.dcol.st .dci{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:900px){.dcol{min-height:0}.dci{position:static}.dci .dsc,.dci .dsc.fx{flex:none;max-height:none;overflow:visible}.dcol.st .dci{grid-template-columns:minmax(0,1fr)}}
 body:has(.modal) #toasts{top:24px;transform:translateX(-50%)}
 /* Harga: daftar produk tetap, garis lime tipis */
 .hview .plist{position:sticky;top:calc(var(--hh) + 12px);align-self:start;max-height:calc(100vh - var(--hh) - 24px);overflow:auto}
@@ -1406,11 +1421,19 @@ function blankOrder(c) {
   return {
     id: '', no: '', tglOrder: todayISO(), tglDP: todayISO(), deadline: isoAdd(todayISO(), 14), status: 'Baru',
     pelanggan: c ? { custId: c.id, nama: c.nama, telp: c.telp || '', jenis: c.jenis || 'umum' } : { custId: '', nama: '', telp: '', jenis: 'umum' },
-    jenisOrder: '', bahan: '', model: { krah: '', tutupKrah: '', ujungLengan: '' }, catatan: '', gambar: [], items: [newItem(c && c.jenis === 'langganan' && (c.hargaKhusus || [])[0] ? 'lg:' + c.hargaKhusus[0].nama : 'jersey')],
+    jenisOrder: '', bahan: '', model: { krah: '', tutupKrah: '', ujungLengan: '' }, catatan: '', gambar: [], items: [newItem(c && c.jenis === 'langganan' && (c.hargaKhusus || [])[0] ? 'lg:' + c.hargaKhusus[0].nama : '')],
     namaPunggung: [], pembayaran: [], diskon: 0
   };
 }
-function newItem(pid) { return { id: uid('i'), produkId: pid || 'jersey', desain: '', bahan: '', bahanCelana: '', addons: [], warna: '', tambahan: false, rows: [{ ukuran: '', qty: 0, harga: 0, p: 0, l: 0, ket: '' }] }; }
+function newItem(pid) { return { id: uid('i'), produkId: pid || '', desain: '', bahan: '', bahanCelana: '', addons: [], warna: '', tambahan: false, rows: [] }; }
+/* setelah produk dipilih/diganti: bahan otomatis kalau hanya satu, baris disesuaikan tipe produk */
+function setProduk(it) {
+  it.bahan = ''; it.bahanCelana = ''; it.addons = []; it.rows.forEach(r => { r.manual = false; });
+  const p = prodById(it.produkId), tipe = it.produkId ? (p ? p.tipe : 'lg') : '';
+  if (p && p.tipe !== 'setelan' && p.tipe !== 'bebas') { const l = bahanFor(p.id); if (l.length === 1) it.bahan = l[0].nama; else if (!l.length && (p.bahan || []).length === 1 && p.bahanSumber !== 'jersey') it.bahan = p.bahan[0]; }
+  if (gridPakai(tipe)) it.rows = it.rows.filter(r => String(r.ukuran || '').trim() || num(r.qty));
+  else if (!it.rows.length) it.rows.push({ ukuran: '', qty: 0, harga: 0, p: 0, l: 0, ket: '' });
+}
 function opts(list, val, ph) { return (ph != null ? `<option value="">${esc(ph)}</option>` : '') + list.map(v => { const [k, t] = Array.isArray(v) ? v : [v, v]; return `<option value="${esc(k)}" ${String(val) === String(k) ? 'selected' : ''}>${esc(t)}</option>`; }).join(''); }
 function selectOpt(list, val, ph) { const has = list.some(v => (Array.isArray(v) ? v[0] : v) === val); return opts(val && !has ? [[val, val + ' (lama)']].concat(list) : list, val, ph); }
 function editorView() {
@@ -1429,20 +1452,18 @@ function editorView() {
           <label class="f"><span>Nama customer</span><input data-b="pelanggan.nama" list="dl-cust" value="${esc(o.pelanggan.nama)}" placeholder="Ketik atau pilih" autocomplete="off"></label>
           <label class="f"><span>No. telepon / WA</span><input data-b="pelanggan.telp" value="${esc(o.pelanggan.telp)}" inputmode="tel"></label>
         </div>
-        ${dpBlock(o)}
+        <label class="f" style="margin-top:10px"><span>Catatan order / produksi</span><textarea data-b="catatan" rows="3" placeholder="mis. kirim lewat JNE, logo sponsor di lengan kanan">${esc(o.catatan)}</textarea></label>
         <datalist id="dl-cust">${S.customers.map(x => `<option value="${esc(x.nama)}">${esc(x.jenis)}</option>`).join('')}</datalist>
         ${c ? `<div class="muted small" style="margin-top:8px">Pelanggan tersimpan: <b>${esc(c.nama)}</b> · ${esc(c.jenis)}${c.jenis === 'langganan' ? ' · ' + (c.hargaKhusus || []).length + ' harga khusus' : ''}</div>` : ''}
       </div>
     ${desainCard(o, true)}
   </div>
-  <div style="margin-top:12px">${detailModelCard(o)}</div>
   <div class="card" style="margin-top:12px"><h3>Rincian order <span class="spacer"></span>
     ${o.id ? `<button class="btn sm ghost" data-act="hitungUlang" title="Hitung semua harga dengan tabel harga terbaru">${ic('refresh')} Hitung ulang harga</button>` : ''}
     <button class="btn sm" data-act="addItem">${ic('plus')} Item</button><button class="btn sm" data-act="addItem" data-t="1">${ic('plus')} Item tambahan</button></h3>
     ${o.items.map((it, i) => itemView(o, it, i)).join('') || '<div class="empty">Belum ada item.</div>'}
   </div>
   ${kaosPolosCard(o)}
-  ${namaView(o)}
   ${payView(o)}
   <div style="height:20px"></div>
   <div class="sticky-save"><div class="sum" id="sumBar"></div>
@@ -1482,64 +1503,114 @@ function bahanSelect(o, it, i) {
   else html += `<label class="f"><span>Warna</span><input data-b="items.${i}.warna" value="${esc(it.warna)}" placeholder="opsional"></label>`;
   return html;
 }
-function itemView(o, it, i) {
-  const p = prodById(it.produkId), tipe = p ? p.tipe : 'lg';
-  const sat = p ? p.satuan : 'pcs';
-  const sizes = sizesForItem(o, it);
-  const vl = varList(p);
-  let head, body;
-  if (tipe === 'luas') head = '<th style="width:20%">Panjang (cm)</th><th style="width:20%">Lebar (cm)</th>';
-  else if (tipe === 'bebas') head = '<th style="width:40%">Keterangan</th>';
-  else head = '<th style="width:22%">Ukuran</th>' + (vl.length ? '<th style="width:20%">Model</th>' : '');
-  body = it.rows.map((r, j) => {
-    let first;
+/* ===== kartu item: produk, bahan, ukuran, sablon, tambahan dalam satu tempat ===== */
+const lc = x => String(x == null ? '' : x).trim().toLowerCase();
+function rowOf(it, u, v) { return (it.rows || []).find(r => lc(r.ukuran) === lc(u) && (r.var || '') === (v || '')); }
+function gridPakai(tipe) { return tipe === 'tabel' || tipe === 'setelan' || tipe === 'lg'; }
+/* ukuran dikelompokkan sesuai menu Ukuran (anak, dewasa, jumbo) */
+function gridGroups(o, it) {
+  const sizes = sizesForItem(o, it); if (!sizes.length) return [];
+  if (String(it.produkId || '').indexOf('lg:') === 0) return [{ nama: 'Ukuran', uk: sizes }];
+  const used = {}, out = [];
+  ((S.master || {}).grupUkuran || []).forEach(g => { const uk = sizes.filter(s => (g.ukuran || []).some(u => lc(u) === lc(s)) && !used[lc(s)]); if (uk.length) { uk.forEach(u => used[lc(u)] = 1); out.push({ nama: g.nama, uk }); } });
+  const rest = sizes.filter(s => !used[lc(s)]); if (rest.length) out.push({ nama: out.length ? 'Lainnya' : 'Ukuran', uk: rest });
+  return out;
+}
+function gridVars(it, p) { const vl = varList(p), on = ((S.ui.vs || {})[it.id]) || []; return vl.filter(v => on.indexOf(v) > -1 || (it.rows || []).some(r => r.var === v && num(r.qty) > 0)); }
+function sizeGrid(o, it, i, p) {
+  const gs = gridGroups(o, it), vs = gridVars(it, p), vl = varList(p);
+  const cell = (u, v) => { const r = rowOf(it, u, v), q = r ? num(r.qty) : 0, k = i + '|' + u + '|' + (v || '');
+    return `<label class="szc ${q ? 'on' : ''}"><span class="szu">${esc(u)}</span><input type="text" inputmode="numeric" data-gq="${esc(k)}" value="${q || ''}" placeholder="–" autocomplete="off"><button type="button" class="szp" data-act="gHarga" data-k="${esc(k)}" data-gp="${esc(k)}" title="Ubah harga"></button></label>`; };
+  const grid = gs.map(g => `<div class="szg"><div class="szgl">${esc(g.nama)}</div><div class="szr">${g.uk.map(u => cell(u, '')).join('')}</div>
+      ${vs.map(v => `<div class="szgl v">↳ ${esc(v)}</div><div class="szr">${g.uk.map(u => cell(u, v)).join('')}</div>`).join('')}</div>`).join('');
+  const inGrid = r => gs.some(g => g.uk.some(u => lc(u) === lc(r.ukuran))) && (!r.var || vl.indexOf(r.var) > -1);
+  const lain = it.rows.map((r, j) => j).filter(j => { const r = it.rows[j]; return !inGrid(r) && (r._new || String(r.ukuran || '').trim() || num(r.qty) || r.manual); });
+  return `${gs.length ? `<div class="szwrap">${grid}</div>` : '<div class="muted small" style="margin:8px 0">Produk ini belum punya daftar ukuran. Isi ukuran di bawah.</div>'}
+    <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">
+      ${vl.map(v => { const on = vs.indexOf(v) > -1, ada = it.rows.some(r => r.var === v && num(r.qty) > 0); return ada ? '' : `<button class="btn sm ${on ? 'ghost' : ''}" data-act="gVar" data-i="${i}" data-v="${esc(v)}">${ic(on ? 'remove' : 'plus')} ${esc(v)}</button>`; }).join('')}
+      <button class="btn sm ghost" data-act="addRow" data-i="${i}">${ic('plus')} Ukuran lain</button>
+      <span class="muted small" data-ii="${i}" style="margin-left:auto"></span></div>
+    ${lain.length ? rowsTable(o, it, i, p, 'lain', lain) : ''}`;
+}
+/* tabel baris biasa: bendera (panjang × lebar), lain-lain (keterangan), dan ukuran di luar daftar */
+function rowsTable(o, it, i, p, tipe, idx) {
+  const sat = p ? p.satuan : 'pcs', vl = varList(p);
+  const head = tipe === 'luas' ? '<th style="width:20%">Panjang (cm)</th><th style="width:20%">Lebar (cm)</th>' : tipe === 'bebas' ? '<th style="width:40%">Keterangan</th>' : '<th style="width:22%">Ukuran lain</th>' + (vl.length ? '<th style="width:20%">Model</th>' : '');
+  const body = idx.map(j => { const r = it.rows[j]; let first;
     if (tipe === 'luas') first = `<td><input type="number" data-b="items.${i}.rows.${j}.p" value="${r.p || ''}"></td><td><input type="number" data-b="items.${i}.rows.${j}.l" value="${r.l || ''}"></td>`;
     else if (tipe === 'bebas') first = `<td><input data-b="items.${i}.rows.${j}.ket" value="${esc(r.ket)}" placeholder="Ongkir, stiker…"></td>`;
-    else first = `<td><input data-b="items.${i}.rows.${j}.ukuran" list="dl-sz-${i}" value="${esc(r.ukuran)}" placeholder="Ukuran"></td>` + (vl.length ? `<td><select data-b="items.${i}.rows.${j}.var">${opts(vl.concat(r.var && vl.indexOf(r.var) < 0 ? [r.var] : []), r.var || '', 'Pendek / standar')}</select></td>` : '');
+    else first = `<td><input data-b="items.${i}.rows.${j}.ukuran" list="dl-sz-${i}" value="${esc(r.ukuran)}" placeholder="mis. 7XL"></td>` + (vl.length ? `<td><select data-b="items.${i}.rows.${j}.var">${opts(vl.concat(r.var && vl.indexOf(r.var) < 0 ? [r.var] : []), r.var || '', 'Pendek / standar')}</select></td>` : '');
     return `<tr>${first}
-      <td><input type="number" min="0" data-b="items.${i}.rows.${j}.qty" value="${r.qty || ''}" placeholder="0"></td>
+      <td><input type="number" min="0" inputmode="numeric" data-b="items.${i}.rows.${j}.qty" value="${r.qty || ''}" placeholder="0"></td>
       <td><div class="row" style="flex-wrap:nowrap;gap:4px"><input type="text" inputmode="numeric" class="uang" data-b="items.${i}.rows.${j}.harga" data-h="${i}-${j}" value="${r.harga || ''}" placeholder="0">${r.manual && tipe !== 'bebas' ? `<button class="btn icon sm" data-act="autoPrice" data-i="${i}" data-j="${j}" title="Kembali ke harga otomatis">${ic('undo')}</button>` : ''}</div><div class="muted small" data-info="${i}-${j}"></div></td>
       <td class="right num" data-sub="${i}-${j}"></td>
-      <td><button class="btn icon sm ghost" data-act="delRow" data-i="${i}" data-j="${j}">${ic('x')}</button></td></tr>`;
-  }).join('');
-  const addons = (it.addons || []).length || sablonLabel(it) ? `<div class="muted small" style="margin-top:4px">${esc([sablonLabel(it) && 'Sablon: ' + sablonLabel(it), (it.addons || []).length && '+ ' + it.addons.join(', ')].filter(Boolean).join(' · '))}</div>` : '';
-  return `<div class="item ${it.tambahan ? 'tamb' : ''}">
-    <div class="ihd"><b>Item ${i + 1} · ${esc(itemLabel(it))}</b>${it.desain ? `<span class="muted"> — ${esc(it.desain)}</span>` : ''}${it.tambahan ? ' <span class="chip amber">TAMBAHAN</span>' : ''}<span class="spacer"></span><button class="btn sm ghost" data-act="dmOpenI">${ic('edit')} Ubah produk</button></div>
-    ${addons}${(it.titik && Object.keys(it.titik).length) ? titikView(o, it, i, p) : ''}
-    <datalist id="dl-sz-${i}">${sizes.map(s => `<option value="${esc(s)}">`).join('')}</datalist>
+      <td><button class="btn icon sm ghost" data-act="delRow" data-i="${i}" data-j="${j}">${ic('x')}</button></td></tr>`; }).join('');
+  return `<datalist id="dl-sz-${i}">${sizesForItem(o, it).map(x => `<option value="${esc(x)}">`).join('')}</datalist>
     <div class="scroll" style="margin-top:8px"><table class="t"><thead><tr>${head}<th>Qty</th><th>Harga / ${esc(sat)}</th><th class="right">Subtotal</th><th></th></tr></thead><tbody>${body}</tbody></table></div>
+    ${tipe === 'luas' || tipe === 'bebas' ? `<button class="btn sm" style="margin-top:8px" data-act="addRow" data-i="${i}">${ic('plus')} Baris</button>` : ''}`;
+}
+function prodPicker(o, it, i) {
+  const c = custOf(o), lg = c && c.jenis === 'langganan' ? (c.hargaKhusus || []).map(h => ['lg:' + h.nama, '★ ' + h.nama]) : [];
+  return `<div class="ppick"><div class="muted small">Pilih produk</div><div class="chips">${lg.concat(S.master.produk.map(p => [p.id, p.nama])).map(([id, nm]) => `<button class="btn" data-act="pickProd" data-i="${i}" data-v="${esc(id)}">${esc(nm)}</button>`).join('')}</div></div>`;
+}
+/* nama & nomor punggung milik item ini */
+function namesOf(o, it) { const f = (o.items[0] || {}).id; return (o.namaPunggung || []).map((n, k) => ({ n, k })).filter(x => (x.n.itemId || f) === it.id); }
+function npItemOn(o, it) { return !!it.np || namesOf(o, it).length > 0; }
+function namaItemView(o, it, i) {
+  const L = namesOf(o, it);
+  return `<div class="npk"><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:6px"><b class="small">Nama &amp; no punggung <span class="muted">(${L.length} orang)</span></b><span class="spacer" style="flex:1"></span>
+      <button class="btn sm" data-act="pasteChat" data-i="${i}">${ic('wa')} Tempel dari chat</button><button class="btn sm" data-act="pasteNames" data-i="${i}">${ic('copy')} Dari spreadsheet</button><button class="btn sm" data-act="addName" data-i="${i}">${ic('plus')} Nama</button>
+      ${L.length && gridPakai(tipeItem(it)) ? `<button class="btn sm pri" data-act="fromNames" data-i="${i}" title="Isi qty per ukuran dari daftar nama">${ic('users')} Isi qty dari nama</button>` : ''}</div>
+    ${L.length ? `<div class="scroll"><table class="t"><thead><tr><th style="width:36px">#</th><th>Nama</th><th style="width:90px">Nomor</th><th style="width:130px">Ukuran</th><th>Ket</th><th></th></tr></thead><tbody>
+      ${L.map(({ n, k }, x) => `<tr><td class="muted">${x + 1}</td><td><input data-b="namaPunggung.${k}.nama" value="${esc(n.nama)}"></td><td><input data-b="namaPunggung.${k}.nomor" value="${esc(n.nomor)}"></td>
+        <td><input data-b="namaPunggung.${k}.ukuran" list="dl-szn-${i}" value="${esc(n.ukuran)}"></td><td><input data-b="namaPunggung.${k}.ket" value="${esc(n.ket)}" placeholder="lengan panjang, dll"></td>
+        <td><button class="btn icon sm ghost" data-act="delName" data-k="${k}">${ic('x')}</button></td></tr>`).join('')}</tbody></table></div>
+      <datalist id="dl-szn-${i}">${sizesForItem(o, it).map(x => `<option value="${esc(x)}">`).join('')}</datalist>` : '<div class="muted small">Belum ada nama. Tempel dari chat WA atau spreadsheet, atau tambah satu per satu.</div>'}</div>`;
+}
+function tambahBlock(o, it, i, p, tipe) {
+  if (tipe === 'bebas') return '';
+  const tl = tipe === 'luas' ? [] : tambItemList(p).concat(((p && p.tambahan) || []).filter(a => tambBaris(a) && (it.addons || []).indexOf(a.nama) > -1));
+  const np = npItemOn(o, it);
+  return `<div class="tmbk"><b class="small">Tambahan</b><div class="addons" style="margin-top:4px">
+      ${tl.map(a => `<label><input type="checkbox" data-act-change="addon" data-i="${i}" data-n="${esc(a.nama)}" ${(it.addons || []).indexOf(a.nama) > -1 ? 'checked' : ''}> ${esc(a.nama)} <span class="muted">+${rp(a.harga)}</span></label>`).join('')}
+      <label><input type="checkbox" data-act-change="npOn" data-i="${i}" ${np ? 'checked' : ''}> Nama &amp; no punggung</label></div>
+    ${np ? namaItemView(o, it, i) : ''}</div>`;
+}
+/* sablon: bisa disembunyikan, awalnya tersembunyi */
+function sablonBlock(o, it, i, p, tipe) {
+  if (tipe === 'luas' || tipe === 'bebas') return '';
+  const op = !!((S.ui.sb || {})[it.id]), lbl = sablonLabel(it);
+  return `<div class="sblk"><div class="row sbh" data-act="sbTog" data-i="${i}"><b class="small">Sablon</b>${sblAktif(p) ? ' <span class="chip lime">menentukan harga</span>' : ''}
+      <span class="muted small sbs">${esc(lbl || 'belum diisi')}</span><span class="spacer" style="flex:1"></span><span class="btn sm ghost">${op ? 'Sembunyikan' : 'Tampilkan'} ${ic(op ? 'expand_less' : 'expand_more')}</span></div>
+    ${op ? sablonTable(o, it, i, p) : ''}</div>`;
+}
+function itemView(o, it, i) {
+  const p = prodById(it.produkId), tipe = it.produkId ? (p ? p.tipe : 'lg') : '', sat = p ? p.satuan : 'pcs';
+  const head = `<div class="ihd"><b>Item ${i + 1}${it.produkId ? ' · ' + esc(itemLabel(it)) : ''}</b>${it.desain ? `<span class="muted"> — ${esc(it.desain)}</span>` : ''}${it.tambahan ? ' <span class="chip amber">TAMBAHAN</span>' : ''}<span class="spacer"></span>
+    <button class="btn icon sm danger" data-act="delItem" data-i="${i}" title="Hapus item">${ic('trash')}</button></div>`;
+  if (!it.produkId) return `<div class="item" data-item="${i}">${head}${prodPicker(o, it, i)}</div>`;
+  return `<div class="item ${it.tambahan ? 'tamb' : ''}" data-item="${i}">${head}
+    <div class="ih" style="margin-top:8px">
+      <label class="f"><span>Produk</span><select data-b="items.${i}.produkId" data-re="1">${produkOptions(o, it)}</select></label>
+      <label class="f"><span>Nama desain</span><input data-b="items.${i}.desain" value="${esc(it.desain)}" placeholder="mis. Tim Garuda FC"></label>
+      ${tipe === 'lg' ? `<label class="f"><span>Bahan / keterangan</span><input data-b="items.${i}.bahan" value="${esc(it.bahan)}"></label><label class="f"><span>Warna</span><input data-b="items.${i}.warna" value="${esc(it.warna)}"></label>` : bahanSelect(o, it, i)}
+    </div>${p && p.catatan ? `<div class="muted small" style="margin-top:4px">${esc(p.catatan)}</div>` : ''}
+    ${gridPakai(tipe) ? sizeGrid(o, it, i, p) : rowsTable(o, it, i, p, tipe, it.rows.map((r, j) => j))}
+    ${(it.titik && Object.keys(it.titik).length) ? titikView(o, it, i, p) : ''}
+    ${sablonBlock(o, it, i, p, tipe)}
+    ${tambahBlock(o, it, i, p, tipe)}
     <div class="ifoot">
-      <button class="btn sm" data-act="addRow" data-i="${i}">${ic('plus')} Baris</button>${vl.length ? `<button class="btn sm" data-act="addRowVar" data-i="${i}" data-v="${esc(vl[0])}" title="Salin ukuran yang ada jadi baris ${esc(vl[0])}">${ic('plus')} Baris ${esc(vl[0].toLowerCase())}</button>` : ''}
-      ${tipe !== 'luas' && tipe !== 'bebas' ? `<select class="btn sm" style="width:auto" data-act-change="preset" data-i="${i}"><option value="">Isi ukuran dari daftar…</option>${S.master.presetUkuran.map((ps, k) => `<option value="${k}">${esc(ps.nama)}</option>`).join('')}${sizes.length ? '<option value="semua">Semua ukuran produk ini</option>' : ''}</select>
-      <button class="btn sm" data-act="fromNames" data-i="${i}" title="Hitung qty per ukuran dari daftar nama punggung">${ic('users')} Qty dari nama punggung</button>` : ''}
-      <label class="row small" style="gap:6px;cursor:pointer"><input type="checkbox" data-act-change="tamb" data-i="${i}" ${it.tambahan ? 'checked' : ''}> Tambahan</label>
+      <label class="row small" style="gap:6px;cursor:pointer" title="Item tambahan setelah order awal"><input type="checkbox" data-act-change="tamb" data-i="${i}" ${it.tambahan ? 'checked' : ''}> Order tambahan</label>
       <span class="spacer" style="flex:1"></span>
       <span>Jumlah <b data-iq="${i}"></b> ${esc(sat)}</span>
       <span>Subtotal <b class="num" data-it="${i}"></b></span>
-      <button class="btn icon sm danger" data-act="delItem" data-i="${i}" title="Hapus item">${ic('trash')}</button>
     </div>
   </div>`;
 }
-function namaView(o) {
-  const items = o.items;
-  const op = npOpen(o);
-  return `<div class="card" style="margin-top:12px"><h3>Daftar nama punggung <span class="muted small">(${o.namaPunggung.length} orang)</span><span class="spacer"></span>
-    <button class="btn sm" data-act="pasteChat">${ic('wa')} Tempel dari chat</button>${op ? `<button class="btn sm" data-act="pasteNames">${ic('copy')} Tempel dari spreadsheet</button><button class="btn sm" data-act="addName">${ic('plus')} Nama</button>` : ''}<button class="btn sm" data-act="npTog">${op ? 'Tutup' : 'Buka'} ${ic(op ? 'expand_less' : 'expand_more')}</button></h3>
-    ${op ? `
-    ${o.namaPunggung.length ? `<div class="scroll"><table class="t"><thead><tr><th style="width:36px">#</th><th>Nama</th><th style="width:90px">Nomor</th><th style="width:130px">Ukuran</th>${items.length > 1 ? '<th>Item</th>' : ''}<th>Ket</th><th></th></tr></thead><tbody>
-    ${o.namaPunggung.map((n, k) => `<tr><td class="muted">${k + 1}</td>
-      <td><input data-b="namaPunggung.${k}.nama" value="${esc(n.nama)}"></td>
-      <td><input data-b="namaPunggung.${k}.nomor" value="${esc(n.nomor)}"></td>
-      <td><input data-b="namaPunggung.${k}.ukuran" list="dl-sz-0" value="${esc(n.ukuran)}"></td>
-      ${items.length > 1 ? `<td><select data-b="namaPunggung.${k}.itemId">${opts(items.map((it, x) => [it.id, (x + 1) + '. ' + itemLabel(it) + (it.desain ? ' ' + it.desain : '')]), n.itemId || items[0].id)}</select></td>` : ''}
-      <td><input data-b="namaPunggung.${k}.ket" value="${esc(n.ket)}" placeholder="lengan panjang, dll"></td>
-      <td><button class="btn icon sm ghost" data-act="delName" data-k="${k}">${ic('x')}</button></td></tr>`).join('')}
-    </tbody></table></div>` : '<div class="muted small">Belum ada. Isi kalau ada nama dan nomor punggung, lalu tekan "Qty dari nama punggung" di item untuk menghitung jumlah per ukuran otomatis.</div>'}` : ''}
-  </div>`;
-}
 function payView(o) {
-  return `<div class="card" style="margin-top:12px"><h3>Pembayaran<span class="spacer"></span><button class="btn sm" data-act="addPay">${ic('plus')} Catat pembayaran</button></h3>
-    <div class="grid g2">
+  return `<div class="card" style="margin-top:12px"><h3>Pembayaran &amp; jadwal<span class="spacer"></span><button class="btn sm" data-act="addPay">${ic('plus')} Catat pembayaran</button></h3>
+    <div class="dpwrap">${dpBlock(o)}</div>
+    <div class="grid g2" style="margin-top:14px">
       <div class="scroll">${o.pembayaran.length ? `<table class="t" style="min-width:520px"><thead><tr><th style="width:150px">Tanggal</th><th style="width:130px">Nominal</th><th style="width:120px">Metode</th><th>Ket</th><th></th></tr></thead><tbody>
         ${o.pembayaran.map((p, k) => `<tr><td><input type="date" data-b="pembayaran.${k}.tgl" value="${esc(p.tgl)}"></td><td><input type="text" inputmode="numeric" class="uang" data-b="pembayaran.${k}.nominal" value="${p.nominal || ''}"></td>
         <td><select data-b="pembayaran.${k}.metode">${selectOpt(S.master.opsi.metodeBayar, p.metode)}</select></td><td><input data-b="pembayaran.${k}.ket" value="${esc(p.ket)}"></td>
@@ -1550,6 +1621,16 @@ function payView(o) {
         <div id="orderTotals2"></div></div>
     </div>
   </div>`;
+}
+function gridInput(el) {
+  const o = S.edit, [i, u, v] = el.dataset.gq.split('|'), it = o.items[+i];
+  const raw = String(el.value).replace(/\D/g, ''); if (raw !== el.value) el.value = raw;
+  const q = Math.min(99999, num(raw));
+  let r = rowOf(it, u, v);
+  if (!r && q) { r = { ukuran: u, qty: 0, harga: 0, p: 0, l: 0, ket: '' }; if (v) r.var = v; it.rows.push(r); }
+  if (r) r.qty = q;
+  const c = el.closest('.szc'); if (c) c.classList.toggle('on', q > 0);
+  bukaItem(it); markDirty(); patchOrder();
 }
 // update angka tanpa render ulang (supaya kursor tidak lompat)
 function patchOrder() {
@@ -1569,6 +1650,19 @@ function patchOrder() {
         inf.textContent = t; inf.style.color = warn ? 'var(--warn)' : '';
       }
     });
+    // grid ukuran: harga per ukuran di bawah qty
+    document.querySelectorAll(`[data-item="${i}"] [data-gp]`).forEach(b => {
+      const [, u, v] = b.dataset.gp.split('|'), r = rowOf(it, u, v), q = r ? num(r.qty) : 0;
+      let h = r && (q || r.manual) ? num(r.harga) : null;
+      if (h == null) h = autoHarga(o, it, { ukuran: u, var: v || '', qty: 0 }).harga;
+      b.textContent = h ? fmtU(h) + (r && r.manual ? ' ✎' : '') : '–';
+      b.classList.toggle('warn', !!(q && !num(r.harga)));
+      b.classList.toggle('pre', !q);
+    });
+    const ii = document.querySelector(`[data-ii="${i}"]`);
+    if (ii) { const r0 = it.rows.find(r => num(r.qty) > 0 && !r.manual); let t = '', w = false;
+      if (r0) { if (itemKunci(o, it)) t = 'harga tersimpan'; else { const a = autoHarga(o, it, r0); w = a.harga == null; t = w ? a.info : String(a.info || '').replace(/^[^·]*·\s*/, ''); } }
+      ii.textContent = t; ii.style.color = w ? 'var(--warn)' : ''; }
     const q = document.querySelector(`[data-iq="${i}"]`); if (q) q.textContent = itemQty(it);
     const t = document.querySelector(`[data-it="${i}"]`); if (t) t.textContent = rp(it.rows.reduce((s, r) => s + num(r.qty) * num(r.harga), 0));
   });
@@ -1789,7 +1883,7 @@ function fmtSize(b) { b = num(b); return !b ? '' : b > 1048576 ? (b / 1048576).t
 function desainCard(o, edit) {
   const gs = o.gambar || [], fs = o.fileDesain || [], cf = canFile();
   return `<div class="dcol ${edit ? '' : 'st'}"><div class="dci">
-    <div class="card dsc"><h3>Gambar desain <span class="muted small">${gs.length}</span></h3>
+    <div class="card dsc"><h3>Gambar desain <span class="muted small">${gs.length}</span>${edit ? '<span class="spacer"></span><span class="muted small" style="font-weight:400">Tempel screenshot: <b>Ctrl+V</b> / <b>⌘V</b> · atau seret ke sini</span>' : ''}</h3>
       <div class="dthumbs">${gs.map((g, i) => `<div class="dth"><img src="${thumbSrc(g)}" data-act="zoom" data-i="${i}" alt="" title="${esc(g.ket || 'Perbesar')}">${edit ? `<button class="btn icon sm x" data-act="delImg" data-i="${i}" title="Hapus">${ic('x')}</button>` : ''}</div>`).join('')}
         ${edit ? `<label class="dth add" title="Tambah gambar">${ic('plus')}<input type="file" accept="image/*" multiple hidden data-act-change="addImg"></label>` : ''}${!gs.length && !edit ? '<span class="muted small">Belum ada gambar.</span>' : ''}</div></div>
     <div class="card dsc fx"><h3>File desain <span class="muted small">${fs.length}</span></h3>
@@ -1816,10 +1910,8 @@ function sablonLabel(it) {
 }
 function sablonOpsi(p) { const t = ((p && p.titik) || []).map(x => x.nama); return t.length ? t : ['A3', 'A4', 'A5', 'Logo kecil']; }
 /* baris kedua detail model per item: ukuran sablon dan tambahan per item (krah kancing, reflektif, …) */
-function dmExtra(o, it, i, p, tipe) {
-  if (tipe === 'luas' || tipe === 'bebas') return '';
+function sablonTable(o, it, i, p) {
   const sb = sbl(it), ops = sablonOpsi(p), harga = sblAktif(p);
-  const tl = tambItemList(p).concat(((p && p.tambahan) || []).filter(a => tambBaris(a) && (it.addons || []).indexOf(a.nama) > -1));
   const hc = (uk, n) => { if (!harga || !uk || !n) return ''; const h = hargaTitik(p, uk); return h.err ? `<span style="color:var(--warn)">${esc(h.err)}</span>` : rp(h.harga * n); };
   const B = `items.${i}.sablon`;
   const inp = (path, val, ph) => `<input data-b="${B}.${path}" data-re="1" list="dl-sbl-${i}" value="${esc(val || '')}" placeholder="${ph}">`;
@@ -1827,7 +1919,7 @@ function dmExtra(o, it, i, p, tipe) {
       ${harga ? `<td class="right small">${hc(z.d, n) || '<span class="muted">-</span>'}${z.d || z.a ? `<div class="muted">anak ${hc(z.a || z.d, n) || '-'}</div>` : ''}</td>` : ''}<td>${extra || ''}</td></tr>`;
   const L = sb.lengan, nL = L.sisi === 'Kiri & kanan' ? 2 : 1;
   return `<datalist id="dl-sbl-${i}">${ops.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
-    <div class="sblk"><div class="row" style="justify-content:space-between;margin:10px 0 4px"><b class="small">Sablon ${harga ? '<span class="chip lime">menentukan harga</span>' : '<span class="muted">(keterangan untuk PO)</span>'}</b>
+    <div style="margin-top:6px"><div class="row" style="justify-content:space-between;margin-bottom:4px"><span class="muted small">${harga ? 'Harga sablon ditambahkan ke harga kaos per pcs.' : 'Produk ini tidak memakai harga sablon, jadi hanya keterangan untuk PO.'}</span>
       <button class="btn sm ghost" data-act="sblAdd" data-i="${i}">${ic('plus')} Titik lain</button></div>
     <div class="scroll"><table class="t sbt"><thead><tr><th style="width:22%">Posisi</th><th>Ukuran dewasa</th><th>Ukuran anak</th>${harga ? '<th class="right" style="width:18%">Harga / pcs</th>' : ''}<th style="width:36px"></th></tr></thead><tbody>
       ${row('Depan', 'depan', sb.depan, 1)}
@@ -1835,21 +1927,35 @@ function dmExtra(o, it, i, p, tipe) {
       ${row(`<div class="row" style="gap:6px;flex-wrap:nowrap">Lengan <select data-b="${B}.lengan.sisi" style="width:auto;padding:5px 6px">${opts(SBL_LENGAN, L.sisi || 'Kiri')}</select></div>`, 'lengan', L, nL)}
       ${sb.lain.map((z, k) => row(`<input data-b="${B}.lain.${k}.nama" value="${esc(z.nama || '')}" placeholder="mis. Dada kiri">`, 'lain.' + k, z, 1, `<button class="btn icon sm ghost" data-act="sblDel" data-i="${i}" data-k="${k}" title="Hapus">${ic('x')}</button>`)).join('')}
     </tbody></table></div>
-    <div class="muted small" style="margin-top:4px">Pilih dari daftar (${esc(ops.join(', '))}) atau tulis ukuran cm, mis. <b>25x35</b>. Ukuran anak kosong = sama dengan dewasa. ${isAnakLabel()}</div></div>
-    <div class="f" style="margin-top:8px"><span>Tambahan</span>${tl.length ? `<div class="addons" style="margin-top:2px">${tl.map(a => `<label><input type="checkbox" data-act-change="addon" data-i="${i}" data-n="${esc(a.nama)}" ${(it.addons || []).indexOf(a.nama) > -1 ? 'checked' : ''}> ${esc(a.nama)} <span class="muted">+${rp(a.harga)}</span></label>`).join('')}</div>` : '<span class="muted small" style="padding:4px 2px">Tidak ada. Atur di menu Harga.</span>'}</div>`;
+    <div class="muted small" style="margin-top:4px">Pilih dari daftar (${esc(ops.join(', '))}) atau tulis ukuran cm, mis. <b>25x35</b>. Ukuran anak kosong = sama dengan dewasa. ${isAnakLabel()}</div></div>`;
 }
 function isAnakLabel() { const g = ((S.master || {}).grupUkuran || []).filter(anakGrup).map(g => g.nama); return g.length ? 'Dihitung anak: ' + esc(g.join(', ')) + '.' : ''; }
-function detailModelCard(o) {
-  const M = S.master, op = dmOpen(o);
-  return `<div class="card"><h3 class="tog" data-act="dmTog">Detail model <span class="muted small dms">${op ? '' : esc(dmSummary(o))}</span><span class="spacer"></span><span class="btn sm">${op ? 'Tutup' : 'Rincian'} ${ic(op ? 'expand_less' : 'expand_more')}</span></h3>
-    ${op ? `${o.items.map((it, i) => { const p = prodById(it.produkId), tipe = p ? p.tipe : 'lg'; return `<div class="dmi"><div class="muted small">Item ${i + 1}${it.tambahan ? ' <span class="chip amber">TAMBAHAN</span>' : ''}</div><div class="ih">
-        <label class="f"><span>Produk</span><select data-b="items.${i}.produkId" data-re="1">${produkOptions(o, it)}</select></label>
-        <label class="f"><span>Nama desain</span><input data-b="items.${i}.desain" value="${esc(it.desain)}" placeholder="mis. Tim Garuda FC"></label>
-        ${tipe === 'lg' ? `<label class="f"><span>Bahan / keterangan</span><input data-b="items.${i}.bahan" value="${esc(it.bahan)}"></label><label class="f"><span>Warna</span><input data-b="items.${i}.warna" value="${esc(it.warna)}"></label>` : bahanSelect(o, it, i)}
-      </div>${dmExtra(o, it, i, p, tipe)}${p && p.catatan ? `<div class="muted small" style="margin-top:4px">${esc(p.catatan)}</div>` : ''}</div>`; }).join('')}
-      <label class="f" style="margin-top:10px"><span>Catatan produksi</span><textarea data-b="catatan" rows="2">${esc(o.catatan)}</textarea></label>` : ''}
-  </div>`;
+/* tambah gambar desain dari tombol, tempel (Ctrl+V / ⌘V), atau seret ke kotak gambar */
+async function addImages(files) {
+  files = (files || []).filter(f => f && /^image\//.test(f.type)); if (!files.length) return;
+  loading(true, files.length > 1 ? 'Mengunggah ' + files.length + ' gambar…' : 'Mengunggah gambar…');
+  try {
+    for (const f of files) {
+      const data = await compressImage(f, S.demo ? 1000 : 1600, S.demo ? 0.7 : 0.82);
+      const nm = (f.name && !/^image\.\w+$/i.test(f.name) ? f.name : 'screenshot-' + Date.now()).replace(/\.\w+$/, '');
+      if (S.demo) S.edit.gambar.push({ data, ket: '' });
+      else { const j = await api('uploadImage', { name: (S.edit.no || 'baru') + '-' + nm + '.jpg', mime: 'image/jpeg', base64: data }); S.edit.gambar.push({ id: j.id, ket: '' }); }
+    }
+    markDirty(); rerenderMain(); toast(files.length + ' gambar ditambahkan');
+  } catch (e) { toast('Gagal unggah gambar: ' + e.message, true); }
+  finally { loading(false); }
 }
+function bolehGambar() { return S.view === 'order' && S.edit && S.user && S.user.role === 'pemilik' && !document.querySelector('.modal'); }
+document.addEventListener('paste', e => {
+  if (!bolehGambar()) return;
+  const files = [...((e.clipboardData || {}).items || [])].filter(x => x.kind === 'file' && /^image\//.test(x.type)).map(x => x.getAsFile()).filter(Boolean);
+  if (!files.length) return;
+  e.preventDefault(); addImages(files);
+});
+document.addEventListener('dragover', e => { const d = e.target.closest && e.target.closest('.dsc'); if (bolehGambar() && d) { e.preventDefault(); d.classList.add('drop'); } });
+document.addEventListener('dragleave', e => { const d = e.target.closest && e.target.closest('.dsc'); if (d) d.classList.remove('drop'); });
+document.addEventListener('drop', e => { const d = e.target.closest && e.target.closest('.dsc'); if (!bolehGambar() || !d) return; e.preventDefault(); d.classList.remove('drop'); addImages([...(e.dataTransfer.files || [])]); });
+
 /* simpan daftar file desain: order baru ikut tombol Simpan, order tersimpan langsung ke server */
 async function fileAdd(f, uploaded) {
   const o = S.edit; f.oleh = meNama(); f.t = new Date().toISOString();
@@ -2606,6 +2712,7 @@ document.addEventListener('submit', e => {
 document.addEventListener('input', e => {
   const el = e.target;
   if (el.dataset.ui) { S.ui[el.dataset.ui] = el.value; const pos = el.selectionStart; rerenderMain(); const n = document.querySelector(`[data-ui="${el.dataset.ui}"]`); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (x) {} } return; }
+  if (el.dataset.gq && S.edit) { gridInput(el); return; }
   if (el.dataset.kp && S.kp) { setPath(S.kp, el.dataset.kp, el.type === 'number' ? num(el.value) : el.value); S.kp.dirty = true; const f = document.getElementById('kpFoot'); if (f && S.edit) f.innerHTML = kpFootHTML(S.edit); return; }
   if (el.dataset.b && S.edit && el.tagName !== 'SELECT') { onOrderInput(el); return; }
   if (el.dataset.cb && S.editCustomer) { setCustPath(el.dataset.cb, isNumEl(el) ? (el.value === '' ? 0 : numEl(el)) : el.value); return; }
@@ -2620,6 +2727,7 @@ document.addEventListener('change', e => {
   if (el.dataset.ui) { S.ui[el.dataset.ui] = el.value; rerenderMain(); return; }
   if (el.dataset.actChange) { ACT_CHANGE[el.dataset.actChange] && ACT_CHANGE[el.dataset.actChange](el, e); return; }
   if (el.dataset.kp && S.kp) return;
+  if (el.dataset.gq) return;
   if (el.dataset.b && S.edit) { onOrderInput(el, true); return; }
   if (el.dataset.cb && S.editCustomer) { const re = setCustPath(el.dataset.cb, isNumEl(el) ? (el.value === '' ? 0 : numEl(el)) : el.value); if (re || el.dataset.re) rerenderMain(); return; }
   if (el.dataset.dp && S.edit) { dpSet(el.dataset.dp, el.dataset.dp === 'nominal' ? numEl(el) : el.value); markDirty(); rerenderMain(); return; }
@@ -2654,19 +2762,18 @@ function onOrderInput(el, committed) {
     o.items.forEach(it => recalcItem(o, it));
     rerenderMain(); return;
   }
-  if (/\.produkId$/.test(path)) {
-    const it = o.items[+path.split('.')[1]];
-    it.bahan = ''; it.bahanCelana = ''; it.addons = []; it.rows.forEach(r => { r.manual = false; });
-    const p = prodById(it.produkId);
-    if (p && p.tipe !== 'tabel' && p.tipe !== 'setelan' && !(p.bahan || []).length) it.bahan = '';
-    if (p && p.tipe !== 'setelan' && p.tipe !== 'bebas') { const l = bahanFor(p.id); if (l.length === 1) it.bahan = l[0].nama; else if (!l.length && (p.bahan || []).length === 1 && p.bahanSumber !== 'jersey') it.bahan = p.bahan[0]; }
-  }
+  if (/\.produkId$/.test(path)) setProduk(o.items[+path.split('.')[1]]);
   if (el.dataset.re || el.tagName === 'SELECT' && /^items\./.test(path)) { rerenderMain(); return; }
   if (/^(namaPunggung|gambar)\./.test(path) && committed && el.tagName === 'SELECT') { rerenderMain(); return; }
   patchOrder();
 }
 
 const ACT_CHANGE = {
+  npOn: async el => {
+    const o = S.edit, it = o.items[+el.dataset.i], L = namesOf(o, it);
+    if (!el.checked && L.length) { if (!(await ask('Hapus ' + L.length + ' nama punggung di item ini?', 'Hapus'))) { el.checked = true; return; } const ks = L.map(x => x.k); o.namaPunggung = o.namaPunggung.filter((n, k) => ks.indexOf(k) < 0); }
+    it.np = el.checked; markDirty(); rerenderMain();
+  },
   // status di kartu Proses (order tersimpan): disimpan lewat jalur tahap, tidak menunggu tombol Simpan
   stSet: el => {
     const o = S.edit, v = el.value; if (!o || !o.id || v === o.status) return;
@@ -2702,20 +2809,7 @@ const ACT_CHANGE = {
     } catch (e) { toast('Gagal unggah gambar: ' + e.message, true); }
     finally { loading(false); }
   },
-  addImg: async (el) => {
-    const files = [...el.files]; el.value = '';
-    if (!files.length) return;
-    loading(true);
-    try {
-      for (const f of files) {
-        const data = await compressImage(f, S.demo ? 1000 : 1600, S.demo ? 0.7 : 0.82);
-        if (S.demo) S.edit.gambar.push({ data, ket: '' });
-        else { const j = await api('uploadImage', { name: (S.edit.no || 'baru') + '-' + f.name.replace(/\.\w+$/, '') + '.jpg', mime: 'image/jpeg', base64: data }); S.edit.gambar.push({ id: j.id, ket: '' }); }
-      }
-      markDirty(); rerenderMain(); toast(files.length + ' gambar ditambahkan');
-    } catch (e) { toast('Gagal unggah gambar: ' + e.message, true); }
-    finally { loading(false); }
-  },
+  addImg: (el) => { const files = [...el.files]; el.value = ''; addImages(files); },
   addon: (el) => { const it = S.edit.items[+el.dataset.i]; bukaItem(it); const n = el.dataset.n; it.addons = it.addons || []; if (el.checked) { if (it.addons.indexOf(n) < 0) it.addons.push(n); } else it.addons = it.addons.filter(x => x !== n); markDirty(); patchOrder(); },
   tamb: (el) => { S.edit.items[+el.dataset.i].tambahan = el.checked; markDirty(); rerenderMain(); },
   preset: (el) => {
@@ -2854,7 +2948,6 @@ const ACT = {
       <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" data-act="closeModal">Batal</button><button class="btn pri" data-act="fLinkDo">Tambah</button></div>`),
   fLinkDo: () => { const u = document.getElementById('flU').value.trim(), n = document.getElementById('flN').value.trim(); if (!/^https?:\/\//i.test(u)) { toast('Isi link yang benar.', true); return; } closeModal(); fileAdd({ url: u, name: n || u.replace(/^https?:\/\//, '').slice(0, 40) }); },
   fDel: async el => { const f = (S.edit.fileDesain || [])[+el.dataset.i]; if (!f || !(await ask('Hapus "' + f.name + '" dari order ini?', 'Hapus'))) return; fileDel(+el.dataset.i); },
-  dmOpenI: () => { S.ui.dm = S.ui.dm || {}; S.ui.dm[S.edit.id || 'baru'] = true; rerenderMain(); const c = document.querySelector('.dgrid'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
   hpSave: () => saveHpp(),
   hpKompAdd: el => { HP(el.dataset.pid).komp.push({ nama: '', nilai: 0 }); S.hppDirty = true; rerenderMain(); },
   hpKompDel: el => { HP(el.dataset.pid).komp.splice(+el.dataset.x, 1); S.hppDirty = true; rerenderMain(); },
@@ -2951,11 +3044,12 @@ const ACT = {
     closeModal();
     saveTahap(o.id, { alur: al, tahapOpsi: op, tahap: ke, status: statusFor(Object.assign(tmp, { tahap: ke }), to) }, null, 'Alur disimpan');
   },
-  pasteChat: () => {
+  pasteChat: el => {
+    S.chatI = +((el && el.dataset.i) || 0);
     modal(`<h3>Tempel dari chat</h3><div class="muted small" style="margin-bottom:8px">Salin rincian pesanan dari WA lalu tempel. Contoh: <b>1. Andi 10 L</b> atau <b>XL = 5</b>. Periksa hasilnya sebelum dimasukkan.</div>
       <textarea id="chatBox" rows="8" autofocus placeholder="1. Andi 10 L&#10;2. Budi 7 XL&#10;M = 4"></textarea>
       <div id="chatPrev" style="margin-top:8px"></div>
-      <label class="row small" style="margin-top:8px;gap:6px"><input type="checkbox" id="chatQty" ${S.edit.items[0] && itemQty(S.edit.items[0]) > 0 ? '' : 'checked'} style="width:auto"> Hitung ulang qty per ukuran dari daftar nama</label>
+      <label class="row small" style="margin-top:8px;gap:6px"><input type="checkbox" id="chatQty" ${S.edit.items[S.chatI] && itemQty(S.edit.items[S.chatI]) > 0 ? '' : 'checked'} style="width:auto"> Hitung ulang qty per ukuran dari daftar nama</label>
       <label class="row small" style="margin-top:4px;gap:6px"><input type="checkbox" id="chatReplace" style="width:auto"> Ganti daftar yang sudah ada</label>
       <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" data-act="closeModal">Batal</button><button class="btn pri" data-act="doChat">Masukkan</button></div>`);
     const b = document.getElementById('chatBox'); b.addEventListener('input', () => { document.getElementById('chatPrev').innerHTML = chatPreview(parseChat(b.value)); });
@@ -2963,14 +3057,15 @@ const ACT = {
   doChat: () => {
     const p = parseChat(document.getElementById('chatBox').value), o = S.edit;
     if (!p.names.length && !p.sizes.length) { toast('Belum ada yang terbaca dari chat.', true); return; }
-    const it = o.items[0]; if (!it) { toast('Tambah item dulu.', true); return; }
-    const rows = p.names.map(n => Object.assign(n, { itemId: it.id }));
-    if (document.getElementById('chatReplace').checked) o.namaPunggung = rows; else o.namaPunggung.push(...rows);
+    const ci = S.chatI || 0, it = o.items[ci]; if (!it) { toast('Tambah item dulu.', true); return; }
+    const rows = p.names.map(n => Object.assign(n, { itemId: it.id })); if (rows.length) it.np = true;
+    if (document.getElementById('chatReplace').checked) o.namaPunggung = o.namaPunggung.filter(n => (n.itemId || o.items[0].id) !== it.id).concat(rows); else o.namaPunggung.push(...rows);
     const auto = document.getElementById('chatQty').checked;
     closeModal(); markDirty();
-    if (auto && rows.length) ACT.fromNames({ dataset: { i: 0 } });
+    if (auto && rows.length) ACT.fromNames({ dataset: { i: ci } });
     if (p.sizes.length) {
-      p.sizes.forEach(s => { const ex = it.rows.find(r => String(r.ukuran).toUpperCase() === s.ukuran); if (ex) ex.qty = num(ex.qty) + s.qty; else { const e0 = it.rows.find(r => !r.ukuran && !num(r.qty)); if (e0) { e0.ukuran = s.ukuran; e0.qty = s.qty; } else it.rows.push({ ukuran: s.ukuran, qty: s.qty, harga: 0, p: 0, l: 0, ket: '' }); } });
+      const sz = sizesForItem(o, it);
+      p.sizes.forEach(s => { const u = sz.find(x => lc(x) === lc(s.ukuran)) || s.ukuran, ex = rowOf(it, u, ''); if (ex) ex.qty = num(ex.qty) + s.qty; else { const e0 = it.rows.find(r => !r.ukuran && !num(r.qty)); if (e0) { e0.ukuran = u; e0.qty = s.qty; } else it.rows.push({ ukuran: u, qty: s.qty, harga: 0, p: 0, l: 0, ket: '' }); } });
       bukaItem(it); recalcItem(o, it);
     }
     rerenderMain();
@@ -2985,7 +3080,25 @@ const ACT = {
   },
   backList: async () => { if (!(await leaveEdit())) return; S.edit = null; S.view = S.editCustomer ? 'customer' : 'list'; render(); },
   jenisPel: el => { S.edit.pelanggan.jenis = el.dataset.v; S.edit.items.forEach(bukaItem); S.edit.items.forEach(it => recalcItem(S.edit, it)); markDirty(); rerenderMain(); },
-  addItem: el => { const it = newItem(S.edit.pelanggan.jenis === 'langganan' && custOf(S.edit) && (custOf(S.edit).hargaKhusus || [])[0] ? 'lg:' + custOf(S.edit).hargaKhusus[0].nama : 'jersey'); if (el.dataset.t) it.tambahan = true; bukaItem(it); S.edit.items.push(it); S.ui.dm = S.ui.dm || {}; S.ui.dm[S.edit.id || 'baru'] = true; markDirty(); rerenderMain(); toast('Item ditambahkan. Pilih produknya di Detail model.'); },
+  addItem: el => { const it = newItem(); if (el.dataset.t) it.tambahan = true; bukaItem(it); S.edit.items.push(it); markDirty(); rerenderMain(); const c = document.querySelector(`[data-item="${S.edit.items.length - 1}"]`); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
+  pickProd: el => { const it = S.edit.items[+el.dataset.i]; it.produkId = el.dataset.v; setProduk(it); bukaItem(it); recalcItem(S.edit, it); markDirty(); rerenderMain(); },
+  gVar: el => { const it = S.edit.items[+el.dataset.i], v = el.dataset.v; S.ui.vs = S.ui.vs || {}; const a = S.ui.vs[it.id] = S.ui.vs[it.id] || []; const k = a.indexOf(v); if (k > -1) a.splice(k, 1); else a.push(v); rerenderMain(); },
+  sbTog: el => { const it = S.edit.items[+el.dataset.i]; S.ui.sb = S.ui.sb || {}; S.ui.sb[it.id] = !S.ui.sb[it.id]; rerenderMain(); },
+  gHarga: el => {
+    const [i, u, v] = el.dataset.k.split('|'), o = S.edit, it = o.items[+i], r = rowOf(it, u, v);
+    const a = autoHarga(o, it, Object.assign({ ukuran: u, var: v || '', qty: 0 }, r ? { qty: r.qty } : {}));
+    modal(`<h3>Harga ${esc(u)}${v ? ' · ' + esc(v) : ''}</h3>
+      <div class="muted small" style="margin-bottom:10px">Harga otomatis: <b>${a.harga != null ? rp(a.harga) : '-'}</b>${a.info ? ' · ' + esc(a.info) : ''}</div>
+      <label class="f"><span>Harga manual per pcs</span><input type="text" inputmode="numeric" class="uang" id="ghV" value="${r && r.manual ? num(r.harga) : ''}" placeholder="kosong = otomatis" autofocus></label>
+      <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" data-act="closeModal">Batal</button>${r && r.manual ? `<button class="btn" data-act="gHargaDo" data-k="${esc(el.dataset.k)}" data-auto="1">Pakai otomatis</button>` : ''}<button class="btn pri" data-act="gHargaDo" data-k="${esc(el.dataset.k)}">Simpan</button></div>`);
+  },
+  gHargaDo: el => {
+    const [i, u, v] = el.dataset.k.split('|'), o = S.edit, it = o.items[+i], h = el.dataset.auto ? 0 : numEl(document.getElementById('ghV'));
+    let r = rowOf(it, u, v);
+    if (!r) { r = { ukuran: u, qty: 0, harga: 0, p: 0, l: 0, ket: '' }; if (v) r.var = v; it.rows.push(r); }
+    if (h) { r.manual = true; r.harga = h; } else r.manual = false;
+    closeModal(); bukaItem(it); recalcItem(o, it); markDirty(); patchOrder();
+  },
   delItem: async el => { if (!(await ask('Hapus item ini?'))) return; S.edit.items.splice(+el.dataset.i, 1); markDirty(); rerenderMain(); },
   hitungUlang: async () => {
     const o = S.edit, before = orderTotals(o).total;
@@ -3030,7 +3143,7 @@ const ACT = {
       <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" data-act="closeModal">Tutup</button></div>`);
   },
   rjBatal: async el => { closeModal(); if (!(await ask('Batalkan catatan ganti reject ini?', 'Batalkan'))) return; saveProd(S.edit.id, { rejFixDel: el.dataset.t }, 'Catatan ganti reject dibatalkan'); },
-  addRow: el => { bukaItem(S.edit.items[+el.dataset.i]); S.edit.items[+el.dataset.i].rows.push({ ukuran: '', qty: 0, harga: 0, p: 0, l: 0, ket: '' }); markDirty(); rerenderMain(); },
+  addRow: el => { const it = S.edit.items[+el.dataset.i]; bukaItem(it); it.rows.push({ ukuran: '', qty: 0, harga: 0, p: 0, l: 0, ket: '', _new: gridPakai(tipeItem(it)) || undefined }); markDirty(); rerenderMain(); },
   delRow: el => { const it = S.edit.items[+el.dataset.i]; bukaItem(it); it.rows.splice(+el.dataset.j, 1); if (!it.rows.length) it.rows.push({ ukuran: '', qty: 0, harga: 0 }); markDirty(); rerenderMain(); },
   autoPrice: el => { bukaItem(S.edit.items[+el.dataset.i]); S.edit.items[+el.dataset.i].rows[+el.dataset.j].manual = false; markDirty(); rerenderMain(); },
   fromNames: el => {
@@ -3040,21 +3153,23 @@ const ACT = {
     const lpV = varList(prodById(it.produkId)).find(v => LP_RE.test(v)) || '';
     const cnt = {}; ns.forEach(n => { const u = String(n.ukuran).trim().toUpperCase(), v = lpV && /\b(pjg|panjang|lp|ls)\b/i.test(n.ket || '') ? lpV : '', k = u + '|' + v; cnt[k] = (cnt[k] || 0) + 1; });
     const rows = [];
-    Object.keys(cnt).forEach(k => { const [u, v] = k.split('|'); const ex = it.rows.find(r => String(r.ukuran).toUpperCase() === u && (r.var || '') === v); rows.push({ ukuran: ex ? ex.ukuran : u, var: v, qty: cnt[k], harga: ex ? ex.harga : 0, manual: ex ? ex.manual : false }); });
+    const szL = sizesForItem(o, it);
+    Object.keys(cnt).forEach(k => { const [u, v] = k.split('|'); const ex = it.rows.find(r => String(r.ukuran).toUpperCase() === u && (r.var || '') === v), uk = ex ? ex.ukuran : (szL.find(x => lc(x) === lc(u)) || u); const row = { ukuran: uk, qty: cnt[k], harga: ex ? ex.harga : 0, manual: ex ? ex.manual : false }; if (v) row.var = v; rows.push(row); });
     const order = sizesForItem(o, it).map(s => s.toUpperCase());
     rows.sort((a, b) => (a.var ? 1 : 0) - (b.var ? 1 : 0) || (order.indexOf(String(a.ukuran).toUpperCase()) + 1 || 99) - (order.indexOf(String(b.ukuran).toUpperCase()) + 1 || 99));
     it.rows = rows; markDirty(); rerenderMain(); toast('Qty dihitung dari ' + ns.length + ' nama');
   },
-  addName: () => { S.edit.namaPunggung.push({ nama: '', nomor: '', ukuran: '', ket: '', itemId: S.edit.items[0] && S.edit.items[0].id }); markDirty(); rerenderMain(); },
+  addName: el => { const it = S.edit.items[+(el.dataset.i || 0)]; it.np = true; S.edit.namaPunggung.push({ nama: '', nomor: '', ukuran: '', ket: '', itemId: it.id }); markDirty(); rerenderMain(); },
   delName: el => { S.edit.namaPunggung.splice(+el.dataset.k, 1); markDirty(); rerenderMain(); },
-  pasteNames: () => modal(`<h3>Tempel daftar nama</h3><div class="muted small" style="margin-bottom:8px">Salin 3 kolom dari spreadsheet: <b>Nama · Nomor · Ukuran</b> (kolom ke-4 Keterangan boleh), lalu tempel di sini.</div>
+  pasteNames: el => modal(`<h3>Tempel daftar nama</h3><div class="muted small" style="margin-bottom:8px">Salin 3 kolom dari spreadsheet: <b>Nama · Nomor · Ukuran</b> (kolom ke-4 Keterangan boleh), lalu tempel di sini.</div>
     <textarea id="pasteBox" rows="10" autofocus placeholder="DEVI	7	M&#10;RIZKY	10	L"></textarea>
     <label class="row small" style="margin-top:8px;gap:6px"><input type="checkbox" id="pasteReplace"> Ganti daftar yang sudah ada</label>
-    <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" data-act="closeModal">Batal</button><button class="btn pri" data-act="doPaste">Masukkan</button></div>`),
-  doPaste: () => {
+    <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" data-act="closeModal">Batal</button><button class="btn pri" data-act="doPaste" data-i="${el.dataset.i || 0}">Masukkan</button></div>`),
+  doPaste: el => {
+    const it = S.edit.items[+(el.dataset.i || 0)]; it.np = true;
     const lines = document.getElementById('pasteBox').value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-    const rows = lines.map(l => { const c = l.split(/\t|;|,(?=\s*\S)/).map(s => s.trim()); return { nama: c[0] || '', nomor: c[1] || '', ukuran: c[2] || '', ket: c[3] || '', itemId: S.edit.items[0] && S.edit.items[0].id }; }).filter(r => r.nama || r.nomor);
-    if (document.getElementById('pasteReplace').checked) S.edit.namaPunggung = rows; else S.edit.namaPunggung.push(...rows);
+    const rows = lines.map(l => { const c = l.split(/\t|;|,(?=\s*\S)/).map(s => s.trim()); return { nama: c[0] || '', nomor: c[1] || '', ukuran: c[2] || '', ket: c[3] || '', itemId: it.id }; }).filter(r => r.nama || r.nomor);
+    if (document.getElementById('pasteReplace').checked) S.edit.namaPunggung = S.edit.namaPunggung.filter(n => (n.itemId || S.edit.items[0].id) !== it.id).concat(rows); else S.edit.namaPunggung.push(...rows);
     closeModal(); markDirty(); rerenderMain(); toast(rows.length + ' nama dimasukkan');
   },
   addPay: () => { const T = orderTotals(S.edit); const k = S.edit.pembayaran.length; S.edit.pembayaran.push({ tgl: todayISO(), nominal: k === 0 ? Math.ceil(T.total * (S.master.dpMin || 60) / 100 / 1000) * 1000 : Math.max(0, T.sisa), metode: 'Transfer', ket: k === 0 ? 'DP 1' : (T.sisa > 0 ? 'DP ' + (k + 1) : 'Pelunasan') }); markDirty(); rerenderMain(); },
@@ -3258,6 +3373,8 @@ async function saveOrder() {
       const j = await api('saveCustomer', { customer: { id: '', nama: o.pelanggan.nama, telp: o.pelanggan.telp || '', jenis: o.pelanggan.jenis || 'umum', ukuranKhusus: ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'], hargaKhusus: [] } });
       upsertLocal(S.customers, j.customer); o.pelanggan.custId = j.customer.id;
     } else o.pelanggan.custId = custOf(o).id;
+    o.items.forEach(it => { if (gridPakai(tipeItem(it))) it.rows = it.rows.filter(r => num(r.qty) > 0); it.rows.forEach(r => delete r._new); });
+    o.items = o.items.filter(it => it.produkId || it.rows.some(r => num(r.qty)));
     const kirim = Object.assign({}, o, { _base: o.diubahData || '' });
     let j;
     try { j = await api('saveOrder', { order: kirim }); }
