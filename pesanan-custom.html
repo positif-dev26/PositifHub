@@ -456,8 +456,16 @@ h3.tog{cursor:pointer;margin-bottom:0}h3.tog+*{margin-top:10px}
 .sbh{cursor:pointer;gap:8px;flex-wrap:nowrap;padding:8px 0 2px}.sbh .sbs{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .tmbk{border-top:1px dashed var(--line);margin-top:10px;padding-top:8px}.npk{margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:14px}
 .dpwrap{border:1px solid var(--line);border-radius:14px;padding:12px;background:rgba(255,255,255,.015)}
-.dpwrap input.uang{height:42px;border-radius:12px;font-weight:600;font-size:15px;color:var(--text)}.dpwrap .dbtn{font-size:15px}
-.dpwrap .chips{margin-top:8px}
+.dpwrap .dbtn{font-size:15px}.dpwrap .chips{margin-top:8px}.dpgrid{align-items:start}
+.psum{display:grid;gap:6px;align-content:start;max-width:440px;width:100%;justify-self:end}
+.psum .pr{display:grid;grid-template-columns:1fr 190px;align-items:center;gap:12px;font-size:15px}
+.psum .pr>span{color:var(--muted)}
+.psum .pr>b,.psum .pr>input{font-family:inherit;font-size:15px;font-weight:600;line-height:1.2;letter-spacing:0;text-align:right;color:var(--text)}
+.psum .pr>b{padding:0 11px}
+.psum .pr>input{height:40px;border-radius:12px;padding:0 10px}
+.psum .pr.tot>span{color:var(--text);font-weight:600}.psum .pr.tot>b{font-weight:800}
+.psum .pr.sub{margin-top:-2px;grid-template-columns:1fr}.psum .pr.sub>span{display:none}.psum .pr.sub .chips{margin:0;justify-content:flex-end;flex-wrap:nowrap}.psum .pr>b{white-space:nowrap}
+@media (max-width:600px){.psum{max-width:none}.psum .pr{grid-template-columns:1fr auto}.psum .pr>input{width:170px}}
 .dsc.drop{outline:2px dashed var(--acc);outline-offset:-6px}
 @media (max-width:600px){.szr{grid-template-columns:repeat(4,minmax(0,1fr))}.szc input{font-size:18px}.szsep{display:none}}
 .sbt td{padding:4px 6px}.sbt input,.sbt select{padding:6px 8px}.sblk{border-top:1px dashed var(--line);margin-top:10px}
@@ -1617,6 +1625,21 @@ function itemView(o, it, i) {
     </div>
   </div>`;
 }
+/* ringkasan pembayaran: label & angka satu ukuran, rata kanan; isian tidak dirender ulang saat mengetik */
+function paySum(o) {
+  const r = dpRow(o) || {}, mb = S.master.opsi.metodeBayar || ['Transfer', 'Tunai', 'QRIS'];
+  return `<div class="psum">
+    <div class="pr"><span>Jumlah barang</span><b id="psQty"></b></div>
+    <div class="pr tot"><span>Total bayar</span><b id="psTot"></b></div>
+    <div class="pr"><span>DP masuk</span><input type="text" inputmode="numeric" class="uang" data-dp="nominal" value="${num(r.nominal) || ''}" placeholder="Belum DP"></div>
+    <div class="pr sub"><span></span><div class="chips">${mb.map(m => `<button class="btn sm ${(r.metode || mb[0]) === m ? 'on' : ''}" data-act="dpMetode" data-v="${esc(m)}">${esc(m)}</button>`).join('')}</div></div>
+    <div class="pr"><span>Diskon</span><input type="text" inputmode="numeric" class="uang" data-b="diskon" value="${o.diskon || ''}" placeholder="0"></div>
+    <div class="pr"><span>Sudah dibayar</span><b id="psBayar"></b></div>
+    <div class="pr tot"><span>Sisa bayar</span><b id="psSisa"></b></div>
+    <div class="pr"><span id="psDpL"></span><b id="psDp"></b></div>
+    <div id="psWarn"></div>
+  </div>`;
+}
 function payView(o) {
   return `<div class="card" style="margin-top:12px"><h3>Pembayaran &amp; jadwal<span class="spacer"></span><button class="btn sm" data-act="addPay">${ic('plus')} Catat pembayaran</button></h3>
     <div class="dpwrap">${dpBlock(o)}</div>
@@ -1626,9 +1649,7 @@ function payView(o) {
         <td><select data-b="pembayaran.${k}.metode">${selectOpt(S.master.opsi.metodeBayar, p.metode)}</select></td><td><input data-b="pembayaran.${k}.ket" value="${esc(p.ket)}"></td>
         <td><button class="btn icon sm ghost" data-act="delPay" data-k="${k}">${ic('x')}</button></td></tr>`).join('')}</tbody></table>` : '<div class="muted small">Belum ada pembayaran (BON).</div>'}
       </div>
-      <div><div id="orderTotals"></div>
-        <div class="totals" style="margin:4px 0"><span class="muted" style="align-self:center">Diskon (Rp)</span><input type="text" inputmode="numeric" class="uang" data-b="diskon" value="${o.diskon || ''}" placeholder="0" style="width:160px"></div>
-        <div id="orderTotals2"></div></div>
+      ${paySum(o)}
     </div>
   </div>`;
 }
@@ -1678,16 +1699,11 @@ function patchOrder() {
   });
   const T = orderTotals(o), dpMin = S.master.dpMin || 60;
   const pct = T.total > 0 ? Math.round(T.dibayar / T.total * 100) : 0;
-  const box = document.getElementById('orderTotals');
-  if (box) box.innerHTML = `<div class="totals">
-      <span class="muted">Jumlah barang</span><span class="right num">${T.qty}</span>
-      <span class="muted">Total bayar${num(o.diskon) ? '<br><span class="small">harga ' + rp(T.total + num(o.diskon)) + ' − diskon</span>' : ''}</span><span class="right num big">${rp(T.total)}</span></div>`;
-  const box2 = document.getElementById('orderTotals2');
-  if (box2) box2.innerHTML = `<div class="totals">
-      <span class="muted">Sudah dibayar</span><span class="right num">${rp(T.dibayar)} <span class="muted small">(${pct}%)</span></span>
-      <span class="muted">Sisa bayar</span><span class="right num big" style="color:${T.sisa > 0 ? 'var(--warn)' : 'var(--acc)'}">${rp(T.sisa)}</span>
-      <span class="muted">DP minimal ${dpMin}%</span><span class="right num">${rp(Math.ceil(T.total * dpMin / 100 / 1000) * 1000)}</span>
-    </div>${T.total > 0 && T.dibayar > 0 && pct < dpMin ? `<div class="warn" style="margin-top:8px">DP baru ${pct}%, di bawah minimal ${dpMin}%.</div>` : ''}`;
+  const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+  set('psQty', T.qty + ' pcs'); set('psTot', rp(T.total)); set('psBayar', rp(T.dibayar) + ' (' + pct + '%)');
+  set('psSisa', T.sisa > 0 ? rp(T.sisa) : 'LUNAS'); set('psDpL', 'DP minimal ' + dpMin + '%'); set('psDp', rp(Math.ceil(T.total * dpMin / 100 / 1000) * 1000));
+  const ss = document.getElementById('psSisa'); if (ss) ss.style.color = T.sisa > 0 ? 'var(--warn)' : 'var(--acc)';
+  const pw = document.getElementById('psWarn'); if (pw) pw.innerHTML = T.total > 0 && T.dibayar > 0 && pct < dpMin ? `<div class="warn" style="margin-top:8px">DP baru ${pct}%, di bawah minimal ${dpMin}%.</div>` : '';
   const bar = document.getElementById('sumBar');
   if (bar) bar.innerHTML = `<b>${T.qty}</b> pcs · Total <b>${rp(T.total)}</b> · Sisa <b style="color:${T.sisa > 0 ? 'var(--warn)' : 'var(--acc)'}">${rp(T.sisa)}</b>${S.editDirty ? ' <span class="chip amber">belum disimpan</span>' : ''}`;
 }
@@ -2183,17 +2199,14 @@ function dpSet(k, v) {
   if (k === 'nominal') r.nominal = num(v); else r[k] = v;
 }
 function dpBlock(o) {
-  const r = dpRow(o) || {}, mb = S.master.opsi.metodeBayar || ['Transfer', 'Tunai', 'QRIS'];
   const tgl = o.tglDP || o.tglOrder, base = tgl || todayISO();
-  return `<div class="grid g2" style="margin-top:4px">
-    <div><label class="f"><span>DP masuk (Rp)</span><input type="text" inputmode="numeric" class="uang" data-dp="nominal" value="${num(r.nominal) || ''}" placeholder="Belum DP"></label>
-      <div class="chips">${mb.map(m => `<button class="btn sm ${(r.metode || mb[0]) === m ? 'on' : ''}" data-act="dpMetode" data-v="${esc(m)}">${esc(m)}</button>`).join('')}</div></div>
+  return `<div class="grid g2 dpgrid">
     <div><div class="f"><span>Tanggal DP = tanggal order</span>${dateBtn('data-dp="tgl"', tgl)}</div>
       <div class="chips"><button class="btn sm ${tgl === todayISO() ? 'on' : ''}" data-act="dpTgl" data-v="0">Hari ini</button><button class="btn sm ${tgl === isoAdd(todayISO(), -1) ? 'on' : ''}" data-act="dpTgl" data-v="-1">Kemarin</button></div></div>
+    <div><div class="f"><span>Deadline ${o.deadlineManual ? '(diatur manual)' : '(otomatis H+14 dari DP)'}</span>
+      <div class="dlrow"><button class="btn sm" data-act="dlGeser" data-v="-1">−1</button>${dateBtn('data-dl="1"', o.deadline)}<button class="btn sm" data-act="dlGeser" data-v="1">+1</button></div></div>
+      <div class="chips">${[7, 14, 21, 30].map(n => `<button class="btn sm ${o.deadline === isoAdd(base, n) ? 'on' : ''}" data-act="dlH" data-v="${n}">H+${n}</button>`).join('')}</div></div>
   </div>
-  <div class="f" style="margin-top:10px"><span>Deadline ${o.deadlineManual ? '<span class="muted">(diatur manual)</span>' : '<span class="muted">(otomatis H+14 dari DP)</span>'}</span>
-    <div class="dlrow"><button class="btn sm" data-act="dlGeser" data-v="-1">−1</button>${dateBtn('data-dl="1"', o.deadline)}<button class="btn sm" data-act="dlGeser" data-v="1">+1</button>
-      ${[7, 14, 21, 30].map(n => `<button class="btn sm ${o.deadline === isoAdd(base, n) ? 'on' : ''}" data-act="dlH" data-v="${n}">H+${n}</button>`).join('')}</div></div>
   ${belumDP(o) ? '<div class="chip amber" style="margin-top:10px">Belum DP · belum dihitung sebagai order</div>' : ''}`;
 }
 function bahanPO(o) { return [...new Set((o.items || []).map(it => [[it.bahan, it.bahanCelana].filter(Boolean).join(' + '), it.warna].filter(Boolean).join(' · ')).filter(Boolean))].join(', '); }
