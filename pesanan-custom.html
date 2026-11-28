@@ -21,8 +21,8 @@ input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appear
 input[type=checkbox],input[type=radio]{width:auto;accent-color:var(--acc)}
 select option,select optgroup{background:#111;color:var(--text)}
 textarea{resize:vertical;min-height:64px}
-label.f{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted)}
-label.f>span{padding-left:2px}
+label.f,div.f{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted)}
+label.f>span,div.f>span{padding-left:2px}
 *{scrollbar-width:thin;scrollbar-color:rgba(128,128,128,.35) transparent}
 svg.i{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
 /* tombol */
@@ -441,10 +441,12 @@ h3.tog{cursor:pointer;margin-bottom:0}h3.tog+*{margin-top:10px}
 .dcol{position:relative;min-height:240px}
 .dci{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px}
 .dmi .ih{display:grid;grid-template-columns:2fr 1.4fr 1.4fr 1.4fr;gap:8px;align-items:end}@media (max-width:1100px){.dmi .ih{grid-template-columns:1fr 1fr}}@media (max-width:600px){.dmi .ih{grid-template-columns:minmax(0,1fr)}}
-.szwrap{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;align-items:flex-start}
-.szg{border:1px solid var(--line);border-radius:14px;padding:8px 10px;background:rgba(255,255,255,.015);flex:0 1 auto;min-width:0}
-.szgl{font-size:12px;color:var(--muted);margin:0 0 6px 2px}.szgl.v{color:var(--acc);margin-top:8px}
-.szr{display:grid;grid-auto-flow:column;grid-auto-columns:76px;gap:6px}
+.szpick{margin-top:10px}.szks{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.szk{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:13px;font-weight:600;cursor:pointer;user-select:none;background:var(--bg)}
+.szk input{width:auto;margin:0;accent-color:var(--acc)}.szk.on{border-color:var(--acc);color:var(--acc)}
+.szsep{width:1px;height:22px;background:var(--line);margin:0 4px}
+.szbox{margin-top:10px}.szgl{font-size:12px;color:var(--muted);margin:0 0 6px 2px}.szgl.v{color:var(--acc);margin-top:10px}
+.szr{display:grid;grid-template-columns:repeat(auto-fill,76px);gap:6px}
 .szc{display:grid;gap:2px;border:1px solid var(--line);border-radius:12px;padding:5px 6px 4px;background:var(--bg);cursor:text;text-align:center}
 .szc.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
 .szu{font-weight:700;font-size:13px}.szc input{text-align:center;padding:5px 4px;font-size:17px;font-weight:700;border:0;background:transparent;width:100%}
@@ -454,8 +456,10 @@ h3.tog{cursor:pointer;margin-bottom:0}h3.tog+*{margin-top:10px}
 .sbh{cursor:pointer;gap:8px;flex-wrap:nowrap;padding:8px 0 2px}.sbh .sbs{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .tmbk{border-top:1px dashed var(--line);margin-top:10px;padding-top:8px}.npk{margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:14px}
 .dpwrap{border:1px solid var(--line);border-radius:14px;padding:12px;background:rgba(255,255,255,.015)}
+.dpwrap input.uang{height:42px;border-radius:12px;font-weight:600;font-size:15px;color:var(--text)}.dpwrap .dbtn{font-size:15px}
+.dpwrap .chips{margin-top:8px}
 .dsc.drop{outline:2px dashed var(--acc);outline-offset:-6px}
-@media (max-width:600px){.szg{flex:1 1 100%}.szr{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-columns:auto}.szc input{font-size:18px}}
+@media (max-width:600px){.szr{grid-template-columns:repeat(4,minmax(0,1fr))}.szc input{font-size:18px}.szsep{display:none}}
 .sbt td{padding:4px 6px}.sbt input,.sbt select{padding:6px 8px}.sblk{border-top:1px dashed var(--line);margin-top:10px}
 .dci .dsc{flex:1 1 0;min-height:0;overflow:auto}.dci .dsc.fx{flex:0 0 auto;max-height:45%}
 .dcol.st{min-height:0;margin-bottom:12px}.dcol.st .dci{position:static;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
@@ -1517,17 +1521,23 @@ function gridGroups(o, it) {
   return out;
 }
 function gridVars(it, p) { const vl = varList(p), on = ((S.ui.vs || {})[it.id]) || []; return vl.filter(v => on.indexOf(v) > -1 || (it.rows || []).some(r => r.var === v && num(r.qty) > 0)); }
+/* ukuran yang dicentang = ukuran yang punya baris di item ini (qty 0 dibuang saat simpan) */
+function szDipilih(it, u) { return (it.rows || []).some(r => lc(r.ukuran) === lc(u)); }
 function sizeGrid(o, it, i, p) {
   const gs = gridGroups(o, it), vs = gridVars(it, p), vl = varList(p);
+  const all = gs.flatMap(g => g.uk), pick = all.filter(u => szDipilih(it, u));
   const cell = (u, v) => { const r = rowOf(it, u, v), q = r ? num(r.qty) : 0, k = i + '|' + u + '|' + (v || '');
     return `<label class="szc ${q ? 'on' : ''}"><span class="szu">${esc(u)}</span><input type="text" inputmode="numeric" data-gq="${esc(k)}" value="${q || ''}" placeholder="–" autocomplete="off"><button type="button" class="szp" data-act="gHarga" data-k="${esc(k)}" data-gp="${esc(k)}" title="Ubah harga"></button></label>`; };
-  const grid = gs.map(g => `<div class="szg"><div class="szgl">${esc(g.nama)}</div><div class="szr">${g.uk.map(u => cell(u, '')).join('')}</div>
-      ${vs.map(v => `<div class="szgl v">↳ ${esc(v)}</div><div class="szr">${g.uk.map(u => cell(u, v)).join('')}</div>`).join('')}</div>`).join('');
-  const inGrid = r => gs.some(g => g.uk.some(u => lc(u) === lc(r.ukuran))) && (!r.var || vl.indexOf(r.var) > -1);
+  const chips = gs.map(g => g.uk.map(u => `<label class="szk ${szDipilih(it, u) ? 'on' : ''}"><input type="checkbox" data-act-change="gSz" data-i="${i}" data-u="${esc(u)}" ${szDipilih(it, u) ? 'checked' : ''}>${esc(u)}</label>`).join('')).join('<span class="szsep"></span>');
+  const inGrid = r => all.some(u => lc(u) === lc(r.ukuran)) && (!r.var || vl.indexOf(r.var) > -1);
   const lain = it.rows.map((r, j) => j).filter(j => { const r = it.rows[j]; return !inGrid(r) && (r._new || String(r.ukuran || '').trim() || num(r.qty) || r.manual); });
-  return `${gs.length ? `<div class="szwrap">${grid}</div>` : '<div class="muted small" style="margin:8px 0">Produk ini belum punya daftar ukuran. Isi ukuran di bawah.</div>'}
+  return `${all.length ? `<div class="szpick"><div class="muted small" style="margin-bottom:6px">Centang ukuran yang dipesan</div><div class="szks">${chips}
+        <button class="btn sm ghost" data-act="gSzAll" data-i="${i}" data-v="dewasa">S–XL</button>${pick.length ? `<button class="btn sm ghost" data-act="gSzAll" data-i="${i}" data-v="">Kosongkan</button>` : ''}</div></div>
+      ${pick.length ? `<div class="szbox"><div class="szr">${pick.map(u => cell(u, '')).join('')}</div>
+        ${vs.map(v => `<div class="szgl v">↳ ${esc(v)}</div><div class="szr">${pick.map(u => cell(u, v)).join('')}</div>`).join('')}</div>` : ''}`
+    : '<div class="muted small" style="margin:8px 0">Produk ini belum punya daftar ukuran. Isi ukuran di bawah.</div>'}
     <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">
-      ${vl.map(v => { const on = vs.indexOf(v) > -1, ada = it.rows.some(r => r.var === v && num(r.qty) > 0); return ada ? '' : `<button class="btn sm ${on ? 'ghost' : ''}" data-act="gVar" data-i="${i}" data-v="${esc(v)}">${ic(on ? 'remove' : 'plus')} ${esc(v)}</button>`; }).join('')}
+      ${pick.length ? vl.map(v => { const on = vs.indexOf(v) > -1, ada = it.rows.some(r => r.var === v && num(r.qty) > 0); return ada ? '' : `<button class="btn sm ${on ? 'ghost' : ''}" data-act="gVar" data-i="${i}" data-v="${esc(v)}">${ic(on ? 'remove' : 'plus')} ${esc(v)}</button>`; }).join('') : ''}
       <button class="btn sm ghost" data-act="addRow" data-i="${i}">${ic('plus')} Ukuran lain</button>
       <span class="muted small" data-ii="${i}" style="margin-left:auto"></span></div>
     ${lain.length ? rowsTable(o, it, i, p, 'lain', lain) : ''}`;
@@ -1594,7 +1604,7 @@ function itemView(o, it, i) {
       <label class="f"><span>Produk</span><select data-b="items.${i}.produkId" data-re="1">${produkOptions(o, it)}</select></label>
       <label class="f"><span>Nama desain</span><input data-b="items.${i}.desain" value="${esc(it.desain)}" placeholder="mis. Tim Garuda FC"></label>
       ${tipe === 'lg' ? `<label class="f"><span>Bahan / keterangan</span><input data-b="items.${i}.bahan" value="${esc(it.bahan)}"></label><label class="f"><span>Warna</span><input data-b="items.${i}.warna" value="${esc(it.warna)}"></label>` : bahanSelect(o, it, i)}
-    </div>${p && p.catatan ? `<div class="muted small" style="margin-top:4px">${esc(p.catatan)}</div>` : ''}
+    </div>
     ${gridPakai(tipe) ? sizeGrid(o, it, i, p) : rowsTable(o, it, i, p, tipe, it.rows.map((r, j) => j))}
     ${(it.titik && Object.keys(it.titik).length) ? titikView(o, it, i, p) : ''}
     ${sablonBlock(o, it, i, p, tipe)}
@@ -2769,6 +2779,13 @@ function onOrderInput(el, committed) {
 }
 
 const ACT_CHANGE = {
+  gSz: el => {
+    const it = S.edit.items[+el.dataset.i], u = el.dataset.u;
+    if (el.checked) { if (!rowOf(it, u, '')) it.rows.push({ ukuran: u, qty: 0, harga: 0, p: 0, l: 0, ket: '' }); }
+    else it.rows = it.rows.filter(r => lc(r.ukuran) !== lc(u));
+    bukaItem(it); recalcItem(S.edit, it); markDirty(); rerenderMain();
+    if (el.checked) { const f = document.querySelector(`[data-gq="${CSS.escape(el.dataset.i + '|' + u + '|')}"]`); if (f) f.focus(); }
+  },
   npOn: async el => {
     const o = S.edit, it = o.items[+el.dataset.i], L = namesOf(o, it);
     if (!el.checked && L.length) { if (!(await ask('Hapus ' + L.length + ' nama punggung di item ini?', 'Hapus'))) { el.checked = true; return; } const ks = L.map(x => x.k); o.namaPunggung = o.namaPunggung.filter((n, k) => ks.indexOf(k) < 0); }
@@ -3082,6 +3099,12 @@ const ACT = {
   jenisPel: el => { S.edit.pelanggan.jenis = el.dataset.v; S.edit.items.forEach(bukaItem); S.edit.items.forEach(it => recalcItem(S.edit, it)); markDirty(); rerenderMain(); },
   addItem: el => { const it = newItem(); if (el.dataset.t) it.tambahan = true; bukaItem(it); S.edit.items.push(it); markDirty(); rerenderMain(); const c = document.querySelector(`[data-item="${S.edit.items.length - 1}"]`); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
   pickProd: el => { const it = S.edit.items[+el.dataset.i]; it.produkId = el.dataset.v; setProduk(it); bukaItem(it); recalcItem(S.edit, it); markDirty(); rerenderMain(); },
+  gSzAll: el => {
+    const o = S.edit, it = o.items[+el.dataset.i];
+    if (!el.dataset.v) { it.rows = it.rows.filter(r => num(r.qty) > 0 && !gridGroups(o, it).some(g => g.uk.some(u => lc(u) === lc(r.ukuran)))); }
+    else ['S', 'M', 'L', 'XL'].forEach(u => { const x = sizesForItem(o, it).find(z => lc(z) === lc(u)); if (x && !rowOf(it, x, '')) it.rows.push({ ukuran: x, qty: 0, harga: 0, p: 0, l: 0, ket: '' }); });
+    bukaItem(it); recalcItem(o, it); markDirty(); rerenderMain();
+  },
   gVar: el => { const it = S.edit.items[+el.dataset.i], v = el.dataset.v; S.ui.vs = S.ui.vs || {}; const a = S.ui.vs[it.id] = S.ui.vs[it.id] || []; const k = a.indexOf(v); if (k > -1) a.splice(k, 1); else a.push(v); rerenderMain(); },
   sbTog: el => { const it = S.edit.items[+el.dataset.i]; S.ui.sb = S.ui.sb || {}; S.ui.sb[it.id] = !S.ui.sb[it.id]; rerenderMain(); },
   gHarga: el => {
