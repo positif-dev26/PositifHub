@@ -43,6 +43,7 @@ svg.i{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .ibc:hover{border-color:var(--acc);color:var(--acc)}
 .ibc.pri{background:var(--acc);color:var(--acc-t);border-color:var(--acc);box-shadow:0 0 24px -8px rgba(212,255,63,.7)}
 .ibc.pri:hover{color:var(--acc-t)}
+.ibc.saved{background:#000;color:var(--text);border-color:var(--line);box-shadow:none}
 .ibc.danger{color:var(--bad);border-color:rgba(255,107,107,.4)}.ibc.danger:hover{background:rgba(255,107,107,.1);border-color:var(--bad)}
 .ibc.sm{min-width:46px;height:46px;border-radius:12px;font-size:10px}.ibc.sm svg.i{width:18px;height:18px}
 .ibrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
@@ -425,7 +426,8 @@ h3.tog{cursor:pointer;margin-bottom:0}h3.tog+*{margin-top:10px}
 /* notifikasi & konfirmasi di tengah layar */
 #toasts{top:50%;bottom:auto;transform:translate(-50%,-50%);align-items:center}
 .toast{font-size:15px;padding:12px 20px;background:rgba(20,20,20,.94);border:1px solid rgba(255,255,255,.12)}
-.modal{align-items:center}
+.modal{align-items:flex-start}.modal>.box{margin:auto}
+.pvh{position:sticky;top:-31px;z-index:3;background:#151515;margin:-18px -18px 10px;padding:14px 18px 10px;border-radius:18px 18px 0 0;border-bottom:1px solid var(--line)}
 .ibc.dirty{position:relative}
 .ibc.dirty::after{content:"diedit";position:absolute;left:50%;bottom:-15px;transform:translateX(-50%);font:600 10px/1 Inter,system-ui,sans-serif;color:var(--warn);white-space:nowrap;pointer-events:none}
 .pfh.stk .ibrow{padding-bottom:6px}
@@ -445,7 +447,13 @@ h3.tog{cursor:pointer;margin-bottom:0}h3.tog+*{margin-top:10px}
 .szk{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:13px;font-weight:600;cursor:pointer;user-select:none;background:var(--bg)}
 .szk input{width:auto;margin:0;accent-color:var(--acc)}.szk.on{border-color:var(--acc);color:var(--acc)}
 .szsep{width:1px;height:22px;background:var(--line);margin:0 4px}
-.szbox{margin-top:10px}.szgl{font-size:12px;color:var(--muted);margin:0 0 6px 2px}.szgl.v{color:var(--acc);margin-top:10px}
+.szbox{margin-top:10px;max-width:620px}
+.szt td{padding:5px 8px;vertical-align:middle}.szt td.szu{font-weight:700;font-size:14px;white-space:nowrap}
+.szt input{text-align:center;font-weight:700;font-size:16px;padding:6px 8px;height:36px}
+.szt tr.on td.szu{color:var(--acc)}.szt tr.on input{border-color:var(--acc)}
+.szt tr.szv td{background:rgba(212,255,63,.03)}.szvl{font-weight:500;font-size:12px;color:var(--acc)}
+.szt .szp{font-size:14px;color:var(--text);font-weight:500}.szt .szp.pre{color:var(--muted)}
+.szt td.num{color:var(--muted)}.szt tr.on td.num{color:var(--text);font-weight:600}.szgl{font-size:12px;color:var(--muted);margin:0 0 6px 2px}.szgl.v{color:var(--acc);margin-top:10px}
 .szr{display:grid;grid-template-columns:repeat(auto-fill,76px);gap:6px}
 .szc{display:grid;gap:2px;border:1px solid var(--line);border-radius:12px;padding:5px 6px 4px;background:var(--bg);cursor:text;text-align:center}
 .szc.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
@@ -1452,10 +1460,10 @@ function editorView() {
   const o = S.edit, M = S.master, c = custOf(o);
   const isNew = !o.id;
   return `
-  ${pfhS(isNew ? 'Pesanan baru' : esc(o.no), isNew ? 'Isi data customer, rincian order, lalu simpan.' : esc(o.pelanggan.nama || '') + (o.tglOrder ? ' · ' + esc(fmtPendek(o.tglOrder)) : ''),
+  ${pfhS(isNew ? 'Pesanan baru' : esc(o.no), (isNew ? '' : esc(o.pelanggan.nama || '') + (o.tglOrder ? ' · ' + esc(fmtPendek(o.tglOrder)) : '') + ' · ') + '<span id="sumBar"></span>',
     ibc('backList', 'back', 'Kembali') + (isNew ? `<label class="f" style="min-width:150px"><span>Status</span><select data-b="status">${opts(STATUS, o.status)}</select></label>` : '') +
     ibc('preview', 'file', 'Faktur', 'data-d="faktur"') + ibc('preview', 'clipboard', 'PO', 'data-d="po"') + ibc('preview', 'archive', 'Arsip', 'data-d="arsip"') + ibc('ddWa', 'wa', 'WA') +
-    (isNew ? '' : ibc('reorder', 'copy', 'Ulang') + ibc('delOrder', 'trash', 'Hapus', '', 'danger')) + ibc('saveOrder', 'save', 'Simpan', 'data-sv="1"', 'pri' + (!isNew && S.editDirty ? ' dirty' : '')))}
+    (isNew ? '' : ibc('reorder', 'copy', 'Ulang') + ibc('delOrder', 'trash', 'Hapus', '', 'danger')) + ibc('saveOrder', 'save', 'Simpan', 'data-sv="1"', isNew || S.editDirty ? 'pri' + (isNew ? '' : ' dirty') : 'saved'))}
   ${prodCard(o)}
   <div class="grid g2 dgrid">
       <div class="card"><h3>Customer</h3>
@@ -1477,10 +1485,7 @@ function editorView() {
   </div>
   ${kaosPolosCard(o)}
   ${payView(o)}
-  <div style="height:20px"></div>
-  <div class="sticky-save"><div class="sum" id="sumBar"></div>
-    <button class="btn" data-act="backList">Batal</button>
-    <button class="btn pri" data-act="saveOrder">${ic('save')} Simpan</button></div>`;
+  <div style="height:20px"></div>`;
 }
 function produkOptions(o, it) {
   const c = custOf(o);
@@ -1534,15 +1539,18 @@ function szDipilih(it, u) { return (it.rows || []).some(r => lc(r.ukuran) === lc
 function sizeGrid(o, it, i, p) {
   const gs = gridGroups(o, it), vs = gridVars(it, p), vl = varList(p);
   const all = gs.flatMap(g => g.uk), pick = all.filter(u => szDipilih(it, u));
-  const cell = (u, v) => { const r = rowOf(it, u, v), q = r ? num(r.qty) : 0, k = i + '|' + u + '|' + (v || '');
-    return `<label class="szc ${q ? 'on' : ''}"><span class="szu">${esc(u)}</span><input type="text" inputmode="numeric" data-gq="${esc(k)}" value="${q || ''}" placeholder="–" autocomplete="off"><button type="button" class="szp" data-act="gHarga" data-k="${esc(k)}" data-gp="${esc(k)}" title="Ubah harga"></button></label>`; };
+  const line = (u, v) => { const r = rowOf(it, u, v), q = r ? num(r.qty) : 0, k = i + '|' + u + '|' + (v || '');
+    return `<tr class="${v ? 'szv' : ''} ${q ? 'on' : ''}"><td class="szu">${v ? '<span class="muted">↳</span> ' + esc(u) + ' <span class="szvl">' + esc(v) + '</span>' : esc(u)}</td>
+      <td><input type="text" inputmode="numeric" data-gq="${esc(k)}" value="${q || ''}" placeholder="0" autocomplete="off"></td>
+      <td class="right"><button type="button" class="szp" data-act="gHarga" data-k="${esc(k)}" data-gp="${esc(k)}" title="Ubah harga"></button></td>
+      <td class="right num" data-gs="${esc(k)}"></td></tr>`; };
   const chips = gs.map(g => g.uk.map(u => `<label class="szk ${szDipilih(it, u) ? 'on' : ''}"><input type="checkbox" data-act-change="gSz" data-i="${i}" data-u="${esc(u)}" ${szDipilih(it, u) ? 'checked' : ''}>${esc(u)}</label>`).join('')).join('<span class="szsep"></span>');
   const inGrid = r => all.some(u => lc(u) === lc(r.ukuran)) && (!r.var || vl.indexOf(r.var) > -1);
   const lain = it.rows.map((r, j) => j).filter(j => { const r = it.rows[j]; return !inGrid(r) && (r._new || String(r.ukuran || '').trim() || num(r.qty) || r.manual); });
   return `${all.length ? `<div class="szpick"><div class="muted small" style="margin-bottom:6px">Centang ukuran yang dipesan</div><div class="szks">${chips}
         <button class="btn sm ghost" data-act="gSzAll" data-i="${i}" data-v="dewasa">S–XL</button>${pick.length ? `<button class="btn sm ghost" data-act="gSzAll" data-i="${i}" data-v="">Kosongkan</button>` : ''}</div></div>
-      ${pick.length ? `<div class="szbox"><div class="szr">${pick.map(u => cell(u, '')).join('')}</div>
-        ${vs.map(v => `<div class="szgl v">↳ ${esc(v)}</div><div class="szr">${pick.map(u => cell(u, v)).join('')}</div>`).join('')}</div>` : ''}`
+      ${pick.length ? `<div class="szbox"><table class="t szt"><thead><tr><th>Ukuran</th><th style="width:110px">Qty</th><th class="right" style="width:130px">Harga / pcs</th><th class="right" style="width:130px">Subtotal</th></tr></thead>
+        <tbody>${pick.map(u => line(u, '') + vs.map(v => line(u, v)).join('')).join('')}</tbody></table></div>` : ''}`
     : '<div class="muted small" style="margin:8px 0">Produk ini belum punya daftar ukuran. Isi ukuran di bawah.</div>'}
     <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">
       ${pick.length ? vl.map(v => { const on = vs.indexOf(v) > -1, ada = it.rows.some(r => r.var === v && num(r.qty) > 0); return ada ? '' : `<button class="btn sm ${on ? 'ghost' : ''}" data-act="gVar" data-i="${i}" data-v="${esc(v)}">${ic(on ? 'remove' : 'plus')} ${esc(v)}</button>`; }).join('') : ''}
@@ -1660,7 +1668,7 @@ function gridInput(el) {
   let r = rowOf(it, u, v);
   if (!r && q) { r = { ukuran: u, qty: 0, harga: 0, p: 0, l: 0, ket: '' }; if (v) r.var = v; it.rows.push(r); }
   if (r) r.qty = q;
-  const c = el.closest('.szc'); if (c) c.classList.toggle('on', q > 0);
+  const c = el.closest('tr'); if (c) c.classList.toggle('on', q > 0);
   bukaItem(it); markDirty(); patchOrder();
 }
 // update angka tanpa render ulang (supaya kursor tidak lompat)
@@ -1686,9 +1694,10 @@ function patchOrder() {
       const [, u, v] = b.dataset.gp.split('|'), r = rowOf(it, u, v), q = r ? num(r.qty) : 0;
       let h = r && (q || r.manual) ? num(r.harga) : null;
       if (h == null) h = autoHarga(o, it, { ukuran: u, var: v || '', qty: 0 }).harga;
-      b.textContent = h ? fmtU(h) + (r && r.manual ? ' ✎' : '') : '–';
+      b.textContent = h ? rp(h) + (r && r.manual ? ' ✎' : '') : '–';
       b.classList.toggle('warn', !!(q && !num(r.harga)));
       b.classList.toggle('pre', !q);
+      const sb = b.closest('tr') && b.closest('tr').querySelector('[data-gs]'); if (sb) sb.textContent = q ? rp(q * num(r.harga)) : '–';
     });
     const ii = document.querySelector(`[data-ii="${i}"]`);
     if (ii) { const r0 = it.rows.find(r => num(r.qty) > 0 && !r.manual); let t = '', w = false;
@@ -1705,7 +1714,7 @@ function patchOrder() {
   const ss = document.getElementById('psSisa'); if (ss) ss.style.color = T.sisa > 0 ? 'var(--warn)' : 'var(--acc)';
   const pw = document.getElementById('psWarn'); if (pw) pw.innerHTML = T.total > 0 && T.dibayar > 0 && pct < dpMin ? `<div class="warn" style="margin-top:8px">DP baru ${pct}%, di bawah minimal ${dpMin}%.</div>` : '';
   const bar = document.getElementById('sumBar');
-  if (bar) bar.innerHTML = `<b>${T.qty}</b> pcs · Total <b>${rp(T.total)}</b> · Sisa <b style="color:${T.sisa > 0 ? 'var(--warn)' : 'var(--acc)'}">${rp(T.sisa)}</b>${S.editDirty ? ' <span class="chip amber">belum disimpan</span>' : ''}`;
+  if (bar) bar.innerHTML = `${T.qty} pcs · Total <b>${rp(T.total)}</b> · Sisa <b style="color:${T.sisa > 0 ? 'var(--warn)' : 'var(--acc)'}">${rp(T.sisa)}</b>`;
 }
 
 /* =========================================================
@@ -2418,7 +2427,7 @@ function printDoc(html) {
   Promise.all(imgs.map(im => im.complete ? 1 : new Promise(r => { im.onload = im.onerror = r; setTimeout(r, 4000); }))).then(() => setTimeout(() => window.print(), 60));
 }
 function previewDoc(html, title) {
-  modal(`<div class="row" style="margin-bottom:10px"><h3 style="margin:0">${esc(title)}</h3><div class="spacer" style="flex:1"></div>
+  modal(`<div class="row pvh"><h3 style="margin:0">${esc(title)}</h3><div class="spacer" style="flex:1"></div>
     <button class="btn pri" data-act="printNow">${ic('print')} Cetak / simpan PDF</button><button class="btn icon" data-act="closeModal">${ic('x')}</button></div>
     <div class="docwrap">${html}</div><div class="muted small" style="margin-top:8px">Untuk PDF: pilih "Simpan sebagai PDF" di jendela cetak, kertas A4, margin "Tidak ada". Cetak tidak berjalan di pratinjau claude.ai; pakai link Apps Script atau buka file HTML-nya.</div>`, 'wide');
   S._printHTML = html;
@@ -2724,7 +2733,7 @@ function setPath(o, path, v) {
   for (let i = 0; i < ks.length - 1; i++) { if (a[ks[i]] == null) a[ks[i]] = /^\d+$/.test(ks[i + 1]) ? [] : {}; a = a[ks[i]]; }
   a[ks[ks.length - 1]] = v;
 }
-function markDirty() { S.editDirty = true; if (S.edit && S.edit.id) document.querySelectorAll('[data-sv]').forEach(b => b.classList.add('dirty')); }
+function markDirty() { S.editDirty = true; document.querySelectorAll('[data-sv]').forEach(b => { b.classList.remove('saved'); b.classList.add('pri'); if (S.edit && S.edit.id) b.classList.add('dirty'); }); }
 function rerenderMain() { const y = window.scrollY; document.getElementById('main').innerHTML = mainView(); afterRender(); window.scrollTo(0, y); }
 
 document.addEventListener('submit', e => {
