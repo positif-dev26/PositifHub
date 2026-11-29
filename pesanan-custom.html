@@ -291,7 +291,9 @@ nav.mn .grp{gap:4px}nav.mn .grp .grc{font-size:10px;opacity:.75}
 .ia .am{border-collapse:collapse;font-size:9.5pt}.ia .am td{padding:.8mm 0 .8mm 7mm;text-align:right}.ia .am td:first-child{color:#777}.ia .am td.dl{color:#c0392b;font-weight:700}
 .ia .at{width:100%;border-collapse:collapse;font-size:9.5pt}
 .ia .at th{background:#1a1a1a;color:#fff;font-weight:700;padding:2mm;text-align:left;font-size:8pt;letter-spacing:.6px;text-transform:uppercase}
-.ia .at td{padding:1.5mm 2mm;vertical-align:top}.ia .at tr.le td,.ia .at td[rowspan]{border-bottom:1px solid #dcdcdc}
+.ia .at td{padding:1.5mm 2mm;vertical-align:top}.ia .at th.cut{text-align:center}.ia .at td.cut{border:1px solid #9a9a9a;height:7.5mm;padding:0}
+.ia .at.po{table-layout:fixed}.ia .at.po tr.grp th{background:none;color:#555;padding:0 0 1mm;font-size:7pt;letter-spacing:1.2px}.ia .at.po tr.grp th.dvp{border-bottom:2px solid #1a1a1a}
+.ia .at.po td.pid{font-size:8.5pt;color:#444;background:#f4f4f4;padding:1.6mm 2mm;line-height:1.35}.ia .at.po tr.pih td[rowspan]{border-bottom:1px solid #dcdcdc}.ia .at tr.le td,.ia .at td[rowspan]{border-bottom:1px solid #dcdcdc}
 .ia .at .c{text-align:center}.ia .at .r{text-align:right;white-space:nowrap}.ia .at .m{color:#666;font-size:8.5pt;margin-top:.5mm}
 .ia .at .tg{font-size:7.5pt;border:1px solid #999;border-radius:1mm;padding:0 1mm;color:#555}
 .ia .at tr.tot td{border-top:2px solid #1a1a1a;font-weight:700}
@@ -494,7 +496,8 @@ h3.tog{cursor:pointer;margin-bottom:0}h3.tog+*{margin-top:10px}
 @media (max-width:600px){.szr{grid-template-columns:repeat(4,minmax(0,1fr))}.szc input{font-size:18px}.szsep{display:none}}
 .sbt td{padding:4px 6px}.sbt input,.sbt select{padding:6px 8px}.sblk{border-top:1px dashed var(--line);margin-top:10px}
 .dci .dsc{flex:1 1 0;min-height:0;overflow:auto}.dci .dsc.fx{flex:0 0 auto;max-height:45%}
-.dcol.st{min-height:0;margin-bottom:12px}.dcol.st .dci{position:static;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.dcol.st{min-height:0;margin-bottom:12px}.dcol.st .dci{position:static;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch}
+.dcol.st .dci .dsc,.dcol.st .dci .dsc.fx{max-height:none;overflow:visible;flex:none;min-height:0}
 @media (max-width:900px){.dcol{min-height:0}.dci{position:static}.dci .dsc,.dci .dsc.fx{flex:none;max-height:none;overflow:visible}.dcol.st .dci{grid-template-columns:minmax(0,1fr)}}
 body:has(.modal) #toasts{top:24px;transform:translateX(-50%)}
 /* Harga: daftar produk tetap, garis lime tipis */
@@ -2374,7 +2377,22 @@ function aHead(title, no, extra, M) {
       ${kontak.length ? `<div class="ak">${kontak.map(esc).join(' &nbsp;·&nbsp; ')}</div>` : ''}${c.alamat ? `<div class="ak pl">${esc(c.alamat)}</div>` : ''}</div>
     <div class="ar"><div class="aTitle">${esc(title)}</div>${no ? `<div class="aN">${no}</div>` : ''}${extra || ''}</div></div>`;
 }
-function aRows(o, price) {
+/* item yang masuk PO (barang dengan qty), bernomor sama dengan tabel */
+function poItems(o) {
+  let n = 0;
+  return (o.items || []).filter(it => isBarang(it) && (it.rows || []).some(r => num(r.qty) > 0)).map(it => ({ it, n: ++n, rows: it.rows.filter(r => num(r.qty) > 0),
+    info: [it.desain && '<b>' + esc(it.desain) + '</b>', it.warna && 'Warna: ' + esc(it.warna), sablonLabel(it) && 'Sablon: ' + esc(sablonLabel(it)), (it.addons || []).length && '+ ' + esc(it.addons.join(', ')), titikLabel(it) && 'Sablon DTF: ' + esc(titikLabel(it))].filter(Boolean).join(' · ') }));
+}
+function poRows(o) {
+  let h = '', tq = 0;
+  poItems(o).forEach(({ it, n, rows }) => {
+    rows.forEach((r, j) => { tq += num(r.qty);
+      h += `<tr class="${j === rows.length - 1 ? 'le' : 'in'}">${j === 0 ? `<td rowspan="${rows.length}" class="c">${n}</td><td rowspan="${rows.length}"><b>${esc(itemLabel(it))}</b>${it.tambahan ? ' <span class="tg">Tambahan</span>' : ''}</td>` : ''}
+        <td style="white-space:nowrap">${esc(rowUkuranLabel(it, r))}</td><td class="c">${num(r.qty)}</td><td class="cut"></td><td class="cut"></td><td class="cut"></td></tr>`; });
+  });
+  return { h, tq };
+}
+function aRows(o, price, kolomSbl) {
   let h = '', n = 0, tq = 0;
   (o.items || []).forEach(it => {
     if (!price && !isBarang(it)) return; // PO produksi tidak memuat ongkir/biaya lain
@@ -2384,7 +2402,7 @@ function aRows(o, price) {
       if (isBarang(it)) tq += num(r.qty);
       const info = [it.desain && esc(it.desain), sablonLabel(it) && 'Sablon: ' + esc(sablonLabel(it)), (it.addons || []).length && '+ ' + esc(it.addons.join(', ')), titikLabel(it) && 'Sablon DTF: ' + esc(titikLabel(it)), it.warna && 'Warna: ' + esc(it.warna)].filter(Boolean).join('<br>');
       h += `<tr class="${j === rows.length - 1 ? 'le' : 'in'}">${j === 0 ? `<td rowspan="${rows.length}" class="c">${n}</td><td rowspan="${rows.length}"><b>${esc(itemLabel(it))}</b>${it.tambahan ? ' <span class="tg">Tambahan</span>' : ''}${info ? '<div class="m">' + info + '</div>' : ''}</td>` : ''}
-        <td class="c" style="white-space:nowrap">${esc(rowUkuranLabel(it, r))}</td><td class="c">${num(r.qty)}</td>${price ? `<td class="r">${rp(r.harga)}${num(r.hNormal) > num(r.harga) ? `<div class="m">normal ${rp(r.hNormal)} · −${num(r.agenPct)}%</div>` : ''}</td><td class="r">${rp(num(r.qty) * num(r.harga))}</td>` : ''}</tr>`;
+        <td class="c" style="white-space:nowrap">${esc(rowUkuranLabel(it, r))}</td><td class="c">${num(r.qty)}</td>${kolomSbl ? '<td class="cut"></td><td class="cut"></td><td class="cut"></td>' : ''}${price ? `<td class="r">${rp(r.harga)}${num(r.hNormal) > num(r.harga) ? `<div class="m">normal ${rp(r.hNormal)} · −${num(r.agenPct)}%</div>` : ''}</td><td class="r">${rp(num(r.qty) * num(r.harga))}</td>` : ''}</tr>`;
     });
   });
   return { h, tq };
@@ -2421,10 +2439,10 @@ function namesTable(o) {
 }
 function poPage(o, opt) {
   opt = opt || {};
-  const c = NC(), g = aRows(o, false), m = o.model || {}, p = o.pelanggan || {};
+  const c = NC(), g = poRows(o), m = o.model || {}, p = o.pelanggan || {};
   const det = (o.jenisOrder ? [['Jenis order', esc(o.jenisOrder)]] : []).concat([['Bahan', esc(o.bahan || bahanPO(o) || '-')]]);
+  const pis = poItems(o); pis.forEach(x => { if (x.info) det.push([pis.length > 1 ? 'Item ' + x.n : 'Rincian', x.info]); });
   if (m.krah) det.push(['Model krah', esc(m.krah)]); if (m.tutupKrah) det.push(['Tutup krah', esc(m.tutupKrah)]); if (m.ujungLengan) det.push(['Ujung lengan', esc(m.ujungLengan)]);
-  det.push(['Alur produksi', esc(ALUR[alurOf(o)].nama) + ((o.tahapOpsi || []).length ? ' + ' + esc(o.tahapOpsi.map(k => TAHAP[k]).join(', ')) : '')]);
   const imgs = docImages(o, 4);
   return `<div class="page ia">${aHead(c.judul.po, 'No. <b>' + esc(o.no || '(draf)') + '</b>', `<div class="aTh">Tahap: <b>${esc(tahapNama(o))}</b></div>`)}
     <div class="ap"><div><div class="aLbl">Pemesan</div><div class="aB">${esc(p.nama || '-')}</div>${!opt.noTelp && p.telp ? `<div>${esc(p.telp)}</div>` : ''}</div>
@@ -2432,8 +2450,10 @@ function poPage(o, opt) {
     <div class="aPO">${kv(det)}${imgs ? `<div class="aImg">${imgs}</div>` : ''}</div>
     ${o.catatan ? `<div class="aNote"><b>Catatan produksi</b><br>${esc(o.catatan)}</div>` : ''}
     <div class="aSec">Rincian order</div>
-    <table class="at"><thead><tr><th class="c" style="width:9mm">No</th><th>Item</th><th class="c" style="width:1%;white-space:nowrap;padding-left:4mm;padding-right:4mm">Ukuran</th><th class="c" style="width:20mm">Qty</th></tr></thead><tbody>${g.h || '<tr><td colspan="4" class="c">-</td></tr>'}
-    <tr class="tot"><td></td><td colspan="2">Jumlah</td><td class="c">${g.tq}</td></tr></tbody></table>
+    <table class="at po"><colgroup><col style="width:8mm"><col style="width:26mm"><col style="width:33mm"><col style="width:12mm"><col><col><col></colgroup><thead><tr class="grp"><th colspan="4" class="sp"></th><th colspan="3" class="c dvp">Divisi potong</th></tr>
+      <tr><th class="c" style="width:8mm">No</th><th style="width:34mm">Item</th><th>Ukuran</th><th class="c" style="width:13mm">Qty</th><th class="c cut">Depan</th><th class="c cut">Belakang</th><th class="c cut">Lengan</th></tr></thead>
+      <tbody>${g.h || '<tr><td colspan="7" class="c">-</td></tr>'}
+    <tr class="tot"><td></td><td colspan="2">Jumlah</td><td class="c">${g.tq}</td><td></td><td></td><td></td></tr></tbody></table>
     ${namesTable(o)}
     ${(o.gambar || []).length > 4 ? `<div class="aSec">Gambar lain</div>${docImages({ gambar: o.gambar.slice(4) }, 6)}` : ''}
     ${aFoot('po')}
