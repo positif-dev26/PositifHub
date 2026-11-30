@@ -36,7 +36,18 @@
     l.href = 'https://fonts.googleapis.com/css2?family=Material+Symbols+Sharp:opsz,wght,FILL,GRAD@20..48,300..500,0..1,-25..0&display=block';
     (document.head || document.documentElement).appendChild(l);
   })();
-  var ic = function (n) { return '<span class="pb-ico" aria-hidden="true">' + (ICO[n] || n) + '</span>'; };
+/* IKON KUSTOM "kaoscustom" = kaos (Google Apparel) + pensil (Google Movie Edit), kaos dipotong di sekitar pensil.
+   Pakai: window.KCSVG()  -> string SVG. Outline/terisi mengikuti --ms-f seperti ikon Material lain. */
+(function(){
+  if(window.KCSVG)return;
+  var SH_O='M6,10.95L5,11.5q-0.35,0.2-0.75,0.1t-0.6-0.45l-2-3.5Q1.45,7.3 1.55,6.9T2,6.3L7.75,3H9.5Q9.73,3 9.86,3.14T10,3.5V4q0,0.82 0.59,1.41T12,6t1.41-0.59T14,4V3.5q0-0.23 0.14-0.36T14.5,3h1.75L22,6.3q0.35,0.2 0.45,0.6t-0.1,0.75l-2,3.5q-0.2,0.35-0.59,0.44Q19.38,11.68 19,11.48l-1-0.5V20q0,0.43-0.29,0.71T17,21H7q-0.42,0-0.71-0.29Q6,20.43 6,20V10.95ZM8,7.6V19h8V7.6l3.1,1.7l1.05-1.75l-4.3-2.5q-0.38,1.27-1.41,2.11T12,8T9.56,7.16Q8.53,6.32 8.15,5.05l-4.3,2.5L4.9,9.3L8,7.6Zm4,4.43Z',SH_S='M6,10.95L5,11.5q-0.35,0.2-0.75,0.1t-0.6-0.45l-2-3.5Q1.45,7.3 1.55,6.9T2,6.3L7.75,3H9.5Q9.73,3 9.86,3.14T10,3.5V4q0,0.82 0.59,1.41T12,6t1.41-0.59T14,4V3.5q0-0.23 0.14-0.36T14.5,3h1.75L22,6.3q0.35,0.2 0.45,0.6t-0.1,0.75l-2,3.5q-0.2,0.35-0.59,0.44Q19.38,11.68 19,11.48l-1-0.5V20q0,0.43-0.29,0.71T17,21H7q-0.42,0-0.71-0.29Q6,20.43 6,20V10.95Z',PB='M14,21V17.93l5.53-5.5q0.22-0.22 0.5-0.32T20.58,12q0.3,0 0.57,0.11q0.27,0.11 0.5,0.34l0.93,0.93q0.2,0.22 0.31,0.5T23,14.43t-0.1,0.56q-0.1,0.29-0.32,0.51L17.08,21H14Z',PO=PB+'m7.5-6.58L20.58,13.5l0.92,0.92Zm-6,5.08h0.95l3.03-3.05l-0.45-0.47l-0.48-0.45L15.5,18.55V19.5Zm3.53-3.53l-0.48-0.45l0.93,0.92l-0.45-0.47Z',PF=PB+'m6.58-5.6l0.92-0.98L20.58,13.5l-0.95,0.95l0.95,0.95Z',n=0;
+  window.KCSVG=function(){n++;var m='kcm'+n;
+    return '<svg class="ms-s" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><defs><mask id="'+m+'" maskUnits="userSpaceOnUse" x="-2" y="-2" width="28" height="28"><rect x="-2" y="-2" width="28" height="28" style="fill:#fff"/><path d="'+PB+'" style="fill:#000;stroke:#000;stroke-width:3;stroke-linejoin:round"/></mask></defs><g mask="url(#'+m+')"><path class="ms-o" d="'+SH_O+'"/><path class="ms-sd" d="'+SH_S+'"/></g><path class="ms-o" d="'+PO+'"/><path class="ms-sd" d="'+PF+'"/></svg>';};
+  if(!document.getElementById('ms-kc-css')){var st=document.createElement('style');st.id='ms-kc-css';
+    st.textContent='.ms-s{display:block;width:1em;height:1em;overflow:visible;color:inherit}.ms-s .ms-o,.ms-s .ms-sd{fill:currentColor;stroke:none}.ms-s .ms-o{opacity:calc(1 - var(--ms-f,0));transition:opacity .15s}.ms-s .ms-sd{opacity:var(--ms-f,0);transition:opacity .15s}';
+    (document.head||document.documentElement).appendChild(st);}
+})();
+  var ic = function (n) { return '<span class="pb-ico" aria-hidden="true">' + (n === 'kaoscustom' ? window.KCSVG() : (ICO[n] || n)) + '</span>'; };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
 
   function cred() {
@@ -60,7 +71,7 @@
       ['produk', 'box', 'Produk', 'produk.html', any(['produk_edit', 'harga_edit', 'stok_ubah', 'kasir'])],
       ['bahan', 'stacks', 'Stok bahan baku', 'stok-bahan-baku-v9.html', !!me()],
       ['produksi', 'factory', 'Produksi', 'produksi.html', any(['prod_lihat', 'prod_buat']), [['Produksi Jersey', 'produksi.html#produksi', 'Jersey'], ['Produksi Kaos', 'produksi.html#produksiK', 'Kaos']]],
-      ['pesanan', 'clipboard', 'Kaos Custom', 'pesanan-custom.html', !!me() && (me().role === 'owner' || me().role === 'admin' || me().role === 'supervisor' || any(['pesanan', 'prod_buat', 'prod_cutting', 'prod_jahit', 'prod_finishing']))],
+      ['pesanan', 'kaoscustom', 'Kaos Custom', 'pesanan-custom.html', !!me() && (me().role === 'owner' || me().role === 'admin' || me().role === 'supervisor' || any(['pesanan', 'prod_buat', 'prod_cutting', 'prod_jahit', 'prod_finishing']))],
       ['rekap', 'rekap', 'Rekap order', 'rekap-order-custom.html', any(['rekap_kedawung', 'rekap_wonodadi'])],
       ['kinerja', 'users', 'Kinerja', 'kinerja.html', any(['kinerja_input', 'kinerja_cek', 'kinerja_gaji']), [['Kinerja Rejosari', 'kinerja.html?ws=g2', 'Rejosari', 'g2'], ['Kinerja Kedawung', 'kinerja.html?ws=g1', 'Kedawung', 'g1']]],
       ['makloon', 'payments', 'Bayar Makloon', 'makloon.html', !!me() && me().role === 'owner']
