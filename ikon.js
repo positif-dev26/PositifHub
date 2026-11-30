@@ -29,7 +29,8 @@
     truck: 'local_shipping',
     undo: 'undo'
   };
-  var LINK = 'https://fonts.googleapis.com/css2?family=Material+Symbols+Sharp:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block';
+  var LINK = 'https://fonts.googleapis.com/css2?family=Material+Symbols+Sharp:opsz,wght,FILL,GRAD@20..48,300..500,0..1,-25..0&display=block';
+  if (!document.querySelector('link[href^="ikon.css"]')) { var k = document.createElement('link'); k.rel = 'stylesheet'; k.href = 'ikon.css?v=20261130b'; (document.head || document.documentElement).appendChild(k); }
   if (!document.querySelector('link[data-ms]')) {
     var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = LINK; l.setAttribute('data-ms', '1');
     (document.head || document.documentElement).appendChild(l);

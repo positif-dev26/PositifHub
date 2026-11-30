@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
-<script src="posbar.js?v=20261130a"></script>
+<script src="posbar.js?v=20261130b"></script>
 <style>
 :root{--bg:#070707;--card:#0f0f0f;--line:#232323;--tx:#ececec;--mu:#8f8f8a;--ac:#d4ff3f;--ok:#4ddf9a;--bl:#4da3ff;--or:#ffb020;--rd:#ff6b6b}
 *{box-sizing:border-box}
@@ -57,6 +57,7 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 @media print{body>*:not(#nota){display:none!important}#nota{display:block!important;color:#000;background:#fff;font:11pt Arial,sans-serif}
  #nota .nt{page-break-after:always;padding:6mm}#nota table td,#nota table th{color:#000;border-bottom:1px solid #bbb;padding:3px 4px;font-size:10pt}#nota h2{font:700 15pt Arial}}
 </style>
+<link rel="stylesheet" href="ikon.css?v=20261130b">
 </head>
 <body>
 <div id="hd"></div>
@@ -82,7 +83,7 @@ var fd=function(s){var d=new Date(dayOf(s)+'T00:00');return HR[d.getDay()].slice
 var fdl=function(s){var d=new Date(dayOf(s)+'T00:00');return d.getDate()+' '+BL[d.getMonth()]+' '+d.getFullYear()};
 var TODAY=ymd(new Date());
 function toast(m,err){var t=$('toast'),dl=$('dlg');if(dl.open&&t.parentNode!==dl)dl.appendChild(t);else if(!dl.open&&t.parentNode!==document.body)document.body.appendChild(t);
-  t.textContent=m;t.className=err?'err':'';t.style.display='block';clearTimeout(t._t);t._t=setTimeout(function(){t.style.display='none'},err?6000:3000)}
+  var tx=String(m==null?'':m),ok=/^✓\s?/.test(tx);t.textContent=tx.replace(/^✓\s?/,'');if(ok)t.insertAdjacentHTML('afterbegin','<span class=mi>check_circle</span> ');t.className=err?'err':'';t.style.display='block';clearTimeout(t._t);t._t=setTimeout(function(){t.style.display='none'},err?6000:3000)}
 async function api(p){var c=POSBAR.cred();if(!c){POSBAR.block();throw new Error('Belum masuk')}
   var r=await fetch(API,{method:'POST',body:JSON.stringify({fn:'jobAdvance',tok:c.t,a:['__mk__','','','','',p]})});var j=await r.json();
   if(!j.ok){var m=j.error||'Gagal';if(/AUTH|sesi/i.test(m))POSBAR.block('Sesi Positif POS berakhir. Masuk lagi dulu.');if(/Order tidak ditemukan/.test(m))m='Server Positif POS belum diperbarui untuk menu Bayar Makloon.';throw new Error(m)}return j.data}
@@ -164,7 +165,7 @@ function vTagihan(L){var h='<div class="grid"><div>'+mkKartu(L,'pilihMk')+'</div
   days.forEach(function(d){var X=G[d],can=X.filter(function(x){return !x.lunas&&x.tarif}),all=can.length&&can.every(function(x){return CHK[x.id]});
     h+='<tr class="dh"><td>'+(can.length?'<input type="checkbox" class="chk" title="Pilih semua di tanggal ini"'+(all?' checked':'')+' onchange="chkDay(\''+d+'\',this.checked)">':'')+'</td><td colspan="3">'+fd(d)+' '+d.slice(0,4)+' <span class="mu" style="font-weight:500">· '+X.length+' variasi</span></td><td class="num">'+nf(X.reduce(function(a,x){return a+x.q},0))+'</td><td class="num bad">'+(X.reduce(function(a,x){return a+x.rj},0)||'')+'</td><td></td><td class="num">'+rp(X.reduce(function(a,x){return a+x.jml},0))+'</td><td></td></tr>';
     X.forEach(function(x){var tt=tun[x.no]===0;h+='<tr class="'+(x.lunas?'paid':'')+'"><td>'+(x.lunas?'':'<input type="checkbox" class="chk"'+(CHK[x.id]?' checked':'')+(x.tarif?'':' disabled')+' onchange="chk1(\''+x.id+'\',this.checked)">')+'</td>'
-      +'<td><b>'+esc(x.no)+'</b>'+(x.p.manual?' <span class="pill" style="color:var(--bl)">manual</span>'+(x.lunas?'':' <button class="btn sm" style="min-height:26px;padding:2px 8px" title="Ubah / hapus" onclick="manBuka(\''+x.id+'\')">✎</button>'):'')+(x.r.hrg&&!x.lunas?'<div class="warn" style="font-size:11px">harga khusus: '+esc(x.r.alasan||'')+'</div>':'')+(s.jadwal==='order'&&!x.p.manual?'<div style="font-size:11px" class="'+(tt?'ok':'warn')+'">'+(tt?'order kembali semua':'order belum kembali semua')+'</div>':'')+'</td><td>'+esc(x.p.name||x.name)+(x.p.color?' <span class="mu">'+esc(x.p.color)+'</span>':'')+'</td><td>'+(x.p.manual?esc(x.p.size):esc(x.p.size||'—')+' <span class="mu" style="font-size:12px">'+(x.g==='a'?'Anak':'Dewasa')+'</span>')+'</td>'
+      +'<td><b>'+esc(x.no)+'</b>'+(x.p.manual?' <span class="pill" style="color:var(--bl)">manual</span>'+(x.lunas?'':' <button class="btn sm" style="min-height:26px;padding:2px 8px" title="Ubah / hapus" onclick="manBuka(\''+x.id+'\')"><span class=mi>edit</span></button>'):'')+(x.r.hrg&&!x.lunas?'<div class="warn" style="font-size:11px">harga khusus: '+esc(x.r.alasan||'')+'</div>':'')+(s.jadwal==='order'&&!x.p.manual?'<div style="font-size:11px" class="'+(tt?'ok':'warn')+'">'+(tt?'order kembali semua':'order belum kembali semua')+'</div>':'')+'</td><td>'+esc(x.p.name||x.name)+(x.p.color?' <span class="mu">'+esc(x.p.color)+'</span>':'')+'</td><td>'+(x.p.manual?esc(x.p.size):esc(x.p.size||'—')+' <span class="mu" style="font-size:12px">'+(x.g==='a'?'Anak':'Dewasa')+'</span>')+'</td>'
       +'<td class="num">'+nf(x.q)+'</td><td class="num bad">'+(x.rj?x.rj+' <span style="font-size:11px">tdk dibayar</span>':'')+'</td><td class="num">'+(x.tarif?rp(x.tarif):'<span class="bad">'+((x.p.jid||jenisOf(x.p.pid,tfLast()||{}))?'harga kosong':'jenis belum dipilih')+'</span>')+'</td><td class="num">'+rp(x.jml)+'</td><td>'+(x.lunas?'<span class="pill ok">'+esc(x.lunas.no)+'</span>':'')+'</td></tr>'})});
   var allTot=V.filter(function(x){return !x.lunas}).reduce(function(a,x){return a+x.jml},0),ks=Math.max(0,kasbonSisa(SEL)),pot=Math.min(ks,s.potong||0,sub);
   h+='<tr class="tt"><td></td><td colspan="5" class="mu" style="padding-top:12px">'+days.length+' tanggal · '+fd(DARI)+' – '+fd(SAMPAI)+' · belum dibayar '+rp(allTot)+'</td><td class="num" style="padding-top:12px">Terpilih ('+nf(pcs)+' pcs)</td><td class="num" style="padding-top:12px"><b>'+rp(sub)+'</b></td><td></td></tr>'
@@ -267,7 +268,7 @@ function vProduk(){var t=tw(),u=usedPids(),cats={};D.prod.forEach(function(p){if
     .sort(function(a,b){return (t.jm[a[0]]?1:0)-(t.jm[b[0]]?1:0)||a[2].localeCompare(b[2])||a[1].localeCompare(b[1])});
   var opt=function(sel){return '<option value="">— belum dipilih —</option>'+t.j.map(function(j){return '<option value="'+j.id+'"'+(j.id===sel?' selected':'')+'>'+esc(j.n)+'</option>'}).join('')};
   var h='<div class="grid" style="grid-template-columns:380px 1fr"><div class="card"><h2 style="font-size:24px">Jenis barang makloon</h2><div class="note" style="margin:2px 0 10px">Daftar jenis pekerjaan jahit yang dihargai berbeda. Tambah, ubah nama, atau hapus di sini.</div>'
-   +'<table>'+t.j.map(function(j,i){return '<tr><td><input value="'+esc(j.n)+'" maxlength="60" style="width:100%" onchange="jUbah('+i+',this.value)"><div class="mu" style="font-size:11px;margin-top:3px">'+(cnt[j.id]||0)+' produk POS · '+(hargaRingkas(j.id)||'<span class="bad">harga belum diisi</span>')+'</div></td><td style="width:44px"><button class="btn sm dg" title="Hapus jenis" onclick="jHapus('+i+')">×</button></td></tr>'}).join('')
+   +'<table>'+t.j.map(function(j,i){return '<tr><td><input value="'+esc(j.n)+'" maxlength="60" style="width:100%" onchange="jUbah('+i+',this.value)"><div class="mu" style="font-size:11px;margin-top:3px">'+(cnt[j.id]||0)+' produk POS · '+(hargaRingkas(j.id)||'<span class="bad">harga belum diisi</span>')+'</div></td><td style="width:44px"><button class="btn sm dg" title="Hapus jenis" onclick="jHapus('+i+')"><span class=mi>close</span></button></td></tr>'}).join('')
    +(t.j.length?'':'<tr><td class="mu">Belum ada jenis. Contoh: Kaos lengan pendek, Kaos lengan panjang, Jersey raglan, Jersey krah, Setelan training, Celana.</td></tr>')+'</table>'
    +'<div class="row" style="margin-top:10px;flex-wrap:nowrap"><input id="jn" placeholder="Nama jenis baru…" maxlength="60" style="flex:1" onkeydown="if(event.key===\'Enter\')jTambah()"><button class="btn" style="white-space:nowrap" onclick="jTambah()">+ Tambah</button></div>'
    +'<div class="row" style="margin-top:14px"><button class="btn" onclick="TW=null;render()">Batalkan perubahan</button><span class="sp"></span><button class="btn pri" onclick="simpanTarif(this)">Simpan master</button></div></div>'

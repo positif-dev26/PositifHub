@@ -1,3 +1,4 @@
+(function(){const h=document.head||document.documentElement;if(!document.querySelector('link[href^="ikon.css"]')){const l=document.createElement('link');l.rel='stylesheet';l.href='ikon.css?v=20261130b';h.appendChild(l)}if(!document.querySelector('link[data-pcg]')){['https://fonts.googleapis.com','https://fonts.gstatic.com'].forEach(u=>{const p=document.createElement('link');p.rel='preconnect';p.href=u;if(u.includes('gstatic'))p.crossOrigin='';p.setAttribute('data-pcg','1');h.appendChild(p)})}})();
 /* Positif POS — inti bersama: login, server, sinkron, simpan di perangkat, menu utama, akun.
    Dipakai index.html dan produksi.html. Ubah di sini = berlaku di semua halaman. */
 /* ---------- HALAMAN: setiap menu besar punya file HTML sendiri ----------
@@ -60,35 +61,14 @@ const isJ=v=>v.stock>=9999;
 const stt=v=>isJ(v)?'Jasa':v.stock<1?'Habis':v.stock<=S.low?'Menipis':'Aman';
 function logS(x,type,before,after,note){S.log.unshift({id:nid(),date:new Date().toISOString(),name:cn(x.p,x.v),type,before,after,note:note||''});if(S.log.length>1000)S.log.length=1000}
 
-const ICO={home:'<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
-receipt:'<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/>',
-shirt:'<path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/>',
-box:'<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
-layers:'<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
-factory:'<path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/>',
-clipboard:'<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>',
-grid:'<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
-sticker:'<path d="M15.5 3H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z"/><path d="M15 3v6h6"/>',
-workflow:'<rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/>',
-printer:'<path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/>',
-check:'<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
-ban:'<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>',
-warehouse:'<path d="M22 8.35V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.35A2 2 0 0 1 3.26 6.5l8-3.2a2 2 0 0 1 1.48 0l8 3.2A2 2 0 0 1 22 8.35Z"/><path d="M6 18h12"/><path d="M6 14h12"/><rect width="12" height="12" x="6" y="10"/>',
-scissors:'<circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/>',
-sparkles:'<path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/>',
-history:'<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
-sliders:'<path stroke="currentColor" d="M20 7h-9"/><path stroke="currentColor" d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>',
-plus:'<path d="M5 12h14"/><path d="M12 5v14"/>',minus:'<path d="M5 12h14"/>',equal:'<path d="M5 9h14"/><path d="M5 15h14"/>',
-refresh:'<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
-barcode:'<path fill="currentColor" stroke="none" d="M3 4h2v16H3zM6 4h1v16H6zM8 4h3v16H8zM12 4h1v16h-1zM14 4h2v16h-2zM17 4h1v16h-1zM19 4h2v16h-2z"/>',
-expand:'<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>'};
+const ICO={};/* SVG lama dihapus: semua ikon = Google Material Symbols (lihat MSN di bawah) */
 /* ===== IKON GOOGLE (Material Symbols Sharp): nonaktif outline, aktif filled ===== */
 (function(){
- if(!document.querySelector('link[data-ms]')){const l=document.createElement('link');l.rel='stylesheet';l.setAttribute('data-ms','1');l.href='https://fonts.googleapis.com/css2?family=Material+Symbols+Sharp:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block';document.head.appendChild(l)}
+ if(!document.querySelector('link[data-ms]')){const l=document.createElement('link');l.rel='stylesheet';l.setAttribute('data-ms','1');l.href='https://fonts.googleapis.com/css2?family=Material+Symbols+Sharp:opsz,wght,FILL,GRAD@20..48,300..500,0..1,-25..0&display=block';document.head.appendChild(l)}
  if(!document.getElementById('mscss')){const st=document.createElement('style');st.id='mscss';st.textContent=
   ".ms{width:1em;height:1em;display:inline-block;flex:none}"+
-  ".nv.on .ms,.hub button:active .ms{font-variation-settings:'FILL' 1,'wght' 400,'GRAD' 0,'opsz' 24}"+
-  ".badge .ms{font-size:14px;font-variation-settings:'FILL' 0,'wght' 500,'GRAD' 0,'opsz' 20}"+
+  ".nv.on .ms,.hub button:active .ms{--ms-f:1;--ms-w:400}"+
+  ".badge .ms{font-size:14px;--ms-w:500}"+
   ".zm .ms{font-size:18px;color:#fff}"+
   ".ppx .ms,.jh .ms,.ib4 .ms,.lnk .ms,.btn .ms{vertical-align:middle}";
   document.head.appendChild(st)}
@@ -96,14 +76,12 @@ expand:'<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-
 const MSN={payments:'payments',home:'home',receipt:'universal_currency',shirt:'checkroom',box:'box',package:'package_2',monitoring:'monitoring',layout:'auto_awesome_mosaic',layers:'layers',factory:'factory',clipboard:'assignment',grid:'qr_code_scanner',sticker:'sticky_note_2',workflow:'account_tree',printer:'print',check:'check_circle',ban:'cancel',warehouse:'warehouse',scissors:'content_cut',sparkles:'auto_awesome',history:'history',sliders:'tune',plus:'add',minus:'remove',equal:'equal',refresh:'refresh',barcode:'barcode',expand:'open_in_new',rekap:'assignment_turned_in',settings:'settings',shield:'shield',chart:'bar_chart',filter:'filter_alt',users:'group',thumb:'grid_view',trash:'delete',key:'key',logout:'logout',upload:'upload',copy:'content_copy',sheet:'table_chart',x:'close',db:'database',lock:'lock',unlock:'lock_open',tag:'sell',zoom:'zoom_in',warn:'warning',more:'more_horiz',clock:'schedule'};
 const MSX={order:'print',ban:'cancel',pencil:'edit',trash:'delete',printer:'print',scissors:'content_cut',shirt:'checkroom',truck:'local_shipping',sparkles:'auto_awesome',users:'group'};
 const MS=(n,sz)=>'<span class="ms" aria-hidden="true"'+(sz?' style="font-size:'+sz+'px"':'')+'>'+(MSX[n]||n)+'</span>';
-const IC=n=>MSN[n]?'<span class="ico ms" aria-hidden="true">'+MSN[n]+'</span>':'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">'+(ICO[n]||'')+'</svg>';
+const IC=n=>'<span class="ico ms" aria-hidden="true">'+(MSN[n]||n)+'</span>';
 const NI={beranda:'home',kasir:'receipt',produk:'package',stok:'box',bahan:'layers',produksi:'factory',produksiK:'factory',pesanan:'clipboard',rekap:'rekap',kinerja:'users',kinerjaR:'users',kinerjaK:'users',makloon:'payments'};
-Object.assign(ICO,{rekap:'<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="m9 14 2 2 4-4"/>',settings:'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',shield:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',db:'<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>'});
-Object.assign(ICO,{chart:'<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',filter:'<polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>',users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',thumb:'<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',trash:'<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',key:'<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>',logout:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/>',copy:'<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',sheet:'<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/>'});
 const tabs=[['beranda','POS'],['kasir','Kasir'],['produk','Produk'],['stok','Stok Produk'],['bahan','Stok Bahan Baku'],['produksi','Produksi'],['pesanan','Kaos Custom'],['riwayat','Riwayat'],['laporan','Laporan'],['cadangan','Cadangan data']];
 /* aplikasi Hub: [nama, file, izin] — izin diatur di Pengaturan > Pengguna / Peran */
 const HUBAPPS=[['Resi Print','resi_print.html','app_resi_print'],['Resi Video Packing','resi_video_packing.html','app_resi_video'],['Resi Pickup Kurir','resi_pickup-kurir.html','app_resi_pickup']];
-const hubH=()=>(HUBAPPS.some(a=>can(a[2]))?`<span class="hub" onmouseenter="hubOpen(1)" onmouseleave="hubClose(1)"><button title="Positif Hub" aria-label="Positif Hub" onclick="location.href='PositifHub.html'">${IC('grid')}</button><button class="caret" id="hubcaret" aria-haspopup="true" aria-expanded="false" aria-label="Buka daftar app" onclick="hubToggle(event)">&#9662;</button></span>`:'')+(can('app_layout')?`<button class="stk nv" title="Layout Stiker" aria-label="Layout Stiker" onclick="location.href='LAYOUT_STIKER.html'">${IC('layout')}</button>`:'');
+const hubH=()=>(HUBAPPS.some(a=>can(a[2]))?`<span class="hub" onmouseenter="hubOpen(1)" onmouseleave="hubClose(1)"><button title="Positif Hub" aria-label="Positif Hub" onclick="location.href='PositifHub.html'">${IC('grid')}</button><button class="caret" id="hubcaret" aria-haspopup="true" aria-expanded="false" aria-label="Buka daftar app" onclick="hubToggle(event)"><span class=mi>arrow_drop_down</span></button></span>`:'')+(can('app_layout')?`<button class="stk nv" title="Layout Stiker" aria-label="Layout Stiker" onclick="location.href='LAYOUT_STIKER.html'">${IC('layout')}</button>`:'');
 let hubT=null;
 function hubOpen(hov){
  if(hov&&!matchMedia('(hover:hover)').matches)return;
@@ -136,7 +114,7 @@ const navH=()=>(can('kasir')?nb('kasir','Kasir'):'')
 const GRP={produksi:{l:'Produksi',ic:'factory',it:[['produksi','Produksi Jersey','Jersey'],['produksiK','Produksi Kaos','Kaos']]},kinerja:{l:'Kinerja',ic:'users',it:[['kinerjaR','Kinerja Rejosari','Rejosari'],['kinerjaK','Kinerja Kedawung','Kedawung']]}};
 const grpN=k=>k==='produksi'?lowN('jersey'):k==='produksiK'?lowN('kaos'):0;
 const grpB=g=>{const G=GRP[g],ok=G.it.filter(t=>tabOk(t[0]));if(!ok.length)return'';if(ok.length===1)return nb(ok[0][0],ok[0][1]);const cur=ok.find(t=>t[0]===tab),n=ok.reduce((s,t)=>s+grpN(t[0]),0);
- return `<button class="nv grp${cur?' on':''}" data-g="${g}" title="${G.l}" aria-label="${G.l}" aria-haspopup="true" onclick="grpToggle(event,'${g}')" onmouseenter="grpOpen('${g}',1)" onmouseleave="grpClose(1)">${IC(G.ic)}<span class="nl">${G.l}${cur?' · '+cur[2]:''}</span><span class="grc">&#9662;</span>${n?'<span class="bgn">'+n+'</span>':''}</button>`};
+ return `<button class="nv grp${cur?' on':''}" data-g="${g}" title="${G.l}" aria-label="${G.l}" aria-haspopup="true" onclick="grpToggle(event,'${g}')" onmouseenter="grpOpen('${g}',1)" onmouseleave="grpClose(1)">${IC(G.ic)}<span class="nl">${G.l}${cur?' · '+cur[2]:''}</span><span class="grc mi">arrow_drop_down</span>${n?'<span class="bgn">'+n+'</span>':''}</button>`};
 let grpT=null;
 function grpOpen(g,hov){if(hov&&!matchMedia('(hover:hover)').matches)return;clearTimeout(grpT);hubClose(0);ddClose(0);const b=document.querySelector('.grp[data-g="'+g+'"]');if(!b)return;
  const m=mkMenu('grpmenu',GRP[g].it.filter(t=>tabOk(t[0])).map(t=>{const n=grpN(t[0]);return `<a role="menuitem" href="#" class="${t[0]===tab?'cur':''}" onclick="grpClose(0);go('${t[0]}');return false">${t[1]}${n?'<span class="bgn gb">'+n+'</span>':''}</a>`}).join(''));
@@ -240,7 +218,7 @@ const LINMAP=()=>{const j=(S.jobs||[]).find(x=>x.id==='pcfg');let m=j&&j.lini;if
 const lineCat=c=>LINMAP()[c]||(/^\s*jersey/i.test(String(c||''))?'jersey':'kaos');
 const lowN=l=>{if(!ready)return 0;return allV().filter(x=>!isJ(x.v)&&x.v.stock<=S.low&&(!l||lineCat(x.p.cat)===l)).length};
 const RS=['cetak','bahan','cutting','jahit','finishing'],STL={cetak:'Cetak vendor',bahan:'Rak bahan',cutting:'Cutting',jahit:'Jahit',finishing:'Finishing',selesai:'Masuk stok'};
-function toast(m,bad){let h=$('toasts');if(!h){h=document.createElement('div');h.id='toasts';document.body.appendChild(h)}const t=document.createElement('div');t.className='toast'+(bad?' bad':'');t.innerHTML='<span>'+(bad?'!':'&#10003;')+'</span>'+esc(m);h.appendChild(t);setTimeout(()=>t.classList.add('out'),bad?4500:2800);setTimeout(()=>t.remove(),bad?5000:3300)}
+function toast(m,bad){let h=$('toasts');if(!h){h=document.createElement('div');h.id='toasts';document.body.appendChild(h)}const t=document.createElement('div');t.className='toast'+(bad?' bad':'');t.innerHTML='<span>'+(bad?'<span class=mi>error</span>':'<span class=mi>check_circle</span>')+'</span>'+esc(m);h.appendChild(t);setTimeout(()=>t.classList.add('out'),bad?4500:2800);setTimeout(()=>t.remove(),bad?5000:3300)}
 function stk(){const s=document.documentElement.style,h=document.querySelector('header'),t=document.querySelector('.ptabs'),b=document.querySelector('.sk1');s.setProperty('--hh',(h?h.offsetHeight:52)+'px');s.setProperty('--th','0px');s.setProperty('--bh',(b?b.offsetHeight:0)+'px');const k=document.querySelector('.sk2');s.setProperty('--kh',(k?k.offsetHeight:0)+'px')}
 /* ---------- SINKRON (GOOGLE SHEETS VIA APPS SCRIPT) ---------- */
 const NAMES=['products','variants','sales','orders','log','cfg','jobs','gudang'];
@@ -415,7 +393,7 @@ function boot(){
  load(true).catch(e=>{PIN='';setSync('Belum masuk');vLogin(/AUTH/.test(e.message)?'':'Gagal terhubung: '+e.message)})}
 /* ---------- AKUN, RIWAYAT ORDER ---------- */
 const FIT=['kasir','laporan','riwayat','produksi','produksiK'];
-function accInit(){const a=$('acc');if(!a)return;a.innerHTML=ready?'<button class="accb" id="accb" onclick="accToggle(event)" aria-haspopup="true" aria-expanded="false">'+esc(ME||'Akun')+' <span style="font-size:12px">&#9662;</span></button>':''}
+function accInit(){const a=$('acc');if(!a)return;a.innerHTML=ready?'<button class="accb" id="accb" onclick="accToggle(event)" aria-haspopup="true" aria-expanded="false">'+esc(ME||'Akun')+' <span class=mi style="font-size:18px">arrow_drop_down</span></button>':''}
 function accFill(){const m=$('accm');if(!m)return;
  let h='<div style="padding:10px 14px 6px"><b>'+esc(ME)+'</b><div class="muted" style="font-size:13px">'+(isAdm?'Admin':'Kasir')+'</div></div><hr class="mhr"><a role="menuitem" href="#" onclick="logout();return false">Keluar</a>';
  if(isAdm)h+='<hr class="mhr"><div class="muted" style="padding:4px 14px;font-size:13px">Cadangan terakhir: '+(S.lastBackup?fmt(S.lastBackup):'belum pernah')+'</div>'+(SSURL?'<a role="menuitem" href="'+esc(SSURL)+'" target="_blank" rel="noopener">Buka spreadsheet</a>':'')+'<a role="menuitem" href="#" onclick="mkBackup();return false">Buat salinan cadangan</a><label class="mlab">Impor dari berkas .json<input type="file" accept=".json,application/json" hidden onchange="impJ(this);accClose()"></label><hr class="mhr"><a role="menuitem" class="mdanger" href="#" onclick="accClose();resetAll();return false">Hapus semua data</a><p id="bmsg" style="margin:4px 14px 8px;font-size:13px;max-width:260px"></p>';

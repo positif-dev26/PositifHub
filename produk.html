@@ -11,7 +11,8 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="tema.css?v=20261125b">
+<link rel="stylesheet" href="tema.css?v=20261130b">
+<link rel="stylesheet" href="ikon.css?v=20261130b">
 <style>
 /* ===== Menu Produk > Stok: satu kotak per varian + tahapan produksi (hanya berlaku di halaman ini) ===== */
 .chsep{width:1px;height:26px;background:var(--line);align-self:center}
@@ -121,7 +122,7 @@
 <div id="plabels"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.6/JsBarcode.all.min.js"></script>
 <script>window.PAGE_TABS=["produk", "stok"];window.PAGE_HOME="produk";</script>
-<script src="inti.js?v=20261130a"></script>
+<script src="inti.js?v=20261130b"></script>
 <script>
 /* ---------- PRODUK & VARIAN ---------- */
  const addForm=()=>`<div>
@@ -219,7 +220,7 @@ function stokFill(){
  $('hd4').innerHTML='<span>Ukuran</span><span>Warna</span><span>Stok</span>'+(cp?'<span>Produksi</span>':'')+(ed?'<span class="r">Ubah stok</span>':'');
  const row=(p,v)=>{const m=PM[v.id],kr=cp&&v.stock<=S.low&&!(m&&m.tot),va=v.size||(v.color?'–':'Standar');
   return '<div class="vr4'+(kr?' kr':'')+'"><span class="vw4"><b>'+esc(va)+'</b><span>'+esc(v.color||'–')+'</span></span>'+stok4(v)
-  +(cp?'<span class="pd4">'+(kr?'<span class="nk4">&#9888; Belum ada order produksi</span>':tahap4(m))+'</span>':'')
+  +(cp?'<span class="pd4">'+(kr?'<span class="nk4"><span class=mi>warning</span> Belum ada order produksi</span>':tahap4(m))+'</span>':'')
   +(ed?'<span class="ub4"><input type="text" inputmode="numeric" data-n id="a'+v.id+'" placeholder="Jml" aria-label="Jumlah '+esc(cn(p,v))+'" autocomplete="off">'+ib4(v.id,'add','plus','Tambah')+ib4(v.id,'sub','minus','Kurangi')+ib4(v.id,'set','equal','Ubah jadi')+'</span><button class="mo4" onclick="sheet4('+v.id+')" title="Ubah stok" aria-label="Ubah stok '+esc(cn(p,v))+'">'+DOT3+'</button>':'')+'</div>'};
  const grp=({p,vs})=>{const un=vs.reduce((a,v)=>a+v.stock,0),h=vs.filter(v=>v.stock<1).length,mn=vs.filter(v=>v.stock>0&&v.stock<=S.low).length,dp=cp?vs.reduce((a,v)=>a+((PM[v.id]||{}).tot||0),0):0;
   const sm=['Stok <b>'+nf(un)+'</b>'];if(h)sm.push('<span class="bad">'+h+' habis</span>');if(mn)sm.push('<span class="mid">'+mn+' menipis</span>');if(dp)sm.push('<span class="dp">'+nf(dp)+' diproduksi</span>');
@@ -232,7 +233,7 @@ const stok4=v=>{const s=stt(v),c=s==='Habis'?'bad':s==='Menipis'?'mid':'ok';retu
 const LATE4='#ff8a80',DOT3='<span class="ico ms" aria-hidden="true">more_horiz</span>';
 function tahap4(m){if(!m||!m.tot)return '';let far=-1;PST.forEach(([k],i)=>{if(m[k]&&m[k].q)far=i});
  const d='<span class="d4" aria-hidden="true">'+PST.map(([k,l,c],i)=>'<i'+(i<=far?' style="background:'+c+'"':'')+'></i>').join('')+'</span>';
- const t=PST.filter(([k])=>m[k]&&m[k].q).map(([k,l,c,tc])=>{const s=m[k];return '<span class="t4" style="color:'+(s.late?LATE4:tc)+'" title="'+esc(s.tip.join('\n'))+'">'+(s.late?'&#9888; ':'')+l+' <b>'+nf(s.q)+'</b></span>'}).join('');
+ const t=PST.filter(([k])=>m[k]&&m[k].q).map(([k,l,c,tc])=>{const s=m[k];return '<span class="t4" style="color:'+(s.late?LATE4:tc)+'" title="'+esc(s.tip.join('\n'))+'">'+(s.late?'<span class=mi>warning</span> ':'')+l+' <b>'+nf(s.q)+'</b></span>'}).join('');
  return '<span class="pr4">'+d+t+'</span>'}
 const ib4=(id,k,ic,l)=>'<button class="ib4'+(k==='set'?' pri':'')+'" onclick="adj('+id+',\''+k+'\')" title="'+l+'" aria-label="'+l+' stok">'+IC(ic)+'</button>';
 /* ---------- bar nama produk (HP): menempel di bawah nav saat judul kartu produk tergulung ke atas ---------- */
@@ -248,7 +249,7 @@ function nbUpd(){nbR=0;let b=document.querySelector('.nbar');const cs=[...docume
 function nbInit(){if(!nbOn){nbOn=true;const q=()=>{if(!nbR)nbR=requestAnimationFrame(nbUpd)};addEventListener('scroll',q,{passive:true});addEventListener('resize',q);addEventListener('click',()=>setTimeout(q,60),true)}nbUpd()}
 /* panel ubah stok dari bawah layar (HP) */
 function sheet4(id){sdmClose();const x=findV(id);if(!x)return;const p=x.p,v=x.v,m=canProd()?prodMap()[id]:null;
- const pr=m&&m.tot?'<div class="sh4p"><small>Sedang diproduksi</small>'+PST.filter(([k])=>m[k]&&m[k].q).map(([k,l,c,tc])=>{const s=m[k];return '<div style="color:'+(s.late?LATE4:tc)+'"><b>'+(s.late?'&#9888; ':'')+l+' · '+nf(s.q)+' pcs</b><small>'+s.tip.map(esc).join('<br>')+'</small></div>'}).join('')+'</div>':'';
+ const pr=m&&m.tot?'<div class="sh4p"><small>Sedang diproduksi</small>'+PST.filter(([k])=>m[k]&&m[k].q).map(([k,l,c,tc])=>{const s=m[k];return '<div style="color:'+(s.late?LATE4:tc)+'"><b>'+(s.late?'<span class=mi>warning</span> ':'')+l+' · '+nf(s.q)+' pcs</b><small>'+s.tip.map(esc).join('<br>')+'</small></div>'}).join('')+'</div>':'';
  const d=document.createElement('div');d.id='sdm';d.className='sh4bg';d.onclick=e=>{if(e.target===d)sdmClose()};
  d.innerHTML='<div class="sh4" role="dialog" aria-modal="true" aria-label="Ubah stok"><span class="gr4"></span><div class="sh4h"><div><b>'+esc(p.name)+'</b><small>'+esc([v.size,v.color].filter(Boolean).join(' · ')||'Standar')+'</small></div>'+stok4(v)+'</div>'+pr
  +'<label class="sh4l">Jumlah<input id="sa" type="text" inputmode="numeric" data-n placeholder="0" autocomplete="off"></label><div class="sh4b"><button class="btn sec" onclick="sAdj('+id+',\'add\')">'+IC('plus')+'Tambah</button><button class="btn sec" onclick="sAdj('+id+',\'sub\')">'+IC('minus')+'Kurangi</button><button class="btn" onclick="sAdj('+id+',\'set\')">'+IC('equal')+'Ubah jadi</button></div><button class="lnk3" onclick="sdmClose()">Tutup</button></div>';
