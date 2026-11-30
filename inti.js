@@ -84,7 +84,7 @@ const JSVG='<svg class="ms-s" viewBox="0 0 24 24" aria-hidden="true" focusable="
       + '.ms-s .ms-fl,.ms-s .ms-fk{opacity:var(--ms-f,0);transition:opacity .15s}';document.head.appendChild(st)}})();
 const MS=(n,sz)=>'<span class="ms" aria-hidden="true"'+(sz?' style="font-size:'+sz+'px"':'')+'>'+(n==='jahit'?JSVG:(MSX[n]||n))+'</span>';
 const IC=n=>'<span class="ico ms" aria-hidden="true">'+(n==='jahit'?JSVG:(MSN[n]||n))+'</span>';
-const NI={beranda:'home',kasir:'receipt',produk:'package',stok:'box',bahan:'layers',produksi:'factory',produksiK:'factory',pesanan:'clipboard',rekap:'rekap',kinerja:'badge',kinerjaR:'badge',kinerjaK:'badge',makloon:'payments'};
+const NI={beranda:'home',kasir:'receipt',produk:'package',stok:'box',bahan:'stacks',produksi:'factory',produksiK:'factory',pesanan:'clipboard',rekap:'rekap',kinerja:'badge',kinerjaR:'badge',kinerjaK:'badge',makloon:'payments'};
 const tabs=[['beranda','POS'],['kasir','Kasir'],['produk','Produk'],['stok','Stok Produk'],['bahan','Stok Bahan Baku'],['produksi','Produksi'],['pesanan','Kaos Custom'],['riwayat','Riwayat'],['laporan','Laporan'],['cadangan','Cadangan data']];
 /* aplikasi Hub: [nama, file, izin] — izin diatur di Pengaturan > Pengguna / Peran */
 const HUBAPPS=[['Resi Print','resi_print.html','app_resi_print'],['Resi Video Packing','resi_video_packing.html','app_resi_video'],['Resi Pickup Kurir','resi_pickup-kurir.html','app_resi_pickup']];
