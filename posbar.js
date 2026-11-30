@@ -19,7 +19,7 @@
     factory: 'factory',                /* Produksi */
     clipboard: 'assignment',           /* Pesanan custom */
     rekap: 'assignment_turned_in',     /* Rekap order */
-    users: 'group',                    /* Kinerja */
+    users: 'badge',                    /* Kinerja */
     payments: 'payments',              /* Bayar Makloon */
     grid: 'qr_code_scanner',           /* Aplikasi lain */
     sticker: 'auto_awesome_mosaic',       /* Layout stiker */
