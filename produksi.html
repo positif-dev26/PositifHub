@@ -242,7 +242,7 @@ td.lt,.lt{color:#ff8a80;font-weight:600}
 <div id="plabels"></div>
 <script>window.PAGE_TABS=["produksi","produksiK"];window.PAGE_HOME="produksi";</script>
 <script src="ikon.js?v=2"></script>
-<script src="inti.js?v=20261128a"></script>
+<script src="inti.js?v=20261130a"></script>
 <script>
 /* =====================================================================
    MENU PRODUKSI (v6)
@@ -384,7 +384,7 @@ function flowView(){if(isAdm&&!pjhTried&&ready)setTimeout(()=>{if(!pjhTried)pjhS
   return '<section class="sb'+(psel&&L.some(g=>g.k===psel)?' cur':'')+'" data-st="'+s+'" style="'+scv(s)+'"><div class="sbh"><span class="sbi">'+MS(SI2[s])+'</span><div class="sbt"><b><span class="sbn">'+(ix+1)+'</span>'+STL[s]+'</b><small>'+L.length+' item · '+dz(tot)+(nw?' · <span style="color:#ff6b6b">'+nw+' tertahan</span>':'')+'</small>'+(s!=='rencana'&&pjName(s)?'<small class="pjn">PJ: '+esc(pjName(s))+'</small>':'')+'</div>'+(isAdm&&TSTG.includes(s)?'<button class="ib sbp sba" title="Tambah barang ke '+STL[s]+' (Owner & Admin)" aria-label="Tambah barang ke '+STL[s]+'" onclick="addOpen(\''+s+'\')">'+MS('add')+'</button>':'')+'<button class="ib sbp" title="Cetak A4 '+STL[s]+'" aria-label="Cetak A4 '+STL[s]+'" onclick="printStage(\''+s+'\')">'+MS('printer')+'</button></div><div class="sbl">'
   +(names.map(b=>'<div class="vg"><div class="vgn">'+esc(b)+'</div>'+by[b].sort((x,y)=>x.s.localeCompare(y.s,'id',{numeric:true})).map(x=>'<button class="vr'+(x.g.k===psel?' on':'')+'" onclick="ppOpen(\''+esc(x.g.k)+'\')" title="Klik untuk memproses"><span class="vs">'+wdot(W[x.g.k])+esc(x.s||'Standar')+(multi?'<small> · '+esc(gname(x.g.loc))+'</small>':'')+'</span><span class="vq" title="'+nf(x.g.qty)+' pcs">'+dz(x.g.qty)+'</span>'+ext(x.g)+'</button>').join('')+'</div>').join('')||'<div class="sbe">Kosong</div>')+'</div></section>'};
  const _sv={};document.querySelectorAll('#pbody .sbl').forEach(e=>{const s=e.closest('.sb');if(s)_sv[s.dataset.st]=e.scrollTop});
- const glx=LN()==='kaos'?gl.concat(mkList().map(m=>({id:m.id,name:'Makloon '+m.name}))):gl,kao=LN()==='kaos',src1=kao?'rencana':'bahan';
+ const glx=gl.concat(mkList().map(m=>({id:m.id,name:'Makloon '+m.name}))),kao=LN()==='kaos',src1=kao?'rencana':'bahan';
  $('pbody').innerHTML='<div class="sk2"><div class="pbar">'+(glx.length>1?'<select onchange="pg=this.value;flowView()"><option value="Semua"'+(pg==='Semua'?' selected':'')+'>'+(kao?'Semua workshop & makloon':'Semua workshop')+'</option>'+glx.map(g=>'<option value="'+esc(g.id)+'"'+(g.id===pg?' selected':'')+'>'+esc(g.name)+'</option>').join('')+'</select>':'')+'<input id="pq" placeholder="Cari produk" value="'+esc(pq)+'" oninput="pfs(this.value)">'+(()=>{const hc=lkHabis(src1),hj=lkHabis('cutting');return '<button class="btn sec lkb lkc" onclick="printKerja(\''+src1+'\')" title="Lihat lembar kerja tim Cutting dari '+(kao?'rencana potong':'rak bahan')+'. Data diambil terbaru dulu.">'+MS('scissors')+'<span><b>Lembar Cutting</b><small>dari '+(kao?'rencana':'rak bahan')+(hc?' <i>'+hc+' habis</i>':'')+'</small></span></button><button class="btn sec lkb lkj" onclick="printKerja(\'cutting\')" title="Lihat lembar kerja tim Jahit dari rak cutting. Data diambil terbaru dulu.">'+MS('shirt')+'<span><b>Lembar Jahit</b><small>dari rak cutting'+(hj?' <i>'+hj+' habis</i>':'')+'</small></span></button>'})()+(n2?'<span class="wb w2">&#9888; '+n2+' tertahan / lewat tanggal</span>':'')+(n1?'<span class="wb w1">'+n1+' mendekati batas</span>':'')+'</div></div>'
  +'<div class="sbs kb">'+LSTV(A0).map(box).join('')+'</div>';
  document.querySelectorAll('#pbody .sb').forEach(s=>{const e=s.querySelector('.sbl');if(e&&_sv[s.dataset.st])e.scrollTop=_sv[s.dataset.st]});
@@ -577,8 +577,8 @@ async function pback(k){const G=groups().find(x=>x.k===k);if(!G)return;if(isV(G)
  if(!(await (pv==='rencana'?needV(12):chkSrv())))return;let rem=q;const calls=[],ov=[];
  G.parts.slice().sort((a,b)=>lastH(a.j).date<lastH(b.j).date?1:-1).forEach(p=>{const t=Math.min(rem,p.it.qty);rem-=t;if(t){calls.push([p.j.id,G.st,'',nt,{},{mode:'back',back:{[p.it.vid]:t}}]);ov.push(pv==='rencana'?{k:++PK,jid:p.j.id,vid:p.it.vid,done:t,to:'cetak',rc:1}:{k:++PK,jid:p.j.id,vid:p.it.vid,done:t,to:pv})}});
  ppClose();enq(calls,ov,G.name+': '+dz(q)+' dikembalikan ke '+STL[pv])}
-/* tujuan kirim: gudang/workshop lain + makloon (khusus Jahit lini Kaos) dalam satu daftar */
-function dests(G){return GL().filter(x=>x.id!==G.loc).concat(LN()==='kaos'&&G.st==='jahit'?mkList().filter(m=>m.id!==G.loc).map(m=>({id:m.id,name:'Makloon '+m.name})):[])}
+/* tujuan kirim: gudang/workshop lain + makloon (tahap Jahit, semua lini) dalam satu daftar */
+function dests(G){return GL().filter(x=>x.id!==G.loc).concat(G.st==='jahit'?mkList().filter(m=>m.id!==G.loc).map(m=>({id:m.id,name:'Makloon '+m.name})):[])}
 async function psend(k){const G=groups().find(x=>x.k===k);if(!G)return;if(isV(G))return toast('Masih menyimpan, tunggu sebentar.',1);const by=ME,oth=dests(G),to=oth.length===1?oth[0].id:($('kt')||{}).value,mk=isMk(to);if(!to)return;
  const a=vqty('dl','dp'),q=a>0?a:G.qty;if(q>G.qty)return toast('Jumlah kirim melebihi jumlah yang ada ('+dz(G.qty)+').',1);
  if(!(await uiBox({title:'Kirim ke '+esc(gname(to))+'?',html:mvSum(G,[['Dikirim',dzf(q)],['Sisa di '+esc(gname(G.loc)),dzf(G.qty-q)]],gname(G.loc),gname(to),G.st,G.st),ok:'Ya, kirim',cancel:'Batal'})))return;
@@ -741,14 +741,14 @@ function vendH(){const P=PC(),ed=can('prod_buat'),dis=ed?'':' disabled',known=ne
  +(ed?'<div class="form" style="margin-top:12px"><input id="vn" placeholder="Nama vendor baru"><input id="vk" placeholder="Keterangan (opsional)"><button class="btn" onclick="vAdd()">Tambah vendor</button></div>'+(old.length?'<p class="muted" style="margin:10px 0 4px">Vendor dari order lama yang belum ada di daftar:</p><div class="chs">'+old.map(v=>'<button class="chp" onclick="vAdd(\''+esc(v).replace(/'/g,"\\'")+'\')">+ '+esc(v)+'</button>').join('')+'</div>':''):'')+'</div>'}
 /* Penanggung jawab tampil di menu Atur (menu Petugas digabung ke Atur) */
 petugasView=function(){if(!isProdT()||!$('pbody'))return;if(pst==='atur'&&$('pjbox'))$('pjbox').innerHTML=(isAdm||can('prod_buat'))?pjHtml():''};
-/* lini produksi per kategori + daftar makloon (lini Kaos) */
+/* lini produksi per kategori + daftar makloon */
 function linH(){const M=LINMAP(),ed=isAdm||can('prod_buat'),cs=[...new Set(S.products.filter(p=>p.variants&&p.variants.some(v=>!isJ(v))).map(p=>p.cat).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
  return '<div class="card sec" style="margin-top:14px"><h2 style="margin:0 0 6px">Lini produksi per kategori</h2><p class="muted" style="margin:0 0 10px">Menentukan produk tampil di <b>Produksi Jersey</b> atau <b>Produksi Kaos</b>. Bawaan: kategori yang namanya diawali "Jersey" masuk Jersey, lainnya (kaos, kolor, hoodie, dll.) masuk Kaos. Ketuk untuk mengubah.</p>'
  +'<div class="lnl">'+cs.map((c,i)=>'<div class="lnr"><span>'+esc(c)+(M[c]?'':' <small class="muted">(otomatis)</small>')+'</span><div class="lnb">'+[['jersey','Jersey'],['kaos','Kaos']].map(([v,l])=>'<button class="chp'+(lineCat(c)===v?' on':'')+'"'+(ed?'':' disabled')+' onclick="linSet('+i+',\''+v+'\')">'+l+'</button>').join('')+'</div></div>').join('')+'</div>'+'</div>'}
 function linCats(){return[...new Set(S.products.filter(p=>p.variants&&p.variants.some(v=>!isJ(v))).map(p=>p.cat).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'))}
 function linSet(i,v){if(!(isAdm||can('prod_buat')))return;const c=linCats()[i];if(!c)return;const m=Object.assign({},LINMAP());m[c]=v;setPC({lini:m});toast(c+' → Produksi '+(v==='kaos'?'Kaos':'Jersey'));aturView()}
 function mkH(){const ed=isAdm||can('prod_buat'),L=mkList();
- return '<div class="card sec" style="margin-top:14px"><h2 style="margin:0 0 6px">Makloon penjahit (lini Kaos)</h2><p class="muted" style="margin:0 0 10px">Pilihan "Kirim ke makloon" di tahap Jahit Produksi Kaos. Ongkos & rekap makloon menyusul di menu Kinerja & Gaji.</p>'
+ return '<div class="card sec" style="margin-top:14px"><h2 style="margin:0 0 6px">Makloon penjahit</h2><p class="muted" style="margin:0 0 10px">Pilihan "Kirim ke makloon" di tahap Jahit (Produksi Jersey & Kaos). Upah, tarif, dan kasbon makloon diatur Owner di menu Bayar Makloon.</p>'
  +'<div class="chs">'+L.map((m,i)=>'<span class="chp on" style="display:inline-flex;gap:6px;align-items:center">'+esc(m.name)+(ed?'<button class="ib" style="width:22px;height:22px;padding:0" title="Hapus" aria-label="Hapus '+esc(m.name)+'" onclick="mkDel('+i+')">×</button>':'')+'</span>').join('')+'</div>'
  +(ed?'<div class="form" style="margin-top:10px"><input id="mkn" placeholder="Nama makloon baru"><button class="btn" onclick="mkAdd()">Tambah makloon</button></div>':'')+'</div>'}
 function mkAdd(){const n=($('mkn').value||'').trim();if(!n)return;const L=mkList();if(L.some(m=>m.name.toLowerCase()===n.toLowerCase()))return toast('Makloon sudah ada.',1);setPC({mak:L.concat([{id:mkSlug(n),name:n}])});aturView()}

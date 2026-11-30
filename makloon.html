@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bayar Makloon — Positif</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<script src="posbar.js?v=20261130a"></script>
+<style>
+:root{--bg:#070707;--card:#0f0f0f;--line:#232323;--tx:#ececec;--mu:#8f8f8a;--ac:#d4ff3f;--ok:#4ddf9a;--bl:#4da3ff;--or:#ffb020;--rd:#ff6b6b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 Barlow,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+h1,h2,h3{font-family:"Barlow Condensed",sans-serif;margin:0;letter-spacing:.01em}
+.mu{color:var(--mu)}.ok{color:var(--ok)}.bad{color:var(--rd)}.warn{color:var(--or)}.ac{color:var(--ac)}
+main{padding:16px 20px 60px;max-width:1500px;margin:0 auto}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.sp{flex:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:8px 14px;border-radius:12px;border:1px solid #2c2c2c;background:#151515;color:var(--tx);font-weight:600;font-size:15px;text-decoration:none}
+.btn:hover{border-color:#555}.btn.pri{background:var(--ac);border-color:var(--ac);color:#0a0a0a;font-weight:700}.btn.dg{color:var(--rd)}.btn.sm{min-height:34px;padding:5px 10px;font-size:13px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 14px}
+.seg button{padding:9px 14px;min-height:42px;border-radius:12px;border:1px solid #2c2c2c;background:#121212;font-weight:700;color:var(--tx)}
+.seg button.on{background:var(--ac);border-color:var(--ac);color:#0a0a0a}
+.seg .n{display:inline-block;margin-left:6px;background:var(--or);color:#0a0a0a;font-size:11px;padding:1px 7px;border-radius:999px}
+.pill{display:inline-block;padding:1px 9px;border-radius:999px;border:1px solid currentColor;font-size:12px;font-weight:700;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:12px}
+.stat{padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--card)}
+.stat small{display:block;font-size:11px;letter-spacing:.05em;color:var(--mu)}.stat b{font:700 26px "Barlow Condensed",sans-serif}
+table{width:100%;border-collapse:collapse}
+th{font-size:11px;letter-spacing:.05em;color:var(--mu);text-align:left;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap;font-weight:700}
+td{padding:8px;border-bottom:1px solid #1a1a1a;font-size:14px;vertical-align:top}
+.num{text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
+.grid{display:grid;grid-template-columns:320px 1fr;gap:14px;align-items:start}
+@media(max-width:980px){.grid{grid-template-columns:1fr}}
+.mk{padding:12px;border-radius:14px;border:1px solid var(--line);margin-bottom:8px;background:#0b0b0b;cursor:pointer;display:block;width:100%;text-align:left;color:var(--tx)}
+.mk.on{border-color:var(--ac);background:#11160a}.mk b{font-size:17px}.big{font:700 23px "Barlow Condensed",sans-serif}
+input,select,textarea{background:#0b0b0b;border:1px solid #2c2c2c;color:var(--tx);border-radius:10px;padding:8px 10px;min-height:40px}
+input:focus,select:focus{outline:1px solid var(--ac)}
+.tin{width:100px;text-align:right}
+.chk{width:18px;height:18px;accent-color:#d4ff3f;min-height:0}
+.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mu)}
+.note{font-size:12px;color:var(--mu);margin-top:8px}
+tr.dh td{background:#121212;border-top:1px solid #2a2a2a;font-weight:700}
+tr.dh td.num{color:var(--ac)}
+tr.paid td{color:#6f6f6a}
+tr.tt td{border-bottom:0;padding:5px 8px}
+.load{padding:40px;text-align:center;color:var(--mu)}
+dialog{background:#111;color:var(--tx);border:1px solid #333;border-radius:20px;padding:18px;width:min(560px,96vw)}
+dialog::backdrop{background:rgba(0,0,0,.7)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1d2a07;border:1px solid var(--ac);color:#eaffb0;padding:10px 16px;border-radius:12px;z-index:500;display:none;max-width:92vw}
+#toast.err{background:#2a0d0d;border-color:var(--rd);color:#ffd0d0}
+#nota{display:none}
+@media print{body>*:not(#nota){display:none!important}#nota{display:block!important;color:#000;background:#fff;font:11pt Arial,sans-serif}
+ #nota .nt{page-break-after:always;padding:6mm}#nota table td,#nota table th{color:#000;border-bottom:1px solid #bbb;padding:3px 4px;font-size:10pt}#nota h2{font:700 15pt Arial}}
+</style>
+</head>
+<body>
+<div id="hd"></div>
+<main id="app"><div class="load">Memuat data makloon…</div></main>
+<dialog id="dlg"></dialog>
+<div id="toast"></div>
+<div id="nota"></div>
+<script>
+/* =================== BAYAR MAKLOON (Owner) ===================
+   Data barang: buku makloon di server POS (dicatat saat kirim / terima / reject di menu Produksi).
+   Upah dibayar per pcs yang diterima kembali (reject tidak dibayar) × tarif produk (Anak / Dewasa). */
+var API='https://script.google.com/macros/s/AKfycbwUEqf4lS9mn3Gdyo3vpDmTl3u9gxQzIEIf83dJMeopMDDQpHu_-pcG9puoPFHfMOOBkA/exec';
+var $=function(i){return document.getElementById(i)};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var nf=function(n){return (Math.round(+n||0)).toLocaleString('id-ID')};
+var rp=function(n){return 'Rp '+nf(n)};
+var pad2=function(n){return String(n).padStart(2,'0')};
+var ymd=function(d){d=d instanceof Date?d:new Date(d);return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())};
+var dayOf=function(s){s=String(s||'');return /^\d{4}-\d{2}-\d{2}$/.test(s)?s:ymd(s)};
+var addD=function(s,n){var d=new Date(s+'T00:00');d.setDate(d.getDate()+n);return ymd(d)};
+var HR=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'],BL=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+var fd=function(s){var d=new Date(dayOf(s)+'T00:00');return HR[d.getDay()].slice(0,3)+', '+d.getDate()+' '+BL[d.getMonth()]};
+var fdl=function(s){var d=new Date(dayOf(s)+'T00:00');return d.getDate()+' '+BL[d.getMonth()]+' '+d.getFullYear()};
+var TODAY=ymd(new Date());
+function toast(m,err){var t=$('toast'),dl=$('dlg');if(dl.open&&t.parentNode!==dl)dl.appendChild(t);else if(!dl.open&&t.parentNode!==document.body)document.body.appendChild(t);
+  t.textContent=m;t.className=err?'err':'';t.style.display='block';clearTimeout(t._t);t._t=setTimeout(function(){t.style.display='none'},err?6000:3000)}
+async function api(p){var c=POSBAR.cred();if(!c){POSBAR.block();throw new Error('Belum masuk')}
+  var r=await fetch(API,{method:'POST',body:JSON.stringify({fn:'jobAdvance',tok:c.t,a:['__mk__','','','','',p]})});var j=await r.json();
+  if(!j.ok){var m=j.error||'Gagal';if(/AUTH|sesi/i.test(m))POSBAR.block('Sesi Positif POS berakhir. Masuk lagi dulu.');if(/Order tidak ditemukan/.test(m))m='Server Positif POS belum diperbarui untuk menu Bayar Makloon.';throw new Error(m)}return j.data}
+async function run(p,okMsg,btn){var l=btn?btn.innerHTML:'';if(btn){btn.disabled=true;btn.innerHTML='Menyimpan…'}
+  try{var r=await api(p);if(okMsg)toast('✓ '+okMsg);return r}catch(e){toast(e.message,1);return null}finally{if(btn&&btn.isConnected){btn.disabled=false;btn.innerHTML=l}}}
+
+/* ---------------- data & hitungan ---------------- */
+var D=null,TAB='tagihan',SEL='',DARI='',SAMPAI='',LUNAS_ON=false,CHK={},TW=null,TS='',TQ='',TCAT='',TALL=false,KM='',RM='';
+function mkN(id){var m=(D.mk||[]).filter(function(x){return x.id===id})[0];return m?m.name:String(id||'').replace(/^mk:/,'')}
+function mkList(){var ids={};(D.mk||[]).forEach(function(m){ids[m.id]=1});D.cat.forEach(function(r){ids[r.mk]=1});return Object.keys(ids).map(function(id){return{id:id,name:mkN(id)}})}
+function setMk(id){var s=(D.set.mk||{})[id]||{};return{jadwal:s.jadwal||'bebas',hari:s.hari!=null?+s.hari:6,potong:+s.potong||0,wa:s.wa||''}}
+function prodOf(vid){var v=D.vr[vid]||['','',''],p=D.PR[v[0]]||[v[0],'',''];return{pid:v[0],size:v[1],color:v[2],name:p[1],cat:p[2]}}
+function tfLast(){return D.tf.length?D.tf[D.tf.length-1].t:{}}
+function isAnak(vid,t){var p=prodOf(vid);t=t||tfLast();if((t.anakP||{})[p.pid])return true;
+  return /anak|kids?\b|bayi|baby/i.test(p.name+' '+p.cat+' '+p.size)||/^\s*\d{1,2}(\s*[-–\/]\s*\d{1,2})?\s*(th|thn|tahun|y)?\s*$/i.test(p.size)}
+function grp(vid){return isAnak(vid)?'a':'d'}
+function tval(t,mk,vid){if(!t)return 0;var p=prodOf(vid),g=isAnak(vid,t)?'a':'d',k=((t.k||{})[mk]||{})[p.pid]||{},b=(t.p||{})[p.pid]||{},c=(t.c||{})[p.cat]||{};
+  return +k[g]||+b[g]||+c[g]||0}
+/* tarif dikunci menurut tanggal kirim: pakai daftar tarif yang berlaku saat barang dikirim; kalau saat itu belum diisi, pakai tarif terbaru */
+function tarifOf(vid,mk,kd){var t=null;for(var i=D.tf.length-1;i>=0;i--){if(String(D.tf[i].date)<=String(kd)){t=D.tf[i].t;break}}
+  var v=tval(t,mk,vid);return v||tval(tfLast(),mk,vid)}
+function lunasMap(){var o={};D.byr.forEach(function(b){if(b.st==='batal')return;(b.data.baris||[]).forEach(function(x){o[x.rid]=b})});return o}
+/* baris tagihan = setiap catatan "terima" */
+function baris(mk){var L=lunasMap(),kir=D.cat.filter(function(r){return r.jenis==='kirim'&&r.mk===mk}),rej=D.cat.filter(function(r){return r.jenis==='reject'&&r.mk===mk});
+  return D.cat.filter(function(r){return r.jenis==='terima'&&r.mk===mk}).map(function(r){
+    var kd=kir.filter(function(k){return k.no===r.no&&k.vid===r.vid&&k.date<=r.date}).map(function(k){return k.date}).sort()[0]||r.date;
+    var b=L[r.id],paidT=b?((b.data.baris||[]).filter(function(x){return x.rid===r.id})[0]||{}).tarif:0,t=b?paidT:tarifOf(r.vid,mk,kd);
+    var rj=rej.filter(function(x){return x.no===r.no&&x.vid===r.vid&&dayOf(x.date)===dayOf(r.date)}).reduce(function(s,x){return s+x.q},0);
+    var p=prodOf(r.vid);return{r:r,id:r.id,day:dayOf(r.date),kd:kd,no:r.no,vid:r.vid,name:r.name,p:p,g:grp(r.vid),q:r.q,rj:rj,tarif:t,jml:r.q*t,lunas:b||null}})
+   .sort(function(a,b){return a.day<b.day?-1:a.day>b.day?1:(a.no<b.no?-1:1)})}
+/* status per order/varian di makloon */
+function posisi(mk){var G={};D.cat.filter(function(r){return r.mk===mk}).forEach(function(r){var k=r.no+'|'+r.vid;var g=G[k]=G[k]||{no:r.no,vid:r.vid,name:r.name,kirim:0,terima:0,reject:0,tarik:0,d0:r.date};
+  g[r.jenis]=(g[r.jenis]||0)+r.q;if(r.jenis==='kirim'&&r.date<g.d0)g.d0=r.date});
+  return Object.keys(G).map(function(k){var g=G[k];g.sisa=Math.max(0,g.kirim-g.terima-g.reject-g.tarik);return g})}
+function kasbonSisa(mk){var s=0;D.ksb.forEach(function(k){if(k.mk===mk&&k.st!=='hapus')s+=k.jml});D.byr.forEach(function(b){if(b.mk===mk&&b.st!=='batal')s-=+(b.data.kasbon||0)});return s}
+function ringkas(mk){var B=baris(mk).filter(function(x){return !x.lunas});return{n:B.length,pcs:B.reduce(function(s,x){return s+x.q},0),tot:B.reduce(function(s,x){return s+x.jml},0),kosong:B.filter(function(x){return !x.tarif}).length,d0:B.length?B[0].day:''}}
+/* jadwal bayar */
+function rangeJadwal(mk){var s=setMk(mk);if(s.jadwal==='minggu'){var d=new Date(TODAY+'T00:00');while(d.getDay()!==s.hari)d.setDate(d.getDate()-1);var e=ymd(d);return[addD(e,-6),e]}return null}
+function orderTuntas(mk){var P=posisi(mk),o={};P.forEach(function(g){o[g.no]=(o[g.no]||0)+g.sisa});return o}
+
+/* ---------------- muat ---------------- */
+async function load(){try{D=await api({act:'load'});D.PR={};D.prod.forEach(function(p){D.PR[p[0]]=p});D.set=D.set||{};
+  D.tf.sort(function(a,b){return a.date<b.date?-1:1});var L=mkList();if(!SEL||!L.some(function(m){return m.id===SEL}))SEL=(L.filter(function(m){return ringkas(m.id).n})[0]||L[0]||{}).id||'';render()}
+  catch(e){$('app').innerHTML='<div class="card" style="margin-top:20px"><h2>Bayar Makloon</h2><p class="bad">'+esc(e.message)+'</p>'+(/Owner/.test(e.message)?'<p class="mu">Menu ini khusus akun Owner.</p>':'')+'<button class="btn" onclick="load()">Coba lagi</button></div>'}}
+function render(){if(!D)return;var L=mkList(),tot=0,kos=0,ks=0,dm=0;L.forEach(function(m){var r=ringkas(m.id);tot+=r.tot;kos+=r.kosong;ks+=Math.max(0,kasbonSisa(m.id));posisi(m.id).forEach(function(g){dm+=g.sisa})});
+  var nb=L.filter(function(m){return ringkas(m.id).n}).length;
+  var h='<div class="row"><h1 style="font-size:38px">Bayar Makloon</h1><span class="pill ac">Owner</span><span class="sp"></span><span class="mu" style="font-size:13px">Data dari menu Produksi · '+esc(new Date(D.now).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}))+'</span><button class="btn sm" onclick="D=null;$(\'app\').innerHTML=\'<div class=load>Memuat…</div>\';load()">Muat ulang</button></div>'
+   +'<div class="seg">'+[['tagihan','Tagihan',nb],['posisi','Di makloon',0],['tarif','Tarif',kos],['kasbon','Kasbon',0],['riwayat','Riwayat bayar',0],['atur','Atur makloon',0]].map(function(t){return '<button class="'+(TAB===t[0]?'on':'')+'" onclick="TAB=\''+t[0]+'\';render()">'+t[1]+(t[2]?'<span class="n">'+t[2]+'</span>':'')+'</button>'}).join('')+'</div>';
+  if(TAB==='tagihan')h+='<div class="stats"><div class="stat"><small>BELUM DIBAYAR (SEMUA MAKLOON)</small><b class="ac">'+rp(tot)+'</b></div><div class="stat"><small>BARANG MASIH DI MAKLOON</small><b>'+nf(dm)+' pcs</b></div><div class="stat"><small>SISA KASBON</small><b class="warn">'+rp(ks)+'</b></div><div class="stat"><small>BARIS TANPA TARIF</small><b class="'+(kos?'bad':'')+'">'+kos+'</b></div></div>';
+  h+=TAB==='tagihan'?vTagihan(L):TAB==='posisi'?vPosisi(L):TAB==='tarif'?vTarif():TAB==='kasbon'?vKasbon(L):TAB==='riwayat'?vRiwayat(L):vAtur(L);
+  $('app').innerHTML=h}
+
+/* ---------------- TAGIHAN: rincian per tanggal ---------------- */
+function mkKartu(L,fn,cur){if(cur===undefined)cur=SEL;return L.map(function(m){var r=ringkas(m.id),s=setMk(m.id),ks=kasbonSisa(m.id),J={minggu:'mingguan · '+HR[s.hari],order:'per order selesai',bebas:'bebas'}[s.jadwal];
+  return '<button class="mk'+(m.id===cur?' on':'')+'" onclick="'+fn+'(\''+m.id+'\')"><div class="row"><b>'+esc(m.name)+'</b><span class="sp"></span><span class="pill '+(s.jadwal==='minggu'?'warn':'mu')+'">'+J+'</span></div>'
+   +'<div class="row" style="margin-top:6px"><span class="mu">'+(r.n?r.n+' baris · '+nf(r.pcs)+' pcs':'tidak ada tagihan')+'</span><span class="sp"></span><span class="big">'+rp(r.tot)+'</span></div>'
+   +(ks>0?'<div class="mu" style="font-size:12px">kasbon '+rp(ks)+'</div>':'')+(r.kosong?'<div class="bad" style="font-size:12px">'+r.kosong+' baris belum ada tarif</div>':'')+'</button>'}).join('')
+   +(L.length?'':'<div class="card mu">Belum ada makloon. Tambahkan di menu Produksi → Pengaturan → Makloon.</div>')}
+function pilihMk(id){SEL=id;DARI='';SAMPAI='';CHK={};render()}
+function vTagihan(L){var h='<div class="grid"><div>'+mkKartu(L,'pilihMk')+'</div><div class="card">';if(!SEL)return h+'<div class="mu">Pilih makloon.</div></div></div>';
+  var s=setMk(SEL),B=baris(SEL),un=B.filter(function(x){return !x.lunas}),rg=rangeJadwal(SEL);
+  if(!DARI){DARI=un.length?un[0].day:(B.length?B[B.length-1].day:TODAY);SAMPAI=TODAY;if(rg&&un.length){DARI=un[0].day<rg[0]?un[0].day:rg[0];SAMPAI=rg[1]}}
+  var V=B.filter(function(x){return x.day>=DARI&&x.day<=SAMPAI&&(LUNAS_ON||!x.lunas)});
+  if(!Object.keys(CHK).length)V.forEach(function(x){if(!x.lunas&&x.tarif)CHK[x.id]=1});
+  var tun=orderTuntas(SEL),sel=V.filter(function(x){return CHK[x.id]&&!x.lunas}),sub=sel.reduce(function(a,x){return a+x.jml},0),pcs=sel.reduce(function(a,x){return a+x.q},0);
+  h+='<div class="row"><h2 style="font-size:26px">'+esc(mkN(SEL))+'</h2><span class="sp"></span><button class="btn sm" onclick="notaTagihan()">Cetak rincian</button><button class="btn sm" onclick="waTagihan()">Kirim WA</button></div>'
+   +'<div class="row" style="margin:10px 0"><label class="f">Dari<input type="date" value="'+DARI+'" onchange="DARI=this.value;CHK={};render()"></label><label class="f">Sampai<input type="date" value="'+SAMPAI+'" onchange="SAMPAI=this.value;CHK={};render()"></label>'
+   +'<div class="row" style="align-self:flex-end;gap:6px">'+(rg?'<button class="btn sm" onclick="DARI=\''+(un.length&&un[0].day<rg[0]?un[0].day:rg[0])+'\';SAMPAI=\''+rg[1]+'\';CHK={};render()">Sampai '+HR[s.hari]+' '+fd(rg[1]).replace(/^\S+\s/,'')+'</button>':'')
+   +'<button class="btn sm" onclick="DARI=\''+(un.length?un[0].day:TODAY)+'\';SAMPAI=\''+TODAY+'\';CHK={};render()">Semua belum dibayar</button><button class="btn sm" onclick="DARI=\''+addD(TODAY,-6)+'\';SAMPAI=\''+TODAY+'\';CHK={};render()">7 hari terakhir</button></div>'
+   +'<label class="row" style="gap:6px;font-size:13px;align-self:flex-end"><input type="checkbox" class="chk"'+(LUNAS_ON?' checked':'')+' onchange="LUNAS_ON=this.checked;render()"> tampilkan yang sudah dibayar</label></div>';
+  if(!V.length)return h+'<div class="mu" style="padding:20px 0">Tidak ada barang diterima dari makloon ini di tanggal tersebut.</div>'+(un.length?'<div class="warn">Masih ada '+un.length+' baris belum dibayar di luar rentang ini (mulai '+fdl(un[0].day)+').</div>':'')+'</div></div>';
+  /* kelompok per tanggal */
+  var days=[],G={};V.forEach(function(x){if(!G[x.day]){G[x.day]=[];days.push(x.day)}G[x.day].push(x)});
+  h+='<div class="scroll"><table><tr><th style="width:30px"></th><th>ORDER</th><th>PRODUK / VARIASI</th><th>UKURAN</th><th class="num">DITERIMA</th><th class="num">REJECT</th><th class="num">TARIF</th><th class="num">JUMLAH</th><th></th></tr>';
+  days.forEach(function(d){var X=G[d],can=X.filter(function(x){return !x.lunas&&x.tarif}),all=can.length&&can.every(function(x){return CHK[x.id]});
+    h+='<tr class="dh"><td>'+(can.length?'<input type="checkbox" class="chk" title="Pilih semua di tanggal ini"'+(all?' checked':'')+' onchange="chkDay(\''+d+'\',this.checked)">':'')+'</td><td colspan="3">'+fd(d)+' '+d.slice(0,4)+' <span class="mu" style="font-weight:500">· '+X.length+' variasi</span></td><td class="num">'+nf(X.reduce(function(a,x){return a+x.q},0))+'</td><td class="num bad">'+(X.reduce(function(a,x){return a+x.rj},0)||'')+'</td><td></td><td class="num">'+rp(X.reduce(function(a,x){return a+x.jml},0))+'</td><td></td></tr>';
+    X.forEach(function(x){var tt=tun[x.no]===0;h+='<tr class="'+(x.lunas?'paid':'')+'"><td>'+(x.lunas?'':'<input type="checkbox" class="chk"'+(CHK[x.id]?' checked':'')+(x.tarif?'':' disabled')+' onchange="chk1(\''+x.id+'\',this.checked)">')+'</td>'
+      +'<td><b>'+esc(x.no)+'</b>'+(s.jadwal==='order'?'<div style="font-size:11px" class="'+(tt?'ok':'warn')+'">'+(tt?'order kembali semua':'order belum kembali semua')+'</div>':'')+'</td><td>'+esc(x.p.name||x.name)+(x.p.color?' <span class="mu">'+esc(x.p.color)+'</span>':'')+'</td><td>'+esc(x.p.size||'—')+' <span class="mu" style="font-size:12px">'+(x.g==='a'?'Anak':'Dewasa')+'</span></td>'
+      +'<td class="num">'+nf(x.q)+'</td><td class="num bad">'+(x.rj?x.rj+' <span style="font-size:11px">tdk dibayar</span>':'')+'</td><td class="num">'+(x.tarif?rp(x.tarif):'<span class="bad">kosong</span>')+'</td><td class="num">'+rp(x.jml)+'</td><td>'+(x.lunas?'<span class="pill ok">'+esc(x.lunas.no)+'</span>':'')+'</td></tr>'})});
+  var allTot=V.filter(function(x){return !x.lunas}).reduce(function(a,x){return a+x.jml},0),ks=Math.max(0,kasbonSisa(SEL)),pot=Math.min(ks,s.potong||0,sub);
+  h+='<tr class="tt"><td></td><td colspan="5" class="mu" style="padding-top:12px">'+days.length+' tanggal · '+fd(DARI)+' – '+fd(SAMPAI)+' · belum dibayar '+rp(allTot)+'</td><td class="num" style="padding-top:12px">Terpilih ('+nf(pcs)+' pcs)</td><td class="num" style="padding-top:12px"><b>'+rp(sub)+'</b></td><td></td></tr>'
+   +(ks?'<tr class="tt"><td></td><td colspan="5"></td><td class="num">Potong kasbon <span class="mu">(sisa '+rp(ks)+')</span></td><td class="num warn">− '+rp(pot)+'</td><td></td></tr>':'')
+   +'<tr class="tt"><td></td><td colspan="5"></td><td class="num"><b>Dibayar</b></td><td class="num"><b class="ac" style="font-size:22px">'+rp(sub-pot)+'</b></td><td></td></tr></table></div>'
+   +'<div class="row" style="margin-top:12px"><span class="note" style="margin:0">Centang per tanggal atau per variasi. Baris tanpa tarif tidak bisa dibayar — isi di tab Tarif.</span><span class="sp"></span><button class="btn pri"'+(sel.length?'':' disabled')+' onclick="bukaBayar()">Bayar '+sel.length+' baris terpilih</button></div>';
+  return h+'</div></div>'}
+function chkDay(d,on){baris(SEL).forEach(function(x){if(x.day===d&&!x.lunas&&x.tarif){if(on)CHK[x.id]=1;else delete CHK[x.id]}});if(!Object.keys(CHK).length)CHK={_:0};render()}
+function chk1(id,on){if(on)CHK[id]=1;else delete CHK[id];if(!Object.keys(CHK).length)CHK={_:0};render()}
+function terpilih(){return baris(SEL).filter(function(x){return CHK[x.id]&&!x.lunas&&x.tarif&&x.day>=DARI&&x.day<=SAMPAI})}
+function bukaBayar(){var S=terpilih(),sub=S.reduce(function(a,x){return a+x.jml},0),pcs=S.reduce(function(a,x){return a+x.q},0),ks=Math.max(0,kasbonSisa(SEL)),pot=Math.min(ks,setMk(SEL).potong||0,sub),days={};S.forEach(function(x){days[x.day]=1});
+  var d=$('dlg');d.innerHTML='<h2 style="font-size:26px">Bayar '+esc(mkN(SEL))+'</h2><table style="margin-top:8px"><tr><td>'+S.length+' baris · '+Object.keys(days).length+' tanggal · '+nf(pcs)+' pcs</td><td class="num">'+rp(sub)+'</td></tr>'
+   +'<tr><td>Potong kasbon <span class="mu">(sisa '+rp(ks)+')</span></td><td class="num"><input id="bk" type="number" min="0" max="'+Math.min(ks,sub)+'" value="'+pot+'" class="tin" style="width:130px" oninput="$(\'bt\').textContent=rp('+sub+'-(+this.value||0))"'+(ks?'':' disabled')+'></td></tr>'
+   +'<tr><td><b>Dibayar</b></td><td class="num"><b id="bt" class="ac" style="font-size:22px">'+rp(sub-pot)+'</b></td></tr></table>'
+   +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px"><label class="f">Tanggal bayar<input id="bd" type="date" value="'+TODAY+'"></label><label class="f">Cara bayar<input id="bc" list="cara" value="Tunai" placeholder="Tunai / Transfer BCA"><datalist id="cara"><option>Tunai</option><option>Transfer BCA</option><option>Transfer BRI</option><option>Transfer Mandiri</option></datalist></label></div>'
+   +'<label class="f" style="margin-top:10px">Catatan<input id="bn" maxlength="200" placeholder="opsional"></label>'
+   +'<div class="note">Setelah disimpan, baris ini tercatat "sudah dibayar" dan tidak bisa ikut dibayar lagi. Nota bisa dicetak setelahnya.</div>'
+   +'<div class="row" style="margin-top:14px"><span class="sp"></span><button class="btn" onclick="$(\'dlg\').close()">Batal</button><button class="btn pri" onclick="simpanBayar(this)">Simpan pembayaran</button></div>';d.showModal()}
+async function simpanBayar(b){var S=terpilih(),k=+$('bk').value||0,sub=S.reduce(function(a,x){return a+x.jml},0);if(k<0||k>sub)return toast('Potongan kasbon tidak valid',1);if(k>Math.max(0,kasbonSisa(SEL)))return toast('Potongan melebihi sisa kasbon',1);
+  var r=await run({act:'bayar',mk:SEL,baris:S.map(function(x){return{rid:x.id,tarif:x.tarif}}),kasbon:k,tgl:$('bd').value,cara:$('bc').value,catatan:$('bn').value,dari:DARI,sampai:SAMPAI},'Pembayaran tersimpan',b);
+  if(!r)return;r.data=r.data||{};D.byr.push(r);CHK={};$('dlg').close();render();
+  var d=$('dlg');d.innerHTML='<h2 style="font-size:26px">Tersimpan · '+esc(r.no)+'</h2><p>'+esc(mkN(SEL))+' dibayar <b class="ac">'+rp(r.data.total)+'</b>.</p><div class="row"><span class="sp"></span><button class="btn" onclick="$(\'dlg\').close()">Tutup</button><button class="btn" onclick="waNota(\''+r.id+'\')">Kirim WA</button><button class="btn pri" onclick="cetakNota(\''+r.id+'\')">Cetak nota</button></div>';d.showModal()}
+
+/* ---------------- nota & WA ---------------- */
+function notaHtml(mk,X,info){var days=[],G={};X.forEach(function(x){var d=dayOf(x.date||x.day);if(!G[d]){G[d]=[];days.push(d)}G[d].push(x)});days.sort();
+  var sub=X.reduce(function(a,x){return a+(x.jml!=null?x.jml:x.q*x.tarif)},0);
+  return '<div class="nt"><div style="display:flex;justify-content:space-between"><div><h2>POSITIF CLOTHING</h2>'+esc(info.judul)+'</div><div style="text-align:right">'+(info.no?'No. <b>'+esc(info.no)+'</b><br>':'')+esc(info.tgl)+'</div></div>'
+   +'<p>Kepada: <b>'+esc(mkN(mk))+'</b><br>Periode barang diterima: '+esc(info.periode)+'</p>'
+   +'<table style="width:100%;border-collapse:collapse"><tr><th align="left">Tanggal / produk</th><th align="left">Ukuran</th><th align="right">Pcs</th><th align="right">Tarif</th><th align="right">Jumlah</th></tr>'
+   +days.map(function(d){var Y=G[d],t=Y.reduce(function(a,x){return a+(x.jml!=null?x.jml:x.q*x.tarif)},0);return '<tr><td colspan="4"><b>'+fd(d)+' '+d.slice(0,4)+'</b></td><td align="right"><b>'+nf(t)+'</b></td></tr>'
+     +Y.map(function(x){var p=prodOf(x.vid);return '<tr><td>&nbsp;&nbsp;'+esc(x.no)+' · '+esc(p.name||x.name)+(p.color?' '+esc(p.color):'')+(x.rj?'<br>&nbsp;&nbsp;<small>reject '+x.rj+' pcs tidak dibayar</small>':'')+'</td><td>'+esc(p.size||'-')+'</td><td align="right">'+nf(x.q)+'</td><td align="right">'+nf(x.tarif)+'</td><td align="right">'+nf(x.jml!=null?x.jml:x.q*x.tarif)+'</td></tr>'}).join('')}).join('')
+   +'<tr><td colspan="4" align="right">Subtotal ('+nf(X.reduce(function(a,x){return a+x.q},0))+' pcs)</td><td align="right">'+nf(sub)+'</td></tr>'
+   +(info.kasbon?'<tr><td colspan="4" align="right">Potong kasbon'+(info.sisa!=null?' (sisa '+nf(info.sisa)+')':'')+'</td><td align="right">−'+nf(info.kasbon)+'</td></tr>':'')
+   +'<tr><td colspan="4" align="right"><b>'+(info.no?'Dibayar'+(info.cara?' ('+esc(info.cara)+')':''):'Total tagihan')+'</b></td><td align="right"><b>'+nf(sub-(info.kasbon||0))+'</b></td></tr></table>'
+   +(info.catatan?'<p>Catatan: '+esc(info.catatan)+'</p>':'')
+   +'<div style="display:flex;justify-content:space-between;margin-top:40px;text-align:center"><div>Penerima<br><br><br><br>( '+esc(mkN(mk))+' )</div><div>Owner<br><br><br><br>( ______________ )</div></div></div>'}
+function cetak(html){$('nota').innerHTML=html;setTimeout(function(){window.print()},100)}
+function notaBayar(b){var X=(b.data.baris||[]).map(function(x){var r=D.cat.filter(function(c){return c.id===x.rid})[0]||{};var rj=D.cat.filter(function(c){return c.jenis==='reject'&&c.mk===b.mk&&c.no===x.no&&c.vid===x.vid&&dayOf(c.date)===dayOf(x.date)}).reduce(function(a,c){return a+c.q},0);return Object.assign({},x,{rj:rj})});
+  var ds=X.map(function(x){return dayOf(x.date)}).sort();return{X:X,info:{judul:'Nota Upah Makloon',no:b.no,tgl:fdl(b.data.tgl||b.date),periode:ds.length?fdl(ds[0])+' – '+fdl(ds[ds.length-1]):'-',kasbon:b.data.kasbon,cara:b.data.cara,catatan:b.data.catatan}}}
+function cetakNota(id){var b=D.byr.filter(function(x){return x.id===id})[0];if(!b)return;var n=notaBayar(b);cetak(notaHtml(b.mk,n.X,n.info))}
+function notaTagihan(){var S=terpilih();if(!S.length)return toast('Centang baris dulu',1);cetak(notaHtml(SEL,S,{judul:'Rincian Tagihan Makloon (belum dibayar)',tgl:fdl(TODAY),periode:fdl(DARI)+' – '+fdl(SAMPAI)}))}
+function waText(mk,X,head,foot){var G={},days=[];X.forEach(function(x){var d=dayOf(x.date||x.day);if(!G[d]){G[d]=[];days.push(d)}G[d].push(x)});days.sort();
+  return head+'\n'+days.map(function(d){return '\n*'+fd(d)+'*\n'+G[d].map(function(x){var p=prodOf(x.vid);return '- '+x.no+' '+(p.name||x.name)+(p.size?' ('+p.size+')':'')+': '+x.q+' × '+nf(x.tarif)+' = '+nf(x.q*x.tarif)+(x.rj?' (reject '+x.rj+')':'')}).join('\n')}).join('\n')+'\n\n'+foot}
+function waBuka(mk,t){var n=String(setMk(mk).wa||'').replace(/\D/g,'').replace(/^0/,'62');window.open('https://wa.me/'+n+'?text='+encodeURIComponent(t),'_blank')}
+function waTagihan(){var S=terpilih();if(!S.length)return toast('Centang baris dulu',1);var sub=S.reduce(function(a,x){return a+x.jml},0);
+  waBuka(SEL,waText(SEL,S,'Rincian upah makloon *'+mkN(SEL)+'* ('+fdl(DARI)+' – '+fdl(SAMPAI)+')','Total: *'+rp(sub)+'*'))}
+function waNota(id){var b=D.byr.filter(function(x){return x.id===id})[0];if(!b)return;var n=notaBayar(b);
+  waBuka(b.mk,waText(b.mk,n.X,'Nota upah makloon *'+b.no+'* · '+mkN(b.mk),'Subtotal: '+rp(b.data.sub)+(b.data.kasbon?'\nPotong kasbon: '+rp(b.data.kasbon):'')+'\nDibayar: *'+rp(b.data.total)+'* ('+(b.data.cara||'')+', '+fdl(b.data.tgl)+')'))}
+
+/* ---------------- DI MAKLOON ---------------- */
+function vPosisi(L){var h='';L.forEach(function(m){var P=posisi(m.id).filter(function(g){return g.sisa>0}).sort(function(a,b){return a.d0<b.d0?-1:1});if(!P.length)return;
+  h+='<div class="card" style="margin-bottom:12px"><div class="row"><h2 style="font-size:24px">'+esc(m.name)+'</h2><span class="mu">'+nf(P.reduce(function(a,g){return a+g.sisa},0))+' pcs masih di makloon</span></div><div class="scroll"><table><tr><th>ORDER</th><th>PRODUK / VARIASI</th><th>DIKIRIM</th><th class="num">KIRIM</th><th class="num">DITERIMA</th><th class="num">REJECT</th><th class="num">DITARIK</th><th class="num">DI MAKLOON</th><th class="num">LAMA</th></tr>'
+   +P.map(function(g){var p=prodOf(g.vid),u=Math.round((new Date(TODAY)-new Date(dayOf(g.d0)))/864e5);return '<tr><td><b>'+esc(g.no)+'</b></td><td>'+esc(p.name||g.name)+(p.size?' <span class="mu">('+esc(p.size)+')</span>':'')+'</td><td>'+fd(g.d0)+'</td><td class="num">'+nf(g.kirim)+'</td><td class="num">'+nf(g.terima)+'</td><td class="num bad">'+(g.reject||'')+'</td><td class="num">'+(g.tarik||'')+'</td><td class="num warn"><b>'+nf(g.sisa)+'</b></td><td class="num'+(u>14?' bad':'')+'">'+u+' hari</td></tr>'}).join('')+'</table></div></div>'});
+  return h||'<div class="card mu">Tidak ada barang yang sedang di makloon.</div>'}
+
+/* ---------------- TARIF ---------------- */
+function tw(){if(!TW)TW=JSON.parse(JSON.stringify(tfLast()||{}));['p','c','k','anakP'].forEach(function(k){TW[k]=TW[k]||{}});return TW}
+function vTarif(){var t=tw(),used={},kos={};D.cat.forEach(function(r){var p=prodOf(r.vid);if(!p.pid)return;used[p.pid]=used[p.pid]||{};used[p.pid][isAnak(r.vid,t)?'a':'d']=1});
+  mkList().forEach(function(m){baris(m.id).forEach(function(x){if(!x.lunas&&!x.tarif)kos[x.p.pid]=1})});
+  var sc=TS?((t.k[TS]=t.k[TS]||{})):t.p,cats={};D.prod.forEach(function(p){if(p[2])cats[p[2]]=1});
+  var P=D.prod.filter(function(p){return (TALL||used[p[0]])&&(!TCAT||p[2]===TCAT)&&(!TQ||(p[1]+' '+p[2]).toLowerCase().indexOf(TQ.toLowerCase())>=0)}).sort(function(a,b){return (kos[b[0]]?1:0)-(kos[a[0]]?1:0)||a[2].localeCompare(b[2])||a[1].localeCompare(b[1])});
+  var last=D.tf.length?D.tf[D.tf.length-1]:null;
+  var h='<div class="card"><div class="row" style="margin-bottom:10px"><h2 style="font-size:24px">Tarif jahit per produk</h2><span class="sp"></span>'
+   +'<select onchange="TS=this.value;render()"><option value="">Berlaku untuk: semua makloon (tarif dasar)</option>'+mkList().map(function(m){return '<option value="'+m.id+'"'+(TS===m.id?' selected':'')+'>Khusus '+esc(m.name)+'</option>'}).join('')+'</select>'
+   +'<select onchange="TCAT=this.value;render()"><option value="">Semua kategori</option>'+Object.keys(cats).sort().map(function(c){return '<option'+(TCAT===c?' selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select>'
+   +'<input placeholder="Cari produk…" value="'+esc(TQ)+'" onchange="TQ=this.value;render()" style="width:180px"><label class="row" style="gap:6px;font-size:13px"><input type="checkbox" class="chk"'+(TALL?' checked':'')+' onchange="TALL=this.checked;render()"> semua produk POS</label></div>'
+   +(TS?'<div class="warn" style="font-size:13px;margin-bottom:8px">Tarif khusus '+esc(mkN(TS))+': isi hanya yang berbeda dari tarif dasar. Kosong = ikut tarif dasar.</div>':'')
+   +'<div class="scroll"><table><tr><th>PRODUK / MODEL</th><th>KATEGORI</th><th class="num">ANAK</th><th class="num">DEWASA / TANPA UKURAN</th>'+(TS?'<th class="num mu">DASAR</th>':'')+'<th>SEMUA UKURAN ANAK</th></tr>'
+   +P.map(function(p){var v=sc[p[0]]||{},b=t.p[p[0]]||{},u=used[p[0]]||{};return '<tr><td><b class="'+(kos[p[0]]?'bad':'')+'">'+esc(p[1])+'</b>'+(kos[p[0]]?' <span class="pill bad">tarif kosong</span>':'')+(u.a||u.d?'<div class="mu" style="font-size:11px">dikerjakan makloon: '+[u.a?'anak':'',u.d?'dewasa':''].filter(Boolean).join(' & ')+'</div>':'')+'</td><td class="mu">'+esc(p[2])+'</td>'
+     +'<td class="num"><input class="tin" type="number" min="0" value="'+(v.a||'')+'" placeholder="'+(TS&&b.a?nf(b.a):'')+'" onchange="tSet(\''+p[0]+'\',\'a\',this.value)"></td><td class="num"><input class="tin" type="number" min="0" value="'+(v.d||'')+'" placeholder="'+(TS&&b.d?nf(b.d):'')+'" onchange="tSet(\''+p[0]+'\',\'d\',this.value)"></td>'
+     +(TS?'<td class="num mu" style="font-size:12px">'+(b.a?nf(b.a):'–')+' / '+(b.d?nf(b.d):'–')+'</td>':'')
+     +'<td>'+(TS?'':'<input type="checkbox" class="chk"'+(t.anakP[p[0]]?' checked':'')+' onchange="TW.anakP[\''+p[0]+'\']=this.checked?1:0;if(!this.checked)delete TW.anakP[\''+p[0]+'\']">')+'</td></tr>'}).join('')
+   +(P.length?'':'<tr><td colspan="6" class="mu">'+(TALL?'Tidak ada produk.':'Belum ada produk yang dikerjakan makloon. Centang "semua produk POS" untuk mengisi tarif lebih dulu.')+'</td></tr>')+'</table></div>'
+   +'<details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700">Tarif per kategori (cadangan bila tarif produk kosong)</summary><table style="margin-top:6px"><tr><th>KATEGORI</th><th class="num">ANAK</th><th class="num">DEWASA</th></tr>'
+   +Object.keys(cats).sort().map(function(c){var v=t.c[c]||{};return '<tr><td>'+esc(c)+'</td><td class="num"><input class="tin" type="number" min="0" value="'+(v.a||'')+'" data-c="'+esc(c)+'" onchange="tCat(this.dataset.c,\'a\',this.value)"></td><td class="num"><input class="tin" type="number" min="0" value="'+(v.d||'')+'" data-c="'+esc(c)+'" onchange="tCat(this.dataset.c,\'d\',this.value)"></td></tr>'}).join('')+'</table></details>'
+   +'<div class="row" style="margin-top:12px"><span class="note" style="margin:0">Ukuran anak dikenali otomatis dari nama produk/kategori/ukuran (anak, angka 2–12). Tarif dikunci menurut tanggal barang dikirim: perubahan berlaku untuk barang yang dikirim setelah disimpan; barang yang dulu belum punya tarif ikut tarif ini.'+(last?' Terakhir disimpan '+fdl(last.date)+' oleh '+esc(last.by)+'.':'')+'</span><span class="sp"></span><button class="btn" onclick="TW=null;render()">Batalkan perubahan</button><button class="btn pri" onclick="simpanTarif(this)">Simpan tarif</button></div></div>';
+  return h}
+function tSet(pid,g,v){var t=tw(),o=TS?(t.k[TS]=t.k[TS]||{}):t.p;o[pid]=o[pid]||{};if(+v>0)o[pid][g]=Math.round(+v);else delete o[pid][g];if(!Object.keys(o[pid]).length)delete o[pid]}
+function tCat(c,g,v){var t=tw();t.c[c]=t.c[c]||{};if(+v>0)t.c[c][g]=Math.round(+v);else delete t.c[c][g];if(!Object.keys(t.c[c]).length)delete t.c[c]}
+async function simpanTarif(b){var t=tw();Object.keys(t.k).forEach(function(m){if(!Object.keys(t.k[m]).length)delete t.k[m]});var r=await run({act:'tarif',t:t},'Tarif tersimpan',b);if(r){D.tf.push(r);TW=null;render()}}
+
+/* ---------------- KASBON ---------------- */
+function vKasbon(L){if(!KM)KM=SEL||(L[0]||{}).id||'';var h='<div class="grid"><div>'+mkKartu(L,'pilihKm',KM)+'</div><div class="card">';
+  if(!KM)return h+'</div></div>';var E=[];D.ksb.filter(function(k){return k.mk===KM&&k.st!=='hapus'}).forEach(function(k){E.push({d:k.date,ket:k.ket||'Kasbon',in:k.jml,id:k.id})});
+  D.byr.filter(function(b){return b.mk===KM&&b.st!=='batal'&&+b.data.kasbon}).forEach(function(b){E.push({d:b.data.tgl||b.date,ket:'Potong bayar '+b.no,out:+b.data.kasbon})});
+  E.sort(function(a,b){return dayOf(a.d)<dayOf(b.d)?-1:1});var s=0;
+  h+='<div class="row"><h2 style="font-size:24px">Kasbon '+esc(mkN(KM))+'</h2><span class="sp"></span><span class="big warn">sisa '+rp(kasbonSisa(KM))+'</span></div><table style="margin-top:8px"><tr><th>TANGGAL</th><th>KETERANGAN</th><th class="num">KASBON</th><th class="num">POTONG</th><th class="num">SISA</th><th></th></tr>'
+   +E.map(function(e){s+=(e.in||0)-(e.out||0);return '<tr><td>'+fd(e.d)+' '+dayOf(e.d).slice(0,4)+'</td><td>'+esc(e.ket)+'</td><td class="num">'+(e.in?rp(e.in):'')+'</td><td class="num">'+(e.out?rp(e.out):'')+'</td><td class="num"><b>'+rp(s)+'</b></td><td>'+(e.id?'<button class="btn sm dg" onclick="hapusKasbon(\''+e.id+'\',this)">Hapus</button>':'')+'</td></tr>'}).join('')
+   +(E.length?'':'<tr><td colspan="6" class="mu">Belum ada kasbon.</td></tr>')+'</table>'
+   +'<h3 style="font-size:19px;margin-top:16px">Kasbon baru</h3><div class="row" style="align-items:flex-end"><label class="f">Tanggal<input id="kt" type="date" value="'+TODAY+'"></label><label class="f">Jumlah (Rp)<input id="kj" type="number" min="0" class="tin" style="width:140px"></label><label class="f" style="flex:1;min-width:180px">Keterangan<input id="kk" maxlength="120" placeholder="mis. kasbon tunai"></label><button class="btn pri" onclick="tambahKasbon(this)">Tambah kasbon</button></div>'
+   +'<div class="note">Potongan otomatis tiap bayar: '+rp(setMk(KM).potong)+' (atur di tab Atur makloon; bisa diubah saat bayar).</div>';
+  return h+'</div></div>'}
+function pilihKm(id){KM=id;render()}
+async function tambahKasbon(b){var r=await run({act:'kasbon',mk:KM,jml:+$('kj').value||0,tgl:$('kt').value,ket:$('kk').value},'Kasbon tercatat',b);if(r){D.ksb.push(r);render()}}
+async function hapusKasbon(id,b){if(!confirm('Hapus catatan kasbon ini?'))return;var r=await run({act:'kasbonHapus',id:id},'Kasbon dihapus',b);if(r){D.ksb.forEach(function(k){if(k.id===id)k.st='hapus'});render()}}
+
+/* ---------------- RIWAYAT ---------------- */
+function vRiwayat(L){var B=D.byr.filter(function(b){return !RM||b.mk===RM}).slice().reverse();
+  var h='<div class="card"><div class="row" style="margin-bottom:8px"><h2 style="font-size:24px">Riwayat pembayaran</h2><span class="sp"></span><select onchange="RM=this.value;render()"><option value="">Semua makloon</option>'+L.map(function(m){return '<option value="'+m.id+'"'+(RM===m.id?' selected':'')+'>'+esc(m.name)+'</option>'}).join('')+'</select></div>'
+   +'<div class="scroll"><table><tr><th>NOTA</th><th>TANGGAL BAYAR</th><th>MAKLOON</th><th>BARANG DITERIMA</th><th class="num">PCS</th><th class="num">SUBTOTAL</th><th class="num">KASBON</th><th class="num">DIBAYAR</th><th>CARA</th><th></th></tr>'
+   +B.map(function(b){var X=b.data.baris||[],ds=X.map(function(x){return dayOf(x.date)}).sort(),bt=b.st==='batal';
+     return '<tr class="'+(bt?'paid':'')+'"><td><b>'+esc(b.no)+'</b>'+(bt?' <span class="pill bad">batal</span><div style="font-size:11px">'+esc((b.data.batal||{}).alasan||'')+'</div>':'')+'</td><td>'+fd(b.data.tgl||b.date)+' '+dayOf(b.data.tgl||b.date).slice(0,4)+'<div class="mu" style="font-size:11px">'+esc(b.by)+'</div></td><td>'+esc(mkN(b.mk))+'</td><td>'+(ds.length?fd(ds[0])+(ds.length>1&&ds[0]!==ds[ds.length-1]?' – '+fd(ds[ds.length-1]):''):'')+' <span class="mu">· '+X.length+' baris</span></td>'
+      +'<td class="num">'+nf(X.reduce(function(a,x){return a+x.q},0))+'</td><td class="num">'+rp(b.data.sub)+'</td><td class="num warn">'+(+b.data.kasbon?'− '+rp(b.data.kasbon):'')+'</td><td class="num"><b>'+rp(b.data.total)+'</b></td><td>'+esc(b.data.cara||'')+'</td>'
+      +'<td class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn sm" onclick="cetakNota(\''+b.id+'\')">Nota</button><button class="btn sm" onclick="waNota(\''+b.id+'\')">WA</button>'+(bt?'':'<button class="btn sm dg" onclick="batalBayar(\''+b.id+'\',this)">Batalkan</button>')+'</td></tr>'}).join('')
+   +(B.length?'':'<tr><td colspan="10" class="mu">Belum ada pembayaran.</td></tr>')+'</table></div><div class="note">Pembayaran yang dibatalkan membuat barisnya kembali muncul di Tagihan dan potongan kasbonnya kembali ke sisa kasbon.</div></div>';
+  return h}
+async function batalBayar(id,b){var a=prompt('Alasan membatalkan pembayaran ini?');if(a===null)return;if(!a.trim())return toast('Alasan wajib diisi',1);
+  var r=await run({act:'batalBayar',id:id,alasan:a},'Pembayaran dibatalkan',b);if(r){D.byr.forEach(function(x){if(x.id===id){x.st='batal';x.data.batal={alasan:a}}});render()}}
+
+/* ---------------- ATUR MAKLOON ---------------- */
+function vAtur(L){var h='<div class="card"><h2 style="font-size:24px">Jadwal bayar & kasbon per makloon</h2><div class="scroll"><table style="margin-top:8px"><tr><th>MAKLOON</th><th>JADWAL BAYAR</th><th>HARI BAYAR</th><th class="num">POTONG KASBON / BAYAR</th><th>NO. WHATSAPP</th></tr>'
+   +L.map(function(m){var s=setMk(m.id);return '<tr data-mk="'+m.id+'"><td><b>'+esc(m.name)+'</b></td><td><select data-k="jadwal"><option value="bebas"'+(s.jadwal==='bebas'?' selected':'')+'>Bebas (pilih sendiri)</option><option value="minggu"'+(s.jadwal==='minggu'?' selected':'')+'>Mingguan</option><option value="order"'+(s.jadwal==='order'?' selected':'')+'>Per order selesai</option></select></td>'
+     +'<td><select data-k="hari">'+HR.map(function(d,i){return '<option value="'+i+'"'+(s.hari===i?' selected':'')+'>'+d+'</option>'}).join('')+'</select></td><td class="num"><input data-k="potong" type="number" min="0" class="tin" style="width:130px" value="'+(s.potong||'')+'"></td><td><input data-k="wa" inputmode="tel" placeholder="08…" value="'+esc(s.wa)+'"></td></tr>'}).join('')+'</table></div>'
+   +'<div class="row" style="margin-top:12px"><span class="note" style="margin:0">Nama makloon ditambah/dihapus di menu Produksi → Pengaturan → Makloon. Mingguan: tagihan dirangkum sampai hari bayar terakhir. Per order selesai: tiap baris diberi tanda apakah order sudah kembali semua.</span><span class="sp"></span><button class="btn pri" onclick="simpanAtur(this)">Simpan</button></div></div>';
+  return h}
+async function simpanAtur(b){var o={mk:{}};document.querySelectorAll('tr[data-mk]').forEach(function(tr){var s={};tr.querySelectorAll('[data-k]').forEach(function(e){s[e.dataset.k]=e.dataset.k==='hari'||e.dataset.k==='potong'?(+e.value||0):e.value});o.mk[tr.dataset.mk]=s});
+  var r=await run({act:'atur',set:o},'Pengaturan tersimpan',b);if(r){D.set=r.set;render()}}
+
+(function(){POSBAR.mount({active:'makloon',replace:'#hd'});if(!POSBAR.cred()){POSBAR.block();return}load()})();
+</script>
+</body>
+</html>
