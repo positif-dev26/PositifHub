@@ -123,7 +123,26 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 dialog h3{font-size:24px;margin-bottom:10px}
 .load{padding:60px 0;text-align:center;color:var(--mu)}
 .slip{display:none}
-@media(max-width:760px){.lay{flex-direction:column;gap:10px;padding:10px 10px 0}#tabs{position:sticky;top:var(--pbh,60px);flex-direction:row;overflow-x:auto;width:100%;border-radius:18px;padding:6px;scrollbar-width:none}#tabs::-webkit-scrollbar{display:none}#tabs .ti{flex:none;width:76px;padding:8px 2px}#tabs hr{display:none}.rkd{position:static}.hide-sm{display:none}}
+.wsm{display:none}
+@media(max-width:760px){
+ .lay{flex-direction:column;gap:10px;padding:10px 10px calc(76px + env(safe-area-inset-bottom,0px))}
+ .rkd{position:static}.hide-sm{display:none}
+ html,body{overscroll-behavior-y:none}
+ /* HP: menu Kinerja = bar bawah rata ke tepi layar (samakan dengan Stok Bahan Baku) */
+ #tabs{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:50;width:auto;margin:0;flex-direction:row;justify-content:space-around;align-items:stretch;gap:0;overflow-x:auto;scrollbar-width:none;padding:0 0 env(safe-area-inset-bottom,0px);background:#0c0c0c;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;transform:translate3d(0,0,0);will-change:transform}
+ #tabs::-webkit-scrollbar{display:none}
+ #tabs .wsb,#tabs hr,#tabs .ti.rf{display:none}
+ #tabs .ti{position:relative;flex:1 0 auto;width:auto;min-width:58px;height:56px;padding:0 4px;gap:3px;justify-content:center;border-radius:0;background:transparent;box-shadow:none;color:#8d8d88;font:500 11px/1 Barlow,sans-serif;white-space:nowrap}
+ #tabs .ti:hover{background:transparent;color:#8d8d88}
+ #tabs .ti.on{background:transparent;box-shadow:none;color:var(--ac);font-weight:600}
+ #tabs .ti.on:before{content:"";position:absolute;top:0;left:28%;right:28%;height:3px;border-radius:0 0 3px 3px;background:var(--ac)}
+ #tabs .bd{top:3px;right:calc(50% - 24px)}
+ /* nama workshop pindah ke atas isi halaman */
+ .wsm{display:flex;align-items:center;gap:8px;padding:6px 12px;border:1px solid var(--line);border-radius:12px;background:#0c0c0c;font-size:13px}
+ .wsm small{font-size:10px;letter-spacing:.08em;color:var(--mu)}
+ .wsm b{font:700 16px 'Barlow Condensed',sans-serif;color:var(--ac)}
+ .wsm a{margin-left:auto;font-size:12px;color:var(--mu);text-decoration:none}
+}
 @media print{
  body{background:#fff;color:#000}
  .pbar,#tabs,main,#toast{display:none!important}
@@ -261,9 +280,10 @@ function render(){
   var lain=(D.gudang||[]).filter(function(g){return String(g.id)!==WS});
   $('tabs').innerHTML='<div class="wsb"><small>WORKSHOP</small><b>'+esc(gN(WS).replace(/^Workshop\s+/,''))+'</b>'+((D.me.peran==='owner'||D.me.peran==='admin')&&lain.length?'<a href="kinerja.html?ws='+encodeURIComponent(lain[0].id)+'" title="Buka '+esc(wsN(lain[0].name))+'">ganti <span class=mi>swap_horiz</span></a>':'')+'</div>'+tabs().map(function(t){var ic=MSI(t[0]);
     return '<button class="ti'+(t[0]===TAB?' on':'')+'" onclick="go(\''+t[0]+'\')"'+(t[0]===TAB?' aria-current="page"':'')+'>'+ic+t[1]+(t[2]?'<span class="bd">'+t[2]+'</span>':'')+'</button>'}).join('')
-   +'<hr><button class="ti" onclick="load()" title="Muat ulang">'+MSI('ulang')+'Muat ulang</button>';
+   +'<hr><button class="ti rf" onclick="load()" title="Muat ulang">'+MSI('ulang')+'Muat ulang</button>';
   var f={jobdesk:vSetor,hasil:vHasil,unit:vUnit,rekap:vRekap,peraturan:vPer,atur:vAtur}[TAB];
-  $('v').innerHTML=f?f():'<div class="card">Akun ini belum punya izin Kinerja.</div>'}
+  var wb=$('tabs').querySelector('.wsb');
+  $('v').innerHTML=(wb?'<div class="wsm">'+wb.innerHTML+'</div>':'')+(f?f():'<div class="card">Akun ini belum punya izin Kinerja.</div>')}
 function go(t){TAB=t;if(t!=='jobdesk')keluar(true);render();scrollTo(0,0);if(perluJobs()&&(!D.jobsOk||Date.now()-JOBS_AT>60000))loadJobs()}
 
 /* ---------- hitungan minggu per karyawan ---------- */
