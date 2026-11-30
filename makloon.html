@@ -94,28 +94,31 @@ var D=null,TAB='tagihan',SEL='',DARI='',SAMPAI='',LUNAS_ON=false,CHK={},TW=null,
 function mkN(id){var m=(D.mk||[]).filter(function(x){return x.id===id})[0];return m?m.name:String(id||'').replace(/^mk:/,'')}
 function mkList(){var ids={};(D.mk||[]).forEach(function(m){ids[m.id]=1});D.cat.forEach(function(r){ids[r.mk]=1});return Object.keys(ids).map(function(id){return{id:id,name:mkN(id)}})}
 function setMk(id){var s=(D.set.mk||{})[id]||{};return{jadwal:s.jadwal||'bebas',hari:s.hari!=null?+s.hari:6,potong:+s.potong||0,wa:s.wa||''}}
-function prodOf(vid){var v=D.vr[vid]||['','',''],p=D.PR[v[0]]||[v[0],'',''];return{pid:v[0],size:v[1],color:v[2],name:p[1],cat:p[2]}}
+/* setoran manual memakai vid 'J:<idJenis>:<a|d>' */
+function jvid(vid){var m=/^J:([\w-]+):([ad])$/.exec(String(vid||''));return m?{jid:m[1],g:m[2]}:null}
+function jNama(jid){var t=(TW||tfLast()||{});for(var i=D.tf.length-1;i>=-1;i--){var J=((i<0?t:D.tf[i].t)||{}).j||[];var x=J.filter(function(j){return j.id===jid})[0];if(x)return x.n}return ''}
+function prodOf(vid){var mj=jvid(vid);if(mj)return{pid:'',jid:mj.jid,size:mj.g==='a'?'Anak':'Dewasa',color:'',name:jNama(mj.jid)||'(jenis dihapus)',cat:'',manual:1};var v=D.vr[vid]||['','',''],p=D.PR[v[0]]||[v[0],'',''];return{pid:v[0],size:v[1],color:v[2],name:p[1],cat:p[2]}}
 function tfLast(){return D.tf.length?D.tf[D.tf.length-1].t:{}}
-function isAnak(vid,t){var p=prodOf(vid);t=t||tfLast();if((t.anakP||{})[p.pid])return true;
+function isAnak(vid,t){var mj=jvid(vid);if(mj)return mj.g==='a';var p=prodOf(vid);t=t||tfLast();if((t.anakP||{})[p.pid])return true;
   return /anak|kids?\b|bayi|baby/i.test(p.name+' '+p.cat+' '+p.size)||/^\s*\d{1,2}(\s*[-–\/]\s*\d{1,2})?\s*(th|thn|tahun|y)?\s*$/i.test(p.size)}
 function grp(vid){return isAnak(vid)?'a':'d'}
 /* urutan harga: master harga khusus makloon > master harga dasar (menurut jenis produk) > tarif lama per produk/kategori */
-function tval(t,mk,vid){if(!t)return 0;var p=prodOf(vid),g=isAnak(vid,t)?'a':'d',jid=(t.jm||{})[p.pid],hk=jid?(((t.hk||{})[mk]||{})[jid]||{}):{},hb=jid?((t.h||{})[jid]||{}):{},k=((t.k||{})[mk]||{})[p.pid]||{},b=(t.p||{})[p.pid]||{},c=(t.c||{})[p.cat]||{};
+function tval(t,mk,vid){if(!t)return 0;var p=prodOf(vid),g=isAnak(vid,t)?'a':'d',jid=p.jid||(t.jm||{})[p.pid],hk=jid?(((t.hk||{})[mk]||{})[jid]||{}):{},hb=jid?((t.h||{})[jid]||{}):{},k=((t.k||{})[mk]||{})[p.pid]||{},b=(t.p||{})[p.pid]||{},c=(t.c||{})[p.cat]||{};
   return +hk[g]||+hb[g]||+k[g]||+b[g]||+c[g]||0}
 /* tarif dikunci menurut tanggal kirim: pakai daftar tarif yang berlaku saat barang dikirim; kalau saat itu belum diisi, pakai tarif terbaru */
 function tarifOf(vid,mk,kd){var t=null;for(var i=D.tf.length-1;i>=0;i--){if(String(D.tf[i].date)<=String(kd)){t=D.tf[i].t;break}}
   var v=tval(t,mk,vid);return v||tval(tfLast(),mk,vid)}
 function lunasMap(){var o={};D.byr.forEach(function(b){if(b.st==='batal')return;(b.data.baris||[]).forEach(function(x){o[x.rid]=b})});return o}
 /* baris tagihan = setiap catatan "terima" */
-function baris(mk){var L=lunasMap(),kir=D.cat.filter(function(r){return r.jenis==='kirim'&&r.mk===mk}),rej=D.cat.filter(function(r){return r.jenis==='reject'&&r.mk===mk});
-  return D.cat.filter(function(r){return r.jenis==='terima'&&r.mk===mk}).map(function(r){
+function baris(mk){var L=lunasMap(),kir=D.cat.filter(function(r){return r.jenis==='kirim'&&r.mk===mk}),rej=D.cat.filter(function(r){return r.jenis==='reject'&&r.mk===mk&&r.st!=='hapus'});
+  return D.cat.filter(function(r){return r.jenis==='terima'&&r.mk===mk&&r.st!=='hapus'}).map(function(r){
     var kd=kir.filter(function(k){return k.no===r.no&&k.vid===r.vid&&k.date<=r.date}).map(function(k){return k.date}).sort()[0]||r.date;
-    var b=L[r.id],paidT=b?((b.data.baris||[]).filter(function(x){return x.rid===r.id})[0]||{}).tarif:0,t=b?paidT:tarifOf(r.vid,mk,kd);
-    var rj=rej.filter(function(x){return x.no===r.no&&x.vid===r.vid&&dayOf(x.date)===dayOf(r.date)}).reduce(function(s,x){return s+x.q},0);
+    var b=L[r.id],paidT=b?((b.data.baris||[]).filter(function(x){return x.rid===r.id})[0]||{}).tarif:0,t=b?paidT:(+r.hrg||tarifOf(r.vid,mk,kd));
+    var rj=rej.filter(function(x){return r.src==='manual'?x.jid===r.id:(x.src!=='manual'&&x.no===r.no&&x.vid===r.vid&&dayOf(x.date)===dayOf(r.date))}).reduce(function(s,x){return s+x.q},0);
     var p=prodOf(r.vid);return{r:r,id:r.id,day:dayOf(r.date),kd:kd,no:r.no,vid:r.vid,name:r.name,p:p,g:grp(r.vid),q:r.q,rj:rj,tarif:t,jml:r.q*t,lunas:b||null}})
    .sort(function(a,b){return a.day<b.day?-1:a.day>b.day?1:(a.no<b.no?-1:1)})}
 /* status per order/varian di makloon */
-function posisi(mk){var G={};D.cat.filter(function(r){return r.mk===mk}).forEach(function(r){var k=r.no+'|'+r.vid;var g=G[k]=G[k]||{no:r.no,vid:r.vid,name:r.name,kirim:0,terima:0,reject:0,tarik:0,d0:r.date};
+function posisi(mk){var G={};D.cat.filter(function(r){return r.mk===mk&&r.src!=='manual'&&r.st!=='hapus'}).forEach(function(r){var k=r.no+'|'+r.vid;var g=G[k]=G[k]||{no:r.no,vid:r.vid,name:r.name,kirim:0,terima:0,reject:0,tarik:0,d0:r.date};
   g[r.jenis]=(g[r.jenis]||0)+r.q;if(r.jenis==='kirim'&&r.date<g.d0)g.d0=r.date});
   return Object.keys(G).map(function(k){var g=G[k];g.sisa=Math.max(0,g.kirim-g.terima-g.reject-g.tarik);return g})}
 function kasbonSisa(mk){var s=0;D.ksb.forEach(function(k){if(k.mk===mk&&k.st!=='hapus')s+=k.jml});D.byr.forEach(function(b){if(b.mk===mk&&b.st!=='batal')s-=+(b.data.kasbon||0)});return s}
@@ -149,7 +152,7 @@ function vTagihan(L){var h='<div class="grid"><div>'+mkKartu(L,'pilihMk')+'</div
   var V=B.filter(function(x){return x.day>=DARI&&x.day<=SAMPAI&&(LUNAS_ON||!x.lunas)});
   if(!Object.keys(CHK).length)V.forEach(function(x){if(!x.lunas&&x.tarif)CHK[x.id]=1});
   var tun=orderTuntas(SEL),sel=V.filter(function(x){return CHK[x.id]&&!x.lunas}),sub=sel.reduce(function(a,x){return a+x.jml},0),pcs=sel.reduce(function(a,x){return a+x.q},0);
-  h+='<div class="row"><h2 style="font-size:26px">'+esc(mkN(SEL))+'</h2><span class="sp"></span><button class="btn sm" onclick="notaTagihan()">Cetak rincian</button><button class="btn sm" onclick="waTagihan()">Kirim WA</button></div>'
+  h+='<div class="row"><h2 style="font-size:26px">'+esc(mkN(SEL))+'</h2><span class="sp"></span><button class="btn sm pri" onclick="manBuka()">+ Setoran manual</button><button class="btn sm" onclick="notaTagihan()">Cetak rincian</button><button class="btn sm" onclick="waTagihan()">Kirim WA</button></div>'
    +'<div class="row" style="margin:10px 0"><label class="f">Dari<input type="date" value="'+DARI+'" onchange="DARI=this.value;CHK={};render()"></label><label class="f">Sampai<input type="date" value="'+SAMPAI+'" onchange="SAMPAI=this.value;CHK={};render()"></label>'
    +'<div class="row" style="align-self:flex-end;gap:6px">'+(rg?'<button class="btn sm" onclick="DARI=\''+(un.length&&un[0].day<rg[0]?un[0].day:rg[0])+'\';SAMPAI=\''+rg[1]+'\';CHK={};render()">Sampai '+HR[s.hari]+' '+fd(rg[1]).replace(/^\S+\s/,'')+'</button>':'')
    +'<button class="btn sm" onclick="DARI=\''+(un.length?un[0].day:TODAY)+'\';SAMPAI=\''+TODAY+'\';CHK={};render()">Semua belum dibayar</button><button class="btn sm" onclick="DARI=\''+addD(TODAY,-6)+'\';SAMPAI=\''+TODAY+'\';CHK={};render()">7 hari terakhir</button></div>'
@@ -161,8 +164,8 @@ function vTagihan(L){var h='<div class="grid"><div>'+mkKartu(L,'pilihMk')+'</div
   days.forEach(function(d){var X=G[d],can=X.filter(function(x){return !x.lunas&&x.tarif}),all=can.length&&can.every(function(x){return CHK[x.id]});
     h+='<tr class="dh"><td>'+(can.length?'<input type="checkbox" class="chk" title="Pilih semua di tanggal ini"'+(all?' checked':'')+' onchange="chkDay(\''+d+'\',this.checked)">':'')+'</td><td colspan="3">'+fd(d)+' '+d.slice(0,4)+' <span class="mu" style="font-weight:500">· '+X.length+' variasi</span></td><td class="num">'+nf(X.reduce(function(a,x){return a+x.q},0))+'</td><td class="num bad">'+(X.reduce(function(a,x){return a+x.rj},0)||'')+'</td><td></td><td class="num">'+rp(X.reduce(function(a,x){return a+x.jml},0))+'</td><td></td></tr>';
     X.forEach(function(x){var tt=tun[x.no]===0;h+='<tr class="'+(x.lunas?'paid':'')+'"><td>'+(x.lunas?'':'<input type="checkbox" class="chk"'+(CHK[x.id]?' checked':'')+(x.tarif?'':' disabled')+' onchange="chk1(\''+x.id+'\',this.checked)">')+'</td>'
-      +'<td><b>'+esc(x.no)+'</b>'+(s.jadwal==='order'?'<div style="font-size:11px" class="'+(tt?'ok':'warn')+'">'+(tt?'order kembali semua':'order belum kembali semua')+'</div>':'')+'</td><td>'+esc(x.p.name||x.name)+(x.p.color?' <span class="mu">'+esc(x.p.color)+'</span>':'')+'</td><td>'+esc(x.p.size||'—')+' <span class="mu" style="font-size:12px">'+(x.g==='a'?'Anak':'Dewasa')+'</span></td>'
-      +'<td class="num">'+nf(x.q)+'</td><td class="num bad">'+(x.rj?x.rj+' <span style="font-size:11px">tdk dibayar</span>':'')+'</td><td class="num">'+(x.tarif?rp(x.tarif):'<span class="bad">'+(jenisOf(x.p.pid,tfLast()||{})?'harga kosong':'jenis belum dipilih')+'</span>')+'</td><td class="num">'+rp(x.jml)+'</td><td>'+(x.lunas?'<span class="pill ok">'+esc(x.lunas.no)+'</span>':'')+'</td></tr>'})});
+      +'<td><b>'+esc(x.no)+'</b>'+(x.p.manual?' <span class="pill" style="color:var(--bl)">manual</span>'+(x.lunas?'':' <button class="btn sm" style="min-height:26px;padding:2px 8px" title="Ubah / hapus" onclick="manBuka(\''+x.id+'\')">✎</button>'):'')+(x.r.hrg&&!x.lunas?'<div class="warn" style="font-size:11px">harga khusus: '+esc(x.r.alasan||'')+'</div>':'')+(s.jadwal==='order'&&!x.p.manual?'<div style="font-size:11px" class="'+(tt?'ok':'warn')+'">'+(tt?'order kembali semua':'order belum kembali semua')+'</div>':'')+'</td><td>'+esc(x.p.name||x.name)+(x.p.color?' <span class="mu">'+esc(x.p.color)+'</span>':'')+'</td><td>'+(x.p.manual?esc(x.p.size):esc(x.p.size||'—')+' <span class="mu" style="font-size:12px">'+(x.g==='a'?'Anak':'Dewasa')+'</span>')+'</td>'
+      +'<td class="num">'+nf(x.q)+'</td><td class="num bad">'+(x.rj?x.rj+' <span style="font-size:11px">tdk dibayar</span>':'')+'</td><td class="num">'+(x.tarif?rp(x.tarif):'<span class="bad">'+((x.p.jid||jenisOf(x.p.pid,tfLast()||{}))?'harga kosong':'jenis belum dipilih')+'</span>')+'</td><td class="num">'+rp(x.jml)+'</td><td>'+(x.lunas?'<span class="pill ok">'+esc(x.lunas.no)+'</span>':'')+'</td></tr>'})});
   var allTot=V.filter(function(x){return !x.lunas}).reduce(function(a,x){return a+x.jml},0),ks=Math.max(0,kasbonSisa(SEL)),pot=Math.min(ks,s.potong||0,sub);
   h+='<tr class="tt"><td></td><td colspan="5" class="mu" style="padding-top:12px">'+days.length+' tanggal · '+fd(DARI)+' – '+fd(SAMPAI)+' · belum dibayar '+rp(allTot)+'</td><td class="num" style="padding-top:12px">Terpilih ('+nf(pcs)+' pcs)</td><td class="num" style="padding-top:12px"><b>'+rp(sub)+'</b></td><td></td></tr>'
    +(ks?'<tr class="tt"><td></td><td colspan="5"></td><td class="num">Potong kasbon <span class="mu">(sisa '+rp(ks)+')</span></td><td class="num warn">− '+rp(pot)+'</td><td></td></tr>':'')
@@ -185,6 +188,38 @@ async function simpanBayar(b){var S=terpilih(),k=+$('bk').value||0,sub=S.reduce(
   if(!r)return;r.data=r.data||{};D.byr.push(r);CHK={};$('dlg').close();render();
   var d=$('dlg');d.innerHTML='<h2 style="font-size:26px">Tersimpan · '+esc(r.no)+'</h2><p>'+esc(mkN(SEL))+' dibayar <b class="ac">'+rp(r.data.total)+'</b>.</p><div class="row"><span class="sp"></span><button class="btn" onclick="$(\'dlg\').close()">Tutup</button><button class="btn" onclick="waNota(\''+r.id+'\')">Kirim WA</button><button class="btn pri" onclick="cetakNota(\''+r.id+'\')">Cetak nota</button></div>';d.showModal()}
 
+/* ---------------- SETORAN MANUAL ---------------- */
+function manBuka(id){var r=id?D.cat.filter(function(c){return c.id===id})[0]:null,mj=r?jvid(r.vid):null,J=(tfLast()||{}).j||[],rj=r?D.cat.filter(function(c){return c.jenis==='reject'&&c.jid===r.id&&c.st!=='hapus'}).reduce(function(a,c){return a+c.q},0):0;
+  var d=$('dlg');d.innerHTML='<h2 style="font-size:26px">'+(r?'Ubah':'Tambah')+' setoran manual · '+esc(mkN(SEL))+'</h2>'
+   +'<div class="note" style="margin:2px 0 10px">Hanya untuk pembayaran makloon: tidak mengubah stok maupun tahap Produksi. Barang yang juga diterima lewat Produksi jangan dicatat lagi di sini.</div>'
+   +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label class="f">Tanggal setor<input id="mt" type="date" value="'+(r?dayOf(r.date):TODAY)+'" max="'+TODAY+'"></label>'
+   +'<label class="f">No. order / keterangan<input id="mo" maxlength="60" placeholder="mis. PO-1101 atau order lama" value="'+esc(r?r.no:'')+'"></label>'
+   +'<label class="f">Jenis barang<select id="mj" onchange="if(this.value===\'+\')manJenisBaru();else manHarga()"><option value="">— pilih —</option>'+J.map(function(j){return '<option value="'+j.id+'"'+(mj&&mj.jid===j.id?' selected':'')+'>'+esc(j.n)+'</option>'}).join('')+'<option value="+">+ Jenis baru…</option></select></label>'
+   +'<label class="f">Ukuran<select id="mg" onchange="manHarga()"><option value="d"'+(mj&&mj.g==='a'?'':' selected')+'>Dewasa / tanpa ukuran</option><option value="a"'+(mj&&mj.g==='a'?' selected':'')+'>Anak</option></select></label>'
+   +'<label class="f">Jumlah diterima (pcs)<input id="mq" type="number" min="0" value="'+(r?r.q:'')+'" oninput="manHarga()"></label><label class="f">Reject (tidak dibayar)<input id="mr" type="number" min="0" value="'+(rj||'')+'"></label>'
+   +'<label class="f">Harga per pcs<input id="mh" type="number" min="0" value="'+(r&&r.hrg?r.hrg:'')+'" oninput="manHarga()"></label><label class="f">Alasan harga berbeda<input id="ma" maxlength="160" value="'+esc(r?r.alasan||'':'')+'" placeholder="wajib bila harga diubah"></label></div>'
+   +'<label class="f" style="margin-top:10px">Catatan<input id="mn" maxlength="200" value="'+esc(r?r.note||'':'')+'"></label>'
+   +'<div id="mx" class="note"></div>'
+   +'<div class="row" style="margin-top:14px">'+(r?'<button class="btn dg" onclick="manHapus(\''+r.id+'\',this)">Hapus</button>':'')+'<span class="sp"></span><button class="btn" onclick="$(\'dlg\').close()">Batal</button><button class="btn pri" onclick="manSimpan(\''+(r?r.id:'')+'\',this)">Simpan setoran</button></div>';
+  d.showModal();manHarga()}
+function manMaster(){var jid=$('mj').value,g=$('mg').value;return jid?tval(tfLast(),SEL,'J:'+jid+':'+g):0}
+function manHarga(){var e=$('mh'),m=manMaster(),q=+$('mq').value||0;if(!e)return;e.placeholder=m?nf(m)+' (Master harga)':'Master harga kosong — isi harga';
+  var h=+e.value||m,beda=+e.value&&+e.value!==m;$('ma').disabled=!beda;$('ma').style.borderColor=beda?'var(--or)':'';
+  $('mx').innerHTML=q&&h?'Tagihan: '+nf(q)+' × '+rp(h)+' = <b class="ac">'+rp(q*h)+'</b>':(!h&&$('mj').value?'<span class="bad">Master harga untuk jenis ini masih kosong. Isi harga di sini (dengan alasan) atau lengkapi Master harga.</span>':'')}
+async function manJenisBaru(){var n=prompt('Nama jenis barang baru (masuk ke Master produk):');var sel=$('mj');if(!n||!n.trim()){sel.value='';return}n=n.trim();
+  var t=JSON.parse(JSON.stringify(tfLast()||{}));t.j=t.j||[];if(t.j.some(function(j){return j.n.toLowerCase()===n.toLowerCase()})){toast('Jenis itu sudah ada',1);sel.value='';return}
+  var id='j'+Date.now().toString(36);t.j.push({id:id,n:n});var r=await run({act:'tarif',t:t},'Jenis "'+n+'" ditambahkan');if(!r){sel.value='';return}D.tf.push(r);TW=null;
+  var o=document.createElement('option');o.value=id;o.textContent=n;sel.insertBefore(o,sel.lastElementChild);sel.value=id;manHarga()}
+async function manSimpan(id,b){var jid=$('mj').value,g=$('mg').value,m=manMaster(),hv=+$('mh').value||0;
+  if(!jid)return toast('Pilih jenis barang',1);if(hv&&hv===m)hv=0;if(!hv&&!m)return toast('Isi harga per pcs (Master harga jenis ini kosong)',1);
+  if(hv&&!$('ma').value.trim())return toast('Tulis alasan harga berbeda',1);
+  var p={act:'manual',id:id||'',mk:SEL,tgl:$('mt').value,no:$('mo').value,vid:'J:'+jid+':'+g,name:$('mj').selectedOptions[0].textContent,q:+$('mq').value||0,rj:+$('mr').value||0,hrg:hv,alasan:hv?$('ma').value:'',note:$('mn').value};
+  var dup=!id&&baris(SEL).filter(function(x){return !x.p.manual&&x.no===p.no.trim()&&x.day===p.tgl}).length;
+  if(dup&&!confirm('Order '+p.no+' tanggal ini sudah ada yang diterima lewat Produksi. Yakin bukan setoran yang sama?'))return;
+  var r=await run(p,'Setoran tersimpan',b);if(!r)return;$('dlg').close();await muatUlang();if(p.tgl<DARI)DARI=p.tgl;if(p.tgl>SAMPAI)SAMPAI=p.tgl;CHK={};render()}
+async function manHapus(id,b){if(!confirm('Hapus setoran manual ini?'))return;var r=await run({act:'manualHapus',id:id},'Setoran dihapus',b);if(r){$('dlg').close();await muatUlang();CHK={};render()}}
+async function muatUlang(){var d=await api({act:'load'});d.PR={};d.prod.forEach(function(p){d.PR[p[0]]=p});d.set=d.set||{};d.tf.sort(function(a,b){return a.date<b.date?-1:1});D=d}
+
 /* ---------------- nota & WA ---------------- */
 function notaHtml(mk,X,info){var days=[],G={};X.forEach(function(x){var d=dayOf(x.date||x.day);if(!G[d]){G[d]=[];days.push(d)}G[d].push(x)});days.sort();
   var sub=X.reduce(function(a,x){return a+(x.jml!=null?x.jml:x.q*x.tarif)},0);
@@ -199,7 +234,7 @@ function notaHtml(mk,X,info){var days=[],G={};X.forEach(function(x){var d=dayOf(
    +(info.catatan?'<p>Catatan: '+esc(info.catatan)+'</p>':'')
    +'<div style="display:flex;justify-content:space-between;margin-top:40px;text-align:center"><div>Penerima<br><br><br><br>( '+esc(mkN(mk))+' )</div><div>Owner<br><br><br><br>( ______________ )</div></div></div>'}
 function cetak(html){$('nota').innerHTML=html;setTimeout(function(){window.print()},100)}
-function notaBayar(b){var X=(b.data.baris||[]).map(function(x){var r=D.cat.filter(function(c){return c.id===x.rid})[0]||{};var rj=D.cat.filter(function(c){return c.jenis==='reject'&&c.mk===b.mk&&c.no===x.no&&c.vid===x.vid&&dayOf(c.date)===dayOf(x.date)}).reduce(function(a,c){return a+c.q},0);return Object.assign({},x,{rj:rj})});
+function notaBayar(b){var X=(b.data.baris||[]).map(function(x){var r=D.cat.filter(function(c){return c.id===x.rid})[0]||{};var rj=D.cat.filter(function(c){return c.jenis==='reject'&&c.st!=='hapus'&&c.mk===b.mk&&c.no===x.no&&c.vid===x.vid&&dayOf(c.date)===dayOf(x.date)}).reduce(function(a,c){return a+c.q},0);return Object.assign({},x,{rj:rj})});
   var ds=X.map(function(x){return dayOf(x.date)}).sort();return{X:X,info:{judul:'Nota Upah Makloon',no:b.no,tgl:fdl(b.data.tgl||b.date),periode:ds.length?fdl(ds[0])+' – '+fdl(ds[ds.length-1]):'-',kasbon:b.data.kasbon,cara:b.data.cara,catatan:b.data.catatan}}}
 function cetakNota(id){var b=D.byr.filter(function(x){return x.id===id})[0];if(!b)return;var n=notaBayar(b);cetak(notaHtml(b.mk,n.X,n.info))}
 function notaTagihan(){var S=terpilih();if(!S.length)return toast('Centang baris dulu',1);cetak(notaHtml(SEL,S,{judul:'Rincian Tagihan Makloon (belum dibayar)',tgl:fdl(TODAY),periode:fdl(DARI)+' – '+fdl(SAMPAI)}))}
