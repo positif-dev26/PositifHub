@@ -370,18 +370,17 @@ dialog label.cbx,.cbx{position:relative;display:inline-grid;place-items:center;w
  .bar b[style*="min-width:190px"]{flex:1;min-width:0!important}
 }
 /* ===== Riwayat stok: kartu scroll terkunci, kolom bisa diurut & digeser ===== */
-.rhc{display:flex;flex-direction:column;height:calc(100dvh - var(--rtop,170px) - 24px);min-height:280px;-webkit-backdrop-filter:none;backdrop-filter:none}
+.rhc{display:flex;flex-direction:column;height:calc(100dvh - var(--rtop,170px) - 24px - var(--rx,0px));min-height:280px;-webkit-backdrop-filter:none;backdrop-filter:none}
 .rhc>h4{margin:0 0 10px;flex:none}
 .rhs{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 /* scrollbar tipis & samar: hampir tak terlihat, menebal saat disorot */
-.rhs{scrollbar-width:thin;scrollbar-color:rgba(127,127,127,.28) transparent}
-.rhs:hover{scrollbar-color:rgba(127,127,127,.55) transparent}
+@supports not selector(::-webkit-scrollbar){.rhs{scrollbar-width:thin;scrollbar-color:rgba(127,127,127,.28) transparent}.rhs:hover{scrollbar-color:rgba(127,127,127,.55) transparent}}
 .rhs::-webkit-scrollbar{width:6px;height:6px}
 .rhs::-webkit-scrollbar-track,.rhs::-webkit-scrollbar-corner{background:transparent}
 .rhs::-webkit-scrollbar-thumb{background:rgba(127,127,127,.28);border-radius:6px}
 .rhs:hover::-webkit-scrollbar-thumb{background:rgba(127,127,127,.55)}
 .rhs::-webkit-scrollbar-button{display:none;width:0;height:0}
-table.rh{table-layout:fixed;width:100%}
+table.rh{table-layout:fixed;width:100%;border-collapse:separate;border-spacing:0}
 .rh th,.rh td{padding-left:16px;padding-right:16px;overflow-wrap:anywhere}
 .rh th{position:sticky;top:0;z-index:2;background:#0d0d0d;box-shadow:inset 0 -1px 0 var(--bd)}
 .rh th.sh{cursor:pointer;user-select:none;-webkit-user-select:none}
@@ -845,7 +844,7 @@ document.addEventListener("mousedown",function(e){
   addEventListener("mousemove",mv);addEventListener("mouseup",up)});
 document.addEventListener("dblclick",function(e){var h=e.target.closest&&e.target.closest(".rh .rz");if(!h)return;rhSave(RHD);h.closest("table").querySelectorAll("col").forEach(function(c,j){c.style.width=RHD[j]+"px"})});
 /* tinggi kartu: dari posisi atas kartu sampai tepat di atas bar bawah, jadi hanya baris data yang bergulir */
-function rhFit(){var m=function(){var c=document.querySelector(".rhc");if(!c)return;c.style.setProperty("--rtop",Math.round(c.getBoundingClientRect().top+scrollY)+"px")};m();requestAnimationFrame(m);setTimeout(m,300);setTimeout(m,1200);if(!window._rhf){window._rhf=1;addEventListener("resize",m);addEventListener("orientationchange",function(){setTimeout(m,200)})}}
+function rhFit(){var m=function(){var c=document.querySelector(".rhc");if(!c)return;c.style.setProperty("--rtop",Math.round(c.getBoundingClientRect().top+scrollY)+"px");c.style.setProperty("--rx","0px");if(matchMedia("(min-width:761px)").matches){var de=document.documentElement,ov=de.scrollHeight-de.clientHeight;if(ov>0)c.style.setProperty("--rx",ov+"px")}};m();requestAnimationFrame(m);setTimeout(m,300);setTimeout(m,1200);if(!window._rhf){window._rhf=1;addEventListener("resize",m);addEventListener("orientationchange",function(){setTimeout(m,200)})}}
 function vRiwayat(){
   return'<div class="panel rhc"><h4>Riwayat · '+GN()+'</h4><div class="rhs"><table class="rh" id="rht">'+rhTbl()+'</table></div></div>'}
 function vLap(){
