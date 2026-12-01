@@ -76,7 +76,7 @@ function rwTbl(){
  const pcs=s=>s.items.reduce((x,i)=>x+i.qty,0);
  const its=s=>{const a=s.items.map(i=>`${esc(i.name)} x${i.qty}`),n=a.length,head=`<b>${n} item · ${nf(pcs(s))} pcs</b>`;
   if(n<2)return head+`<div class="il">${a[0]||''}</div>`;
-  return head+`<div class="il">${a[0]} <button class="lnk" style="display:inline" onclick="const p=this.closest('td').querySelector('.ix');p.hidden=!p.hidden;this.textContent=p.hidden?'+${n-1} item lainnya':'Ringkas'">+${n-1} item lainnya</button></div><div class="ix" hidden>${a.slice(1).map(x=>`<div class="il">${x}</div>`).join('')}</div>`};
+  return head+`<div class="il">${a[0]} <button class="lnk" style="display:inline" onclick="tgIx(this)">+${n-1} item lainnya</button></div><div class="ix" hidden>${a.slice(1).map(x=>`<div class="il">${x}</div>`).join('')}<div class="il"><button class="lnk" style="display:inline" onclick="tgIx(this)">Ringkas</button></div></div>`};
  let L=S.sales.slice();
  if(rwS.k){const f={id:s=>s.id,date:s=>+new Date(s.date),item:pcs,pay:s=>String(s.pay),total:s=>s.total}[rwS.k];
   L.sort((a,b)=>{const x=f(a),y=f(b);return (typeof x==='string'?x.localeCompare(y,'id',{numeric:true}):x-y)*rwS.d})}
@@ -85,6 +85,7 @@ function rwTbl(){
  return `<colgroup>${rwW().map(w=>`<col style="width:${w}px">`).join('')}</colgroup><tr>${th}</tr>`+
  (L.length?L.map(s=>`<tr><td class="mo">${s.id}</td><td>${dt(s.date)}<br><small>${tm(s.date)}</small></td><td class="it">${its(s)}</td><td><span class="badge">${s.pay}</span></td><td class="r"><b>${rp(s.total)}</b></td><td><button class="btn sec" onclick="receipt(S.sales.find(x=>x.id==='${s.id}'))">Struk</button></td></tr>`).join(''):'<tr><td colspan="6" class="muted">Belum ada transaksi. Selesaikan penjualan pertama di menu Kasir.</td></tr>')
 }
+function tgIx(b){const td=b.closest('td'),p=td.querySelector('.ix'),o=td.querySelector('.il .lnk');p.hidden=!p.hidden;o.style.display=p.hidden?'inline':'none'}
 function rwSort(k){if(Date.now()-(window._rzEnd||0)<200)return;rwS=rwS.k===k?{k,d:-rwS.d}:{k,d:1};$('rwt').innerHTML=rwTbl()}
 function rwBind(t){
  t.addEventListener('mousedown',e=>{
