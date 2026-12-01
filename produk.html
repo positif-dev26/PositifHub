@@ -135,6 +135,7 @@ body.rzing{cursor:col-resize;-webkit-user-select:none;user-select:none}
 .rlr{font:500 12px/1 Barlow,sans-serif;letter-spacing:0;text-transform:none;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--muted);cursor:pointer;white-space:nowrap}
 .rlr:hover{color:var(--text);border-color:var(--text)}
 .rlr-m{display:none}
+.rlrow{display:contents}
 /* HP: tabel bergeser ke samping; header dikunci memakai salinan fixed (#rth) di bawah nav, jadi tidak ikut tergulung */
 #rth{display:none;position:fixed;z-index:6;overflow:hidden;background:var(--card);box-shadow:0 6px 8px -6px rgba(0,0,0,.85)}
 #rth.on{display:block}
@@ -143,7 +144,8 @@ body.rzing{cursor:col-resize;-webkit-user-select:none;user-select:none}
  table.rt{font-size:13px}table.rt td{padding:8px}
  table.rt th{position:relative!important;top:auto!important}
  .rlr-d{display:none}.rlr-m{display:inline-block}
- h1.pt.rlh{display:flex;align-items:center;gap:14px}
+ .rlrow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;box-sizing:border-box;align-self:stretch}
+ .rlr-m{margin-left:auto;flex:none}
 }
 </style>
 </head>
@@ -326,7 +328,7 @@ function rlInit(){if(!$('rth')){const h=document.createElement('div');h.id='rth'
  addEventListener('resize',()=>{if(rlMob()!==rlWas){rlWas=rlMob();if($('rt')){logFill();return}}rlApply();q()});
  addEventListener('orientationchange',()=>setTimeout(q,250))}
 function stokLog(){
- $('pbody').innerHTML=`<div class="pfh"><h1 class="pt rlh">Riwayat stok<button class="rlr rlr-m" onclick="rlReset()" title="Kembalikan lebar kolom dan urutan awal">Reset kolom</button></h1><div class="bar" style="align-items:center;margin:0"><select onchange="lt=this.value;logFill()">${['all','Tambah','Kurangi','Ubah','Penjualan','Hapus'].map(t=>`<option value="${t}" ${lt===t?'selected':''}>${t==='all'?'Semua jenis':t}</option>`).join('')}</select><input id="sq" placeholder="Cari produk atau catatan" value="${esc(sq)}" oninput="sq=this.value;logFill()" style="min-width:160px" autocomplete="off"><button class="rlr rlr-d" onclick="rlReset()" title="Kembalikan lebar kolom dan urutan awal">Reset kolom</button></div></div><div class="card"><div id="sbody" class="scroll"></div></div>`;
+ $('pbody').innerHTML=`<div class="pfh"><div class="rlrow"><h1 class="pt">Riwayat stok</h1><button class="rlr rlr-m" onclick="rlReset()" title="Kembalikan lebar kolom dan urutan awal">Reset kolom</button></div><div class="bar" style="align-items:center;margin:0"><select onchange="lt=this.value;logFill()">${['all','Tambah','Kurangi','Ubah','Penjualan','Hapus'].map(t=>`<option value="${t}" ${lt===t?'selected':''}>${t==='all'?'Semua jenis':t}</option>`).join('')}</select><input id="sq" placeholder="Cari produk atau catatan" value="${esc(sq)}" oninput="sq=this.value;logFill()" style="min-width:160px" autocomplete="off"><button class="rlr rlr-d" onclick="rlReset()" title="Kembalikan lebar kolom dan urutan awal">Reset kolom</button></div></div><div class="card"><div id="sbody" class="scroll"></div></div>`;
  rlInit();const w=$('sbody');w.addEventListener('scroll',rlSync,{passive:true});logFill()}
 const rlKey=k=>a=>{const e=a.e;switch(k){case'date':{const t=new Date(e.date).getTime();return isNaN(t)?-a.i:t}case'name':return String(e.name||'');case'type':return String(e.type||'');case'before':return +e.before||0;case'after':return +e.after||0;case'diff':return (e.after-e.before)||0;default:return String(e.note||'')}};
 function logFill(){
