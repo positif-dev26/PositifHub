@@ -148,6 +148,33 @@ body.rzing{cursor:col-resize;-webkit-user-select:none;user-select:none}
  .rlr-m{margin-left:auto;flex:none}
 }
 </style>
+<style id="pv-css">
+/* ===== Katalog: opsi view (ukuran thumbnail + Details). Dibatasi ke #pgrid supaya tidak terpengaruh pilihan view Kasir ===== */
+#pgrid[data-v=l]{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}#pgrid[data-v=l] .p img{height:210px}
+#pgrid[data-v=m]{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}#pgrid[data-v=m] .p img{height:96px}
+#pgrid[data-v=s]{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}#pgrid[data-v=s] .p img{height:70px}
+@media(max-width:600px){#pgrid[data-v=m]{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}}
+#pgrid[data-v=d]{display:flex;flex-direction:column;gap:0;overflow-x:auto}
+#pgrid[data-v=d] .kd-h,#pgrid[data-v=d] .p.kd{flex:none;display:grid;grid-template-columns:var(--w1,380px) var(--w2,110px) var(--w3,110px) var(--w4,160px) minmax(0,1fr);min-width:var(--tw,760px);align-items:stretch}
+#pgrid[data-v=d] .p.kd{height:36px;min-height:0;padding:0;gap:0;margin:0;border:0!important;border-bottom:1px solid color-mix(in srgb,var(--line) 55%,transparent)!important;border-radius:0;box-shadow:none!important;background:transparent;align-items:center;font:500 15px Barlow,sans-serif}
+#pgrid[data-v=d] .p.kd:hover:not(:disabled){background:color-mix(in srgb,var(--text) 9%,transparent)}
+#pgrid[data-v=d] .p.kd:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+@media(max-width:600px){
+#pgrid[data-v=d] .kd-h,#pgrid[data-v=d] .p.kd{grid-template-columns:var(--m1,170px) var(--m2,56px) var(--m3,110px) minmax(0,1fr);min-width:var(--mt,336px)}
+#pgrid[data-v=d] .p.kd{height:44px}
+#pgrid[data-v=d] .kd-rz{display:block!important;width:24px;right:-12px}
+}
+/* tombol + menu View Option (gaya menu Windows Explorer) */
+.pvw{display:inline-flex;flex:none}
+.pvw .si.on,.pvw .si[aria-expanded=true]{border-color:var(--acc);color:var(--acc)}
+.pvm{position:fixed;z-index:60;min-width:224px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 12px 36px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:2px}
+.pvi{display:flex;align-items:center;gap:10px;width:100%;height:38px;padding:0 14px 0 8px;border:0;border-radius:8px;background:none;color:var(--text);font:500 15px Barlow,sans-serif;cursor:pointer;text-align:left;white-space:nowrap}
+.pvi:hover{background:color-mix(in srgb,var(--text) 9%,transparent)}
+.pvi:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.pvi .pvd{width:14px;flex:none;display:grid;place-items:center}
+.pvi.on .pvd::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--text)}
+.pvi .ico.ms{font-size:20px;flex:none}
+</style>
 </head>
 <body>
 <header class="noprint"><h1 style="margin:0;line-height:0"><img id="lg" class="logo" alt="Positif Clothing" title="POS" onclick="go('beranda')"></h1><nav id="nav"></nav><span id="clk" class="clk"></span><span id="sync" class="muted" style="font-size:13px;cursor:pointer" onclick="syncNow()" title="Klik untuk sinkron sekarang"></span><span id="acc"></span></header>
@@ -173,6 +200,46 @@ body.rzing{cursor:col-resize;-webkit-user-select:none;user-select:none}
  <div class="scroll"><table><tr><th>Foto</th><th>Warna</th><th>Ukuran</th><th>Barcode</th><th>Harga (kosong = dasar)</th><th>Stok</th><th></th></tr>
  ${p.variants.map(v=>`<tr><td><label class="thumb" title="Klik untuk mengganti foto">${v.img?`<img src="${v.img}" alt="">`:'+ Foto'}<input type="file" accept="image/*" hidden onchange="setImg(${v.id},this)"></label>${v.img?`<button class="lnk" onclick="delImg(${v.id})">Hapus foto</button>`:''}</td><td><input value="${esc(v.color)}" onchange="updV(${v.id},'color',this.value)"></td><td><input value="${esc(v.size)}" onchange="updV(${v.id},'size',this.value)"></td><td><input value="${esc(v.barcode||'')}" placeholder="${v.id}" onchange="setBC(${v.id},this.value)"></td><td><input type="text" inputmode="numeric" data-n value="${v.price||''}" placeholder="${nf(p.price)}" onchange="updV(${v.id},'price',+this.value)"></td><td><input type="text" inputmode="numeric" data-n value="${v.stock}" onchange="updV(${v.id},'stock',+this.value)"></td><td style="white-space:nowrap"><button class="btn sec" style="padding:4px 8px;margin-right:4px" onclick="printBC(${p.id},${v.id})">Cetak label</button><button class="x" style="width:34px;padding:0" title="Hapus varian" onclick="delV(${v.id})" aria-label="Hapus varian"><span class="ms" style="font-size:18px" aria-hidden="true">delete</span></button></td></tr>`).join('')}</table></div></div>`;
 let ed=null,addOpen=false,pfq='',pfc='Semua';
+/* ---------- OPSI VIEW KATALOG (View Option): Large / Medium / Small thumbnails, Details ----------
+   Disimpan terpisah dari Kasir (kunci positif_pv), jadi ubah view di Katalog tidak mengubah Kasir. */
+let PV='m';try{PV=localStorage.getItem('positif_pv')||'m'}catch(e){}if(!/^[lmsd]$/.test(PV))PV='m';
+const PVO=[['l','Large thumbnails','photo_size_select_large'],['m','Medium thumbnails','grid_view'],['s','Small thumbnails','apps'],['d','Details','view_list']];
+const pvO=()=>PVO.find(o=>o[0]===PV)||PVO[1];
+function pvwCtl(){return `<span class="pvw" id="pvw"><button type="button" class="si" id="pvb" title="View Option" aria-label="View Option" aria-haspopup="menu" aria-expanded="false" onclick="pvMenu(event)">${MS(pvO()[2])}</button></span>`}
+function pvClose(){const m=$('pvm');if(m)m.remove();const b=$('pvb');if(b)b.setAttribute('aria-expanded','false');document.removeEventListener('pointerdown',pvOut,true);document.removeEventListener('keydown',pvKey,true);removeEventListener('resize',pvClose)}
+function pvOut(e){const m=$('pvm');if(m&&!m.contains(e.target)&&!(e.target.closest&&e.target.closest('#pvb')))pvClose()}
+function pvKey(e){if(e.key==='Escape'){pvClose();const b=$('pvb');if(b)b.focus()}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){const it=[...document.querySelectorAll('#pvm .pvi')],i=it.indexOf(document.activeElement);if(!it.length)return;e.preventDefault();it[(i+(e.key==='ArrowDown'?1:-1)+it.length)%it.length].focus()}}
+function pvMenu(e){e.stopPropagation();if($('pvm')){pvClose();return}
+ const b=$('pvb');if(!b)return;
+ const m=document.createElement('div');m.id='pvm';m.className='pvm';m.setAttribute('role','menu');m.setAttribute('aria-label','View Option');
+ m.innerHTML=PVO.map(o=>`<button type="button" class="pvi${o[0]===PV?' on':''}" role="menuitemradio" aria-checked="${o[0]===PV}" onclick="pvSet('${o[0]}')"><i class="pvd" aria-hidden="true"></i>${MS(o[2])}<span>${o[1]}</span></button>`).join('');
+ document.body.appendChild(m);
+ const r=b.getBoundingClientRect(),w=m.offsetWidth;
+ m.style.left=Math.max(8,Math.min(r.right-w,innerWidth-w-8))+'px';m.style.top=(r.bottom+6)+'px';
+ b.setAttribute('aria-expanded','true');
+ document.addEventListener('pointerdown',pvOut,true);document.addEventListener('keydown',pvKey,true);addEventListener('resize',pvClose);
+ const on=m.querySelector('.pvi.on');if(on)on.focus()}
+function pvSet(v){if(!/^[lmsd]$/.test(v))return;PV=v;try{localStorage.setItem('positif_pv',v)}catch(e){}
+ pvClose();const b=$('pvb');if(b)b.innerHTML=MS(pvO()[2]);if($('pgrid'))pgrid()}
+/* mode Details Katalog: sama dengan Kasir (urut klik header, tarik lebar kolom, klik ganda = pas isi) */
+let PDS={k:'',d:1},PDW=[380,110,110,160];const PKMIN=[120,56,56,90];
+let PMW=[170,56,110];const PMMIN=[90,44,70];/* lebar kolom di HP: Nama, Stok, Harga */
+const pkMob=()=>matchMedia('(max-width:600px)').matches,PKM=[0,0,1,2];
+try{const a=JSON.parse(localStorage.getItem('positif_pds')||'null');if(a&&['name','var','stk','prc'].includes(a.k))PDS={k:a.k,d:a.d<0?-1:1};const w=JSON.parse(localStorage.getItem('positif_pdw')||'null');if(Array.isArray(w)&&w.length===4&&w.every((x,i)=>x>=PKMIN[i]&&x<=900))PDW=w;const m=JSON.parse(localStorage.getItem('positif_pmw')||'null');if(Array.isArray(m)&&m.length===3&&m.every((x,i)=>x>=PMMIN[i]&&x<=900))PMW=m}catch(e){}
+const PKC=[['name','Nama',0],['var','Varian',1],['stk','Stok',1],['prc','Harga',1]];
+function pkVars(){const g=$('pgrid');if(!g)return;PDW.forEach((w,i)=>g.style.setProperty('--w'+(i+1),w+'px'));g.style.setProperty('--tw',PDW.reduce((a,b)=>a+b,0)+'px');PMW.forEach((w,i)=>g.style.setProperty('--m'+(i+1),w+'px'));g.style.setProperty('--mt',PMW.reduce((a,b)=>a+b,0)+'px')}
+function pkSave(){try{localStorage.setItem('positif_pds',JSON.stringify(PDS));localStorage.setItem('positif_pdw',JSON.stringify(PDW));localStorage.setItem('positif_pmw',JSON.stringify(PMW))}catch(e){}}
+function pkSort(k){if(PDS.k!==k)PDS={k,d:1};else if(PDS.d===1)PDS.d=-1;else PDS={k:'',d:1};pkSave();pgrid()}
+function pkRz(e,i){e.preventDefault();e.stopPropagation();const h=e.currentTarget,x0=e.clientX,mob=pkMob(),A=mob?PMW:PDW,N=mob?PMMIN:PKMIN,k=mob?PKM[i]:i,w0=A[k];h.setPointerCapture(e.pointerId);document.body.classList.add('kd-rs');
+ const mv=ev=>{A[k]=Math.max(N[k],Math.min(900,Math.round(w0+ev.clientX-x0)));pkVars()},
+ up=()=>{h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);document.body.classList.remove('kd-rs');pkSave()};
+ h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up)}
+function pkFit(i){const g=$('pgrid');if(!g)return;const hc=g.querySelectorAll('.kd-hc')[i],rows=[...g.querySelectorAll('.kd')];if(!hc)return;
+ const t=document.createElement('span');t.style.cssText='position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap';document.body.appendChild(t);
+ let w=0;const meas=(txt,el)=>{t.style.font=getComputedStyle(el).font;t.textContent=txt;return t.offsetWidth};
+ w=meas(hc.textContent,hc)+36;rows.forEach(r=>{const c=r.children[i];if(c)w=Math.max(w,meas(c.textContent,c)+24)});t.remove();
+ {const mob=pkMob(),A=mob?PMW:PDW,N=mob?PMMIN:PKMIN,k=mob?PKM[i]:i;A[k]=Math.max(N[k],Math.min(900,Math.ceil(w)))}pkVars();pkSave()}
+function pkHead(){return '<div class="kd-h" role="row">'+PKC.map(([k,t,r],i)=>{const on=PDS.k===k;return `<div class="kd-hc${r?' r':''}${on?' on':''}${i===1?' kd-v':''}" role="columnheader" tabindex="0" aria-sort="${on?(PDS.d>0?'ascending':'descending'):'none'}" title="Klik untuk mengurutkan" onclick="pkSort('${k}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();pkSort('${k}')}"><span>${t}</span>${on?`<span class="ms ar" style="font-size:14px" aria-hidden="true">${PDS.d>0?'arrow_upward':'arrow_downward'}</span>`:''}<i class="kd-rz" title="Tarik untuk mengubah lebar, klik ganda untuk pas isi" onpointerdown="pkRz(event,${i})" ondblclick="pkFit(${i})" onclick="event.stopPropagation()"></i></div>`}).join('')+'</div>'}
 /* ---------- MENU PRODUK (gabungan Produk + Stok Produk) ----------
    Sub menu kiri (HP: bawah): Stok · Katalog · Barcode · Riwayat · Atur */
 let psub='stok';
@@ -184,12 +251,18 @@ function vProduk(){if(window.PSUB_REQ){psub=window.PSUB_REQ;window.PSUB_REQ=''}i
  ({stok:stokNow,katalog:katalogView,barcode:barcodeView,riwayat:stokLog,atur:aturView})[psub]();stk()}
 function psGo(k){psub=k;vProduk();scrollTo(0,0)}
 function vStok(){vProduk()}
-function katalogView(){
- $('pbody').innerHTML=`<div class="pfh"><h1 class="pt">Katalog produk</h1></div><div class="bar fn"><input id="pfq" placeholder="Cari produk atau varian..." value="${esc(pfq)}" oninput="pfq=this.value;pgrid()" autocomplete="off"><label class="si${pfc!=='Semua'?' act':''}" title="Filter kategori">${IC('filter')}<select aria-label="Filter kategori" onchange="pfc=this.value;this.parentNode.classList.toggle('act',pfc!=='Semua');pgrid()">${cats().map(c=>`<option ${c===pfc?'selected':''}>${esc(c)}</option>`).join('')}</select></label><button class="btn" title="Tambah produk" aria-label="Tambah produk" onclick="addOpen=true;psub='katalog';vProduk()">+<span class="hm"> Tambah produk</span></button></div><div id="pgrid" class="grid fs"></div>`;
+function katalogView(){pvClose();
+ $('pbody').innerHTML=`<div class="pfh"><h1 class="pt">Katalog produk</h1></div><div class="bar fn"><input id="pfq" placeholder="Cari produk atau varian..." value="${esc(pfq)}" oninput="pfq=this.value;pgrid()" autocomplete="off"><label class="si${pfc!=='Semua'?' act':''}" title="Filter kategori">${IC('filter')}<select aria-label="Filter kategori" onchange="pfc=this.value;this.parentNode.classList.toggle('act',pfc!=='Semua');pgrid()">${cats().map(c=>`<option ${c===pfc?'selected':''}>${esc(c)}</option>`).join('')}</select></label>${pvwCtl()}<button class="btn" title="Tambah produk" aria-label="Tambah produk" onclick="addOpen=true;psub='katalog';vProduk()">+<span class="hm"> Tambah produk</span></button></div><div id="pgrid" class="grid fs"></div>`;
  pgrid();edShow()}
 function edFromStok(id){psub='katalog';vProduk();edP(id)}
 function pgrid(){const ql=pfq.toLowerCase(),l=S.products.filter(p=>(pfc==='Semua'||p.cat===pfc)&&(!ql||p.name.toLowerCase().includes(ql)||p.variants.some(v=>vl(v).toLowerCase().includes(ql)||bcv(v).includes(pfq))));
- $('pgrid').innerHTML=l.length?l.map(p=>{const im=(p.variants.find(v=>v.img)||{}).img,iv=(p.variants.find(v=>v.img)||{}).id,st=p.variants.reduce((a,v)=>a+v.stock,0),n=p.variants.length,pr=p.variants.map(v=>vp(p,v)),lo=pr.length?Math.min(...pr):p.price;
+ const g=$('pgrid');if(!g)return;g.dataset.v=PV;
+ if(PV==='d'){pkVars();
+  const R=l.map(p=>{const pr=p.variants.map(v=>vp(p,v)),lo=pr.length?Math.min(...pr):p.price,hi=pr.length?Math.max(...pr):p.price;return{p,n:p.variants.length,st:p.variants.reduce((a,v)=>a+v.stock,0),lo,hi}});
+  if(PDS.k){const f={name:r=>r.p.name,var:r=>r.n,stk:r=>r.st,prc:r=>r.lo}[PDS.k];
+   R.sort((a,b)=>{const x=f(a),y=f(b),c=typeof x==='string'?x.localeCompare(y,'id',{numeric:true,sensitivity:'base'}):x-y;return c?c*PDS.d:a.p.name.localeCompare(b.p.name,'id',{numeric:true,sensitivity:'base'})})}
+  g.innerHTML=R.length?pkHead()+R.map(r=>`<button class="p kd" title="${esc(r.p.name)}" onclick="edP(${r.p.id})"><span class="kc">${esc(r.p.name)}</span><span class="kc r kd-v">${r.n}</span><span class="kc r">${r.st>=9999?'jasa':r.st}</span><span class="kc r">${r.hi!==r.lo?'<i>mulai</i> ':''}${rp(r.lo)}</span></button>`).join(''):'<p class="muted">Produk tidak ditemukan.</p>';return}
+ g.innerHTML=l.length?l.map(p=>{const im=(p.variants.find(v=>v.img)||{}).img,iv=(p.variants.find(v=>v.img)||{}).id,st=p.variants.reduce((a,v)=>a+v.stock,0),n=p.variants.length,pr=p.variants.map(v=>vp(p,v)),lo=pr.length?Math.min(...pr):p.price;
   return `<button class="p" onclick="edP(${p.id})">${im?`<img src="${im}" alt="">`+zb(p.id,iv):''}<b>${esc(p.name)}</b><small>${n>1?n+' varian, ':''}${st>=9999?'jasa':'stok '+st}</small><span class="num">${pr.length&&Math.max(...pr)!==lo?'mulai ':''}${rp(lo)}</span></button>`}).join(''):'<p class="muted">Produk tidak ditemukan.</p>'}
 function edP(id){DR={snap:JSON.stringify(S.products.find(p=>p.id===id)),log:(S.log||[]).slice()};ed=id;edShow()}
 async function edClose(){if(DR){const i=S.products.findIndex(x=>x.id===ed);if(i>=0&&JSON.stringify(S.products[i])!==DR.snap){if(!(await askC('Buang perubahan yang belum disimpan?','Buang')))return;S.products[i]=JSON.parse(DR.snap);S.log=DR.log}}DR=null;ed=null;addOpen=false;vProduk()}
