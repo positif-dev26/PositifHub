@@ -183,12 +183,21 @@ td .sch{font-size:12px;padding:1px 8px}
  .kbar button.on::before{opacity:0}
  .kbar button.on span{opacity:1}
  .kbar button:focus-visible{outline:2px solid var(--sc);outline-offset:-2px;border-radius:6px}
+ .kbar button.kbw{flex:0 0 24px;width:24px;padding:0;margin-right:0;border-radius:0;background:none;box-shadow:none;color:var(--text)}
+ .kbar button.kbw::before{display:none}
+ .kbar button.kbw::after{content:"";position:absolute;right:-4px;top:50%;height:16px;width:1px;margin-top:-8px;background:color-mix(in srgb,var(--sc) 55%,transparent)}
+ .kbar button.kbw.f{background:none;box-shadow:none;color:var(--wc,var(--text))}
+ .kbar button.kbw .ms{font-family:'Material Symbols Sharp'!important;font-weight:400;font-size:20px;line-height:1;letter-spacing:normal;text-transform:none;white-space:nowrap;overflow:visible;text-overflow:clip;opacity:1;font-variation-settings:'FILL' 1,'wght' 400,'GRAD' 0,'opsz' 24;font-feature-settings:'liga';-webkit-font-feature-settings:'liga'}
  #pbody .sbs.kb>.sb:last-child{min-height:calc(100dvh - var(--kbT,140px) - 38px - 84px - env(safe-area-inset-bottom,0px))}
  @media(prefers-reduced-motion:reduce){.kbar button,.kbar button::before,.kbar button span{transition:none}}
 }
 @media(prefers-reduced-motion:reduce){.kdots,.kdots.hide,.kdots i{transition:none}}
+#gw{z-index:30}.gwc{width:min(360px,100%);max-height:80vh;max-height:80dvh;overflow:auto;padding:14px}
+.gwb{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:10px;border:0;border-radius:10px;background:transparent;color:var(--text);font:500 16px Barlow,sans-serif;text-align:left;cursor:pointer}
+.gwd{width:10px;height:10px;border-radius:50%;margin-left:auto;flex:none;box-shadow:0 0 0 1.5px rgba(0,0,0,.45)}
+.gwb+.gwb{margin-top:2px}.gwb .ms{font-size:20px;flex:none}.gwb.on{background:var(--acc);color:var(--acc-t,#0a0a0a);font-weight:600}
 /* popup proses */
-#pp{z-index:25}#pp .card.ppc{width:min(420px,100%);max-height:92vh;max-height:92dvh;padding:14px 16px}
+#pp{z-index:25}#hm{z-index:30}#pp .card.ppc{width:min(420px,100%);max-height:92vh;max-height:92dvh;padding:14px 16px}
 .ppc .pdt{border:0!important;box-shadow:none!important;padding:0;background:transparent!important;margin:0}
 .pph{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 .ppx{margin-left:auto;width:36px;height:36px;padding:0;display:inline-grid;place-items:center;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--text);cursor:pointer}
@@ -415,20 +424,35 @@ function kdInit(){kdPos();let d=document.querySelector('.kdots');const cs=docume
  d.innerHTML=[...cs].map((c,i)=>{const t=c.querySelector('.sbt b');return '<button type="button" data-i="'+i+'" aria-label="'+(t?t.textContent.replace(/"/g,''):'Kartu '+(i+1))+'" style="'+(c.getAttribute('style')||'')+'"></button>'}).join('');kdUpd();kdShow();
  if(!kdOn){kdOn=true;addEventListener('scroll',()=>{if(!document.querySelector('#pbody .sbs.kb')){const x=document.querySelector('.kdots');if(x)x.remove();return}if(!kdR)kdR=requestAnimationFrame(kdUpd);kdShow();clearTimeout(kdS);kdS=setTimeout(kdSettle,160)},{passive:true});document.addEventListener('touchstart',kdTS,{passive:true});document.addEventListener('touchmove',kdTM,{passive:false});document.addEventListener('touchend',kdTE,{passive:true});document.addEventListener('touchcancel',kdTE,{passive:true});addEventListener('resize',()=>{kdPos();kdUpd()})}}
 /* ---------- bar indikator kartu (HP): garis berwarna per tahap, kartu aktif tampil sebagai nama, garis bisa diketuk untuk lompat ---------- */
-let kbOn=false,kbR=0;const kbH=30;
+let kbOn=false,kbR=0,kbCur='';const kbH=30;
 function kbTop(){let e=document.elementFromPoint(innerWidth/2,4),h=0;while(e&&e!==document.body&&e!==document.documentElement){const p=getComputedStyle(e).position;if(p==='fixed'||p==='sticky')h=Math.max(h,e.getBoundingClientRect().bottom);e=e.parentElement}return h||parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hh'))||52}
-function kbBar(cs){let b=document.querySelector('.kbar');if(!b){b=document.createElement('div');b.className='kbar';b.setAttribute('role','navigation');b.setAttribute('aria-label','Pindah kartu tahap');b.onclick=ev=>{const x=ev.target.closest('button');if(x)kbGo(+x.dataset.i)};document.body.appendChild(b)}
+function kbBar(cs){let b=document.querySelector('.kbar');if(!b){b=document.createElement('div');b.className='kbar';b.setAttribute('role','navigation');b.setAttribute('aria-label','Pindah kartu tahap');b.onclick=ev=>{const x=ev.target.closest('button');if(!x)return;if(x.classList.contains('kbw'))gwOpen();else kbGo(+x.dataset.i)};document.body.appendChild(b)}
  const sig=cs.map(c=>c.dataset.st).join();
  if(b.dataset.sig!==sig){b.dataset.sig=sig;b.innerHTML=cs.map((c,i)=>{const t=c.querySelector('.sbt b'),n=t&&t.lastChild?t.lastChild.textContent:'Kartu '+(i+1);return '<button type="button" data-i="'+i+'" aria-label="'+n.replace(/"/g,'')+'" style="'+(c.getAttribute('style')||'')+'"><span>'+esc(n)+'</span></button>'}).join('')}
+ /* tombol ganti workshop: tetap ada di bar ini, jadi tidak perlu scroll ke atas */
+ const L=pgList();let w=b.querySelector('.kbw');
+ if(L.length>2){const cur=(L.find(x=>x[0]===pg)||L[0])[1];
+  if(!w){w=document.createElement('button');w.type='button';w.className='kbw';b.insertBefore(w,b.firstChild)}
+  if(!w.dataset.h){w.dataset.h=1;w.innerHTML=MS('warehouse')}
+  w.classList.toggle('f',pg!=='Semua');w.style.setProperty('--wc',wcol(pg)||'');w.title='Workshop: '+cur;w.setAttribute('aria-label','Ganti workshop. Sekarang: '+cur)}else if(w)w.remove();
  return b}
+/* warna workshop/makloon: palet sendiri (beda dari warna tahap di SC), urut sesuai daftar; bisa di-override lewat field "col" di data workshop */
+const WPAL=['#ff6b6b','#facc15','#4ade80','#7dd3fc','#d6a77a','#e879f9'];
+const wcol=id=>{if(!id||id==='Semua')return '';const g=GL().find(x=>x.id===id);if(g&&g.col)return g.col;const i=pgList().findIndex(x=>x[0]===id)-1;return i<0?'':WPAL[i%WPAL.length]};
+const pgList=()=>[['Semua',LN()==='kaos'?'Semua workshop & makloon':'Semua workshop']].concat(GL().concat(mkList().map(m=>({id:m.id,name:'Makloon '+m.name}))).map(g=>[String(g.id),g.name]));
+function gwOpen(){let m=$('gw');if(!m){m=document.createElement('div');m.id='gw';m.className='modal';m.onclick=ev=>{if(ev.target===m){gwClose();return}const b=ev.target.closest('.gwb');if(b)gwPick(b.dataset.id)};m.innerHTML='<div class="card gwc" role="dialog" aria-modal="true" aria-label="Pilih workshop"></div>';document.body.appendChild(m)}
+ m.firstChild.innerHTML='<h2 style="margin:0 0 8px;font-size:22px">Pilih workshop</h2>'+pgList().map(([id,n])=>'<button type="button" class="gwb'+(id===pg?' on':'')+'" data-id="'+esc(id)+'">'+(id===pg?MS('check'):'<span class="ms"></span>')+'<span>'+esc(n)+'</span>'+(wcol(id)?'<i class="gwd" style="background:'+wcol(id)+'"></i>':'')+'</button>').join('');m.classList.add('on')}
+function gwClose(){const m=$('gw');if(m)m.classList.remove('on')}
+function gwPick(id){const st=kbCur;gwClose();if(id===pg)return;pg=id;flowView();const i=[...document.querySelectorAll('#pbody .sbs.kb>.sb')].findIndex(c=>c.dataset.st===st);if(i>=0)requestAnimationFrame(()=>kbGo(i))}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('gw')&&$('gw').classList.contains('on'))gwClose()});
 function kbUpd(){kbR=0;const cs=[...document.querySelectorAll('#pbody .sbs.kb>.sb')];let b=document.querySelector('.kbar');
  if(!cs.length||!matchMedia('(max-width:760px)').matches||document.querySelector('.modal.on')){if(b)b.classList.remove('on');return}
  const T=Math.round(kbTop());document.documentElement.style.setProperty('--kbT',T+'px');
  b=kbBar(cs);
  if(cs[0].getBoundingClientRect().top>T+kbH+18||cs[cs.length-1].getBoundingClientRect().bottom<T+kbH){b.classList.remove('on');return}
- let a=0;cs.forEach((c,i)=>{if(c.getBoundingClientRect().top<=T+kbH+18)a=i});
+ let a=0;cs.forEach((c,i)=>{if(c.getBoundingClientRect().top<=T+kbH+18)a=i});kbCur=cs[a].dataset.st;
  b.style.top=T+'px';b.style.setProperty('--sc',getComputedStyle(cs[a]).getPropertyValue('--sc'));
- [...b.children].forEach((x,i)=>{x.classList.toggle('on',i===a);if(i===a)x.setAttribute('aria-current','true');else x.removeAttribute('aria-current')});
+ [...b.querySelectorAll('button[data-i]')].forEach((x,i)=>{x.classList.toggle('on',i===a);if(i===a)x.setAttribute('aria-current','true');else x.removeAttribute('aria-current')});
  b.classList.add('on')}
 function kbGo(i){const c=document.querySelectorAll('#pbody .sbs.kb>.sb')[i];if(!c)return;const T=Math.round(kbTop()),y=c.getBoundingClientRect().top+scrollY-T-kbH-8;scrollTo({top:Math.max(0,y),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
 function kbInit(){if(!kbOn){kbOn=true;const q=()=>{if(!kbR)kbR=requestAnimationFrame(kbUpd)};addEventListener('scroll',q,{passive:true});addEventListener('resize',q);addEventListener('click',()=>setTimeout(q,60),true)}kbUpd()}
