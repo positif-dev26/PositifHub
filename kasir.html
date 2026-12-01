@@ -40,6 +40,15 @@
 .cbar,.cbd{display:none}
 .toast.ut{pointer-events:auto}.toast.ut i{font-style:normal}
 .toast.ut button{margin-left:6px;background:none;border:0;color:#6fcf97;font:700 14px Barlow,sans-serif;cursor:pointer;text-decoration:underline;padding:2px 4px}
+.hbar{display:none;align-items:center;gap:8px;width:100%;margin:0 0 8px;padding:9px 12px;border:1px dashed var(--line);border-radius:10px;background:transparent;color:var(--text);font:500 15px Barlow,sans-serif;cursor:pointer;text-align:left}
+.hbar.on{display:flex}.hbar:hover{border-color:var(--text)}
+.hbar .ms{font-size:20px}
+.hbar b{min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:var(--text);color:var(--bg);font:600 13px/22px Barlow,sans-serif;text-align:center}
+.hl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.hl .hi{min-width:0}.hl .hi b{display:block;font-size:17px}
+.hl .hi small,.hl .hi .muted{display:block;color:var(--muted);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hl .ht{text-align:right;font-weight:700;font-size:17px}
+.hl .ha{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end}
 @media(max-width:860px){
  #grid{padding-bottom:80px}
  #cartc{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:46;max-height:90vh;max-height:90dvh;border-radius:20px 20px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));transform:translateY(105%);visibility:hidden;transition:transform .25s ease,visibility 0s .25s;box-shadow:0 -14px 40px rgba(0,0,0,.55)}
@@ -80,7 +89,7 @@ function vKasir(){cartLoad();dm='rp';
  $('view').innerHTML=`<div class="pos"><section class="fl">
  <div class="bar fn"><input id="q" placeholder="Scan barcode atau cari produk..." value="${esc(q)}" oninput="q=this.value;grid()" onkeydown="scanKey(event)" autocomplete="off" autofocus><select id="cat" onchange="cat=this.value;grid()">${[HID,...cats()].map(c=>`<option ${c===cat?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
  <div id="msg" class="muted fn" style="min-height:22px;margin:-4px 0 8px"></div><div id="grid" class="grid fs"></div></section>
- <aside class="card fl" id="cartc" role="dialog" aria-label="Keranjang"><div class="ch fn"><h2>Keranjang</h2><span class="cnt" id="cn"></span><span class="sp"></span><button type="button" class="lk" id="clr" onclick="clearCart()" disabled>Kosongkan</button><button type="button" class="x cx" onclick="closeSheet()" aria-label="Tutup keranjang"><span class=mi>close</span></button></div><div id="lines" class="fs"></div><div class="fn">
+ <aside class="card fl" id="cartc" role="dialog" aria-label="Keranjang"><div class="ch fn"><h2>Keranjang</h2><span class="cnt" id="cn"></span><span class="sp"></span><button type="button" class="lk" id="hld" onclick="holdCart()" disabled title="Simpan keranjang ini sementara untuk melayani pembeli lain">Tahan</button><button type="button" class="lk" id="clr" onclick="clearCart()" disabled>Kosongkan</button><button type="button" class="x cx" onclick="closeSheet()" aria-label="Tutup keranjang"><span class=mi>close</span></button></div><button type="button" id="hbar" class="hbar fn" onclick="holdOpen()"><span class="ms" aria-hidden="true">pause_circle</span>Tertahan<b id="hbn"></b><span style="margin-left:auto" aria-hidden="true">&rsaquo;</span></button><div id="lines" class="fs"></div><div class="fn">
  <div class="row"><span class="muted">Subtotal <span id="sc"></span></span><span id="sub" class="num">Rp0</span></div>
  <div class="row"><span>Diskon</span><div class="dsc"><div class="dseg" role="group" aria-label="Jenis diskon"><button type="button" id="dm-rp" class="on" onclick="setDM('rp')">Rp</button><button type="button" id="dm-pct" onclick="setDM('pct')">%</button></div><input id="disc" type="text" inputmode="numeric" data-n min="0" value="0" oninput="calc()" aria-label="Diskon dalam rupiah"></div></div>
  <div class="chips" id="dch"></div>
@@ -91,6 +100,7 @@ function vKasir(){cartLoad();dm='rp';
  <div class="row"><span class="muted">Total bayar</span><span id="tot" class="num total">Rp0</span></div>
  <div class="row"><span class="muted" id="chgl">Kembalian</span><b id="chg">Rp0</b></div>
  <button class="btn big" id="go" onclick="checkout()">Bayar</button><div class="gh" id="gh" aria-live="polite"></div></div></aside></div><button type="button" id="cbar" class="btn cbar" onclick="openSheet()"><b id="cbn"></b><span class="cb-t" id="cbt"></span><span class="cb-a">Lihat &rsaquo;</span></button><div id="cbd" class="cbd" onclick="closeSheet()"></div>`;
+ if(!$('hd')){const d=document.createElement('div');d.id='hd';d.className='modal';d.onclick=e=>{if(e.target===d)closeHold()};d.innerHTML='<div class="card wide" id="hdc"></div>';document.body.appendChild(d)}
  grid();lines();$('q').focus();
 }
 let DS={k:'',d:1},DW=[380,110,110,160];const KMIN=[120,56,56,90];
@@ -157,6 +167,42 @@ async function clearCart(){if(!cart.length)return;const n=itemsN();
  if(!await uiConfirm('Kosongkan keranjang? '+nf(n)+' item akan dihapus.','Kosongkan',true))return;
  const old=cart.map(c=>({...c}));cart=[];lines();closeSheet();
  undoToast('Keranjang dikosongkan',()=>{if(!cart.length){cart=old;lines()}})}
+/* ---------- TAHAN: simpan keranjang sementara di perangkat ini, lanjutkan nanti ---------- */
+const HK=()=>'positif_hold:'+USR;let HS=false;
+function holdGet(){try{const a=JSON.parse(localStorage.getItem(HK())||'[]');return Array.isArray(a)?a.filter(h=>h&&Array.isArray(h.cart)&&h.cart.length):[]}catch(e){return[]}}
+function holdPut(a){try{localStorage.setItem(HK(),JSON.stringify(a));return true}catch(e){note('Gagal menyimpan keranjang tertahan.',1);return false}}
+const holdN=()=>holdGet().length;
+function holdSnap(nm){return{id:Date.now()+Math.floor(Math.random()*1000),t:new Date().toISOString(),nm:nm||'',cart:cart.map(c=>({...c})),dm,disc:+$('disc').value||0,pay:$('pay').value,paid:+$('paid').value||0}}
+function holdTot(h){const sub=h.cart.reduce((a,c)=>a+c.price*c.qty,0),raw=h.disc||0,d=Math.min(Math.max(h.dm==='pct'?Math.round(sub*raw/100):raw,0),sub);return sub-d}
+function clearActive(){cart=[];setDM('rp');$('disc').value=0;$('paid').value='';$('pay').selectedIndex=0;lines();fq()}
+async function holdCart(){if(!cart.length)return;
+ const nm=await uiPrompt('Beri nama supaya mudah dikenali, misalnya nama pembeli. Boleh dikosongkan.','',{title:'Tahan keranjang',ok:'Tahan',ph:'Nama pembeli (opsional)'});
+ if(nm===null||!cart.length)return;
+ const a=holdGet(),n=itemsN();a.unshift(holdSnap(String(nm).trim().slice(0,40)));if(!holdPut(a))return;
+ closeSheet();clearActive();note('Keranjang ditahan ('+nf(n)+' item). Buka lewat tombol Tertahan.')}
+function holdOpen(){if(!$('hd'))return;HS=sheetOpen();closeSheet();holdDraw();$('hd').classList.add('on')}
+function closeHold(){const m=$('hd');if(m)m.classList.remove('on');if(HS){HS=false;openSheet()}else fq()}
+function holdDraw(){const a=holdGet(),c=$('hdc');if(!c)return;
+ const tm=t=>today(t)?new Date(t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):fmt(t);
+ c.innerHTML='<h2 style="margin:0 0 4px;font-size:24px">Keranjang tertahan</h2><p class="muted" style="margin:0 0 6px">Disimpan di perangkat ini. Stok baru berkurang setelah transaksi diselesaikan.</p>'
+ +(a.length?a.map(h=>{const pc=h.cart.reduce((x,i)=>x+i.qty,0),more=h.cart.length>1?' +'+(h.cart.length-1)+' lainnya':'';
+  return `<div class="hl"><div class="hi"><b>${h.nm?esc(h.nm):'Tanpa nama'}</b><small>${tm(h.t)} · ${nf(pc)} pcs</small><span class="muted">${esc(h.cart[0].name)}${more}</span></div><div class="ht">${rp(holdTot(h))}</div><div class="ha"><button type="button" class="btn" onclick="holdResume(${h.id})">Lanjutkan</button><button type="button" class="btn sec" onclick="holdDel(${h.id})" aria-label="Hapus keranjang tertahan">${TR}</button></div></div>`}).join(''):'<p class="muted">Tidak ada keranjang tertahan.</p>')
+ +'<div class="row"><span></span><button type="button" class="btn" onclick="closeHold()">Tutup</button></div>'}
+async function holdDel(id){if(!await uiConfirm('Hapus keranjang tertahan ini? Isinya tidak bisa dikembalikan.','Hapus',true))return;
+ holdPut(holdGet().filter(h=>h.id!==id));calc();if(holdN())holdDraw();else closeHold()}
+async function holdResume(id){const k0=holdGet().find(x=>x.id===id);if(!k0)return;
+ if(cart.length&&!await uiConfirm('Keranjang saat ini berisi '+nf(itemsN())+' item. Tahan dulu keranjang itu, lalu lanjutkan yang dipilih?','Tahan & lanjutkan'))return;
+ const b=holdGet(),k=b.find(x=>x.id===id);if(!k)return;
+ const miss=[],cut=[],nc=[];
+ k.cart.forEach(c=>{const x=findV(c.id);if(!x||x.v.stock<1){miss.push(c.name);return}const qn=Math.min(c.qty,x.v.stock);if(qn<c.qty)cut.push(c.name+' ('+nf(c.qty)+' menjadi '+nf(qn)+')');nc.push({...c,qty:qn})});
+ if(!nc.length){uiAlert('Semua item di keranjang ini sudah habis atau dihapus dari produk, jadi tidak bisa dilanjutkan.','Tidak bisa dilanjutkan');return}
+ const rest=b.filter(x=>x.id!==id);if(cart.length)rest.unshift(holdSnap(''));
+ if(!holdPut(rest))return;
+ cart=nc;setDM(k.dm==='pct'?'pct':'rp');$('disc').value=k.disc||0;if(k.pay)$('pay').value=k.pay;$('paid').value=k.paid||'';lines();
+ closeHold();
+ const w=[];if(miss.length)w.push('Stok habis, tidak ikut dimasukkan: '+miss.join(', ')+'.');if(cut.length)w.push('Jumlah disesuaikan dengan stok: '+cut.join(', ')+'.');
+ if(w.length)uiAlert(w.join(' '),'Perhatian');else note('Keranjang tertahan dilanjutkan.')}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('hd')&&$('hd').classList.contains('on')&&!document.querySelector('.ubx'))closeHold()});
 function setDM(m){dm=m;$('dm-rp').classList.toggle('on',m==='rp');$('dm-pct').classList.toggle('on',m==='pct');$('disc').value=0;$('disc').setAttribute('aria-label',m==='pct'?'Diskon dalam persen':'Diskon dalam rupiah');calc()}
 function setDisc(v){$('disc').value=v;calc()}
 function setPaid(v){$('paid').value=v;calc()}
@@ -183,8 +229,8 @@ function calc(){
  const need=cart.length>0&&cash&&paid<t;
  $('go').disabled=!cart.length||need;
  $('gh').textContent=need?(paid?'Uang diterima masih kurang '+rp(t-paid):'Isi uang diterima untuk menyelesaikan'):'';
- $('cn').textContent=n?nf(n):'';$('clr').disabled=!cart.length;
- $('cbn').textContent=n?nf(n)+' item':'';$('cbt').textContent=rp(t);$('cbar').classList.toggle('on',cart.length>0);
+ $('cn').textContent=n?nf(n):'';$('clr').disabled=!cart.length;$('hld').disabled=!cart.length;const hn=holdN();$('hbar').classList.toggle('on',hn>0);$('hbn').textContent=hn||'';
+ $('cbn').textContent=n?nf(n)+' item':(hn?nf(hn)+' tertahan':'');$('cbt').textContent=n?rp(t):'';$('cbar').classList.toggle('on',cart.length>0||hn>0);
  return{sub,d,t,cash,paid}
 }
 function checkout(){
