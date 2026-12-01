@@ -77,7 +77,10 @@ html.lkon,html.lkon body{overflow:hidden}
 .ljr::after{content:"";order:3;flex-basis:100%;height:0}.ljno{order:0;width:22px}.ljp{order:1;flex:1 1 0;min-width:0}.ljq{order:2}
 .ljst,.ljk{order:4;font-size:12px;text-align:left}.ljst{margin-left:30px}.ljk::before{content:"· ";color:#555}.ljk:has(.ljm){display:none}
 .ljr i{display:inline}.ljav em{display:none}}
-@media print{.lkp,.lkw{display:none!important}}
+.pzb{position:fixed;top:calc(env(safe-area-inset-top,0px) + 78px);right:18px;z-index:70;display:flex;gap:8px;align-items:center}
+.pzb .btn{box-shadow:0 8px 24px -8px #000}.pzb .pzs{display:inline-flex;align-items:center;gap:6px;font-weight:700}.pzb .pzs .ms{font-size:19px}
+.pzb:not(.dirty) .pzs{opacity:.45;cursor:default}.pzb.dirty .pzs{background:#d4ff3f;border-color:#d4ff3f;color:#111}
+@media print{.lkp,.lkw,.pzb{display:none!important}}
 .pdh{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:4px}
 .sec2{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}.sec2>b{display:block;margin-bottom:2px}
 details.bk{border:1px dashed color-mix(in srgb,var(--sc2,#888) 60%,transparent);border-radius:12px;padding:6px 10px;margin-top:10px}
@@ -323,7 +326,7 @@ const fdt=d=>d?new Date(d+'T00:00').toLocaleDateString('id-ID',{day:'numeric',mo
 /* ---------- pengaturan produksi (disimpan sebagai 1 dokumen khusus di data order, id "pcfg") ---------- */
 const PJ=v=>{if(typeof v==='string'){try{return JSON.parse(v)}catch(e){return null}}return v};
 function PC(){const j=(S.jobs||[]).find(x=>x.id==='pcfg')||{};return{mak:PJ(j.mak),vendors:PJ(j.vendors)||[],lim:Object.assign({},LIMDEF,PJ(j.lim)||{}),lead:+j.lead||14,tgt:PJ(j.tgt)||{},arsip:+j.arsip||3,aman:+j.aman||14,uws:PJ(j.uws)||{},uhome:PJ(j.uhome)||{}}}
-function setPC(p){S.jobs=S.jobs||[];let j=S.jobs.find(x=>x.id==='pcfg');if(!j){j={id:'pcfg',no:'PENGATURAN',stage:'cfg',date:new Date(0).toISOString(),items:[],hist:[],rejs:[]};S.jobs.push(j)}Object.assign(j,p);save()}
+function setPC(p){if(pzIn()&&!pzBegin())return;const dr=!!(DR&&DR.pz);S.jobs=S.jobs||[];let j=S.jobs.find(x=>x.id==='pcfg');if(!j){j={id:'pcfg',no:'PENGATURAN',stage:'cfg',date:new Date(0).toISOString(),items:[],hist:[],rejs:[]};S.jobs.push(j)}Object.assign(j,p);if(dr)pzMark();else save()}
 const vendNames=()=>PC().vendors.filter(v=>v.on!==false).map(v=>v.name);
 
 /* ---------- menu samping ---------- */
@@ -331,7 +334,8 @@ let pst='alur',pq='',pOnly=true,tgt=0,draft=[],pday='',pdue='';
 const PTS={alur:'Alur',cetak:'Cetak',vendor:'Vendor',selesai:'Selesai',reject:'Reject',gudang:'Workshop',petugas:'Petugas',atur:'Atur'};
 const PTI={alur:'workflow',cetak:'conveyor_belt',vendor:'home_work',selesai:'done_outline',reject:'event_busy',gudang:'warehouse',petugas:'users',atur:'sliders'};
 const PT2=[['alur','Alur produksi'],['cetak','Buat order cetak'],['vendor','Konfirmasi cetak vendor'],['selesai','Selesai'],['reject','Reject'],['gudang','Data workshop'],['atur','Pengaturan, vendor & petugas']];
-const ptOk=k=>pTabOk(k)&&!(LN()==='kaos'&&k==='vendor');
+/* Workshop & Atur: hanya Admin/Owner. Konfirmasi cetak vendor: disembunyikan untuk Staf. */
+const ptOk=k=>(k==='gudang'||k==='atur'?isAdm:k==='vendor'?pTabOk(k)&&ROLE!=='staf':pTabOk(k))&&!(LN()==='kaos'&&k==='vendor');
 function vProd(){if(pst==='petugas')pst='atur';ppClose();if(!ptOk(pst))pst=(PT2.map(t=>t[0]).find(ptOk)||'alur');if(!pday)pday=ymd(new Date());$('view').classList.toggle('fit',pst==='cetak');
  $('view').innerHTML='<div class="prod"><div class="ptabs rl">'+PT2.filter(t=>ptOk(t[0])).map(([k,l])=>{const kk=LN()==='kaos'&&k==='cetak';l=kk?'Buat rencana potong':l;return '<button class="'+(k===pst?'on':'')+'" title="'+l+'" aria-label="'+l+'" onclick="pst=\''+k+'\';vProd();scrollTo(0,0)">'+MS(PTI[k])+'<span>'+(kk?'Rencana':PTS[k])+'</span></button>'}).join('')+'</div><div id="pbody"></div></div>';
  ({alur:flowView,cetak:cetakView,vendor:vendorView,selesai:doneView,reject:rejectView,petugas:petugasView,atur:aturView,gudang:gudangView})[pst]();stk()}
@@ -764,10 +768,42 @@ async function vDel(i){const L=PC().vendors.slice(),v=L[i];if(!v)return;if(!(awa
    PENGATURAN PRODUKSI
    ===================================================================== */
 function aturView(){const P=PC(),ed=can('prod_buat'),dis=ed?'':' disabled';
- $('pbody').innerHTML='<div class="card"><h2 style="margin:0 0 6px">Batas hari per tahap</h2><p class="muted" style="margin:0 0 10px">Barang yang terlalu lama di satu tahap diberi tanda kuning (1 hari sebelum batas) dan merah (lewat batas) di Alur produksi.</p><div class="vst">'+RS.map(s=>'<label style="'+scv(s)+'"><i></i>'+STL[s]+'<input type="text" inputmode="numeric" data-n id="lim_'+s+'" value="'+P.lim[s]+'"'+dis+'></label>').join('')+'</div></div>'
- +'<div class="card sec" style="margin-top:14px"><h2 style="margin:0 0 6px">Usulan cetak & arsip</h2><div class="vst"><label>Lama produksi rata-rata (hari)<input type="text" inputmode="numeric" data-n id="lead" value="'+P.lead+'"'+dis+'><small class="muted">Dipakai menghitung usulan jumlah cetak.</small></label><label>Stok aman (hari)<input type="text" inputmode="numeric" data-n id="aman" value="'+P.aman+'"'+dis+'><small class="muted">Batas aman varian = laku per hari × hari ini, kecuali varian yang Target-nya diisi di menu Cetak. Dipakai Manajer Produksi & Lembar kerja.</small></label><label>Arsipkan order selesai setelah (bulan)<input type="text" inputmode="numeric" data-n id="arsip" value="'+P.arsip+'"'+dis+'><small class="muted">Tombol arsip ada di menu Selesai.</small></label></div></div>'
- +(ed?'<div class="form" style="margin-top:14px"><button class="btn" onclick="aturSave()">Simpan pengaturan</button><button class="btn sec" onclick="aturReset()">Kembalikan ke bawaan</button></div>':'<p class="muted">Hanya yang boleh mengelola order produksi yang dapat mengubah pengaturan ini.</p>')
+ $('pbody').innerHTML='<div class="card"><h2 style="margin:0 0 6px">Batas hari per tahap</h2><p class="muted" style="margin:0 0 10px">Barang yang terlalu lama di satu tahap diberi tanda kuning (1 hari sebelum batas) dan merah (lewat batas) di Alur produksi.</p><div class="vst">'+RS.map(s=>'<label style="'+scv(s)+'"><i></i>'+STL[s]+'<input type="text" inputmode="numeric" data-n onchange="aturSave(1)" id="lim_'+s+'" value="'+P.lim[s]+'"'+dis+'></label>').join('')+'</div></div>'
+ +'<div class="card sec" style="margin-top:14px"><h2 style="margin:0 0 6px">Usulan cetak & arsip</h2><div class="vst"><label>Lama produksi rata-rata (hari)<input type="text" inputmode="numeric" data-n onchange="aturSave(1)" id="lead" value="'+P.lead+'"'+dis+'><small class="muted">Dipakai menghitung usulan jumlah cetak.</small></label><label>Stok aman (hari)<input type="text" inputmode="numeric" data-n onchange="aturSave(1)" id="aman" value="'+P.aman+'"'+dis+'><small class="muted">Batas aman varian = laku per hari × hari ini, kecuali varian yang Target-nya diisi di menu Cetak. Dipakai Manajer Produksi & Lembar kerja.</small></label><label>Arsipkan order selesai setelah (bulan)<input type="text" inputmode="numeric" data-n onchange="aturSave(1)" id="arsip" value="'+P.arsip+'"'+dis+'><small class="muted">Tombol arsip ada di menu Selesai.</small></label></div></div>'
+ +(ed?'<div class="form" style="margin-top:14px"><button class="btn sec" onclick="aturReset()">Kembalikan ke bawaan</button></div>':'<p class="muted">Hanya yang boleh mengelola order produksi yang dapat mengubah pengaturan ini.</p>')
  +linH()+mkH()+vendH()+'<div id="pjhbox">'+pjhH()+'</div><div id="pjbox" style="margin-top:14px">'+((isAdm||can('prod_buat'))?pjHtml():'')+'</div>'}
+
+/* =====================================================================
+   DRAF menu Workshop & Atur (khusus Admin/Owner)
+   Semua perubahan ditahan di perangkat (DR → save() & sinkron server berhenti sementara)
+   sampai tombol Simpan di pojok kanan atas ditekan. Batal = kembalikan seperti sebelum diubah.
+   ===================================================================== */
+const PZV=['gudang','atur'];
+const pzIn=()=>typeof isProdT==='function'&&isProdT()&&PZV.includes(pst);
+function pzBegin(){if(DR&&DR.pz)return true;if(DR||!isAdm)return false;const cf=(S.jobs||[]).find(x=>x.id==='pcfg'),loc={};realJ().forEach(j=>loc[j.id]=j.loc);
+ DR={pz:1,view:pst,n:0,g:JSON.stringify(S.gudang||[]),cf:cf?JSON.stringify(cf):null,loc,u:JSON.stringify(USERS),pj:{}};addEventListener('beforeunload',pzUnload);return true}
+function pzMark(){if(!DR||!DR.pz)return;DR.n++;pzBar()}
+function pzUnload(e){if(DR&&DR.pz&&DR.n){e.preventDefault();e.returnValue=''}}
+async function pzSave(quiet){if(!DR||!DR.pz||!DR.n){if(!quiet)toast('Belum ada perubahan.');return}const pj=DR.pj;removeEventListener('beforeunload',pzUnload);DR=null;save();
+ for(const st of Object.keys(pj)){try{applyU(await api('setPJ',st,pj[st]))}catch(e){toast('Penanggung jawab '+STL[st]+' gagal disimpan: '+e.message,1)}}
+ toast('Perubahan disimpan');pzBar();if(!quiet)render()}
+function pzDrop(quiet){if(!DR||!DR.pz)return;const d=DR;S.gudang=JSON.parse(d.g);S.jobs=S.jobs||[];const i=S.jobs.findIndex(x=>x.id==='pcfg');
+ if(d.cf){const o=JSON.parse(d.cf);if(i>=0)S.jobs[i]=o;else S.jobs.push(o)}else if(i>=0)S.jobs.splice(i,1);
+ realJ().forEach(j=>{if(j.id in d.loc)j.loc=d.loc[j.id]});USERS=JSON.parse(d.u);if(pg!=='Semua'&&!pgList().some(x=>x[0]===pg))pg='Semua';
+ removeEventListener('beforeunload',pzUnload);DR=null;wsDone=false;toast('Perubahan dibatalkan');pzBar();if(!quiet)render()}
+async function pzAskDrop(){if(!DR||!DR.pz)return;if(await askC('Buang '+DR.n+' perubahan yang belum disimpan?','Buang'))pzDrop()}
+async function pzLeave(){const r=await uiBox({title:'Ada '+DR.n+' perubahan belum disimpan',msg:'Simpan dulu sebelum pindah menu? Pilih Buang untuk membatalkan semua perubahan.',ok:'Simpan',cancel:'Buang'});if(r)await pzSave(1);else pzDrop(1)}
+function pzBar(){let b=$('pzb');if(!(pzIn()&&isAdm)){if(b)b.remove();return}
+ if(!b){b=document.createElement('div');b.id='pzb';b.className='pzb';b.setAttribute('role','toolbar');b.setAttribute('aria-label','Simpan perubahan');document.body.appendChild(b)}
+ const n=DR&&DR.pz?DR.n:0;b.classList.toggle('dirty',!!n);
+ pzPos();b.innerHTML=(n?'<button class="btn sec" onclick="pzAskDrop()">Batal</button>':'')+'<button class="btn pzs" onclick="pzSave()"'+(n?'':' aria-disabled="true" title="Belum ada perubahan"')+'>'+MS('check')+'<span>Simpan'+(n?' ('+n+')':'')+'</span></button>'}
+/* tombol Simpan selalu tepat di bawah header (tinggi header beda di HP & laptop) */
+function pzPos(){const b=$('pzb');if(!b)return;const h=document.querySelector('header');b.style.top=Math.max(0,h?h.getBoundingClientRect().bottom:0)+10+'px'}
+addEventListener('scroll',pzPos,{passive:true});addEventListener('resize',pzPos);
+/* penanggung jawab divisi ikut draf (dikirim ke server saat Simpan) */
+function setPJ(st,un){if(!isAdm||!pzBegin())return;USERS.forEach(u=>{u.pj=(u.pj||[]).filter(x=>x!==st)});const x=USERS.find(u=>u.u===un);if(x)x.pj=(x.pj||[]).concat([st]);DR.pj[st]=un;pzMark();petugasView()}
+/* pindah menu saat masih ada draf → tanya Simpan / Buang; tombol Simpan dipasang setiap menu digambar */
+{const _vP=vProd;vProd=function(){if(DR&&DR.pz&&DR.n&&pst!==DR.view){const to=pst;pst=DR.view;pzLeave().then(()=>{pst=to;vProd()});return}if(DR&&DR.pz&&!DR.n&&pst!==DR.view){removeEventListener('beforeunload',pzUnload);DR=null}_vP();pzBar()}}
 /* daftar vendor (dipindah dari menu Vendor) + patokan lama cetak & kirim untuk estimasi */
 function vendH(){const P=PC(),ed=can('prod_buat'),dis=ed?'':' disabled',known=new Set(P.vendors.map(v=>v.name)),old=[...new Set(realJ().map(j=>j.vendor).filter(v=>v&&!known.has(v)))],ni='type="text" inputmode="numeric" data-n';
  return '<div class="card sec" style="margin-top:14px"><h2 style="margin:0 0 6px">Daftar vendor</h2><p class="muted" style="margin:0 0 10px">Vendor dipilih dari daftar ini saat membuat order cetak. Lama cetak & lama kirim dipakai untuk mengisi estimasi otomatis saat konfirmasi (bisa diubah per order).</p>'
@@ -787,8 +823,8 @@ function mkH(){const ed=isAdm||can('prod_buat'),L=mkList();
  +(ed?'<div class="form" style="margin-top:10px"><input id="mkn" placeholder="Nama makloon baru"><button class="btn" onclick="mkAdd()">Tambah makloon</button></div>':'')+'</div>'}
 function mkAdd(){const n=($('mkn').value||'').trim();if(!n)return;const L=mkList();if(L.some(m=>m.name.toLowerCase()===n.toLowerCase()))return toast('Makloon sudah ada.',1);setPC({mak:L.concat([{id:mkSlug(n),name:n}])});aturView()}
 async function mkDel(i){const L=mkList(),m=L[i];if(!m)return;if(jobsV().some(j=>jloc(j)===m.id&&RS.includes(j.stage)&&jq(j)>0))return toast('Masih ada barang di makloon '+m.name+'. Terima dulu barangnya.',1);if(!(await uiBox({title:'Hapus makloon '+esc(m.name)+'?',msg:'Nama ini tidak muncul lagi di pilihan Kirim ke makloon.',ok:'Hapus',cancel:'Batal',danger:true})))return;setPC({mak:L.filter((x,k)=>k!==i)});aturView()}
-function aturSave(){const lim={};RS.forEach(s=>{lim[s]=Math.max(1,Math.floor(+$('lim_'+s).value)||LIMDEF[s])});setPC({lim,lead:Math.max(1,Math.floor(+$('lead').value)||14),aman:Math.max(1,Math.floor(+$('aman').value)||14),arsip:Math.max(1,Math.floor(+$('arsip').value)||3)});toast('Pengaturan produksi disimpan');aturView()}
-function aturReset(){setPC({lim:Object.assign({},LIMDEF),lead:14,aman:14,arsip:3});aturView()}
+function aturSave(q){const lim={};RS.forEach(s=>{lim[s]=Math.max(1,Math.floor(+$('lim_'+s).value)||LIMDEF[s])});setPC({lim,lead:Math.max(1,Math.floor(+$('lead').value)||14),aman:Math.max(1,Math.floor(+$('aman').value)||14),arsip:Math.max(1,Math.floor(+$('arsip').value)||3)});if(!q){toast('Pengaturan produksi disimpan');aturView()}}
+function aturReset(){if(!isAdm)return;setPC({lim:Object.assign({},LIMDEF),lead:14,aman:14,arsip:3});aturView()}
 
 /* =====================================================================
    REJECT: alasan & tindak lanjut
@@ -835,10 +871,10 @@ const wsLock=()=>ROLE==='staf'&&myWs()!=='Semua';
 const wsDis=()=>wsLock()?' disabled title="Workshop dikunci sesuai akun"':'';
 let wsDone=false;
 function wsApply(){if(!ready||!USR)return;if(!wsDone){wsDone=true;pg=myWs()}else if(wsLock())pg=myWs()}
-function setUws(un,v){if(!(isAdm||can('gudang')))return;const m=Object.assign({},UWS());if(!v||v==='Semua')delete m[un];else m[un]=v;setPC({uws:m});const u=USERS.find(x=>x.u===un);toast('Workshop '+(u?u.n:un)+': '+(v&&v!=='Semua'?gname(v):'Semua workshop'));if(un===USR){wsDone=false;wsApply()}gudangView()}
+function setUws(un,v){if(!isAdm)return;const m=Object.assign({},UWS());if(!v||v==='Semua')delete m[un];else m[un]=v;setPC({uws:m});const u=USERS.find(x=>x.u===un);toast('Workshop '+(u?u.n:un)+': '+(v&&v!=='Semua'?gname(v):'Semua workshop')+' · tekan Simpan');if(un===USR){wsDone=false;wsApply()}gudangView()}
 const HOMES=[['','Beranda biasa'],['jahit','Lembar Jahit'],['cutting','Lembar Cutting']];
-function setUhome(un,v){if(!(isAdm||can('gudang')))return;const m=Object.assign({},PC().uhome);if(!v)delete m[un];else m[un]=v;setPC({uhome:m});const u=USERS.find(x=>x.u===un);toast('Halaman awal '+(u?u.n:un)+': '+(HOMES.find(h=>h[0]===v)||HOMES[0])[1]);gudangView()}
-function uwsHtml(){const U=USERS.filter(u=>u.on);if(!U.length)return '';const ed=isAdm||can('gudang'),L=pgList(),W=UWS(),H=PC().uhome||{};
+function setUhome(un,v){if(!isAdm)return;const m=Object.assign({},PC().uhome);if(!v)delete m[un];else m[un]=v;setPC({uhome:m});const u=USERS.find(x=>x.u===un);toast('Halaman awal '+(u?u.n:un)+': '+(HOMES.find(h=>h[0]===v)||HOMES[0])[1]+' · tekan Simpan');gudangView()}
+function uwsHtml(){const U=USERS.filter(u=>u.on);if(!U.length)return '';const ed=isAdm,L=pgList(),W=UWS(),H=PC().uhome||{};
  return '<div class="card" style="margin-top:14px"><h2 style="margin:0 0 6px">Workshop & halaman awal pengguna</h2><p class="muted" style="margin:0 0 10px">Workshop: menu Produksi dan Lembar kerja otomatis membuka workshop ini. Staf terkunci di workshop-nya; Supervisor dan Admin masih bisa mengganti. Halaman awal: saat membuka Beranda setelah masuk, pengguna langsung dibawa ke lembar kerja yang dipilih (sekali per sesi, setelah itu Beranda bisa dibuka seperti biasa).</p><div class="scroll"><table><tr><th>Nama</th><th>Tingkat</th><th>Workshop</th><th>Halaman awal</th></tr>'
  +U.map(u=>{const cur=W[u.u]!=null?String(W[u.u]):'Semua';return '<tr><td>'+esc(u.n)+' <span class="muted">@'+esc(u.u)+'</span></td><td>'+esc(RL[u.r]||u.r||'')+'</td><td><select'+(ed?'':' disabled')+' aria-label="Workshop '+esc(u.n)+'" onchange="setUws(\''+esc(u.u)+'\',this.value)">'+L.map(([id,n])=>'<option value="'+esc(id)+'"'+(id===cur?' selected':'')+'>'+esc(id==='Semua'?'Semua':n)+'</option>').join('')+'</select></td><td><select'+(ed?'':' disabled')+' aria-label="Halaman awal '+esc(u.n)+'" onchange="setUhome(\''+esc(u.u)+'\',this.value)">'+HOMES.map(([v,n])=>'<option value="'+v+'"'+((H[u.u]||'')===v?' selected':'')+'>'+n+'</option>').join('')+'</select></td></tr>'}).join('')+'</table></div></div>'}
 /* ---------- LEMBAR KERJA CUTTING & JAHIT (tampilan tabel) ----------
@@ -952,17 +988,17 @@ async function chkSrv(){if(srv2)return true;let m='';
  try{const r=await api('jobAdvance','__ping__');srvV=r&&r.v||0;if(r&&r.v>=6){srv2=true;return true}m='Server belum memakai Produksi.gs versi 6.'}catch(e){m=/tidak ditemukan/i.test(e.message)?'Server belum memakai Produksi.gs terbaru.':'Tidak bisa memeriksa server: '+e.message}
  uiAlert(m+' Salin Produksi.gs yang baru ke Apps Script, lalu Terapkan > Kelola deployment > pensil > Versi baru > Terapkan. Perubahan dibatalkan supaya jumlah barang tidak salah.');return false}
 function ensureG(){if(!S.gudang||!S.gudang.length)S.gudang=GDEF.map((g,i)=>({...g,ord:i}))}
-function gudangView(){const act=realJ().filter(j=>RS.includes(j.stage)&&j.stage!=='cetak'),ss=['bahan','cutting','jahit','finishing'],cn2=(g,s)=>tq(act.filter(j=>j.stage===s&&jloc(j)===g)),dis=can('gudang')?'':' disabled';
- $('pbody').innerHTML='<div class="card"><h2 style="margin:0 0 6px">Data workshop</h2><p class="muted" style="margin:0 0 10px">Nama dan keterangan workshop produksi. Perubahan nama otomatis dipakai di semua tab produksi. Angka di bawah adalah jumlah pcs yang sedang ada di tiap tahap.</p><div class="scroll"><table><tr><th>Nama workshop</th><th>Keterangan</th>'+ss.map(s=>'<th style="color:'+SC[s]+'">'+SL[s]+'</th>').join('')+'<th>Total (pcs)</th><th></th></tr>'+GL().map(g=>'<tr><td><input value="'+esc(g.name)+'"'+dis+' onchange="updG(\''+g.id+'\',\'name\',this.value)" style="min-width:150px"></td><td><input value="'+esc(g.note||'')+'"'+dis+' placeholder="Alamat, penanggung jawab, dll" onchange="updG(\''+g.id+'\',\'note\',this.value)" style="min-width:240px"></td>'+ss.map(s=>'<td>'+nf(cn2(g.id,s))+'</td>').join('')+'<td><b>'+nf(ss.reduce((a,s)=>a+cn2(g.id,s),0))+'</b></td><td>'+(can('gudang')?'<button class="btn sec" onclick="delG(\''+g.id+'\')">Hapus</button>':'')+'</td></tr>').join('')+'</table></div>'+(can('gudang')?'<div class="form" style="margin-top:12px"><input id="gn" placeholder="Nama workshop baru"><input id="gk" placeholder="Keterangan (opsional)"><button class="btn" onclick="addG()">Tambah workshop</button></div>':'<p class="muted" style="margin-top:10px">Hanya admin yang dapat mengubah data workshop.</p>')+'</div>'+uwsHtml()}
-function updG(id,k,v){if(!can('gudang'))return;ensureG();const g=S.gudang.find(x=>x.id===id);if(!g)return;v=v.trim();
+function gudangView(){const act=realJ().filter(j=>RS.includes(j.stage)&&j.stage!=='cetak'),ss=['bahan','cutting','jahit','finishing'],cn2=(g,s)=>tq(act.filter(j=>j.stage===s&&jloc(j)===g)),dis=isAdm?'':' disabled';
+ $('pbody').innerHTML='<div class="card"><h2 style="margin:0 0 6px">Data workshop</h2><p class="muted" style="margin:0 0 10px">Nama dan keterangan workshop produksi. Perubahan nama otomatis dipakai di semua tab produksi. Angka di bawah adalah jumlah pcs yang sedang ada di tiap tahap.</p><div class="scroll"><table><tr><th>Nama workshop</th><th>Keterangan</th>'+ss.map(s=>'<th style="color:'+SC[s]+'">'+SL[s]+'</th>').join('')+'<th>Total (pcs)</th><th></th></tr>'+GL().map(g=>'<tr><td><input value="'+esc(g.name)+'"'+dis+' onchange="updG(\''+g.id+'\',\'name\',this.value)" style="min-width:150px"></td><td><input value="'+esc(g.note||'')+'"'+dis+' placeholder="Alamat, penanggung jawab, dll" onchange="updG(\''+g.id+'\',\'note\',this.value)" style="min-width:240px"></td>'+ss.map(s=>'<td>'+nf(cn2(g.id,s))+'</td>').join('')+'<td><b>'+nf(ss.reduce((a,s)=>a+cn2(g.id,s),0))+'</b></td><td>'+(can('gudang')?'<button class="btn sec" onclick="delG(\''+g.id+'\')">Hapus</button>':'')+'</td></tr>').join('')+'</table></div>'+(can('gudang')?'<div class="form" style="margin-top:12px"><input id="gn" placeholder="Nama workshop baru"><input id="gk" placeholder="Keterangan (opsional)"><button class="btn" onclick="addG()">Tambah workshop</button></div>':'<p class="muted" style="margin-top:10px">Hanya Admin dan Owner yang dapat mengubah data workshop.</p>')+'</div>'+uwsHtml()}
+function updG(id,k,v){if(!isAdm||!pzBegin())return;ensureG();const g=S.gudang.find(x=>x.id===id);if(!g)return;v=v.trim();
  if(k==='name'){if(!v){toast('Nama workshop tidak boleh kosong.',1);gudangView();return}if(S.gudang.some(x=>x.id!==id&&x.name.toLowerCase()===v.toLowerCase())){toast('Nama workshop sudah dipakai.',1);gudangView();return}const old=g.name;realJ().forEach(j=>{if(j.loc===old)j.loc=id})}
- g[k]=v;save();render()}
-function addG(){if(!can('gudang'))return;const n=$('gn').value.trim(),k=$('gk').value.trim();if(!n){toast('Isi nama workshop.',1);return}ensureG();if(S.gudang.some(x=>x.name.toLowerCase()===n.toLowerCase())){toast('Nama workshop sudah dipakai.',1);return}
- S.gudang.push({id:String(nid()),name:n,note:k,ord:Math.max(0,...S.gudang.map(g=>g.ord||0))+1});save();render()}
-async function delG(id){if(!can('gudang'))return;const used=realJ().filter(j=>RS.includes(j.stage)&&j.stage!=='cetak'&&jloc(j)===id);
+ g[k]=v;pzMark();render()}
+function addG(){if(!isAdm)return;const n=$('gn').value.trim(),k=$('gk').value.trim();if(!n){toast('Isi nama workshop.',1);return}ensureG();if(S.gudang.some(x=>x.name.toLowerCase()===n.toLowerCase())){toast('Nama workshop sudah dipakai.',1);return}
+ if(!pzBegin())return;ensureG();S.gudang.push({id:String(nid()),name:n,note:k,ord:Math.max(0,...S.gudang.map(g=>g.ord||0))+1});pzMark();render()}
+async function delG(id){if(!isAdm)return;const used=realJ().filter(j=>RS.includes(j.stage)&&j.stage!=='cetak'&&jloc(j)===id);
  if(GL().length<=1){toast('Minimal harus ada satu workshop.',1);return}
  if(used.length){toast('Workshop masih berisi '+nf(tq(used))+' pcs barang. Kirim dulu ke workshop lain.',1);return}
- if(!(await askC('Hapus workshop ini?')))return;ensureG();S.gudang=S.gudang.filter(x=>x.id!==id);if(pg===id)pg='Semua';save();render()}
+ if(!(await askC('Hapus workshop ini? Baru berlaku setelah Simpan.')))return;if(!pzBegin())return;ensureG();S.gudang=S.gudang.filter(x=>x.id!==id);if(pg===id)pg='Semua';pzMark();render()}
 const HIC='<span class="ms" style="font-size:18px" aria-hidden="true">schedule</span>';
 const jl=j=>esc(jn(j))+' <button type="button" class="jh" onclick="showHist(\''+j.id+'\')" title="Lihat riwayat petugas" aria-label="Lihat riwayat petugas">'+HIC+'</button>';
 function showHist(id){const j=realJ().find(x=>x.id===id);if(!j)return;const ev=[];
