@@ -200,7 +200,12 @@ function kRinci(a){return '<h3>Langkah kerja</h3><ol class="kol">'+a.steps.map(s
  +(a.id==='prod'&&!kOff('prod')?'<div class="kln"><span>Terakhir bekerja</span><span>'+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})+' (saat Beranda dibuka)</span></div>':'')
  +(a.id==='lap'&&kLap&&kLap[0]?'<div class="kln"><span>Terakhir bekerja</span><span>'+new Date(kLap[0].at).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'</span></div>':'')
  +(a.kind==='lowongan'?'<p class="muted ksm" style="margin-top:10px">Meja ini masih kosong. Rincian di atas adalah rencana tugasnya.</p>':'')}
-function vBeranda(){kDraw();kLoadLap(false)}
+/* halaman awal per pengguna (diatur di Produksi → Workshop): tim jahit/cutting langsung ke lembar kerjanya.
+   Hanya sekali per sesi, supaya Beranda tetap bisa dibuka lewat logo. */
+function homeGo(){if(!ready||!USR)return false;const k='hg:'+USR;try{if(sessionStorage.getItem(k))return false}catch(e){return false}
+ const j=(S.jobs||[]).find(x=>x.id==='pcfg');let m=j&&j.uhome;if(typeof m==='string'){try{m=JSON.parse(m)}catch(e){m=null}}const h=m&&m[USR];
+ if(h!=='jahit'&&h!=='cutting')return false;try{sessionStorage.setItem(k,'1')}catch(e){}location.href='produksi.html#lk='+(h==='jahit'?'cutting':'bahan');return true}
+function vBeranda(){if(homeGo())return;kDraw();kLoadLap(false)}
 let clkT=null,kMq=null;
 function startClock(){clearInterval(clkT);const tick=()=>{const e=$('kclk');if(!e){clearInterval(clkT);return}const n=new Date(),p=x=>String(x).padStart(2,'0');
  e.textContent=p(n.getHours())+':'+p(n.getMinutes())+':'+p(n.getSeconds());const d=$('kdt');if(d&&!d.textContent){d.textContent=n.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});kFit()}};tick();clkT=setInterval(tick,1000)}

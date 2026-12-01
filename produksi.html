@@ -67,15 +67,15 @@
 html.lkon,html.lkon body{overflow:hidden}
 @media(max-width:640px){.lkp{padding:0}.lkb2,.lkp.pv .lkb2{width:100%;height:100%;border-radius:0;border:0;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}.lkl{padding:10px 12px 22px}.lkk{flex-basis:100%}.lkh{padding:12px}.lkf{padding:8px 12px}}
 .ljl{display:block;padding:0 0 22px}
-.ljr{display:grid;grid-template-columns:34px minmax(0,1fr) 78px 78px 82px 210px;gap:8px;align-items:center;padding:9px 16px;border-bottom:1px solid #222;font-size:14px}
-.ljhd{position:sticky;top:0;z-index:1;background:#0f0f0f;color:#8a8a8a;font-size:12px;padding:8px 16px;border-bottom:1px solid #2c2c2c}.ljhd span:nth-child(n+3):nth-child(-n+5){text-align:right}
+.ljr{display:grid;grid-template-columns:34px minmax(0,1fr) 80px 84px 240px;gap:8px;align-items:center;padding:9px 16px;border-bottom:1px solid #222;font-size:14px}
+.ljhd{position:sticky;top:0;z-index:1;background:#0f0f0f;color:#8a8a8a;font-size:12px;padding:8px 16px;border-bottom:1px solid #2c2c2c}.ljhd span:nth-child(n+3):nth-child(-n+4){text-align:right}
 .ljno{color:#8a8a8a;font-weight:700}.ljp b{font-size:14.5px;font-weight:600}.ljp small{display:block;color:#8a8a8a;font-size:11.5px}
 .ljst,.ljav,.ljq{text-align:right;white-space:nowrap}.ljq{color:#d4ff3f;font-weight:700}.ljst.l0{color:#ff8a8a;font-weight:700}.ljst.l1{color:#ffc247}.ljst.l2{color:#cfcfcf}
-.ljr i{font-style:normal;display:none}.ljav em{font-style:normal}.ljk{font-size:12.5px;color:#9a9a9a}.ljj{color:#ffc247}.ljf{color:#6fcf97}.ljm{color:#555}
+.ljr i{font-style:normal;display:none}.ljav em{font-style:normal}.ljk{font-size:12.5px;color:#9a9a9a}.ljd.cutting{color:#ffa94d}.ljd.jahit{color:#ffc247}.ljd.finishing{color:#6fcf97}.ljm{color:#555}
 .ljft{color:#7a7a7a;font-size:12px;padding:10px 16px;margin:0}.ljlk{display:inline-flex;align-items:center;gap:4px;color:#9a9a9a;font-size:12.5px}.ljlk .lki{font-size:16px}
 @media(max-width:720px){.ljr.ljhd{display:none}.ljr{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;row-gap:2px;padding:9px 12px}
 .ljr::after{content:"";order:3;flex-basis:100%;height:0}.ljno{order:0;width:22px}.ljp{order:1;flex:1 1 0;min-width:0}.ljq{order:2}
-.ljst,.ljav,.ljk{order:4;font-size:12px;text-align:left}.ljst{margin-left:30px}.ljav::before,.ljk::before{content:"· ";color:#555}.ljk:has(.ljm){display:none}
+.ljst,.ljk{order:4;font-size:12px;text-align:left}.ljst{margin-left:30px}.ljk::before{content:"· ";color:#555}.ljk:has(.ljm){display:none}
 .ljr i{display:inline}.ljav em{display:none}}
 @media print{.lkp,.lkw{display:none!important}}
 .pdh{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:4px}
@@ -322,7 +322,7 @@ const fdt=d=>d?new Date(d+'T00:00').toLocaleDateString('id-ID',{day:'numeric',mo
 
 /* ---------- pengaturan produksi (disimpan sebagai 1 dokumen khusus di data order, id "pcfg") ---------- */
 const PJ=v=>{if(typeof v==='string'){try{return JSON.parse(v)}catch(e){return null}}return v};
-function PC(){const j=(S.jobs||[]).find(x=>x.id==='pcfg')||{};return{mak:PJ(j.mak),vendors:PJ(j.vendors)||[],lim:Object.assign({},LIMDEF,PJ(j.lim)||{}),lead:+j.lead||14,tgt:PJ(j.tgt)||{},arsip:+j.arsip||3,aman:+j.aman||14,uws:PJ(j.uws)||{}}}
+function PC(){const j=(S.jobs||[]).find(x=>x.id==='pcfg')||{};return{mak:PJ(j.mak),vendors:PJ(j.vendors)||[],lim:Object.assign({},LIMDEF,PJ(j.lim)||{}),lead:+j.lead||14,tgt:PJ(j.tgt)||{},arsip:+j.arsip||3,aman:+j.aman||14,uws:PJ(j.uws)||{},uhome:PJ(j.uhome)||{}}}
 function setPC(p){S.jobs=S.jobs||[];let j=S.jobs.find(x=>x.id==='pcfg');if(!j){j={id:'pcfg',no:'PENGATURAN',stage:'cfg',date:new Date(0).toISOString(),items:[],hist:[],rejs:[]};S.jobs.push(j)}Object.assign(j,p);save()}
 const vendNames=()=>PC().vendors.filter(v=>v.on!==false).map(v=>v.name);
 
@@ -836,42 +836,46 @@ const wsDis=()=>wsLock()?' disabled title="Workshop dikunci sesuai akun"':'';
 let wsDone=false;
 function wsApply(){if(!ready||!USR)return;if(!wsDone){wsDone=true;pg=myWs()}else if(wsLock())pg=myWs()}
 function setUws(un,v){if(!(isAdm||can('gudang')))return;const m=Object.assign({},UWS());if(!v||v==='Semua')delete m[un];else m[un]=v;setPC({uws:m});const u=USERS.find(x=>x.u===un);toast('Workshop '+(u?u.n:un)+': '+(v&&v!=='Semua'?gname(v):'Semua workshop'));if(un===USR){wsDone=false;wsApply()}gudangView()}
-function uwsHtml(){const U=USERS.filter(u=>u.on);if(!U.length)return '';const ed=isAdm||can('gudang'),L=pgList(),W=UWS();
- return '<div class="card" style="margin-top:14px"><h2 style="margin:0 0 6px">Workshop pengguna</h2><p class="muted" style="margin:0 0 10px">Menu Produksi dan Lembar kerja otomatis membuka workshop ini saat pengguna masuk. Staf terkunci di workshop-nya; Supervisor dan Admin masih bisa mengganti. Pilih "Semua" supaya tidak terkunci.</p><div class="scroll"><table><tr><th>Nama</th><th>Tingkat</th><th>Workshop</th></tr>'
- +U.map(u=>{const cur=W[u.u]!=null?String(W[u.u]):'Semua';return '<tr><td>'+esc(u.n)+' <span class="muted">@'+esc(u.u)+'</span></td><td>'+esc(RL[u.r]||u.r||'')+'</td><td><select'+(ed?'':' disabled')+' aria-label="Workshop '+esc(u.n)+'" onchange="setUws(\''+esc(u.u)+'\',this.value)">'+L.map(([id,n])=>'<option value="'+esc(id)+'"'+(id===cur?' selected':'')+'>'+esc(id==='Semua'?'Semua':n)+'</option>').join('')+'</select></td></tr>'}).join('')+'</table></div></div>'}
-/* ---------- LEMBAR JAHIT (isi rak cutting) ----------
+const HOMES=[['','Beranda biasa'],['jahit','Lembar Jahit'],['cutting','Lembar Cutting']];
+function setUhome(un,v){if(!(isAdm||can('gudang')))return;const m=Object.assign({},PC().uhome);if(!v)delete m[un];else m[un]=v;setPC({uhome:m});const u=USERS.find(x=>x.u===un);toast('Halaman awal '+(u?u.n:un)+': '+(HOMES.find(h=>h[0]===v)||HOMES[0])[1]);gudangView()}
+function uwsHtml(){const U=USERS.filter(u=>u.on);if(!U.length)return '';const ed=isAdm||can('gudang'),L=pgList(),W=UWS(),H=PC().uhome||{};
+ return '<div class="card" style="margin-top:14px"><h2 style="margin:0 0 6px">Workshop & halaman awal pengguna</h2><p class="muted" style="margin:0 0 10px">Workshop: menu Produksi dan Lembar kerja otomatis membuka workshop ini. Staf terkunci di workshop-nya; Supervisor dan Admin masih bisa mengganti. Halaman awal: saat membuka Beranda setelah masuk, pengguna langsung dibawa ke lembar kerja yang dipilih (sekali per sesi, setelah itu Beranda bisa dibuka seperti biasa).</p><div class="scroll"><table><tr><th>Nama</th><th>Tingkat</th><th>Workshop</th><th>Halaman awal</th></tr>'
+ +U.map(u=>{const cur=W[u.u]!=null?String(W[u.u]):'Semua';return '<tr><td>'+esc(u.n)+' <span class="muted">@'+esc(u.u)+'</span></td><td>'+esc(RL[u.r]||u.r||'')+'</td><td><select'+(ed?'':' disabled')+' aria-label="Workshop '+esc(u.n)+'" onchange="setUws(\''+esc(u.u)+'\',this.value)">'+L.map(([id,n])=>'<option value="'+esc(id)+'"'+(id===cur?' selected':'')+'>'+esc(id==='Semua'?'Semua':n)+'</option>').join('')+'</select></td><td><select'+(ed?'':' disabled')+' aria-label="Halaman awal '+esc(u.n)+'" onchange="setUhome(\''+esc(u.u)+'\',this.value)">'+HOMES.map(([v,n])=>'<option value="'+v+'"'+((H[u.u]||'')===v?' selected':'')+'>'+n+'</option>').join('')+'</select></td></tr>'}).join('')+'</table></div></div>'}
+/* ---------- LEMBAR KERJA CUTTING & JAHIT (tampilan tabel) ----------
+   Lembar Jahit = isi rak cutting. Lembar Cutting = isi rak bahan (lini Kaos: rencana potong).
    Satu baris per produk + ukuran. Urutan: stok jadi di Positif POS paling sedikit dulu;
-   stok sama → rata-rata terjual per bulan (3 bulan terakhir) paling banyak dulu → jumlah di rak paling banyak.
-   Yang sedang dijahit / di finishing hanya keterangan (tidak mengubah urutan). Tidak ada batas lama di rak. */
+   stok sama → rata-rata terjual per bulan (3 bulan terakhir) paling banyak dulu (angka ini TIDAK ditampilkan)
+   → jumlah di rak paling banyak. Jumlah di tahap sesudahnya hanya keterangan. Tidak ada batas lama di rak. */
 const s90=()=>{const m={},d=Date.now()-90*864e5;(S.sales||[]).forEach(x=>{if(new Date(x.date)>d)(x.items||[]).forEach(c=>m[c.id]=(m[c.id]||0)+(+c.qty||0))});return m};
-function jahitRows(){const V={},sl=s90(),P=PC(),{sold}=pdata(),J={},F={};allV().forEach(x=>V[x.v.id]=x);
- jobsV().forEach(j=>{const st=stg(j);if(st!=='jahit'&&st!=='finishing')return;const l=jloc(j);if(pg!=='Semua'&&l!==pg)return;
-  j.items.forEach(it=>{if(it.qty<=0)return;if(st==='jahit'){const o=J[it.vid]=J[it.vid]||{q:0,n:[]};o.q+=it.qty;if(j.pj&&!o.n.includes(j.pj))o.n.push(j.pj)}else F[it.vid]=(F[it.vid]||0)+it.qty})});
- const m={};groups().filter(g=>g.st==='cutting').forEach(g=>{const o=m[g.vid]=m[g.vid]||{vid:g.vid,name:g.name,qty:0,locs:{},nos:{}};o.qty+=g.qty;o.locs[gname(g.loc)]=1;g.parts.forEach(p=>o.nos[rootNo(p.j.no).replace(/^PRD-/,'')]=1)});
- return Object.values(m).map(o=>{const x=V[o.vid],n=splitN(o.name),st=x?+x.v.stock||0:0,own=P.tgt[o.vid],tg=own!=null&&own!==''?Math.max(0,+own):autoT((sold[o.vid]||0)/30,P);
-  return{...o,b:n.b,s:n.s||'Standar',st,lv:st<=0?0:st<tg?1:2,avg:Math.round((sl[o.vid]||0)/3),jh:J[o.vid]||null,fn:F[o.vid]||0}})
+const lkTeam=src=>src==='cutting'?'Jahit':'Cutting',lkRak=src=>src==='bahan'?'rak bahan':src==='rencana'?'rencana potong':'rak cutting';
+function lkRows(src){const V={},sl=s90(),P=PC(),{sold}=pdata(),A=groups(),LL=LSTV(A),down=LL.slice(LL.indexOf(src)+1).filter(x=>x!=='selesai'&&x!=='rencana'&&x!=='cetak'),D={};allV().forEach(x=>V[x.v.id]=x);
+ jobsV().forEach(j=>{const st=stg(j);if(!down.includes(st))return;const l=jloc(j);if(pg!=='Semua'&&l!==pg)return;
+  j.items.forEach(it=>{if(it.qty<=0)return;const dv=D[it.vid]=D[it.vid]||{},o=dv[st]=dv[st]||{q:0,n:[]};o.q+=it.qty;if(st==='jahit'&&j.pj&&!o.n.includes(j.pj))o.n.push(j.pj)})});
+ const m={};A.filter(g=>g.st===src).forEach(g=>{const o=m[g.vid]=m[g.vid]||{vid:g.vid,name:g.name,qty:0,locs:{},nos:{}};o.qty+=g.qty;o.locs[gname(g.loc)]=1;g.parts.forEach(p=>o.nos[rootNo(p.j.no).replace(/^PRD-/,'')]=1)});
+ return Object.values(m).map(o=>{const x=V[o.vid],n=splitN(o.name),st=x?+x.v.stock||0:0,own=P.tgt[o.vid],tg=own!=null&&own!==''?Math.max(0,+own):autoT((sold[o.vid]||0)/30,P),dd=D[o.vid]||{};
+  return{...o,b:n.b,s:n.s||'Standar',st,lv:st<=0?0:st<tg?1:2,avg:(sl[o.vid]||0)/3,dn:down.filter(k=>dd[k]).map(k=>({k,q:dd[k].q,n:dd[k].n}))}})
   .sort((a,b)=>a.st-b.st||b.avg-a.avg||b.qty-a.qty||a.name.localeCompare(b.name,'id'))}
-const ljKet=(r,pr)=>{const a=[];if(r.jh)a.push((pr?'':'<span class="ljj">')+'jahit '+dz(r.jh.q)+(r.jh.n.length?' ('+esc(r.jh.n.join(', '))+')':'')+(pr?'':'</span>'));if(r.fn)a.push((pr?'':'<span class="ljf">')+'finishing '+dz(r.fn)+(pr?'':'</span>'));return a.join(pr?'<br>':' · ')};
-function ljDraw(ok,at){const R=jahitRows(),glx=GL(),multi=glx.length>1&&pg==='Semua',tot=R.reduce((a,r)=>a+r.qty,0),nh=R.filter(r=>r.st<=0).length;
- const rows=R.length?'<div class="ljr ljhd" aria-hidden="true"><span>No</span><span>Produk · ukuran</span><span>Stok</span><span>Laku/bln</span><span>Di rak</span><span>Keterangan</span></div>'
-  +R.map((r,i)=>{const k=ljKet(r);return '<div class="ljr"><span class="ljno">'+(i+1)+'</span><div class="ljp"><b>'+esc(r.b)+' · '+esc(r.s)+'</b>'+(multi?'<small>'+esc(Object.keys(r.locs).join(', '))+'</small>':'')+'</div><span class="ljst l'+r.lv+'"><i>Stok </i>'+nf(r.st)+' pcs</span><span class="ljav"><i>laku </i>'+nf(r.avg)+'<i>/bln</i><em> pcs</em></span><span class="ljq">'+dz(r.qty)+'</span><span class="ljk">'+(k||'<span class="ljm">–</span>')+'</span></div>'}).join('')
-  :'<div class="lke">Rak cutting kosong — tidak ada pekerjaan jahit saat ini.</div>';
+const lkKet=(r,pr)=>r.dn.map(d=>{const t=(d.k==='cutting'?'di rak cutting':d.k==='jahit'?'jahit':STL[d.k].toLowerCase())+' '+dz(d.q)+(d.n.length?' ('+esc(d.n.join(', '))+')':'');return pr?t:'<span class="ljd '+d.k+'">'+t+'</span>'}).join(pr?'<br>':' · ');
+function ljDraw(src,ok,at){const team=lkTeam(src),rak=lkRak(src),R=lkRows(src),glx=GL(),multi=glx.length>1&&pg==='Semua',tot=R.reduce((a,r)=>a+r.qty,0),nh=R.filter(r=>r.st<=0).length;
+ const rows=R.length?'<div class="ljr ljhd" aria-hidden="true"><span>No</span><span>Produk · ukuran</span><span>Stok</span><span>Di rak</span><span>Keterangan</span></div>'
+  +R.map((r,i)=>{const k=lkKet(r);return '<div class="ljr"><span class="ljno">'+(i+1)+'</span><div class="ljp"><b>'+esc(r.b)+' · '+esc(r.s)+'</b>'+(multi?'<small>'+esc(Object.keys(r.locs).join(', '))+'</small>':'')+'</div><span class="ljst l'+r.lv+'"><i>Stok </i>'+nf(r.st)+' pcs</span><span class="ljq">'+dz(r.qty)+'</span><span class="ljk">'+(k||'<span class="ljm">–</span>')+'</span></div>'}).join('')
+  :'<div class="lke">'+(rak.charAt(0).toUpperCase()+rak.slice(1))+' kosong — tidak ada pekerjaan '+team.toLowerCase()+' saat ini.</div>';
  const p=lkPanel();p.className='lkp';
- p.innerHTML='<div class="lkb2"><div class="lkh">'+LKI('jahit')+'<div class="lkht"><b>Lembar Jahit</b><small>Urut stok jadi terkecil · '+R.length+' baris · '+(tot?dz(tot):'0 pcs')+'</small></div><button class="lkib lkpr" onclick="lkPrev()" aria-label="Lihat format cetak" title="Format cetak">'+LKI('printer')+'</button><button class="lkib" onclick="lkClose()" aria-label="Tutup" title="Tutup">'+LKI('close')+'</button></div>'
+ p.innerHTML='<div class="lkb2"><div class="lkh">'+LKI(team==='Jahit'?'jahit':'scissors')+'<div class="lkht"><b>Lembar '+team+'</b><small>Dari '+rak+' · urut stok jadi terkecil · '+R.length+' baris · '+(tot?dz(tot):'0 pcs')+'</small></div><button class="lkib lkpr" onclick="lkPrev()" aria-label="Lihat format cetak" title="Format cetak">'+LKI('printer')+'</button><button class="lkib" onclick="lkClose()" aria-label="Tutup" title="Tutup">'+LKI('close')+'</button></div>'
   +'<div class="lkf">'+(glx.length>1?'<select aria-label="Workshop"'+wsDis()+' onchange="pg=this.value;lkDraw();try{flowView()}catch(e){}"><option value="Semua"'+(pg==='Semua'?' selected':'')+'>Semua workshop</option>'+glx.map(g=>'<option value="'+esc(g.id)+'"'+(g.id===pg?' selected':'')+'>'+esc(g.name)+'</option>').join('')+'</select>':'')
   +(wsLock()?'<span class="ljlk">'+LKI('lock')+'sesuai akun</span>':'')+(nh?'<span class="wb w1">'+nh+' stok habis</span>':'')+'<span class="lkat'+(ok?'':' old')+'">Data per '+lkJam(at)+(ok?'':' · data terakhir')+'</span></div>'
-  +'<div class="lkl ljl">'+rows+'<p class="ljft">Stok sama → yang laku per bulan paling banyak didahulukan. Laku/bln = rata-rata 3 bulan terakhir.</p></div></div>'}
-function ljHtml(ok,atT){const at=new Date(atT),R=jahitRows(),multi=GL().length>1&&pg==='Semua',tot=R.reduce((a,r)=>a+r.qty,0);
+  +'<div class="lkl ljl">'+rows+'</div></div>'}
+function ljHtml(src,ok,atT){const team=lkTeam(src),rak=lkRak(src),at=new Date(atT),R=lkRows(src),multi=GL().length>1&&pg==='Semua',tot=R.reduce((a,r)=>a+r.qty,0);
  const tgl=at.toLocaleDateString('id-ID',{dateStyle:'full'}),jam=at.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}).replace('.',':');
- const rows=R.map((r,i)=>'<tr class="l'+r.lv+'"><td class="no">'+(i+1)+'</td><td><b>'+esc(r.b)+'</b><div class="k">'+esc(Object.keys(r.nos).join(', '))+(multi?' · '+esc(Object.keys(r.locs).join(', ')):'')+'</div></td><td class="b">'+esc(r.s)+'</td><td class="c">'+nf(r.st)+'</td><td class="c">'+nf(r.avg)+'</td><td class="c"><b>'+dz(r.qty)+'</b></td><td>'+(ljKet(r,1)||'<span class="k">–</span>')+'</td><td class="w"></td></tr>').join('');
+ const rows=R.map((r,i)=>'<tr class="l'+r.lv+'"><td class="no">'+(i+1)+'</td><td><b>'+esc(r.b)+'</b><div class="k">'+esc(Object.keys(r.nos).join(', '))+(multi?' · '+esc(Object.keys(r.locs).join(', ')):'')+'</div></td><td class="b">'+esc(r.s)+'</td><td class="c">'+nf(r.st)+'</td><td class="c"><b>'+dz(r.qty)+'</b></td><td>'+(lkKet(r,1)||'<span class="k">–</span>')+'</td><td class="w"></td></tr>').join('');
  const css='@page{size:A4 portrait;margin:10mm 9mm}*{box-sizing:border-box}body{font:10pt Arial,sans-serif;color:#000;margin:0}.hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #000;padding-bottom:2mm}img{height:9mm;display:block;margin-bottom:1mm}h1{font-size:18pt;margin:0}.mt{text-align:right;font-size:8.5pt;line-height:1.5}.hw{margin:2.5mm 0;font-size:9pt}table{width:100%;border-collapse:collapse}th{background:#000;color:#fff;font-size:7.5pt;padding:1.5mm 1mm;line-height:1.2}td{border:1px solid #888;padding:1mm 1.2mm;vertical-align:middle;font-size:9.5pt}td.no{text-align:center;font-weight:700;font-size:11pt;width:7mm}td.b{font-weight:700;white-space:nowrap}td.c{text-align:center;white-space:nowrap}td.w{width:22mm}.k{font-size:7pt;color:#444;font-weight:400}tr.l0 td{background:#eee}tr.t td{font-weight:700;background:#e0e0e0}tr{page-break-inside:avoid}.ft{font-size:7.5pt;margin:2mm 0}.em{border:1.5px dashed #000;padding:6mm;text-align:center;font-size:11pt}.sg{display:flex;justify-content:space-between;margin-top:12mm}.sg div{width:50mm;text-align:center;border-top:1px solid #000;padding-top:1.5mm;font-size:9pt}';
- const body='<div class="hd"><div><img src="'+LOGO+'" alt=""><h1>LEMBAR KERJA JAHIT</h1></div><div class="mt">Sumber: <b>rak cutting</b> · '+esc(pg==='Semua'?'Semua workshop':gname(pg))+'<br><b>Data disinkronkan: '+esc(tgl)+' · '+jam+' WIB'+(ok?'':' (data terakhir di perangkat)')+'</b><br>PJ Jahit: '+esc(pjName('jahit')||'______________')+(LN()==='kaos'?' · Lini Kaos':' · Lini Jersey')+'</div></div>'
-  +(R.length?'<p class="hw">Isi <b>RAK CUTTING</b>: '+R.length+' baris ('+dz(tot)+'). Diurutkan dari stok jadi paling sedikit. Kerjakan berurutan dari nomor 1.</p>'
-   +'<table><tr><th>No</th><th>Produk / No. order</th><th>Ukuran</th><th>Stok<br>(pcs)</th><th>Laku/bln<br>(pcs)</th><th>Di rak<br>cutting</th><th>Keterangan</th><th>Paraf</th></tr>'+rows+'<tr class="t"><td colspan="5">TOTAL ('+R.length+' baris)</td><td class="c">'+dz(tot)+'</td><td colspan="2"></td></tr></table>'
-   :'<p class="em">Rak cutting kosong — tidak ada pekerjaan jahit saat ini.</p>')
-  +'<p class="ft">Stok = stok produk jadi di Positif POS saat data disinkronkan. Laku/bln = rata-rata terjual 3 bulan terakhir (semua toko). Stok sama → laku/bln terbanyak didahulukan. Keterangan = jumlah yang sedang dijahit / di finishing; cek dulu supaya tidak dobel.</p>'
-  +'<div class="sg"><div>Dibuat oleh</div><div>Diterima tim Jahit</div><div>Dicek sore</div></div>';
- return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Lembar kerja Jahit '+esc(tgl)+'</title><style>'+css+'@media screen{html{background:#4a4a4a}body{width:192mm;margin:12px auto;background:#fff;padding:9mm;box-sizing:content-box}}</style></head><body>'+body+'</body></html>'}
+ const body='<div class="hd"><div><img src="'+LOGO+'" alt=""><h1>LEMBAR KERJA '+team.toUpperCase()+'</h1></div><div class="mt">Sumber: <b>'+rak+'</b> · '+esc(pg==='Semua'?'Semua workshop':gname(pg))+'<br><b>Data disinkronkan: '+esc(tgl)+' · '+jam+' WIB'+(ok?'':' (data terakhir di perangkat)')+'</b><br>PJ '+team+': '+esc(pjName(team.toLowerCase())||'______________')+(LN()==='kaos'?' · Lini Kaos':' · Lini Jersey')+'</div></div>'
+  +(R.length?'<p class="hw">Isi <b>'+rak.toUpperCase()+'</b>: '+R.length+' baris ('+dz(tot)+'). Diurutkan dari stok jadi paling sedikit. Kerjakan berurutan dari nomor 1.</p>'
+   +'<table><tr><th>No</th><th>Produk / No. order</th><th>Ukuran</th><th>Stok<br>(pcs)</th><th>Di '+rak+'</th><th>Keterangan</th><th>Paraf</th></tr>'+rows+'<tr class="t"><td colspan="4">TOTAL ('+R.length+' baris)</td><td class="c">'+dz(tot)+'</td><td colspan="2"></td></tr></table>'
+   :'<p class="em">'+(rak.charAt(0).toUpperCase()+rak.slice(1))+' kosong — tidak ada pekerjaan '+team.toLowerCase()+' saat ini.</p>')
+  +'<p class="ft">Stok = stok produk jadi di Positif POS saat data disinkronkan. Keterangan = jumlah produk yang sama di tahap sesudahnya; cek dulu supaya tidak dobel.</p>'
+  +'<div class="sg"><div>Dibuat oleh</div><div>Diterima tim '+team+'</div><div>Dicek sore</div></div>';
+ return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Lembar kerja '+team+' '+esc(tgl)+'</title><style>'+css+'@media screen{html{background:#4a4a4a}body{width:192mm;margin:12px auto;background:#fff;padding:9mm;box-sizing:content-box}}</style></head><body>'+body+'</body></html>'}
 let LKAT=0;
 function kerjaRows(src){const LL=LSTV(groups()),down=LL.slice(LL.indexOf(src)+1).filter(x=>x!=='selesai'&&x!=='rencana'),V={},dn={},P=PC(),{sold}=pdata();allV().forEach(x=>V[x.v.id]=x);
  jobsV().forEach(j=>{const s=stg(j);if(down.includes(s))j.items.forEach(i=>{if(i.qty<=0)return;const o=dn[i.vid]=dn[i.vid]||{};o[s]=(o[s]||0)+i.qty})});
@@ -906,7 +910,7 @@ function lkShow(src,ok){LKS={src,ok,at:ok?LKAT:(LKAT||Date.now())};lkDraw();docu
 function lkClose(){const p=$('lkp');if(p)p.remove();LKS=null;document.documentElement.classList.remove('lkon');removeEventListener('keydown',lkKey,true)}
 function lkKey(e){const p=$('lkp');if(e.key!=='Escape'||!p||document.querySelector('.ubx:not(.out)'))return;e.preventDefault();e.stopImmediatePropagation();p.classList.contains('pv')?lkDraw():lkClose()}
 function lkPanel(){let p=$('lkp');if(!p){p=document.createElement('div');p.id='lkp';p.setAttribute('role','dialog');p.setAttribute('aria-modal','true');p.onclick=e=>{if(e.target===p)lkClose()};document.body.appendChild(p)}return p}
-function lkDraw(){if(!LKS)return;wsApply();if(LKS.src==='cutting')return ljDraw(LKS.ok,LKS.at);const{src,ok,at}=LKS,team=src==='cutting'?'Jahit':'Cutting',rak=src==='bahan'?'rak bahan':src==='rencana'?'rencana potong':'rak cutting',R=kerjaRows(src),glx=GL(),multi=glx.length>1&&pg==='Semua',tot=R.reduce((a,r)=>a+r.qty,0),nl=R.filter(r=>r.late).length,nh=R.filter(r=>r.lv===0).length,SN=['Habis','Menipis','Aman'];
+function lkDraw(){if(!LKS)return;wsApply();return ljDraw(LKS.src,LKS.ok,LKS.at);const{src,ok,at}=LKS,team=src==='cutting'?'Jahit':'Cutting',rak=src==='bahan'?'rak bahan':src==='rencana'?'rencana potong':'rak cutting',R=kerjaRows(src),glx=GL(),multi=glx.length>1&&pg==='Semua',tot=R.reduce((a,r)=>a+r.qty,0),nl=R.filter(r=>r.late).length,nh=R.filter(r=>r.lv===0).length,SN=['Habis','Menipis','Aman'];
  const G=[],ix={};R.forEach(r=>{const n=splitN(r.name);let g=ix[n.b];if(!g){g=ix[n.b]={b:n.b,rows:[],late:0};G.push(g)}g.rows.push({...r,s:n.s||'Standar'});if(r.late)g.late=1});
  G.sort((a,b)=>b.late-a.late);G.forEach(g=>g.rows.sort((a,b)=>(b.late?1:0)-(a.late?1:0)));
  const cards=G.length?G.map(g=>'<div class="lkk'+(g.late?' lkx':'')+'"><div class="lkt">'+esc(g.b)+'</div>'+g.rows.map(r=>'<div class="lkr"><div class="lkn">'+(r.late?'<i class="lkd" title="Tertahan / lewat batas"></i>':'')+'<b>'+esc(r.s)+'</b><small>'+(multi?esc(Object.keys(r.locs).join(', '))+' · ':'')+r.age+' hari di rak · <span class="lks l'+r.lv+'">Stok '+SN[r.lv].toLowerCase()+'</span>'+(r.prq?' · sudah diproses '+dz(r.prq):'')+'</small></div><div class="lkq"><b>'+dz(r.qty)+'</b>'+(r.qty>=12?'<small>'+nf(r.qty)+' pcs</small>':'')+'</div></div>').join('')+'</div>').join('')
@@ -917,14 +921,14 @@ function lkDraw(){if(!LKS)return;wsApply();if(LKS.src==='cutting')return ljDraw(
   +(nl?'<span class="wb w2"><span class=mi>warning</span> '+nl+' tertahan</span>':'')+(nh?'<span class="wb w1">'+nh+' stok habis</span>':'')+'<span class="lkat'+(ok?'':' old')+'">Data per '+lkJam(at)+(ok?'':' · data terakhir')+'</span></div>'
   +'<div class="lkl">'+cards+'</div></div>'}
 function lkPrev(){if(!LKS)return;const{src,ok,at}=LKS,team=src==='cutting'?'Jahit':'Cutting',p=lkPanel();p.className='lkp pv';
- p.innerHTML='<div class="lkb2"><div class="lkh"><button class="lkib" onclick="lkDraw()" aria-label="Kembali ke daftar" title="Kembali">'+LKI('back')+'</button><div class="lkht"><b>Format cetak</b><small>Lembar kerja '+team.toLowerCase()+' · A4 '+(src==='cutting'?'tegak':'mendatar')+'</small></div><button class="btn lkgo" onclick="lkPrint()">'+LKI('printer')+'<span>Cetak</span></button></div><div class="lkfr"><iframe id="lkif" title="Format cetak lembar kerja"></iframe></div></div>';
+ p.innerHTML='<div class="lkb2"><div class="lkh"><button class="lkib" onclick="lkDraw()" aria-label="Kembali ke daftar" title="Kembali">'+LKI('back')+'</button><div class="lkht"><b>Format cetak</b><small>Lembar kerja '+team.toLowerCase()+' · A4 tegak</small></div><button class="btn lkgo" onclick="lkPrint()">'+LKI('printer')+'<span>Cetak</span></button></div><div class="lkfr"><iframe id="lkif" title="Format cetak lembar kerja"></iframe></div></div>';
  const f=$('lkif');f.onload=lkFit;f.srcdoc=lkHtml(src,ok,at)}
 function lkFit(){const f=$('lkif');if(!f)return;let d;try{d=f.contentDocument}catch(e){}if(!d||!d.body)return;let s=d.getElementById('lkz');if(!s){s=d.createElement('style');s.id='lkz';d.head.appendChild(s)}
  s.textContent='';const bw=d.body.offsetWidth+24,z=Math.min(1,Math.max(.2,(f.parentNode.clientWidth-4)/bw));s.textContent='@media screen{body{zoom:'+z.toFixed(3)+'}}';
  requestAnimationFrame(()=>{f.style.height=Math.ceil(d.documentElement.scrollHeight)+'px'})}
 function lkPrint(){const f=$('lkif');if(!f)return;try{f.contentWindow.focus();f.contentWindow.print()}catch(e){toast('Menu cetak tidak bisa dibuka di perangkat ini.',1)}}
 addEventListener('resize',()=>{if($('lkif'))lkFit()});
-function lkHtml(src,ok,atT){if(src==='cutting')return ljHtml(ok,atT);
+function lkHtml(src,ok,atT){return ljHtml(src,ok,atT);
  const team=src==='cutting'?'Jahit':'Cutting',rak=src==='bahan'?'rak bahan':src==='rencana'?'rencana potong':'rak cutting',at=new Date(atT),R=kerjaRows(src),lim=PC().lim[src]||LIMDEF[src]||99,multi=GL().length>1&&pg==='Semua';
  const tgl=at.toLocaleDateString('id-ID',{dateStyle:'full'}),jam=at.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}).replace('.',':'),tot=R.reduce((a,r)=>a+r.qty,0),nh=R.filter(r=>r.lv===0).length,nm=R.filter(r=>r.lv===1).length;
  const SN=['HABIS','MENIPIS','AMAN'];
