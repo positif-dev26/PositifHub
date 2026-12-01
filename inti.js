@@ -565,3 +565,16 @@ async function loadSmart(pv,n){
  const vs={};(R.variants||[]).forEach(x=>{vs[x.id]=x.d});
  S.products.forEach(p=>p.variants.forEach(v=>{const d=vs[String(v.id)];if(d)v.stock=+d.stock||0}));
  onData();setSync('Tersinkron')}
+/* NAV AKTIF (HP): bar menu/tab yang bisa digeser otomatis menggulir ke menu yang sedang aktif */
+(function(){if(window.__navAktif)return;window.__navAktif=1;
+  var SEL='header nav,nav.mn,.pb-nav,.ptabs,#tabs,#rail,.rail,.chips,.chr,.lg4',raf=0;
+  function run(){raf=0;if(!matchMedia('(max-width:860px)').matches)return;
+    var cs=document.querySelectorAll(SEL);
+    for(var i=0;i<cs.length;i++){var c=cs[i];if(c.scrollWidth<=c.clientWidth+2)continue;
+      var a=c.querySelector('.on');if(!a||c._na===a)continue;c._na=a;
+      c.scrollLeft+=a.getBoundingClientRect().left-c.getBoundingClientRect().left-(c.clientWidth-a.offsetWidth)/2}}
+  function q(){if(!raf)raf=requestAnimationFrame(run)}
+  function go(){q();setTimeout(q,400)}
+  try{new MutationObserver(q).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['class']})}catch(e){}
+  addEventListener('load',go);addEventListener('resize',q);document.addEventListener('DOMContentLoaded',go);go();
+})();
