@@ -63,6 +63,22 @@
  body:has(#cartc.open) #toasts{bottom:auto;top:calc(var(--hh,52px) + 10px)}
 }
 @media(prefers-reduced-motion:reduce){#cartc,.cbd{transition:none}}
+/* kolom Details bisa diubah lebarnya juga di HP (menimpa aturan sembunyi di tema.css) */
+@media(max-width:600px){
+[data-cs=d] #grid .kd-h,[data-cs=d] #grid .p.kd{grid-template-columns:var(--m1,170px) var(--m2,56px) var(--m3,110px) minmax(0,1fr);min-width:var(--mt,336px)}
+[data-cs=d] #grid .kd-rz{display:block!important;width:24px;right:-12px}
+}
+/* ===== tombol View Option + menu (gaya Windows Explorer) & filter kategori berbentuk ikon ===== */
+.bar.fn .si #cat{max-width:none;min-width:0}
+.pvw{display:inline-flex;flex:none}
+.pvw .si[aria-expanded=true]{border-color:var(--acc);color:var(--acc)}
+.pvm{position:fixed;z-index:60;min-width:224px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 12px 36px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:2px}
+.pvi{display:flex;align-items:center;gap:10px;width:100%;height:38px;padding:0 14px 0 8px;border:0;border-radius:8px;background:none;color:var(--text);font:500 15px Barlow,sans-serif;cursor:pointer;text-align:left;white-space:nowrap}
+.pvi:hover{background:color-mix(in srgb,var(--text) 9%,transparent)}
+.pvi:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.pvi .pvd{width:14px;flex:none;display:grid;place-items:center}
+.pvi.on .pvd::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--text)}
+.pvi .ico.ms{font-size:20px;flex:none}
 </style>
 </head>
 <body>
@@ -87,7 +103,7 @@ function cartSave(){try{localStorage.setItem(CK(),JSON.stringify(cart))}catch(e)
 function cartLoad(){if(cartLd||!USR)return;cartLd=true;try{const c=JSON.parse(localStorage.getItem(CK())||'[]');if(Array.isArray(c)&&!cart.length)cart=c.filter(x=>x&&findV(x.id))}catch(e){}}
 function vKasir(){cartLoad();dm='rp';
  $('view').innerHTML=`<div class="pos"><section class="fl">
- <div class="bar fn"><input id="q" placeholder="Scan barcode atau cari produk..." value="${esc(q)}" oninput="q=this.value;grid()" onkeydown="scanKey(event)" autocomplete="off" autofocus><select id="cat" onchange="cat=this.value;grid()">${[HID,...cats()].map(c=>`<option ${c===cat?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
+ <div class="bar fn"><input id="q" placeholder="Scan barcode atau cari produk..." value="${esc(q)}" oninput="q=this.value;grid()" onkeydown="scanKey(event)" autocomplete="off" autofocus><label class="si${cat!==HID?' act':''}" title="Filter kategori">${IC('filter')}<select id="cat" aria-label="Filter kategori" onchange="cat=this.value;this.parentNode.classList.toggle('act',cat!==HID);grid()">${[HID,...cats()].map(c=>`<option ${c===cat?'selected':''}>${esc(c)}</option>`).join('')}</select></label></div>
  <div id="msg" class="muted fn" style="min-height:22px;margin:-4px 0 8px"></div><div id="grid" class="grid fs"></div></section>
  <aside class="card fl" id="cartc" role="dialog" aria-label="Keranjang"><div class="ch fn"><h2>Keranjang</h2><span class="cnt" id="cn"></span><span class="sp"></span><button type="button" class="lk" id="hld" onclick="holdCart()" disabled title="Simpan keranjang ini sementara untuk melayani pembeli lain">Tahan</button><button type="button" class="lk" id="clr" onclick="clearCart()" disabled>Kosongkan</button><button type="button" class="x cx" onclick="closeSheet()" aria-label="Tutup keranjang"><span class=mi>close</span></button></div><button type="button" id="hbar" class="hbar fn" onclick="holdOpen()"><span class="ms" aria-hidden="true">pause_circle</span>Tertahan<b id="hbn"></b><span style="margin-left:auto" aria-hidden="true">&rsaquo;</span></button><div id="lines" class="fs"></div><div class="fn">
  <div class="row"><span class="muted">Subtotal <span id="sc"></span></span><span id="sub" class="num">Rp0</span></div>
@@ -104,13 +120,15 @@ function vKasir(){cartLoad();dm='rp';
  grid();lines();$('q').focus();
 }
 let DS={k:'',d:1},DW=[380,110,110,160];const KMIN=[120,56,56,90];
-try{const a=JSON.parse(localStorage.getItem('positif_ds')||'null');if(a&&['name','var','stk','prc'].includes(a.k))DS={k:a.k,d:a.d<0?-1:1};const w=JSON.parse(localStorage.getItem('positif_dw')||'null');if(Array.isArray(w)&&w.length===4&&w.every((x,i)=>x>=KMIN[i]&&x<=900))DW=w}catch(e){}
+let MW=[170,56,110];const MMIN=[90,44,70];/* lebar kolom di HP: Nama, Stok, Harga */
+const kdMob=()=>matchMedia('(max-width:600px)').matches,KDM=[0,0,1,2];
+try{const a=JSON.parse(localStorage.getItem('positif_ds')||'null');if(a&&['name','var','stk','prc'].includes(a.k))DS={k:a.k,d:a.d<0?-1:1};const w=JSON.parse(localStorage.getItem('positif_dw')||'null');if(Array.isArray(w)&&w.length===4&&w.every((x,i)=>x>=KMIN[i]&&x<=900))DW=w;const m=JSON.parse(localStorage.getItem('positif_mw')||'null');if(Array.isArray(m)&&m.length===3&&m.every((x,i)=>x>=MMIN[i]&&x<=900))MW=m}catch(e){}
 const KC=[['name','Nama',0],['var','Varian',1],['stk','Stok',1],['prc','Harga',1]];
-function kdVars(){const g=$('grid');if(!g)return;DW.forEach((w,i)=>g.style.setProperty('--w'+(i+1),w+'px'));g.style.setProperty('--tw',DW.reduce((a,b)=>a+b,0)+'px')}
-function kdSave(){try{localStorage.setItem('positif_ds',JSON.stringify(DS));localStorage.setItem('positif_dw',JSON.stringify(DW))}catch(e){}}
+function kdVars(){const g=$('grid');if(!g)return;DW.forEach((w,i)=>g.style.setProperty('--w'+(i+1),w+'px'));g.style.setProperty('--tw',DW.reduce((a,b)=>a+b,0)+'px');MW.forEach((w,i)=>g.style.setProperty('--m'+(i+1),w+'px'));g.style.setProperty('--mt',MW.reduce((a,b)=>a+b,0)+'px')}
+function kdSave(){try{localStorage.setItem('positif_ds',JSON.stringify(DS));localStorage.setItem('positif_dw',JSON.stringify(DW));localStorage.setItem('positif_mw',JSON.stringify(MW))}catch(e){}}
 function kdSort(k){if(DS.k!==k)DS={k,d:1};else if(DS.d===1)DS.d=-1;else DS={k:'',d:1};kdSave();grid()}
-function kdRz(e,i){e.preventDefault();e.stopPropagation();const h=e.currentTarget,x0=e.clientX,w0=DW[i];h.setPointerCapture(e.pointerId);document.body.classList.add('kd-rs');
- const mv=ev=>{DW[i]=Math.max(KMIN[i],Math.min(900,Math.round(w0+ev.clientX-x0)));kdVars()},
+function kdRz(e,i){e.preventDefault();e.stopPropagation();const h=e.currentTarget,x0=e.clientX,mob=kdMob(),A=mob?MW:DW,N=mob?MMIN:KMIN,k=mob?KDM[i]:i,w0=A[k];h.setPointerCapture(e.pointerId);document.body.classList.add('kd-rs');
+ const mv=ev=>{A[k]=Math.max(N[k],Math.min(900,Math.round(w0+ev.clientX-x0)));kdVars()},
  up=()=>{h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);document.body.classList.remove('kd-rs');kdSave()};
  h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up)}
 /* klik ganda pada garis pemisah header = lebar kolom pas dengan isinya (seperti Explorer) */
@@ -118,7 +136,7 @@ function kdFit(i){const g=$('grid');if(!g)return;const hc=g.querySelectorAll('.k
  const t=document.createElement('span');t.style.cssText='position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap';document.body.appendChild(t);
  let w=0;const meas=(txt,el)=>{t.style.font=getComputedStyle(el).font;t.textContent=txt;return t.offsetWidth};
  w=meas(hc.textContent,hc)+36;rows.forEach(r=>{const c=r.children[i];if(c)w=Math.max(w,meas(c.textContent,c)+24)});t.remove();
- DW[i]=Math.max(KMIN[i],Math.min(900,Math.ceil(w)));kdVars();kdSave()}
+ {const mob=kdMob(),A=mob?MW:DW,N=mob?MMIN:KMIN,k=mob?KDM[i]:i;A[k]=Math.max(N[k],Math.min(900,Math.ceil(w)))}kdVars();kdSave()}
 function kdHead(){return '<div class="kd-h" role="row">'+KC.map(([k,t,r],i)=>{const on=DS.k===k;return `<div class="kd-hc${r?' r':''}${on?' on':''}${i===1?' kd-v':''}" role="columnheader" tabindex="0" aria-sort="${on?(DS.d>0?'ascending':'descending'):'none'}" title="Klik untuk mengurutkan" onclick="kdSort('${k}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();kdSort('${k}')}"><span>${t}</span>${on?`<span class="ms ar" style="font-size:14px" aria-hidden="true">${DS.d>0?'arrow_upward':'arrow_downward'}</span>`:''}<i class="kd-rz" title="Tarik untuk mengubah lebar, klik ganda untuk pas isi" onpointerdown="kdRz(event,${i})" ondblclick="kdFit(${i})" onclick="event.stopPropagation()"></i></div>`}).join('')+'</div>'}
 function grid(){
  const ql=q.toLowerCase();
@@ -240,8 +258,23 @@ function checkout(){
  cart.forEach(c=>{const x=findV(c.id);if(x&&!isJ(x.v)){logS(x,'Penjualan',x.v.stock,x.v.stock-c.qty,s.id);x.v.stock-=c.qty}});
  S.sales.unshift(s);save();cart=[];closeSheet();receipt(s);render();
 }
-function setCS(v){CS=v;document.documentElement.dataset.cs=v;try{localStorage.setItem('positif_cs',v)}catch(e){}if($('grid'))grid()}
-function csCtl(){if($('cs'))return;const h=`<label class="si" title="Ukuran thumbnail">${IC('thumb')}<select id="cs" onchange="setCS(this.value)" aria-label="Ukuran thumbnail"><option value="l">Large thumbnail</option><option value="m">Medium thumbnail</option><option value="s">Small thumbnail</option><option value="d">Detail</option></select></label>`;let a=$('cat')||($('pfq')&&$('pfq').nextElementSibling);if(a){a.insertAdjacentHTML('afterend',h);$('cs').value=CS}}
+const PVO=[['l','Large thumbnails','photo_size_select_large'],['m','Medium thumbnails','grid_view'],['s','Small thumbnails','apps'],['d','Details','view_list']];
+const pvO=()=>PVO.find(o=>o[0]===CS)||PVO[1];
+function setCS(v){if(!/^[lmsd]$/.test(v))return;CS=v;document.documentElement.dataset.cs=v;try{localStorage.setItem('positif_cs',v)}catch(e){}pvClose();const b=$('pvb');if(b)b.innerHTML=MS(pvO()[2]);if($('grid'))grid()}
+function pvClose(){const m=$('pvm');if(m)m.remove();const b=$('pvb');if(b)b.setAttribute('aria-expanded','false');document.removeEventListener('pointerdown',pvOut,true);document.removeEventListener('keydown',pvKey,true);removeEventListener('resize',pvClose)}
+function pvOut(e){const m=$('pvm');if(m&&!m.contains(e.target)&&!(e.target.closest&&e.target.closest('#pvb')))pvClose()}
+function pvKey(e){if(e.key==='Escape'){pvClose();const b=$('pvb');if(b)b.focus()}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){const it=[...document.querySelectorAll('#pvm .pvi')],i=it.indexOf(document.activeElement);if(!it.length)return;e.preventDefault();it[(i+(e.key==='ArrowDown'?1:-1)+it.length)%it.length].focus()}}
+function pvMenu(e){e.stopPropagation();if($('pvm')){pvClose();return}
+ const b=$('pvb');if(!b)return;
+ const m=document.createElement('div');m.id='pvm';m.className='pvm';m.setAttribute('role','menu');m.setAttribute('aria-label','View Option');
+ m.innerHTML=PVO.map(o=>`<button type="button" class="pvi${o[0]===CS?' on':''}" role="menuitemradio" aria-checked="${o[0]===CS}" onclick="setCS('${o[0]}')"><i class="pvd" aria-hidden="true"></i>${MS(o[2])}<span>${o[1]}</span></button>`).join('');
+ document.body.appendChild(m);
+ const r=b.getBoundingClientRect(),w=m.offsetWidth;
+ m.style.left=Math.max(8,Math.min(r.right-w,innerWidth-w-8))+'px';m.style.top=(r.bottom+6)+'px';
+ b.setAttribute('aria-expanded','true');
+ document.addEventListener('pointerdown',pvOut,true);document.addEventListener('keydown',pvKey,true);addEventListener('resize',pvClose);
+ const on=m.querySelector('.pvi.on');if(on)on.focus()}
+function csCtl(){if($('pvb'))return;const h=`<span class="pvw" id="pvw"><button type="button" class="si" id="pvb" title="View Option" aria-label="View Option" aria-haspopup="menu" aria-expanded="false" onclick="pvMenu(event)">${MS(pvO()[2])}</button></span>`;const c=$('cat'),a=c&&c.closest('label')||c;if(a)a.insertAdjacentHTML('afterend',h)}
 const _r=render;render=function(){_r();csCtl()};
 boot();
 </script></body></html>
