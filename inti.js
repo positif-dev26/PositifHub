@@ -99,7 +99,7 @@ const NI={beranda:'home',kasir:'receipt',produk:'package',stok:'box',bahan:'stac
 const tabs=[['beranda','POS'],['kasir','Kasir'],['produk','Produk'],['stok','Stok Produk'],['bahan','Stok Bahan Baku'],['produksi','Produksi'],['pesanan','Kaos Custom'],['riwayat','Riwayat'],['laporan','Laporan'],['cadangan','Cadangan data']];
 /* aplikasi Hub: [nama, file, izin] — izin diatur di Pengaturan > Pengguna / Peran */
 const HUBAPPS=[['Resi Print','resi_print.html','app_resi_print'],['Resi Video Packing','resi_video_packing.html','app_resi_video'],['Resi Pickup Kurir','resi_pickup-kurir.html','app_resi_pickup']];
-const hubH=()=>(HUBAPPS.some(a=>can(a[2]))?`<span class="hub" onmouseenter="hubOpen(1)" onmouseleave="hubClose(1)"><button title="Positif Hub" aria-label="Positif Hub" onclick="location.href='PositifHub.html'">${IC('grid')}</button><button class="caret" id="hubcaret" aria-haspopup="true" aria-expanded="false" aria-label="Buka daftar app" onclick="hubToggle(event)"><span class=mi>arrow_drop_down</span></button></span>`:'')+(can('app_layout')?`<button class="stk nv" title="Layout Stiker" aria-label="Layout Stiker" onclick="location.href='LAYOUT_STIKER.html'">${IC('layout')}</button>`:'');
+const hubH=()=>(HUBAPPS.some(a=>can(a[2]))?`<span class="hub" onmouseenter="hubOpen(1)" onmouseleave="hubClose(1)"><button class="hubb" id="hubcaret" title="Positif Hub" aria-label="Aplikasi lain" aria-haspopup="true" aria-expanded="false" onclick="hubToggle(event)">${IC('grid')}<span class=mi>arrow_drop_down</span></button></span>`:'')+(can('app_layout')?`<button class="stk nv" title="Layout Stiker" aria-label="Layout Stiker" onclick="location.href='LAYOUT_STIKER.html'">${IC('layout')}</button>`:'');
 let hubT=null;
 function hubOpen(hov){
  if(hov&&!matchMedia('(hover:hover)').matches)return;
@@ -110,7 +110,7 @@ function hubOpen(hov){
 function hubClose(hov){
  if(hov){clearTimeout(hubT);hubT=setTimeout(()=>hubClose(0),150);return}
  const m=$('hubmenu');if(m)m.classList.remove('on');const c=$('hubcaret');if(c)c.setAttribute('aria-expanded','false')}
-function hubToggle(e){e.stopPropagation();const m=$('hubmenu');m&&m.classList.contains('on')?hubClose(0):hubOpen(0)}
+function hubToggle(e){e.stopPropagation();const m=$('hubmenu');m&&m.classList.contains('on')&&!matchMedia('(hover:hover)').matches?hubClose(0):hubOpen(0)}
 document.addEventListener('click',e=>{if(!e.target.closest('.hub'))hubClose(0)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')hubClose(0)});
 addEventListener('resize',()=>hubClose(0));
