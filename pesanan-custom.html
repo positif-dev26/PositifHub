@@ -281,6 +281,76 @@ table.t tr:last-child td{border-bottom:0}
   .shell{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 }
 
+/* FIX HP: halaman Baru/Edit melebar -> bar bawah & header ikut tergeser.
+   Penyebab: .shell (flex column, align-items:flex-start) membuat #main selebar isi terlebar
+   (tombol header nowrap), sehingga layout viewport > layar. Paksa selebar layar. */
+html,body{max-width:100%;overflow-x:clip}
+@media (max-width:860px){
+  .shell{align-items:stretch;width:100%;max-width:100%;box-sizing:border-box}
+  .shell>.content,#main{width:100%;max-width:100%;min-width:0;flex:0 0 auto;box-sizing:border-box}
+  .content .card,.content .grid>*{min-width:0;max-width:100%}
+}
+
+/* ===== Tinggi menu atas diukur (--hs) supaya semua yang menempel pas di bawahnya ===== */
+.content .pfh.stk{top:var(--hs,var(--hh))}
+
+/* ===== Bahan: header kolom terkunci di bawah menu atas, kolom bisa digeser lebarnya & diurutkan ===== */
+.btab{padding:0 8px 6px}
+.bwrap{overflow:visible}
+.bt{table-layout:fixed}
+.bt thead th{position:sticky;top:var(--hs,var(--hh));z-index:4;background:var(--card);padding:0;border-bottom:0;box-shadow:inset 0 -1px 0 var(--line),0 8px 10px -9px rgba(0,0,0,.9)}
+.thi{position:relative;display:flex;align-items:center;height:38px;padding:0 14px 0 6px}
+.thi.n{justify-content:flex-end}
+.thb{display:inline-flex;align-items:center;gap:6px;max-width:100%;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:inherit;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thb:hover,.bt th[aria-sort] .thb{color:var(--text)}
+.thb:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:4px}
+.sa{display:none;flex:none;width:5px;height:5px;border-left:1.5px solid var(--acc);border-top:1.5px solid var(--acc)}
+th[aria-sort="ascending"] .sa{display:inline-block;transform:rotate(45deg) translate(1px,1px)}
+th[aria-sort="descending"] .sa{display:inline-block;transform:rotate(225deg) translate(1px,1px)}
+.rzh{position:absolute;top:0;right:-1px;bottom:0;width:14px;display:flex;justify-content:flex-end;cursor:col-resize;touch-action:none;z-index:5;-webkit-user-select:none;user-select:none}
+.rzh::after{content:"";width:2px;height:100%;background:rgba(255,255,255,.08);transition:background .12s}
+.rzh:hover::after,.rzh.on::after{background:var(--acc)}
+body.rzing{cursor:col-resize;-webkit-user-select:none;user-select:none}
+@media (pointer:coarse){.rzh{width:24px}}
+.bt .bin{display:flex;width:100%}
+.bt .bin input{flex:1 1 auto;width:auto;min-width:0}
+.bt .bin .muted{flex:none;font-size:12px}
+.bt .bmk,.bt .bst{width:100%}
+.bt td input,.bt td select{padding-left:6px;padding-right:6px}
+.bt .bst{padding-right:2px}
+.bt td{overflow:hidden}
+.bt .bnm{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:1000px){.bt .bnm{white-space:normal;overflow-wrap:anywhere}.bt td{padding:6px 4px}}
+
+/* ===== Harga di HP: pilih produk = chip yang bisa digeser & menempel; tabel harga geser ke samping dengan kolom pertama terkunci ===== */
+@media (max-width:860px){
+  .pfh.stk.cmp{flex-wrap:wrap;align-items:center}
+  .pfh.stk.cmp .ibrow{width:auto;flex:0 1 auto;margin-left:auto;justify-content:flex-end}
+  .pfh.stk.cmp .ibc{height:46px;min-width:50px}
+  .hview .side{display:block}
+  .content .hview .plist{position:sticky;top:calc(var(--ps,calc(var(--hh) + 96px)) - 1px);z-index:24;max-height:none;overflow-x:auto;overflow-y:hidden;display:flex;align-items:center;gap:8px;margin:0 -10px 12px;padding:6px 10px;background:var(--bg);border-bottom:1px solid var(--line);scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .content .hview .plist::-webkit-scrollbar{display:none}
+  .hview .pli{flex:none;margin:0}
+  .hview .pli .grip{display:none}
+  .hview .pli .pnm{flex:none;height:36px;padding:0 16px;border-radius:999px}
+  .hview .pli .pnm .muted{display:none}
+  .hview .pli .pnt{max-width:170px}
+  .hview .pli .pmb{display:none!important}
+  .hview .pli.on .pmb{display:inline-flex!important;margin-left:-2px}
+  .content .hview .plist select{flex:none;width:auto;min-width:168px;height:36px;margin:0!important;border-radius:999px}
+  .content .hview .plist .arsb{flex:none;width:auto;margin:0;height:36px}
+  .content .hview .plist .parsip{display:flex;gap:8px;margin:0;padding:0 0 0 8px}
+  .hview .card h3{flex-wrap:wrap;row-gap:6px}
+  .hview .pgrid{min-width:max-content}
+  .hview .pgrid th:first-child,.hview .pgrid td:first-child{position:sticky;left:0;z-index:2;background:var(--card);min-width:96px;max-width:112px;box-shadow:6px 0 8px -6px rgba(0,0,0,.8)}
+  .hview .pgrid tr.lp td:first-child{background:linear-gradient(rgba(212,255,63,.04),rgba(212,255,63,.04)),var(--card)}
+  .hview .pgrid input.uang{width:96px;padding:6px 8px}
+  .hview .pgrid th{white-space:nowrap}
+  .hview .row[style*="nowrap"]{flex-wrap:wrap!important;gap:6px}
+  .hview .row[style*="nowrap"]>input:first-child{flex:1 1 100%;max-width:none!important}
+  .hview .row[style*="nowrap"]>input.uang,.hview .row[style*="nowrap"]>select{flex:1 1 120px;max-width:none!important}
+  .hview .row[style*="nowrap"]>.btn.icon{margin-left:auto}
+}
 /* jam, hari, tanggal di kiri status sinkron (sama dengan Positif POS) */
 .clk{margin-left:auto;font-size:13px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
 .clk b{color:var(--text);font-size:14px}
@@ -1472,6 +1542,8 @@ function mainView() {
   }
 }
 function afterRender() {
+  if (S.view === 'bahan') bApply();
+  stkVars();
   if (S.view === 'order' && S.user.role === 'pemilik') patchOrder();
 }
 function setSync(t, bad) {
@@ -2834,11 +2906,80 @@ function masterView() {
   const v = S.view;
   const head = { harga: ['Harga produk', 'Produk, tabel harga jual, tingkat jumlah, dan biaya tambahan.'], ukuran: ['Ukuran', 'Kelompok ukuran untuk tabel harga dan daftar ukuran siap pakai.'], model: ['Pilihan model', 'Pilihan yang muncul di form pesanan.'] }[v];
   const body = v === 'harga' ? '<div class="hview">' + masterProduk(M) + '</div>' : v === 'ukuran' ? masterUkuran(M) : masterOpsi(M);
-  return (v === 'harga' ? pfhS : pfh)(head[0], head[1] + (S.mDirty ? ' <span class="chip amber">belum disimpan</span>' : ''), (v === 'harga' ? ibc('plOpen', 'sell', 'Pricelist') : '') + saveBtns()) + body;
+  const hd = (v === 'harga' ? pfhS : pfh)(head[0], head[1] + (S.mDirty ? ' <span class="chip amber">belum disimpan</span>' : ''), (v === 'harga' ? ibc('plOpen', 'sell', 'Pricelist') : '') + saveBtns());
+  return (v === 'harga' ? hd.replace('pfh stk', 'pfh stk cmp') : hd) + body;
 }
 function saveBtns() { return ibc('mReset', 'undo', 'Batal') + ibc('mSave', 'save', 'Simpan', '', 'pri'); }
 /* ---------- MENU BAHAN ---------- */
 const STOK_TOKO = [['ada', 'Ada'], ['sedikit', 'Sedikit'], ['kosong', 'Kosong']];
+/* ---------- Tabel Bahan: header terkunci, kolom bisa diubah lebarnya, bisa diurutkan ---------- */
+const BCOLS = [['nama', 'Nama', 24, 't', 0], ['gsm', 'gsm', 9, 't', 1], ['sup', 'Supplier', 14, 't', 1], ['harga', 'Harga', 20, 'n', 0], ['mk', 'm/kg', 11, 'n', 1], ['pm', 'Per meter', 14, 'n', 0], ['kel', 'Kelas', 14, 't', 1], ['toko', 'Toko', 15, 't', 1]];
+let BW = null;
+function bW() { if (!BW) { const a = LS.get('ppc_bw', null); BW = Array.isArray(a) && a.length === BCOLS.length && a.every(x => x > 0) ? a : BCOLS.map(c => c[2]); } return BW; }
+function bTh() {
+  const s = S.ui.bsort || {};
+  return BCOLS.map((c, i) => `<th class="${c[4] ? 'hm ' : ''}${c[3] === 'n' ? 'r' : ''}" ${s.k === c[0] ? `aria-sort="${s.d > 0 ? 'ascending' : 'descending'}"` : ''}><div class="thi ${c[3] === 'n' ? 'n' : ''}"><button type="button" class="thb" data-act="bSort" data-k="${c[0]}" title="Urutkan menurut ${c[1]}">${c[1]}<span class="sa" aria-hidden="true"></span></button><span class="rzh" data-bc="${i}" role="separator" aria-orientation="vertical" aria-label="Ubah lebar kolom ${c[1]}" title="Geser untuk ubah lebar · ketuk 2x untuk reset"></span></div></th>`).join('');
+}
+function bSortList(bs, M) {
+  const s = S.ui.bsort; if (!s || !s.k) return bs;
+  const jUse = useList(M).filter(u => u.jersey);
+  const key = b => {
+    const c = supCost(b), sp = (b.supplier || [])[b.sup || 0];
+    switch (s.k) {
+      case 'nama': return String(b.nama || '');
+      case 'gsm': { const n = parseFloat(String(b.gramasi || '').replace(',', '.')); return isNaN(n) ? String(b.gramasi || '') : n; }
+      case 'sup': return sp ? String(sp.toko || '') : '';
+      case 'harga': return sp ? num(sp.harga) : -1;
+      case 'mk': return num(b.panjangKg);
+      case 'pm': return c && c.perM ? c.perM : -1;
+      case 'kel': { const k = jUse.map(u => b.pakai && b.pakai[u.key]).filter(Boolean)[0]; return k ? kelasNama(k, M) : ''; }
+      default: return sp ? ['ada', 'sedikit', 'kosong'].indexOf(sp.stok || 'ada') : 9;
+    }
+  };
+  return bs.map((b, i) => ({ b, i, v: key(b) })).sort((x, y) => {
+    const a = x.v, c = y.v;
+    const r = (typeof a === 'string' || typeof c === 'string') ? String(a).localeCompare(String(c), 'id', { numeric: true, sensitivity: 'base' }) : a - c;
+    return (r * s.d) || (x.i - y.i);
+  }).map(x => x.b);
+}
+function bVis(t) { return [...t.tHead.rows[0].cells].map((th, i) => getComputedStyle(th).display !== 'none' ? i : -1).filter(i => i >= 0); }
+function bApply() {
+  const w = bW();
+  document.querySelectorAll('table.bt').forEach(t => {
+    if (!t.tHead) return;
+    const vis = bVis(t), tot = vis.reduce((a, i) => a + w[i], 0) || 1;
+    const cg = t.querySelector('colgroup'); if (cg) cg.innerHTML = vis.map(i => `<col style="width:${(w[i] / tot * 100).toFixed(3)}%">`).join('');
+    t.querySelectorAll('td.bgc').forEach(td => td.colSpan = vis.length);
+    [...t.tHead.rows[0].cells].forEach((th, i) => { const h = th.querySelector('.rzh'); if (h) h.style.display = i === vis[vis.length - 1] ? 'none' : ''; });
+  });
+}
+document.addEventListener('pointerdown', e => {
+  const h = e.target.closest && e.target.closest('.rzh[data-bc]'); if (!h) return;
+  e.preventDefault(); e.stopPropagation();
+  const t = h.closest('table'), vis = bVis(t), i = +h.dataset.bc, p = vis.indexOf(i);
+  if (p < 0 || p >= vis.length - 1) return;
+  const j = vis[p + 1], w = bW(), W = t.getBoundingClientRect().width, tot = vis.reduce((a, k) => a + w[k], 0);
+  const pi = w[i] / tot * W, pj = w[j] / tot * W, x0 = e.clientX, MIN = 36;
+  try { h.setPointerCapture(e.pointerId); } catch (_) {}
+  h.classList.add('on'); document.body.classList.add('rzing');
+  const mv = ev => { const ni = Math.min(pi + pj - MIN, Math.max(MIN, pi + ev.clientX - x0)); w[i] = ni / W * tot; w[j] = (pi + pj - ni) / W * tot; bApply(); };
+  const up = () => { h.classList.remove('on'); document.body.classList.remove('rzing'); h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up); LS.set('ppc_bw', w); };
+  h.addEventListener('pointermove', mv); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+}, true);
+document.addEventListener('dblclick', e => {
+  const h = e.target.closest && e.target.closest('.rzh[data-bc]'); if (!h) return;
+  const i = +h.dataset.bc; bW()[i] = BCOLS[i][2]; LS.set('ppc_bw', bW()); bApply();
+});
+/* tinggi menu atas bisa berubah di HP (2 baris): ukur, lalu dipakai untuk semua elemen sticky */
+function stkVars() {
+  const r = document.documentElement.style, h = document.querySelector('header.top'), p = document.querySelector('.pfh.stk');
+  const hh = h ? Math.round(h.getBoundingClientRect().height) : 0;
+  r.setProperty('--hs', hh + 'px');
+  r.setProperty('--ps', (hh + (p ? Math.round(p.getBoundingClientRect().height) : 0)) + 'px');
+}
+addEventListener('resize', () => { stkVars(); if (S.view === 'bahan') bApply(); });
+addEventListener('load', () => { stkVars(); setTimeout(stkVars, 400); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(stkVars);
 function bahanView() {
   const M = S.mEdit || (S.mEdit = clone(S.master));
   M.bahan = M.bahan || [];
@@ -2863,18 +3004,19 @@ function bahanView() {
       <td class="hm">${sp ? `<select class="bst ${sp.stok || 'ada'}" data-mb="${B}.supplier.${k}.stok" data-re="1">${opts(STOK_TOKO, sp.stok || 'ada')}</select>` : ''}</td></tr>`;
   };
   const groups = (kat ? [kat] : kats).map(g => {
-    const bs = list.filter(b => (b.kategori || 'Lainnya') === g); if (!bs.length) return '';
+    const bs = bSortList(list.filter(b => (b.kategori || 'Lainnya') === g), M); if (!bs.length) return '';
     const cl = !q && tutup[g];
-    return `<tr class="bgrp" data-act="bGrp" data-k="${esc(g)}"><td colspan="8">${ic(cl ? 'chevron_right' : 'expand_more')} ${esc(g)} <span class="muted">· ${bs.length}</span></td></tr>${cl ? '' : bs.map(row).join('')}`;
+    return `<tr class="bgrp" data-act="bGrp" data-k="${esc(g)}"><td class="bgc" colspan="8">${ic(cl ? 'chevron_right' : 'expand_more')} ${esc(g)} <span class="muted">· ${bs.length}</span></td></tr>${cl ? '' : bs.map(row).join('')}`;
   }).join('');
   const ed = cur ? bahanEditor(M, cur, uses, stokOf(cur)) : '<div class="card empty">Belum ada bahan. Tekan Tambah atau ambil dari Stok Bahan Baku.</div>';
   return pfh('Bahan', 'Ubah harga dan panjang per kg langsung di tabel. Klik nama bahan untuk rincian supplier dan pemakaian.' + (S.mDirty ? ' <span class="chip amber">belum disimpan</span>' : ''),
     ibc('bAdd', 'plus', 'Tambah') + ibc('bKelas', 'tune', 'Batas kelas') + ibc('bStok', 'layers', 'Stok bahan') + saveBtns()) + `
   <div class="toolbar"><div class="search">${ic('search')}<input data-ui="bq" value="${esc(S.ui.bq || '')}" placeholder="Cari bahan…"></div>
-    <div class="seg"><button class="btn ${!kat ? 'on' : ''}" data-act="bKat" data-k="">Semua</button>${kats.map(k => `<button class="btn ${kat === k ? 'on' : ''}" data-act="bKat" data-k="${esc(k)}">${esc(k)}</button>`).join('')}</div></div>
+    <div class="seg"><button class="btn ${!kat ? 'on' : ''}" data-act="bKat" data-k="">Semua</button>${kats.map(k => `<button class="btn ${kat === k ? 'on' : ''}" data-act="bKat" data-k="${esc(k)}">${esc(k)}</button>`).join('')}</div>
+    <button class="btn sm ghost" data-act="bReset" title="Kembalikan lebar kolom dan urutan awal">Reset kolom</button></div>
   <div class="bgrid">
-    <div class="card btab"><div class="scroll"><table class="t bt"><thead><tr><th>Nama</th><th class="hm">gsm</th><th class="hm">Supplier</th><th class="r">Harga</th><th class="hm">m/kg</th><th class="r">Per meter</th><th class="hm">Kelas</th><th class="hm">Toko</th></tr></thead>
-      <tbody>${groups || '<tr><td colspan="8" class="muted">Tidak ada bahan.</td></tr>'}</tbody></table></div></div>
+    <div class="card btab"><div class="bwrap"><table class="t bt"><colgroup></colgroup><thead><tr>${bTh()}</tr></thead>
+      <tbody>${groups || '<tr><td class="bgc muted" colspan="8">Tidak ada bahan.</td></tr>'}</tbody></table></div></div>
     <div class="bpanel" id="bPanel">${ed}</div>
   </div>`;
 }
@@ -3686,6 +3828,8 @@ const ACT = {
   bKelasOk: () => { closeModal(); rerenderMain(); },
 
   bKat: el => { S.ui.bkat = el.dataset.k; rerenderMain(); },
+  bSort: el => { const k = el.dataset.k, s = S.ui.bsort || {}; S.ui.bsort = s.k !== k ? { k, d: 1 } : s.d > 0 ? { k, d: -1 } : { k: '', d: 1 }; rerenderMain(); },
+  bReset: () => { BW = null; LS.del('ppc_bw'); S.ui.bsort = null; rerenderMain(); },
   bSupAdd: el => { const b = S.mEdit.bahan[+el.dataset.i]; (b.supplier = b.supplier || []).push(SUP0('', 0, 'kg')); b.supplier[b.supplier.length - 1].tgl = todayISO(); S.mDirty = true; rerenderMain(); },
   bSupDel: el => { const b = S.mEdit.bahan[+el.dataset.i]; b.supplier.splice(+el.dataset.k, 1); if ((b.sup || 0) >= b.supplier.length) b.sup = 0; S.mDirty = true; rerenderMain(); },
   bStok: async () => {
