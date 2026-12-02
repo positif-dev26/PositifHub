@@ -512,6 +512,24 @@ body:has(.modal) #toasts{top:24px;transform:translateX(-50%)}
 .hview .plist .btn{border:1px solid rgba(212,255,63,.35)}
 .hview .plist .btn.on{background:rgba(212,255,63,.12);border-color:var(--acc);color:var(--acc)}
 .hview .plist select{border:1px dashed rgba(212,255,63,.35)}
+.pli{display:flex;align-items:center;gap:2px;margin-bottom:6px;border-radius:12px;position:relative}
+.plist .pli .btn{margin-bottom:0}
+.pli .pnm{flex:1;min-width:0}.pli .pnt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.pli .grip{cursor:grab;color:var(--muted);display:flex;align-items:center;padding:0 1px;opacity:.55;touch-action:none}
+.pli:hover .grip{opacity:1}
+.plist .pli .pmb{width:auto;flex:0 0 auto;border:0!important;padding:0 4px;opacity:.6}.pli:hover .pmb,.pli.on .pmb{opacity:1}
+.pli.drg{opacity:.4}.pli.dtop{box-shadow:0 -2px 0 var(--acc)}.pli.dbot{box-shadow:0 2px 0 var(--acc)}
+.arsb{width:100%;margin-top:10px;justify-content:flex-start!important;border:0!important;color:var(--muted)}
+.parsip{margin-top:6px;padding-left:6px;border-left:2px solid rgba(255,255,255,.1)}.parsip .pnm{opacity:.7}
+.pmenu{display:grid;gap:6px}.pmenu .btn{width:100%}
+.abanner{display:flex;align-items:center;gap:10px;margin-bottom:12px;border-color:rgba(255,190,60,.5)!important;background:rgba(255,190,60,.08)}
+.hpt.ent td{vertical-align:middle}.hpt.ent td.small{white-space:nowrap}.hpt.ent .esel{min-width:200px;max-width:280px;height:32px;padding:4px 8px}.hpt.ent input.einp{width:140px;text-align:left}
+.ewarn{display:inline-flex;align-items:center;gap:6px;color:var(--warn);font-size:12px;white-space:nowrap}.ewarn .ms{font-size:16px}
+.hpm th.bk,.hpm td.bk{border-left:1px solid rgba(212,255,63,.25)}.hpm th.c{text-align:center}.hpm td .small{font-size:11px;line-height:1.1}
+.hpm input.des{width:64px}
+.hpp .hppg{grid-template-columns:minmax(0,1fr)}.hpp .hppg .nrow{max-width:520px}.hpt.ent .esel{min-width:170px}
+@media (hover:none){.pli .grip{display:none}}
+@media (max-width:1000px){.hpp .hppg{grid-template-columns:minmax(0,1fr)}}
 .hview .card{border-color:rgba(212,255,63,.3)}
 .pcard{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
 .hjk{display:inline-flex;align-items:center;gap:8px;font:500 14px Inter,system-ui,sans-serif;letter-spacing:0}.hjk select{width:auto;min-width:240px;height:38px}
@@ -902,7 +920,7 @@ function demoApi(action, d) {
   }
 }
 function stripMaster(m) {
-  const keep = ['id', 'nama', 'tipe', 'satuan', 'atasan', 'barisDariGrup', 'baris', 'bahanSumber', 'bahan', 'celana'];
+  const keep = ['id', 'nama', 'tipe', 'satuan', 'atasan', 'barisDariGrup', 'baris', 'bahanSumber', 'bahan', 'celana', 'arsip'];
   return { toko: m.toko, grupUkuran: m.grupUkuran, presetUkuran: m.presetUkuran, opsi: m.opsi, kelasJersey: m.kelasJersey,
     bahanJersey: (m.bahanJersey || []).map(b => ({ nama: b.nama, kelas: b.kelas })),
     bahan: (m.bahan || []).map(b => ({ id: b.id, nama: b.nama, kategori: b.kategori, pakai: b.pakai })),
@@ -1059,12 +1077,24 @@ async function syncCheck(manual, force) {
 function mergeMaster(m) {
   const d = clone(DEFAULT_MASTER);
   if (S.user && S.user.role === 'staf') { const x = m || stripMaster(d); x.toko = Object.assign(clone(DEFAULT_MASTER.toko), x.toko || {}); x.opsi = Object.assign(clone(DEFAULT_MASTER.opsi), x.opsi || {}); return x; }
-  if (!m) { d.bahan = buildBahanFromLegacy(d); return d; }
+  if (!m) { d.bahan = buildBahanFromLegacy(d); return isolasiMaster(d); }
   const out = Object.assign(d, m);
   out.toko = Object.assign(clone(DEFAULT_MASTER.toko), m.toko || {});
   out.opsi = Object.assign(clone(DEFAULT_MASTER.opsi), m.opsi || {});
   if (!Array.isArray(out.bahan)) out.bahan = buildBahanFromLegacy(out);
-  return out;
+  return isolasiMaster(out);
+}
+/* sekali jalan: tiap produk berdiri sendiri — baris ukuran disalin ke produk, potongan agen diisi angka sendiri, Setelan diarsipkan */
+function isolasiMaster(M) {
+  if (num(M.isolasi) >= 1) return M;
+  const umum = num(M.agenPct != null ? M.agenPct : 10);
+  (M.produk || []).forEach(p => {
+    if (!(num(p.agenPct) > 0)) p.agenPct = umum;
+    if (p.barisDariGrup) { p.baris = clone(M.grupUkuran || []); p.barisDariGrup = false; }
+    if (p.tipe === 'setelan') p.arsip = true;
+  });
+  M.isolasi = 1;
+  return M;
 }
 /* ---------- daftar bahan gabungan ---------- */
 const PREM_RE = /embos|emboss|jacquard|rabbit|puma|airwalk|drop needle|jaguar/i;
@@ -1106,12 +1136,44 @@ function useList(M) {
   });
   return out;
 }
-function supCost(b) {
-  const s = (b.supplier || [])[b.sup || 0]; if (!s || !num(s.harga)) return null;
+function supCost(b) { return supCostAt(b, b.sup || 0); }
+function supCostAt(b, si) {
+  const s = ((b && b.supplier) || [])[si || 0]; if (!s || !num(s.harga)) return null;
   const h = num(s.harga) + num(s.ongkir); let perKg = null, perM = null;
   if (s.satuan === 'meter') perM = h;
   else { perKg = s.satuan === 'roll' ? h / (num(s.isi) || 25) : h; perM = num(b.panjangKg) ? perKg / num(b.panjangKg) : null; }
   return { perKg, perM, s };
+}
+/* ---------- bahan milik produk (disalin dari menu Bahan, tidak ikut berubah otomatis) ---------- */
+const ENT0 = () => ({ bid: '', si: 0, sup: '', satuan: 'kg', harga: 0, mkg: 0, tgl: '' });
+function entriDari(b, si) {
+  if (si == null) si = b ? b.sup || 0 : 0;
+  const c = b ? supCostAt(b, si) : null, meter = !!(c && c.perKg == null && c.perM);
+  return { bid: b ? b.id : '', si, sup: c && c.s ? c.s.toko || '' : '', satuan: meter ? 'meter' : 'kg', harga: c ? Math.round(meter ? c.perM : c.perKg) : 0, mkg: b ? num(b.panjangKg) : 0, tgl: todayISO() };
+}
+const entKg = e => e && e.satuan !== 'meter' ? num(e.harga) : 0;
+const entM = e => !e ? 0 : e.satuan === 'meter' ? num(e.harga) : (num(e.mkg) ? num(e.harga) / num(e.mkg) : 0);
+/* harga di menu Bahan sekarang berbeda dari yang disalin? kembalikan nilai barunya */
+function entWarn(e, M, jersey) {
+  if (!e || !e.bid) return null;
+  const b = ((M || S.mEdit || S.master).bahan || []).find(x => x.id === e.bid); if (!b) return null;
+  const c = supCostAt(b, e.si); if (!c) return null;
+  const now = e.satuan === 'meter' ? c.perM : c.perKg; if (now == null) return null;
+  const h = Math.round(now), m = num(b.panjangKg);
+  if (h !== Math.round(num(e.harga)) || (jersey && e.satuan !== 'meter' && m && m !== num(e.mkg))) return { harga: h, mkg: m, toko: (c.s || {}).toko || '' };
+  return null;
+}
+function supOpts(e, M, useKey) {
+  const bs = ((M || S.mEdit || S.master).bahan || []).slice().sort((a, b) => (!!(b.pakai || {})[useKey]) - (!!(a.pakai || {})[useKey]) || a.nama.localeCompare(b.nama));
+  let h = `<option value="">— ketik sendiri —</option>`;
+  bs.forEach(b => (b.supplier || []).forEach((s, k) => { const c = supCostAt(b, k); if (!c) return;
+    const v = c.perKg != null ? rp(Math.round(c.perKg)) + '/kg' : rp(Math.round(c.perM)) + '/m';
+    h += `<option value="${b.id}|${k}" ${e.bid === b.id && num(e.si) === k ? 'selected' : ''}>${esc(b.nama)} · ${esc(s.toko || 'tanpa nama')} · ${v}</option>`; }));
+  return h;
+}
+function entWarnHtml(e, M, path, jersey) {
+  const w = entWarn(e, M, jersey); if (!w) return '';
+  return `<span class="ewarn" title="Harga di menu Bahan sekarang ${rp(w.harga)}${w.toko ? ' (' + esc(w.toko) + ')' : ''}">${ic('warning')} ${rp(w.harga)}${jersey && w.mkg && w.mkg !== num(e.mkg) ? ' · ' + String(w.mkg).replace('.', ',') + ' m/kg' : ''} <button class="btn sm" data-act="entUpd" data-path="${esc(path)}">Perbarui</button></span>`;
 }
 function saranKelasBahan(b, M) {
   if (PREM_RE.test(b.nama)) return 'prem';
@@ -1211,7 +1273,7 @@ function autoHarga(o, it, r, M, C) {
 const ceil500 = n => Math.ceil(Math.round(n) / 500) * 500;
 const ceilTo = (n, st) => { st = num(st) || 500; return Math.ceil(Math.round(n) / st) * st; };
 function jbKey(top, bahan) { const n = lc(bahan); return n ? Object.keys(top.hargaBahan || {}).find(k => lc(k) === n) || null : null; }
-function agenPctOf(p, M) { M = M || S.master; const v = num(p && p.agenPct); return v > 0 ? v : num(M && M.agenPct != null ? M.agenPct : 10); }
+function agenPctOf(p, M) { M = M || S.master; const v = p && p.agenPct; return v != null && v !== '' ? num(v) : num(M && M.agenPct != null ? M.agenPct : 10); }
 
 /* ---------- SABLON DTF: posisi depan, belakang, lengan, titik lain; ukuran dewasa & anak ---------- */
 function anakGrup(g) { return g && g.anak != null ? !!g.anak : /anak/i.test((g && g.nama) || ''); }
@@ -1532,7 +1594,7 @@ function editorView() {
 }
 function produkOptions(o, it) {
   const c = custOf(o);
-  const list = S.master.produk.map(p => [p.id, p.nama]);
+  const list = S.master.produk.filter(p => !p.arsip || p.id === it.produkId).map(p => [p.id, p.nama + (p.arsip ? ' (arsip)' : '')]);
   const lg = c && c.jenis === 'langganan' ? (c.hargaKhusus || []).map(h => ['lg:' + h.nama, '★ ' + h.nama]) : [];
   let html = '';
   if (lg.length) html += `<optgroup label="Harga langganan ${esc(c.nama)}">${opts(lg, it.produkId)}</optgroup>`;
@@ -1546,8 +1608,10 @@ function bahanSelect(o, it, i) {
   const top = p.tipe === 'setelan' ? prodById(p.atasan) : p;
   const sel = (useKey, path, val, label, groupLabels, legacyList) => {
     const list = bahanFor(useKey);
+    const jn = useKey === top.id && top.bahanSumber === 'jersey' ? Object.keys(top.hargaBahan || {}).sort((a, b) => a.localeCompare(b)) : [];
     let inner;
-    if (list.length) {
+    if (jn.length) { inner = opts(jn.map(n => [n, n]), val); if (val && jn.indexOf(val) < 0) inner = `<option selected>${esc(val)}</option>` + inner; }
+    else if (list.length) {
       const groups = {};
       list.forEach(b => { const g = b.pakai[useKey]; (groups[g] = groups[g] || []).push(b); });
       inner = Object.keys(groups).map(g => `<optgroup label="${esc(groupLabels(g))}">${opts(groups[g].map(b => [b.nama, b.nama + (b.gramasi ? ' · ' + b.gramasi : '')]), val)}</optgroup>`).join('');
@@ -1621,7 +1685,7 @@ function rowsTable(o, it, i, p, tipe, idx) {
 }
 function prodPicker(o, it, i) {
   const c = custOf(o), lg = c && c.jenis === 'langganan' ? (c.hargaKhusus || []).map(h => ['lg:' + h.nama, '★ ' + h.nama]) : [];
-  return `<div class="ppick"><div class="muted small">Pilih produk</div><div class="chips">${lg.concat(S.master.produk.map(p => [p.id, p.nama])).map(([id, nm]) => `<button class="btn" data-act="pickProd" data-i="${i}" data-v="${esc(id)}">${esc(nm)}</button>`).join('')}</div></div>`;
+  return `<div class="ppick"><div class="muted small">Pilih produk</div><div class="chips">${lg.concat(S.master.produk.filter(p => !p.arsip).map(p => [p.id, p.nama])).map(([id, nm]) => `<button class="btn" data-act="pickProd" data-i="${i}" data-v="${esc(id)}">${esc(nm)}</button>`).join('')}</div></div>`;
 }
 /* nama & nomor punggung milik item ini */
 function namesOf(o, it) { const f = (o.items[0] || {}).id; return (o.namaPunggung || []).map((n, k) => ({ n, k })).filter(x => (x.n.itemId || f) === it.id); }
@@ -2067,14 +2131,44 @@ function HP(pid) {
   S.hpp = S.hpp || { produk: {}, dtf: {} }; S.hpp.produk = S.hpp.produk || {}; S.hpp.dtf = S.hpp.dtf || {};
   const h = S.hpp.produk[pid] || (S.hpp.produk[pid] = {});
   h.kain = h.kain || {}; h.meter = h.meter || {}; h.dasar = h.dasar || {}; h.target = h.target || []; if (!h.komp) h.komp = KOMP0();
+  h.bhn = h.bhn || {}; h.kpkB = h.kpkB || {}; h.kpkLPB = h.kpkLPB || {};
   return h;
+}
+function bhnOf(p, key) { const h = HP(p.id); return h.bhn[key] || (h.bhn[key] = ENT0()); }
+function dtfOf(pid) { const h = HP(pid); return h.dtf || (h.dtf = {}); }
+/* sekali jalan: data modal lama (kain dari menu Bahan, banyak kaos/kg bersama, DTF bersama, jersey tunggal) dipindah jadi milik tiap produk */
+function hppMigrate() {
+  const H = S.hpp; if (!H || num(H.v) >= 2) return false;
+  const M = S.mEdit || S.master; H.jer = H.jer || {};
+  const dtf0 = clone(H.dtf || {});
+  (M.produk || []).forEach(p => {
+    const h = HP(p.id);
+    if (p.tipe === 'tabel' && p.bahanSumber !== 'jersey') (p.bahan || []).forEach(k => {
+      if (!h.bhn[k] || !h.bhn[k].tgl) { const b = h.kain[k] ? (M.bahan || []).find(x => x.id === h.kain[k]) : null; h.bhn[k] = b ? entriDari(b) : ENT0(); }
+      if (!h.kpkB[k]) h.kpkB[k] = clone(h.kpk || {});
+      if (!h.kpkLPB[k]) h.kpkLPB[k] = clone(h.kpkLP || {});
+    });
+    if (p.bahanSumber === 'jersey' && !H.jer[p.id]) {
+      const j = Object.assign(JH0(), clone(H.jersey || {}));
+      j.bahan = bahanFor(p.id, M).slice().sort((a, b) => a.nama.localeCompare(b.nama)).map(b => Object.assign({ id: uid('jb'), nama: b.nama }, entriDari(b)));
+      H.jer[p.id] = j;
+    }
+    if ((p.titik || []).length && !h.dtf) h.dtf = clone(dtf0);
+  });
+  H.v = 2;
+  return true;
 }
 async function loadHpp(force) {
   if (!isOwnerHpp() || (S.hppLoaded && !force)) return;
   S.hppLoaded = true;
   try {
+    await null; // jangan render ulang di tengah render pertama
     if (S.demo) S.hpp = JSON.parse(localStorage.getItem('ppc_hpp') || 'null') || { produk: {}, dtf: {} };
     else { const j = await api('getHpp', {}); S.hpp = j.hpp || { produk: {}, dtf: {} }; }
+    if (hppMigrate()) {
+      if (S.demo) localStorage.setItem('ppc_hpp', JSON.stringify(S.hpp)); else await api('saveHpp', { hpp: S.hpp });
+      toast('Data modal sekarang disimpan per produk');
+    }
   } catch (e) { S.hppLoaded = false; toast('Rincian modal belum bisa dimuat: ' + (/tidak dikenal|aksi/i.test(e.message) ? 'server Kaos Custom perlu diperbarui.' : e.message), true); }
   if (S.view === 'harga') rerenderMain();
 }
@@ -2087,11 +2181,10 @@ async function saveHpp() {
   } catch (e) { toast(e.message, true); } finally { loading(false); }
 }
 const LP_RE = /^\s*lengan\s+panjang\s*$/i;
-function kainPerKg(bid, M) { const b = ((M || S.mEdit || S.master).bahan || []).find(x => x.id === bid); const c = b && supCost(b); return c && c.perKg ? c.perKg : 0; }
-function kainPerM(bid, M) { const b = ((M || S.mEdit || S.master).bahan || []).find(x => x.id === bid); const c = b && supCost(b); return c && c.perM ? c.perM : 0; }
+const ongkosOf = h => (h.komp || []).reduce((s, k) => s + num(k.nilai), 0);
 function modalBaris(p, key, bn, M, lp) {
-  const h = HP(p.id), n = num(((lp ? h.kpkLP : h.kpk) || {})[bn]), kg = kainPerKg(h.kain[key], M);
-  return (n && kg ? kg / n : 0) + (h.komp || []).reduce((s, k) => s + num(k.nilai), 0);
+  const h = HP(p.id), n = num((((lp ? h.kpkLPB : h.kpkB) || {})[key] || {})[bn]), kg = entKg(bhnOf(p, key));
+  return (n && kg ? kg / n : 0) + ongkosOf(h);
 }
 function tgtOf(p, i) { const t = HP(p.id).target; return num(t[i] != null && t[i] !== '' ? t[i] : t[0]); }
 function labaChip(harga, modal, tgt) {
@@ -2101,96 +2194,121 @@ function labaChip(harga, modal, tgt) {
   return `<span class="lb ${c}" title="Laba ${rp(num(harga) - modal)} dari modal ${rp(Math.round(modal))}">${pct}%</span>`;
 }
 const saranHarga = (modal, tgt) => Math.ceil(modal * (1 + num(tgt) / 100) / 1000) * 1000;
-function hppCard(p, key, M) {
-  const h = HP(p.id), baris = barisOf(p, M), H = 'produk.' + p.id;
-  h.kpk = h.kpk || {};
-  const kList = (M.bahan || []).slice().sort((a, b) => ((b.pakai || {})[p.id] === key) - ((a.pakai || {})[p.id] === key) || a.nama.localeCompare(b.nama));
-  const kg = kainPerKg(h.kain[key], M), ong = (h.komp || []).reduce((s, k) => s + num(k.nilai), 0);
-  const lab = p.bahanSumber === 'jersey' ? 'Kelas ' + kelasNama(key, M) : key;
+const tglPendek = t => t ? fmtTgl(t, { day: '2-digit', month: 'short', year: '2-digit' }) : '-';
+const desV = v => num(v) ? String(num(v)).replace('.', ',') : '';
+/* kaos & produk tabel lain: bahan + supplier milik produk, lalu satu tabel modal dengan kolom per bahan */
+function hppCard(p, M) {
+  const h = HP(p.id), H = 'produk.' + p.id, keys = p.bahan || [], baris = barisOf(p, M), ong = ongkosOf(h);
+  const f = n => rp(Math.round(n)).replace('Rp', '');
+  const form = keys.map(k => { const e = bhnOf(p, k), path = `${H}.bhn.${k}`; return `<tr>
+      <td><b>${esc(k)}</b></td>
+      <td><select data-act-change="entPick" data-path="${esc(path)}" class="esel">${supOpts(e, M, p.id)}</select></td>
+      <td><input data-hp="${esc(path)}.sup" data-ent="1" value="${esc(e.sup)}" placeholder="Nama supplier" class="einp"></td>
+      <td class="r"><input type="text" inputmode="numeric" class="uang" data-hp="${esc(path)}.harga" data-ent="1" data-re="1" value="${num(e.harga) || ''}" placeholder="0"></td>
+      <td class="r muted small">${tglPendek(e.tgl)}</td>
+      <td>${entWarnHtml(e, M, path)}</td></tr>`; }).join('');
+  const head1 = keys.map(k => `<th colspan="2" class="c bk">${esc(k)}</th>`).join(''), head2 = keys.map(() => '<th class="r bk">Kaos/kg</th><th class="r">Modal</th>').join('');
+  const rows = baris.map(b => [false].concat(p.lp ? [true] : []).map(lp => { const src = lp ? 'kpkLPB' : 'kpkB';
+    return `<tr class="${lp ? 'lp' : ''}"><td>${lp ? '↳ Lengan panjang' : esc(b.nama)}</td><td class="r muted">${f(ong)}</td>${keys.map(k => {
+      const n = num(((h[src] || {})[k] || {})[b.nama]), kg = entKg(bhnOf(p, k)), hk = n && kg ? kg / n : 0;
+      return `<td class="r bk"><input type="text" inputmode="decimal" class="des" data-hp="${H}.${src}.${esc(k)}.${esc(b.nama)}" data-re="1" value="${desV(n)}" placeholder="0"></td><td class="r">${hk ? `<b>${rp(Math.round(hk + ong))}</b><div class="muted small">kain ${f(hk)}</div>` : '<span class="muted">-</span>'}</td>`; }).join('')}</tr>`; }).join('')).join('');
   return `<div class="card hpp"><h3>Modal per pcs <span class="chip">Owner</span><span class="spacer"></span>
-      <span class="hjk"><span class="muted small">Jenis kain · ${esc(lab)}</span><select data-hp="${H}.kain.${esc(key)}" data-re="1"><option value="">— pilih kain —</option>${kList.map(b => { const v = kainPerKg(b.id, M); return `<option value="${b.id}" ${h.kain[key] === b.id ? 'selected' : ''}>${esc(b.nama)}${v ? ' · ' + rp(Math.round(v)) + '/kg' : ''}</option>`; }).join('')}</select></span>
       ${S.hppDirty ? '<span class="chip amber">belum disimpan</span>' : ''}<button class="btn sm pri" data-act="hpSave">${ic('save')} Simpan modal</button></h3>
-    ${h.kain[key] && !kg ? '<div class="warn small" style="margin-bottom:8px">Harga kain ini belum per kg. Isi harga per kg di menu Bahan supaya HPP kain terhitung.</div>' : ''}
     <div class="hppg">
-      <div class="hbox"><table class="t hpt"><thead><tr><th>Baris</th><th class="r">Banyak kaos / kg</th><th class="r">HPP kain</th><th class="r">Ongkos lain</th><th class="r">Modal</th></tr></thead><tbody>
-        ${baris.map(b => [false].concat(p.lp ? [true] : []).map(lp => { const src = lp ? 'kpkLP' : 'kpk'; h[src] = h[src] || {}; const n = num(h[src][b.nama]), hk = n && kg ? kg / n : 0; return `<tr class="${lp ? 'lp' : ''}"><td>${lp ? '↳ Lengan panjang' : esc(b.nama)}</td><td class="r"><input type="text" inputmode="decimal" class="des" data-hp="${H}.${src}.${esc(b.nama)}" data-re="1" value="${n ? String(n).replace('.', ',') : ''}" placeholder="0"></td><td class="r">${hk ? rp(Math.round(hk)).replace('Rp', '') : '<span class="muted">-</span>'}</td><td class="r muted">${rp(ong).replace('Rp', '')}</td><td class="r"><b>${rp(Math.round(modalBaris(p, key, b.nama, M, lp)))}</b></td></tr>`; }).join('')).join('')}
-      </tbody></table></div>
+      <div class="hbox"><div class="muted small" style="margin-bottom:6px">Bahan &amp; supplier <span class="muted">· khusus produk ini, tidak ikut berubah kalau menu Bahan diubah</span></div>
+        <div class="scroll"><table class="t hpt ent"><thead><tr><th>Bahan</th><th>Ambil dari menu Bahan</th><th>Supplier</th><th class="r">Harga / kg</th><th class="r">Diubah</th><th></th></tr></thead><tbody>${form || '<tr><td colspan="6" class="muted small">Isi kelompok bahan di Pengaturan tabel dulu.</td></tr>'}</tbody></table></div></div>
       <div class="hbox"><div class="muted small" style="margin-bottom:6px">Ongkos lain per pcs</div>
         ${(h.komp || []).map((k, x) => `<div class="nrow"><input data-hp="${H}.komp.${x}.nama" value="${esc(k.nama)}" placeholder="Nama ongkos"><input type="text" inputmode="numeric" class="uang" data-hp="${H}.komp.${x}.nilai" data-re="1" value="${num(k.nilai) || ''}" style="flex:0 0 110px" placeholder="0"><button class="btn icon sm ghost" data-act="hpKompDel" data-pid="${p.id}" data-x="${x}">${ic('x')}</button></div>`).join('')}
-        <div class="row" style="margin-top:8px;justify-content:space-between"><button class="btn sm" data-act="hpKompAdd" data-pid="${p.id}">${ic('plus')} Ongkos</button><span class="muted small">Total <b style="color:var(--text)">${rp(ong).replace('Rp', '')}</b> / pcs</span></div>
+        <div class="row" style="margin-top:8px;justify-content:space-between"><button class="btn sm" data-act="hpKompAdd" data-pid="${p.id}">${ic('plus')} Ongkos</button><span class="muted small">Total <b style="color:var(--text)">${f(ong)}</b> / pcs</span></div>
       </div>
     </div>
-    <div class="muted small" style="margin-top:8px">HPP kain = harga kain per kg${kg ? ' (' + rp(Math.round(kg)) + ', dari menu Bahan)' : ''} ÷ banyak kaos per kg. Modal = HPP kain + ongkos lain.</div>
+    <div class="hbox" style="margin-top:12px"><div class="scroll"><table class="t hpt hpm"><thead><tr><th rowspan="2">Baris</th><th rowspan="2" class="r">Ongkos lain</th>${head1}</tr><tr>${head2}</tr></thead><tbody>${rows}</tbody></table></div></div>
+    <div class="muted small" style="margin-top:8px">HPP kain = harga per kg ÷ banyak kaos per kg. Modal = HPP kain + ongkos lain. Harga bahan di sini milik produk ini saja; kalau harga di menu Bahan berubah, muncul tanda ⚠ dan Anda yang memilih memperbarui atau tidak.</div>
   </div>`;
 }
 /* =========================================================
-   JERSEY: harga jual dihitung dari HPP
-   kain per meter = harga per kg ÷ meter per kg (dari menu Bahan)
+   JERSEY: harga jual dihitung dari HPP — semua angka milik produk ini sendiri
+   kain per meter = harga per kg ÷ meter per kg (atau harga per meter langsung)
    per pcs: (meter per lusin ÷ 12) × (kain per meter + print per meter) + potong + jahit + packing + dll
    HPP dibulatkan ke atas, lalu + profit (persen atau rupiah per tingkat jumlah), dibulatkan ke atas
    ========================================================= */
-const JH0 = () => ({ printM: 15000, potong: 1000, jahitAnak: 4000, jahitDewasa: 5000, jahitLP: 0, packing: 1000, dll: 1000, meter: {}, meterLP: {}, profit: [], bulat: 500 });
-function JH() {
-  S.hpp = S.hpp || { produk: {}, dtf: {} };
-  const j = S.hpp.jersey || (S.hpp.jersey = JH0()); j.meter = j.meter || {}; j.meterLP = j.meterLP || {}; j.profit = j.profit || []; if (!num(j.bulat)) j.bulat = 500;
+const JH0 = () => ({ printM: 15000, potong: 1000, jahitAnak: 4000, jahitDewasa: 5000, jahitLP: 0, packing: 1000, dll: 1000, meter: {}, meterLP: {}, profit: [], bulat: 500, bahan: [] });
+function JH(pid) {
+  S.hpp = S.hpp || { produk: {}, dtf: {} }; S.hpp.jer = S.hpp.jer || {};
+  const j = S.hpp.jer[pid] || (S.hpp.jer[pid] = JH0()); j.meter = j.meter || {}; j.meterLP = j.meterLP || {}; j.profit = j.profit || []; j.bahan = j.bahan || []; if (!num(j.bulat)) j.bulat = 500;
   return j;
 }
 function jProfit(j, ti) { const x = j.profit[ti] || j.profit[0] || { t: '%', v: 50 }; return { t: x.t === 'rp' ? 'rp' : '%', v: x.v == null || x.v === '' ? (j.profit[0] ? num(j.profit[0].v) : 50) : num(x.v) }; }
-function jerseyCalc(b, bs, lp, ti) {
-  const j = JH(), m = num((lp ? j.meterLP : j.meter)[bs.nama]); if (!m) return null;
-  const c = b && supCost(b); if (!c || !c.perM) return null;
-  const mp = m / 12, kain = mp * c.perM, print = mp * num(j.printM);
+function jerseyCalc(j, e, bs, lp, ti) {
+  const m = num((lp ? j.meterLP : j.meter)[bs.nama]); if (!m) return null;
+  const perM = entM(e); if (!perM) return null;
+  const mp = m / 12, kain = mp * perM, print = mp * num(j.printM);
   const ong = num(j.potong) + num(anakGrup(bs) ? j.jahitAnak : j.jahitDewasa) + num(j.packing) + num(j.dll) + (lp ? num(j.jahitLP) : 0);
   const hpp = kain + print + ong, hppB = ceilTo(hpp, j.bulat), pr = jProfit(j, ti), profit = pr.t === 'rp' ? pr.v : hppB * pr.v / 100;
   return { mp, kain, print, ong, hpp, hppB, profit, jual: ceilTo(hppB + profit, j.bulat) };
 }
-/* isi tabel harga jual per bahan (p.hargaBahan / p.hargaBahanLP) dari hitungan HPP */
+/* isi tabel harga jual per bahan (p.hargaBahan / p.hargaBahanLP) dari hitungan HPP produk ini */
 function jerseyGenerate(p, M) {
-  const tg = p.tingkat || [1], out = {}, outLP = {}; let n = 0;
-  bahanFor(p.id, M).forEach(b => {
+  const j = JH(p.id), tg = p.tingkat || [1], out = {}, outLP = {}; let n = 0;
+  j.bahan.filter(e => String(e.nama || '').trim()).forEach(e => {
     barisOf(p, M).forEach(bs => [false].concat(p.lp ? [true] : []).forEach(lp => {
-      const arr = tg.map((t, i) => { const r = jerseyCalc(b, bs, lp, i); return r ? r.jual : 0; });
-      if (arr.some(Boolean)) { const o = lp ? outLP : out; (o[b.nama] = o[b.nama] || {})[bs.nama] = arr; if (!lp) n++; }
+      const arr = tg.map((t, i) => { const r = jerseyCalc(j, e, bs, lp, i); return r ? r.jual : 0; });
+      if (arr.some(Boolean)) { const o = lp ? outLP : out; (o[e.nama.trim()] = o[e.nama.trim()] || {})[bs.nama] = arr; if (!lp) n++; }
     }));
   });
   p.hargaBahan = out; p.hargaBahanLP = outLP; p.hargaBahanT = new Date().toISOString();
   return { n, bahan: Object.keys(out).length };
 }
 function jerseyHppCard(p, M) {
-  const j = JH(), tg = p.tingkat || [1], bl = bahanFor(p.id, M).slice().sort((a, b) => a.nama.localeCompare(b.nama));
-  const sel = bl.find(b => b.id === S.ui.jb) || bl.find(b => /milano 150/i.test(b.nama)) || bl[0], c = sel && supCost(sel);
-  const tanpa = bl.filter(b => { const x = supCost(b); return !x || !x.perM; });
-  const inp = (k, ph) => `<label class="f"><span>${ph}</span><input type="text" inputmode="numeric" class="uang" data-hp="jersey.${k}" data-re="1" value="${num(j[k]) || ''}" placeholder="0"></label>`;
+  const j = JH(p.id), tg = p.tingkat || [1], bl = j.bahan, JP = 'jer.' + p.id;
+  const sel = bl.find(b => b.id === (S.ui.jb || {})[p.id]) || bl.find(b => /milano 150/i.test(b.nama)) || bl[0];
+  const tanpa = bl.filter(e => !entM(e));
+  const inp = (k, ph) => `<label class="f"><span>${ph}</span><input type="text" inputmode="numeric" class="uang" data-hp="${JP}.${k}" data-re="1" value="${num(j[k]) || ''}" placeholder="0"></label>`;
   const f = n => rp(Math.round(n)).replace('Rp', '');
+  const form = bl.map((e, x) => { const path = `${JP}.bahan.${x}`, pm = entM(e); return `<tr>
+      <td><input data-hp="${path}.nama" value="${esc(e.nama)}" placeholder="Nama bahan" class="einp"></td>
+      <td><select data-act-change="entPick" data-path="${path}" data-jer="1" class="esel">${supOpts(e, M, p.id)}</select></td>
+      <td><input data-hp="${path}.sup" data-ent="1" value="${esc(e.sup)}" placeholder="Supplier" class="einp"></td>
+      <td><select data-hp="${path}.satuan" data-ent="1" data-re="1" style="width:78px">${opts([['kg', 'per kg'], ['meter', 'per m']], e.satuan === 'meter' ? 'meter' : 'kg')}</select></td>
+      <td class="r"><input type="text" inputmode="numeric" class="uang" data-hp="${path}.harga" data-ent="1" data-re="1" value="${num(e.harga) || ''}" placeholder="0"></td>
+      <td class="r">${e.satuan === 'meter' ? '<span class="muted">-</span>' : `<input type="text" inputmode="decimal" class="des" data-hp="${path}.mkg" data-ent="1" data-re="1" value="${desV(e.mkg)}" placeholder="0" style="width:62px">`}</td>
+      <td class="r">${pm ? '<b>' + f(pm) + '</b>' : '<span class="muted">-</span>'}</td>
+      <td class="r muted small">${tglPendek(e.tgl)}</td>
+      <td>${entWarnHtml(e, M, path, true)}</td>
+      <td><button class="btn icon sm ghost" data-act="jbDel" data-pid="${p.id}" data-x="${x}" title="Hapus bahan">${ic('x')}</button></td></tr>`; }).join('');
   const rows = barisOf(p, M).map(bs => [false].concat(p.lp ? [true] : []).map(lp => {
-    const src = lp ? 'meterLP' : 'meter', m = num(j[src][bs.nama]), r0 = jerseyCalc(sel, bs, lp, 0);
+    const src = lp ? 'meterLP' : 'meter', m = num(j[src][bs.nama]), r0 = sel ? jerseyCalc(j, sel, bs, lp, 0) : null;
     return `<tr class="${lp ? 'lp' : ''}"><td>${lp ? '↳ Lengan panjang' : esc(bs.nama)}${anakGrup(bs) && !lp ? ' <span class="muted small">anak</span>' : ''}</td>
-      <td class="r"><input type="text" inputmode="decimal" class="des" data-hp="jersey.${src}.${esc(bs.nama)}" data-re="1" value="${m ? String(m).replace('.', ',') : ''}" placeholder="0" style="width:70px;text-align:right"></td>
+      <td class="r"><input type="text" inputmode="decimal" class="des" data-hp="${JP}.${src}.${esc(bs.nama)}" data-re="1" value="${m ? String(m).replace('.', ',') : ''}" placeholder="0" style="width:70px;text-align:right"></td>
       <td class="r muted">${r0 ? r0.mp.toFixed(2).replace('.', ',') : '-'}</td><td class="r">${r0 ? f(r0.kain) : '-'}</td><td class="r">${r0 ? f(r0.print) : '-'}</td><td class="r">${r0 ? f(r0.ong) : '-'}</td>
       <td class="r">${r0 ? f(r0.hpp) : '-'}</td><td class="r"><b>${r0 ? f(r0.hppB) : '-'}</b></td>
-      ${tg.map((t, i) => { const r = jerseyCalc(sel, bs, lp, i); return `<td class="r jj">${r ? '<b>' + f(r.jual) + '</b><div class="muted small">+' + f(r.profit) + '</div>' : '-'}</td>`; }).join('')}</tr>`;
+      ${tg.map((t, i) => { const r = sel ? jerseyCalc(j, sel, bs, lp, i) : null; return `<td class="r jj">${r ? '<b>' + f(r.jual) + '</b><div class="muted small">+' + f(r.profit) + '</div>' : '-'}</td>`; }).join('')}</tr>`;
   }).join('')).join('');
   return `<div class="card hpp jhpp" style="margin-top:12px"><h3>Hitung harga jual dari HPP <span class="chip">Owner</span><span class="spacer"></span>
-      ${S.hppDirty ? '<span class="chip amber">belum diterapkan</span>' : ''}<button class="btn sm pri" data-act="jhApply">${ic('save')} Simpan &amp; terapkan</button></h3>
+      ${S.hppDirty ? '<span class="chip amber">belum diterapkan</span>' : ''}<button class="btn sm pri" data-act="jhApply" data-pid="${p.id}">${ic('save')} Simpan &amp; terapkan</button></h3>
+    <div class="hbox" style="margin-bottom:14px"><div class="muted small" style="margin-bottom:6px">Pilihan bahan &amp; supplier <span class="muted">· khusus produk ini. Nama bahan inilah yang muncul di form pesanan.</span></div>
+      <div class="scroll"><table class="t hpt ent"><thead><tr><th>Nama bahan</th><th>Ambil dari menu Bahan</th><th>Supplier</th><th>Satuan</th><th class="r">Harga</th><th class="r">m / kg</th><th class="r">Kain / m</th><th class="r">Diubah</th><th></th><th></th></tr></thead>
+      <tbody>${form || '<tr><td colspan="10" class="muted small">Belum ada bahan. Tambahkan bahan jersey yang bisa dipilih pelanggan.</td></tr>'}</tbody></table></div>
+      <div class="row" style="margin-top:8px"><button class="btn sm" data-act="jbAdd" data-pid="${p.id}">${ic('plus')} Bahan</button></div></div>
     <div class="jhg">
       <div><div class="muted small" style="margin-bottom:6px">Biaya per pcs</div><div class="grid g3">
         ${inp('printM', 'Print + press / meter')}${inp('potong', 'Potong')}${inp('packing', 'Packing')}
         ${inp('jahitDewasa', 'Jahit dewasa')}${inp('jahitAnak', 'Jahit anak')}${p.lp ? inp('jahitLP', 'Tambah jahit lengan panjang') : ''}
         ${inp('dll', 'Dll')}
-        <label class="f"><span>Pembulatan ke atas</span><select data-hp="jersey.bulat" data-re="1">${opts([['500', 'Rp500'], ['1000', 'Rp1.000']], String(num(j.bulat) || 500))}</select></label>
+        <label class="f"><span>Pembulatan ke atas</span><select data-hp="${JP}.bulat" data-re="1">${opts([['500', 'Rp500'], ['1000', 'Rp1.000']], String(num(j.bulat) || 500))}</select></label>
       </div></div>
       <div><div class="muted small" style="margin-bottom:6px">Profit per tingkat jumlah</div>
         ${tg.map((t, i) => { const pr = jProfit(j, i); return `<div class="nrow" style="align-items:center"><span style="flex:0 0 90px" class="small">${esc(tierLabel(tg, i))}</span>
-          <select data-hp="jersey.profit.${i}.t" data-re="1" style="flex:0 0 74px">${opts([['%', '%'], ['rp', 'Rp']], pr.t)}</select>
-          <input type="text" inputmode="numeric" class="${pr.t === 'rp' ? 'uang' : 'des'}" data-hp="jersey.profit.${i}.v" data-re="1" value="${(j.profit[i] || {}).v != null && (j.profit[i] || {}).v !== '' ? num(j.profit[i].v) : ''}" placeholder="${pr.v}" style="text-align:right"></div>`; }).join('')}
+          <select data-hp="${JP}.profit.${i}.t" data-re="1" style="flex:0 0 74px">${opts([['%', '%'], ['rp', 'Rp']], pr.t)}</select>
+          <input type="text" inputmode="numeric" class="${pr.t === 'rp' ? 'uang' : 'des'}" data-hp="${JP}.profit.${i}.v" data-re="1" value="${(j.profit[i] || {}).v != null && (j.profit[i] || {}).v !== '' ? num(j.profit[i].v) : ''}" placeholder="${pr.v}" style="text-align:right"></div>`; }).join('')}
       </div>
     </div>
-    <div class="row" style="margin:14px 0 8px;gap:10px;flex-wrap:wrap"><label class="f" style="flex:0 1 280px"><span>Pratinjau bahan</span><select data-act-change="jbSel">${bl.map(b => `<option value="${b.id}" ${sel && b.id === sel.id ? 'selected' : ''}>${esc(b.nama)}</option>`).join('')}</select></label>
-      <div class="muted small" style="align-self:flex-end;padding-bottom:10px">${c && c.perM ? `Kain ${c.perKg ? rp(Math.round(c.perKg)) + '/kg ÷ ' + String(num(sel.panjangKg)).replace('.', ',') + ' m = ' : ''}<b style="color:var(--text)">${rp(Math.round(c.perM))}/meter</b> (dari menu Bahan)` : '<span style="color:var(--warn)">Harga kain bahan ini belum lengkap di menu Bahan (harga per kg dan meter per kg).</span>'}</div></div>
+    <div class="row" style="margin:14px 0 8px;gap:10px;flex-wrap:wrap"><label class="f" style="flex:0 1 280px"><span>Pratinjau bahan</span><select data-act-change="jbSel" data-pid="${p.id}">${bl.map(b => `<option value="${b.id}" ${sel && b.id === sel.id ? 'selected' : ''}>${esc(b.nama || '(tanpa nama)')}</option>`).join('')}</select></label>
+      <div class="muted small" style="align-self:flex-end;padding-bottom:10px">${sel && entM(sel) ? `Kain ${sel.satuan !== 'meter' ? rp(num(sel.harga)) + '/kg ÷ ' + desV(sel.mkg) + ' m = ' : ''}<b style="color:var(--text)">${rp(Math.round(entM(sel)))}/meter</b>` : '<span style="color:var(--warn)">Harga kain bahan ini belum lengkap (harga dan meter per kg).</span>'}</div></div>
     <div class="scroll"><table class="t hpt jht"><thead><tr><th>Kelompok</th><th class="r">Meter / lusin</th><th class="r">m / pcs</th><th class="r">Kain</th><th class="r">Print</th><th class="r">Ongkos</th><th class="r">HPP</th><th class="r">HPP bulat</th>${tg.map((t, i) => `<th class="r">Jual ${esc(tierLabel(tg, i))}</th>`).join('')}</tr></thead>
       <tbody>${rows}</tbody></table></div>
-    <div class="muted small" style="margin-top:8px">Meter per lusin = kain untuk 12 pcs, sama untuk semua bahan jersey. Harga kain per meter diambil dari menu Bahan, jadi kalau harga kain berubah cukup ubah di sana lalu tekan Simpan. Angka kecil di bawah harga jual = profit.
-      ${tanpa.length ? `<br><span style="color:var(--warn)">${tanpa.length} bahan belum punya harga per kg / meter per kg di menu Bahan, jadi masih memakai harga per kelas: ${esc(tanpa.map(b => b.nama).join(', '))}.</span>` : ''}
+    <div class="muted small" style="margin-top:8px">Meter per lusin = kain untuk 12 pcs, sama untuk semua bahan di produk ini. Harga kain milik produk ini saja; kalau harga di menu Bahan berubah, muncul tanda ⚠ untuk diperbarui. Angka kecil di bawah harga jual = profit.
+      ${tanpa.length ? `<br><span style="color:var(--warn)">${tanpa.length} bahan belum lengkap harganya, jadi belum punya harga jual: ${esc(tanpa.map(b => b.nama || '(tanpa nama)').join(', '))}.</span>` : ''}
       ${p.hargaBahanT ? '<br>Terakhir diterapkan: ' + esc(fmtJam(p.hargaBahanT)) + ' · ' + Object.keys(p.hargaBahan || {}).length + ' bahan.' : ''}</div>
   </div>`;
 }
@@ -2209,17 +2327,17 @@ function jerseyJualCard(p, M) {
 /* ---------- titik sablon DTF ---------- */
 const DTF_W = 60, DTF_H = 100;
 function isiLembar(t) { const a = num(t.p), b = num(t.l); if (num(t.isi)) return num(t.isi); if (!a || !b) return 0; return Math.max(Math.floor(DTF_W / a) * Math.floor(DTF_H / b), Math.floor(DTF_W / b) * Math.floor(DTF_H / a)); }
-function modalTitik(t) { const d = (S.hpp || {}).dtf || {}, n = isiLembar(t); return n ? num(d.lembar) / n + num(d.press) : 0; }
+function modalTitik(t, pid) { const d = dtfOf(pid), n = isiLembar(t); return n ? num(d.lembar) / n + num(d.press) : 0; }
 function titikCard(p, pi, own) {
-  const B = 'produk.' + pi, d = own ? (HP(p.id), S.hpp.dtf) : {};
+  const B = 'produk.' + pi, d = own ? dtfOf(p.id) : {}, DP = 'produk.' + p.id + '.dtf';
   if (!(p.titik || []).length) return `<div class="card tkoff" style="margin-top:12px"><h3>Titik sablon DTF <span class="muted small">belum dipakai di produk ini</span><span class="spacer"></span><button class="btn sm" data-act="tkContoh" data-pi="${pi}">${ic('plus')} Aktifkan</button></h3></div>`;
   return `<div class="card" style="margin-top:12px"><h3>Titik sablon DTF <span class="muted small">harga tetap per titik, ditambahkan ke harga kaos</span><span class="spacer"></span>${!(p.titik || []).length ? `<button class="btn sm ghost" data-act="tkContoh" data-pi="${pi}">Isi contoh A3, A4, A5, logo</button>` : ''}<button class="btn sm" data-act="tkAdd" data-pi="${pi}">${ic('plus')} Titik</button></h3>
     ${own ? `<div class="grid g3" style="margin-bottom:10px">
-      <label class="f"><span>Harga lembar DTF ${DTF_W}×${DTF_H} cm</span><input type="text" inputmode="numeric" class="uang" data-hp="dtf.lembar" data-re="1" value="${num(d.lembar) || ''}"></label>
-      <label class="f"><span>Ongkos press per titik</span><input type="text" inputmode="numeric" class="uang" data-hp="dtf.press" data-re="1" value="${num(d.press) || ''}"></label>
-      <label class="f"><span>Target laba titik (%)</span><input type="number" data-hp="dtf.target" data-re="1" value="${num(d.target) || ''}"></label></div>` : ''}
+      <label class="f"><span>Harga lembar DTF ${DTF_W}×${DTF_H} cm</span><input type="text" inputmode="numeric" class="uang" data-hp="${DP}.lembar" data-re="1" value="${num(d.lembar) || ''}"></label>
+      <label class="f"><span>Ongkos press per titik</span><input type="text" inputmode="numeric" class="uang" data-hp="${DP}.press" data-re="1" value="${num(d.press) || ''}"></label>
+      <label class="f"><span>Target laba titik (%)</span><input type="number" data-hp="${DP}.target" data-re="1" value="${num(d.target) || ''}"></label></div>` : ''}
     ${(p.titik || []).length ? `<div class="scroll"><table class="t hpt"><thead><tr><th>Nama</th><th class="r">Ukuran (cm)</th><th class="r">Isi/lembar</th>${own ? '<th class="r">Modal</th>' : ''}<th class="r">Harga jual</th>${own ? '<th></th>' : ''}<th></th></tr></thead><tbody>
-      ${p.titik.map((t, k) => { const mo = own ? modalTitik(t) : 0; return `<tr><td><input data-mb="${B}.titik.${k}.nama" value="${esc(t.nama)}"></td>
+      ${p.titik.map((t, k) => { const mo = own ? modalTitik(t, p.id) : 0; return `<tr><td><input data-mb="${B}.titik.${k}.nama" value="${esc(t.nama)}"></td>
         <td class="r"><span class="row" style="gap:3px;flex-wrap:nowrap;justify-content:flex-end"><input type="number" data-mb="${B}.titik.${k}.p" data-re="1" value="${num(t.p) || ''}" style="width:58px">×<input type="number" data-mb="${B}.titik.${k}.l" data-re="1" value="${num(t.l) || ''}" style="width:58px"></span></td>
         <td class="r"><input type="number" data-mb="${B}.titik.${k}.isi" data-re="1" value="${num(t.isi) || ''}" placeholder="${isiLembar(Object.assign({}, t, { isi: 0 })) || ''}" style="width:64px" title="Kosongkan untuk hitung otomatis"></td>
         ${own ? `<td class="r">${mo ? rp(Math.round(mo)) : '-'}</td>` : ''}
@@ -2243,7 +2361,7 @@ const rbS = n => { n = num(n); if (!n) return '-'; const k = Math.round(n / 100)
 function plCfg() {
   const M = S.master; S.ui.pl = S.ui.pl || { versi: 'umum', tgl: todayISO(), cat: '', pilih: {} };
   const c = S.ui.pl;
-  M.produk.filter(p => p.tipe !== 'bebas').forEach(p => { if (c.pilih[p.id] == null) c.pilih[p.id] = { on: true, keys: (p.bahan || []).slice() }; });
+  M.produk.filter(p => p.tipe !== 'bebas' && !p.arsip).forEach(p => { if (c.pilih[p.id] == null) c.pilih[p.id] = { on: true, keys: (p.bahan || []).slice() }; });
   return c;
 }
 function plHarga(p, arr, i, agen) { const h = num(arr[i]); if (!h || !agen) return h; const pct = agenPctOf(p); return pct ? ceil500(h * (1 - pct / 100)) : h; }
@@ -2281,7 +2399,7 @@ function plProduk(p, sel, agen, M) {
 }
 function plPage() {
   const M = S.master, c = plCfg(), agen = c.versi === 'agen', k = NC();
-  const body = M.produk.filter(p => p.tipe !== 'bebas' && (c.pilih[p.id] || {}).on).map(p => plProduk(p, c.pilih[p.id], agen, M)).join('');
+  const body = M.produk.filter(p => p.tipe !== 'bebas' && !p.arsip && (c.pilih[p.id] || {}).on).map(p => plProduk(p, c.pilih[p.id], agen, M)).join('');
   return `<div class="page ia pl">${aHead('PRICELIST' + (agen ? ' AGEN' : ''), 'Berlaku mulai ' + esc(fmtPendek(c.tgl)), '<div class="aTh">Harga per pcs / stel, dalam Rupiah</div>')}
     <div class="plg">${body || '<div class="muted">Pilih produk dulu.</div>'}</div>
     ${c.cat ? `<div class="aNote">${esc(c.cat)}</div>` : ''}
@@ -2290,7 +2408,7 @@ function plPage() {
 }
 function pricelistView() {
   const M = S.master, c = plCfg();
-  const prods = M.produk.filter(p => p.tipe !== 'bebas');
+  const prods = M.produk.filter(p => p.tipe !== 'bebas' && !p.arsip);
   return `${pfh('Pricelist', 'Pilih produk dan versi harga, lalu unduh sebagai PDF atau gambar untuk WA.', ibc('plBack', 'back', 'Kembali') + ibc('plPdf', 'print', 'Unduh PDF') + ibc('plPng', 'img', 'Unduh gambar', '', 'pri'))}
   <div class="ngrid"><div class="grid">
     <div class="card"><h3>Pengaturan</h3>
@@ -2775,17 +2893,19 @@ function bahanEditor(M, b, uses, st) {
   </div>`;
 }
 function masterProduk(M) {
-  const p = M.produk.find(x => x.id === S.ui.prod) || M.produk[0];
+  const p = M.produk.find(x => x.id === S.ui.prod) || M.produk.find(x => !x.arsip) || M.produk[0];
   if (p) S.ui.prod = p.id;
-  const pi = M.produk.indexOf(p);
-  const left = `<div class="plist">${M.produk.map(x => `<button class="btn ${x === p ? 'on' : ''}" data-act="mprod" data-id="${x.id}">${esc(x.nama)} <span class="muted small" style="margin-left:auto">${esc(x.tipe)}</span></button>`).join('')}
-    <select data-act-change="mAddProd" style="margin-top:6px"><option value="">+ Tambah produk…</option><option value="tabel">Tabel harga (kaos, jersey…)</option><option value="setelan">Setelan</option><option value="luas">Ukuran bebas (bendera…)</option><option value="bebas">Bebas (ongkir, stiker…)</option></select></div>`;
+  const pi = M.produk.indexOf(p), ars = M.produk.filter(x => x.arsip);
+  const item = x => `<div class="pli ${x === p ? 'on' : ''}" ${x.arsip ? '' : `draggable="true" data-drag="${x.id}"`}>${x.arsip ? '' : `<span class="grip" title="Geser untuk mengubah urutan">${ic('drag_indicator')}</span>`}<button class="btn pnm ${x === p ? 'on' : ''}" data-act="mprod" data-id="${x.id}"><span class="pnt">${esc(x.nama)}</span> <span class="muted small" style="margin-left:auto">${esc(x.tipe)}</span></button><button class="btn icon sm ghost pmb" data-act="pMenu" data-id="${x.id}" title="Menu produk">${ic('more_vert')}</button></div>`;
+  const left = `<div class="plist">${M.produk.filter(x => !x.arsip).map(item).join('')}
+    <select data-act-change="mAddProd" style="margin-top:6px"><option value="">+ Tambah produk…</option><option value="tabel">Tabel harga (kaos, jersey…)</option><option value="setelan">Setelan</option><option value="luas">Ukuran bebas (bendera…)</option><option value="bebas">Bebas (ongkir, stiker…)</option></select>
+    ${ars.length ? `<button class="btn sm ghost arsb" data-act="arsTog">${ic(S.ui.ars ? 'expand_less' : 'expand_more')} Arsip (${ars.length})</button>${S.ui.ars ? `<div class="parsip">${ars.map(item).join('')}</div>` : ''}` : ''}</div>`;
   if (!p) return `<div class="side">${left}<div></div></div>`;
   const B = `produk.${pi}`;
   const ptab = !!(S.ui.ptab || {})[p.id];
-  let html = `<div class="card pcard">
+  let html = (p.arsip ? `<div class="card abanner">${ic('inventory_2')} <span><b>Produk ini diarsipkan.</b> Tidak muncul di pilihan pesanan dan pricelist; data dan harganya tetap tersimpan.</span><span class="spacer"></span><button class="btn sm pri" data-act="pArsip" data-id="${p.id}">${ic('unarchive')} Kembalikan</button></div>` : '') + `<div class="card pcard">
     <label class="f" style="flex:2 1 200px"><span>Nama produk</span><input data-mb="${B}.nama" value="${esc(p.nama)}"></label>
-    <label class="f" style="flex:0 1 170px"><span>Potongan agen (%)</span><input type="number" data-mb="${B}.agenPct" value="${num(p.agenPct) || ''}" placeholder="ikut umum ${num(M.agenPct != null ? M.agenPct : 10)}%"></label>
+    <label class="f" style="flex:0 1 170px"><span>Potongan agen (%)</span><input type="number" min="0" max="90" data-mb="${B}.agenPct" value="${p.agenPct != null && p.agenPct !== '' ? num(p.agenPct) : ''}" placeholder="0"></label>
     <label class="f" style="flex:3 1 260px"><span>Catatan (muncul saat pilih produk)</span><input data-mb="${B}.catatan" value="${esc(p.catatan)}"></label>
     ${p.tipe === 'tabel' ? `<label class="row small lpt" style="gap:6px"><input type="checkbox" data-act-change="lpTog" data-pi="${pi}" ${p.lp ? 'checked' : ''} style="width:auto"> Ada lengan panjang</label>` : ''}
     ${p.tipe === 'tabel' ? `<button class="btn sm ${ptab ? 'on' : ''}" data-act="ptabTog" data-pid="${p.id}">${ic('gear')} Pengaturan tabel ${ptab ? '<span class=mi>arrow_drop_down</span>' : '<span class=mi>arrow_right</span>'}</button>` : ''}</div>`;
@@ -2794,7 +2914,7 @@ function masterProduk(M) {
     if (ptab) html += `<div class="card" style="margin-top:12px"><h3>Pengaturan tabel</h3><div class="grid g2">
       <label class="f"><span>Tingkat jumlah: qty minimal tiap kolom, pisahkan koma</span><input data-mb-list="${B}.tingkat" data-numlist="1" value="${esc((p.tingkat || [1]).join(', '))}"></label>
       ${p.bahanSumber === 'jersey' ? `<div class="info">Harga jersey per <b>kelas bahan</b>. Bahan masuk kelas mana diatur di menu Bahan.</div>` : `<label class="f"><span>Kelompok harga bahan (kolom tabel, pisahkan koma)</span><input data-mb-list="${B}.bahan" value="${esc(keys.join(', '))}"></label>`}
-      <label class="row small" style="gap:6px"><input type="checkbox" data-act-change="mGrup" data-pi="${pi}" ${p.barisDariGrup ? 'checked' : ''}> Baris memakai kelompok ukuran umum (tab Ukuran)</label></div>
+      <div class="row small" style="gap:8px;align-items:center"><span class="muted">Baris ukuran milik produk ini.</span><button class="btn sm ghost" data-act="mGrupSalin" data-pi="${pi}">${ic('content_copy')} Salin ulang dari tab Ukuran</button></div></div>
       ${p.barisDariGrup ? '' : `<div class="muted small" style="margin:10px 0 4px">Baris harga (nama baris; ukuran yang masuk baris ini, pisahkan koma — kosongkan kalau baris dipilih langsung)</div>
         ${(p.baris || []).map((b, k) => `<div class="row" style="margin-bottom:6px;flex-wrap:nowrap"><input data-mb="${B}.baris.${k}.nama" data-rename="baris" data-pi="${pi}" data-k="${k}" value="${esc(b.nama)}" style="max-width:240px"><input data-mb-list="${B}.baris.${k}.ukuran" value="${esc((b.ukuran || []).join(', '))}" placeholder="ukuran…"><button class="btn icon sm ghost" data-act="mDelBaris" data-pi="${pi}" data-k="${k}">${ic('x')}</button></div>`).join('')}
         <button class="btn sm" data-act="mAddBaris" data-pi="${pi}">${ic('plus')} Baris</button>`}
@@ -2805,7 +2925,7 @@ function masterProduk(M) {
     const hk = (S.ui.hk || {})[p.id], key = (jer && !S.ui.jk) ? null : keys.indexOf(hk) > -1 ? hk : keys[0], tg = p.tingkat || [1];
     const lab = k => p.bahanSumber === 'jersey' ? 'Kelas ' + kelasNama(k, M) : k;
     if (key) {
-      html += `<div class="hgrid ${own ? 'own' : ''}">${own ? hppCard(p, key, M) : ''}<div class="card"><h3>Harga jual</h3>
+      html += `<div class="hgrid ${own ? 'own' : ''}">${own && !jer ? hppCard(p, M) : ''}<div class="card"><h3>Harga jual</h3>
         ${keys.length > 1 ? `<div class="seg" style="margin-bottom:10px">${keys.map(k => `<button class="btn ${k === key ? 'on' : ''}" data-act="hkTab" data-pid="${p.id}" data-k="${esc(k)}">${esc(lab(k))}</button>`).join('')}</div>` : ''}
         <div class="scroll"><table class="t pgrid"><thead><tr><th>Baris</th>${tg.map((t, i) => `<th class="right">${esc(tierLabel(tg, i))}</th>`).join('')}</tr>
         ${own ? `<tr class="tgr"><th class="muted small" style="font-weight:500">Target laba %</th>${tg.map((t, i) => `<th><input type="number" data-hp="produk.${p.id}.target.${i}" data-re="1" value="${HP(p.id).target[i] != null ? HP(p.id).target[i] : ''}" placeholder="${i ? (tgtOf(p, 0) || '') : '0'}"></th>`).join('')}</tr>` : ''}</thead><tbody>
@@ -2836,7 +2956,7 @@ function masterProduk(M) {
       <div class="muted small" style="margin-bottom:8px"><b>Per item</b> (krah kancing, reflektif) dicentang di Detail model. <b>Per baris ukuran</b> (lengan panjang, panjang rib) jadi pilihan Model di tiap baris ukuran pesanan.</div>
       ${p.lp && (p.tambahan || []).some(a => LP_RE.test(a.nama)) ? '<div class="muted small" style="margin-bottom:6px">Tambahan "Lengan panjang" disembunyikan karena produk ini sudah punya tabel harga lengan panjang.</div>' : ''}
       ${(p.tambahan || []).map((a, k) => p.lp && LP_RE.test(a.nama) ? '' : `<div class="row" style="margin-bottom:6px;flex-wrap:nowrap"><input data-mb="${B}.tambahan.${k}.nama" value="${esc(a.nama)}"><input type="text" inputmode="numeric" class="uang" data-mb="${B}.tambahan.${k}.harga" value="${num(a.harga)}" style="max-width:140px"><select data-mb="${B}.tambahan.${k}.per" style="max-width:170px" title="Per item: dicentang di Detail model. Per baris: jadi pilihan Model di tiap baris ukuran.">${opts([['item', 'Per item'], ['baris', 'Per baris ukuran']], tambBaris(a) ? 'baris' : 'item')}</select><button class="btn icon sm ghost" data-act="mDelTamb" data-pi="${pi}" data-k="${k}">${ic('x')}</button></div>`).join('') || '<div class="muted small">Tidak ada.</div>'}
-      <div class="row" style="margin-top:14px"><button class="btn sm danger" data-act="mDelProd" data-pi="${pi}">${ic('trash')} Hapus produk ini</button></div></div>`;
+      <div class="row" style="margin-top:14px;gap:8px"><button class="btn sm" data-act="pArsip" data-id="${p.id}">${ic(p.arsip ? 'unarchive' : 'archive')} ${p.arsip ? 'Kembalikan dari arsip' : 'Arsipkan'}</button><button class="btn sm danger" data-act="pDel" data-id="${p.id}">${ic('trash')} Hapus permanen</button></div></div>`;
   }
   return `<div class="side">${left}<div>${html}</div></div>`;
 }
@@ -2869,7 +2989,7 @@ function settingsView() {
     ${S.demo ? `<div class="row" style="margin-top:12px"><button class="btn danger" data-act="resetDemo">Reset data coba</button></div>` : ''}`}
   </div>
   <div class="card"><h3>Potongan agen</h3>
-    <label class="f" style="max-width:260px"><span>Potongan agen umum (%)</span><input type="number" min="0" max="90" data-mb="agenPct" value="${num(M.agenPct != null ? M.agenPct : 10)}"></label>
+    <label class="f" style="max-width:260px"><span>Potongan agen default untuk produk baru (%)</span><input type="number" min="0" max="90" data-mb="agenPct" value="${num(M.agenPct != null ? M.agenPct : 10)}"></label>
     <div class="muted small" style="margin-top:6px">Dipotong dari harga tiap baris ukuran (kaos + sablon + tambahan), dibulatkan ke atas Rp500. Produk yang kolom "Potongan agen" di menu Harga diisi memakai persennya sendiri.</div>
   </div>
   <div class="card"><h3>Pengingat deadline &amp; arsip</h3>
@@ -2923,7 +3043,9 @@ document.addEventListener('change', e => {
   if (el.dataset.cb && S.editCustomer) { const re = setCustPath(el.dataset.cb, isNumEl(el) ? (el.value === '' ? 0 : numEl(el)) : el.value); if (re || el.dataset.re) rerenderMain(); return; }
   if (el.dataset.dp && S.edit) { dpSet(el.dataset.dp, el.dataset.dp === 'nominal' ? numEl(el) : el.value); markDirty(); rerenderMain(); return; }
   if (el.dataset.dl && S.edit) { S.edit.deadline = el.value; S.edit.deadlineManual = true; markDirty(); rerenderMain(); return; }
-  if (el.dataset.hp) { setPath(S.hpp, el.dataset.hp, isNumEl(el) ? (el.value === '' ? '' : numEl(el)) : el.value); S.hppDirty = true; if (el.dataset.re) rerenderMain(); return; }
+  if (el.dataset.hp) { setPath(S.hpp, el.dataset.hp, isNumEl(el) ? (el.value === '' ? '' : numEl(el)) : el.value); S.hppDirty = true;
+    if (el.dataset.ent) { const e = getPath(S.hpp, el.dataset.hp.replace(/\.[^.]+$/, '')); if (e) e.tgl = todayISO(); }
+    if (el.dataset.re || el.dataset.ent) rerenderMain(); return; }
   if (S.mEdit && (el.dataset.mb || el.dataset.mbList || el.dataset.mprice || el.dataset.mcel || el.dataset.mopsi)) { onMasterInput(el, true); if (el.dataset.mprice && S.view === 'harga' && isOwnerHpp()) rerenderMain(); return; }
 });
 
@@ -2960,7 +3082,15 @@ function onOrderInput(el, committed) {
 }
 
 const ACT_CHANGE = {
-  jbSel: el => { S.ui.jb = el.value; rerenderMain(); },
+  jbSel: el => { S.ui.jb = S.ui.jb || {}; S.ui.jb[el.dataset.pid] = el.value; rerenderMain(); },
+  /* pilih bahan + supplier dari menu Bahan: nilainya disalin ke produk */
+  entPick: el => {
+    const e = getPath(S.hpp, el.dataset.path); if (!e) return;
+    if (!el.value) { e.bid = ''; e.si = 0; S.hppDirty = true; rerenderMain(); return; }
+    const [bid, si] = el.value.split('|'), b = (S.mEdit.bahan || []).find(x => x.id === bid); if (!b) return;
+    const n = entriDari(b, +si); if (el.dataset.jer && (!String(e.nama || '').trim() || /^bahan baru$/i.test(e.nama))) e.nama = b.nama;
+    Object.assign(e, n); S.hppDirty = true; rerenderMain();
+  },
   jbnSel: el => { S.ui.jbn = el.value; rerenderMain(); },
   gSz: el => {
     const it = S.edit.items[+el.dataset.i], u = el.dataset.u, v = el.dataset.v || '';
@@ -3023,11 +3153,12 @@ const ACT_CHANGE = {
   mAddProd: (el) => {
     const t = el.value; el.value = ''; if (!t) return;
     const M = S.mEdit, id = uid('p');
-    const base = { id, nama: 'Produk baru', tipe: t, satuan: 'pcs', agenPct: 0, catatan: '', tambahan: [] };
-    if (t === 'tabel') Object.assign(base, { barisDariGrup: true, tingkat: [1, 12, 24], bahan: ['Bahan 1'], harga: {} });
+    const base = { id, nama: 'Produk baru', tipe: t, satuan: 'pcs', agenPct: num(M.agenPct != null ? M.agenPct : 10), catatan: '', tambahan: [] };
+    if (t === 'tabel') Object.assign(base, { barisDariGrup: false, baris: clone(M.grupUkuran || []), tingkat: [1, 12, 24], bahan: ['Bahan 1'], harga: {} });
     if (t === 'setelan') Object.assign(base, { satuan: 'stel', atasan: 'jersey', celana: [{ id: uid('k'), nama: 'Kelas 1', bahan: ['Bahan celana'] }], hargaCelana: {} });
     if (t === 'luas') Object.assign(base, { satuan: 'lembar', bahan: ['TC'], aturan: [{ luasMin: 0, tarif: { TC: 500 }, jahit: 7000, profit: 10000 }] });
-    M.produk.push(base); S.ui.prod = id; S.mDirty = true; rerenderMain();
+    const ia = M.produk.findIndex(x => x.arsip); if (ia < 0) M.produk.push(base); else M.produk.splice(ia, 0, base);
+    S.ui.prod = id; S.mDirty = true; rerenderMain();
   },
   bSup: (el) => { S.mEdit.bahan[+el.dataset.i].sup = +el.dataset.k; S.mDirty = true; rerenderMain(); },
   bUse: (el) => {
@@ -3062,7 +3193,8 @@ function onMasterInput(el, committed) {
     setPath(M, el.dataset.mbList, arr);
     // ganti nama bahan pada tabel harga ikut pindah
     const mm = el.dataset.mbList.match(/^produk\.(\d+)\.bahan$/);
-    if (mm && committed && old.length === arr.length) { const p = M.produk[+mm[1]]; if (p.harga) old.forEach((o, i) => { if (o !== arr[i] && p.harga[o]) { p.harga[arr[i]] = p.harga[o]; delete p.harga[o]; } }); }
+    if (mm && committed && old.length === arr.length) { const p = M.produk[+mm[1]]; const mv = tb => { if (tb) old.forEach((o, i) => { if (o !== arr[i] && tb[o] != null) { tb[arr[i]] = tb[o]; delete tb[o]; } }); };
+      mv(p.harga); mv(p.hargaLP); if (S.hpp && (S.hpp.produk || {})[p.id]) { const h = S.hpp.produk[p.id]; mv(h.bhn); mv(h.kpkB); mv(h.kpkLPB); S.hppDirty = true; } }
     const mc = el.dataset.mbList.match(/^produk\.(\d+)\.celana\.(\d+)\.bahan$/);
     if (mc) {}
     if (committed) { S.mDirty = true; rerenderMain(); return; }
@@ -3076,14 +3208,39 @@ function onMasterInput(el, committed) {
   S.mDirty = true;
   if (S.view === 'nota') { notaRefresh(); const h = document.querySelector('.pfh p'); if (h && h.innerHTML.indexOf('belum disimpan') < 0) h.innerHTML += ' <span class="chip amber">belum disimpan</span>'; }
 }
+/* geser urutan produk (hanya di antara produk aktif) */
+function pindahProduk(id, d) {
+  const L = S.mEdit.produk, i = L.findIndex(x => x.id === id); if (i < 0 || L[i].arsip) return;
+  let j = i + d; while (j >= 0 && j < L.length && L[j].arsip) j += d;
+  if (j < 0 || j >= L.length) return;
+  const [x] = L.splice(i, 1); L.splice(j, 0, x); S.mDirty = true; rerenderMain();
+}
+function taruhProduk(id, targetId, after) {
+  const L = S.mEdit.produk, i = L.findIndex(x => x.id === id); if (i < 0 || id === targetId) return;
+  const [x] = L.splice(i, 1); let j = L.findIndex(y => y.id === targetId); if (j < 0) { L.splice(i, 0, x); return; }
+  L.splice(after ? j + 1 : j, 0, x); S.mDirty = true; rerenderMain();
+}
+let DRAG_ID = null;
+document.addEventListener('dragstart', e => { const d = e.target.closest && e.target.closest('[data-drag]'); if (!d) return; DRAG_ID = d.dataset.drag; d.classList.add('drg'); try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', DRAG_ID); } catch (x) { } });
+document.addEventListener('dragover', e => { if (!DRAG_ID) return; const d = e.target.closest && e.target.closest('[data-drag]'); if (!d) return; e.preventDefault(); const r = d.getBoundingClientRect(), af = e.clientY > r.top + r.height / 2;
+  document.querySelectorAll('.pli.dtop,.pli.dbot').forEach(x => x.classList.remove('dtop', 'dbot')); d.classList.add(af ? 'dbot' : 'dtop'); });
+document.addEventListener('drop', e => { if (!DRAG_ID) return; const d = e.target.closest && e.target.closest('[data-drag]'); e.preventDefault(); const id = DRAG_ID; DRAG_ID = null;
+  if (d && S.mEdit) { const r = d.getBoundingClientRect(); taruhProduk(id, d.dataset.drag, e.clientY > r.top + r.height / 2); } });
+document.addEventListener('dragend', () => { DRAG_ID = null; document.querySelectorAll('.pli.drg,.pli.dtop,.pli.dbot').forEach(x => x.classList.remove('drg', 'dtop', 'dbot')); });
 function renameBaris(el, oldN, newN) {
   const M = S.mEdit;
   const fix = p => {
     Object.values(p.harga || {}).forEach(tb => { if (tb[oldN] != null) { tb[newN] = tb[oldN]; delete tb[oldN]; } });
     Object.values(p.hargaCelana || {}).forEach(tb => { if (tb[oldN] != null) { tb[newN] = tb[oldN]; delete tb[oldN]; } });
   };
-  if (el.dataset.rename === 'grup') M.produk.forEach(p => { if (p.barisDariGrup || p.tipe === 'setelan') fix(p); });
-  else fix(M.produk[+el.dataset.pi]);
+  if (el.dataset.rename === 'grup') M.produk.forEach(p => { if (p.barisDariGrup) fix(p); });
+  else {
+    const p = M.produk[+el.dataset.pi]; fix(p);
+    Object.values(p.hargaLP || {}).forEach(tb => { if (tb[oldN] != null) { tb[newN] = tb[oldN]; delete tb[oldN]; } });
+    const mvH = tb => { if (tb && tb[oldN] != null) { tb[newN] = tb[oldN]; delete tb[oldN]; } };
+    if (S.hpp && (S.hpp.produk || {})[p.id]) { const h = S.hpp.produk[p.id]; Object.values(h.kpkB || {}).forEach(mvH); Object.values(h.kpkLPB || {}).forEach(mvH); S.hppDirty = true; }
+    if (S.hpp && (S.hpp.jer || {})[p.id]) { const j = S.hpp.jer[p.id]; mvH(j.meter); mvH(j.meterLP); S.hppDirty = true; }
+  }
   rerenderMain();
 }
 
@@ -3178,8 +3335,8 @@ const ACT = {
   },
   ptabTog: el => { S.ui.ptab = S.ui.ptab || {}; S.ui.ptab[el.dataset.pid] = !S.ui.ptab[el.dataset.pid]; rerenderMain(); },
   jkTog: () => { S.ui.jk = !S.ui.jk; rerenderMain(); },
-  jhApply: async () => {
-    const p = S.mEdit.produk.find(x => x.bahanSumber === 'jersey'); if (!p) return;
+  jhApply: async el => {
+    const p = S.mEdit.produk.find(x => x.id === el.dataset.pid) || S.mEdit.produk.find(x => x.bahanSumber === 'jersey'); if (!p) return;
     const r = jerseyGenerate(p, S.mEdit);
     loading(true, 'Menyimpan harga jersey…');
     try {
@@ -3195,16 +3352,16 @@ const ACT = {
     if (!(await ask('Isi semua harga ' + (p.bahanSumber === 'jersey' ? 'kelas ' + kelasNama(key, M) : key) + ' dengan harga saran (modal + target laba, dibulatkan ke ribuan)? Harga lama di tabel ini akan diganti.', 'Isi harga saran'))) return;
     p.harga = p.harga || {}; p.harga[key] = p.harga[key] || {};
     barisOf(p, M).forEach(b => { const mo = modalBaris(p, key, b.nama, M); if (mo) p.harga[key][b.nama] = (p.tingkat || [1]).map((t, i) => saranHarga(mo, tgtOf(p, i)));
-      const ml = p.lp ? modalBaris(p, key, b.nama, M, true) : 0; if (ml && num((HP(p.id).kpkLP || {})[b.nama])) { p.hargaLP = p.hargaLP || {}; p.hargaLP[key] = p.hargaLP[key] || {}; p.hargaLP[key][b.nama] = (p.tingkat || [1]).map((t, i) => saranHarga(ml, tgtOf(p, i))); } });
+      const ml = p.lp ? modalBaris(p, key, b.nama, M, true) : 0; if (ml && num(((HP(p.id).kpkLPB || {})[key] || {})[b.nama])) { p.hargaLP = p.hargaLP || {}; p.hargaLP[key] = p.hargaLP[key] || {}; p.hargaLP[key][b.nama] = (p.tingkat || [1]).map((t, i) => saranHarga(ml, tgtOf(p, i))); } });
     S.mDirty = true; rerenderMain(); toast('Harga saran diisi. Periksa lalu tekan Simpan.');
   },
   tkAdd: el => { const p = S.mEdit.produk[+el.dataset.pi]; (p.titik = p.titik || []).push({ nama: 'Titik baru', p: 0, l: 0, isi: 0, harga: 0 }); S.mDirty = true; rerenderMain(); },
   tkDel: el => { const p = S.mEdit.produk[+el.dataset.pi]; p.titik.splice(+el.dataset.k, 1); S.mDirty = true; rerenderMain(); },
   tkContoh: el => { const p = S.mEdit.produk[+el.dataset.pi]; p.titik = [{ nama: 'A3', p: 30, l: 42, isi: 0, harga: 0 }, { nama: 'A4', p: 21, l: 30, isi: 0, harga: 0 }, { nama: 'A5', p: 15, l: 21, isi: 0, harga: 0 }, { nama: 'Logo 10×10', p: 10, l: 10, isi: 0, harga: 0 }]; S.mDirty = true; rerenderMain(); },
   tkSaran: async el => {
-    const p = S.mEdit.produk[+el.dataset.pi], t = num(((S.hpp || {}).dtf || {}).target);
+    const p = S.mEdit.produk[+el.dataset.pi], t = num(dtfOf(p.id).target);
     if (!(await ask('Isi harga jual semua titik dengan modal + target laba ' + t + '%, dibulatkan ke ribuan?', 'Isi harga saran'))) return;
-    (p.titik || []).forEach(x => { const mo = modalTitik(x); if (mo) x.harga = saranHarga(mo, t); }); S.mDirty = true; rerenderMain();
+    (p.titik || []).forEach(x => { const mo = modalTitik(x, p.id); if (mo) x.harga = saranHarga(mo, t); }); S.mDirty = true; rerenderMain();
   },
   tkQ: el => {
     const o = S.edit, it = o.items[+el.dataset.i], n = el.dataset.n; it.titik = it.titik || {};
@@ -3529,7 +3686,11 @@ const ACT = {
   mSave: async () => {
     loading(true);
     try {
-      if (isOwnerHpp()) { if (!S.hppLoaded) await loadHpp(); const jp = S.mEdit.produk.find(x => x.bahanSumber === 'jersey'); if (jp && S.hpp && S.hpp.jersey && (jp.hargaBahan || Object.keys(S.hpp.jersey.meter || {}).length)) jerseyGenerate(jp, S.mEdit); }
+      if (isOwnerHpp()) {
+        if (!S.hppLoaded) await loadHpp();
+        S.mEdit.produk.filter(x => x.bahanSumber === 'jersey' && S.hpp && S.hpp.jer && S.hpp.jer[x.id]).forEach(jp => { if (jp.hargaBahan || Object.keys(S.hpp.jer[jp.id].meter || {}).length) jerseyGenerate(jp, S.mEdit); });
+        if (S.hppDirty) { if (S.demo) localStorage.setItem('ppc_hpp', JSON.stringify(S.hpp)); else await api('saveHpp', { hpp: S.hpp }); S.hppDirty = false; }
+      }
       await api('saveMaster', { master: S.mEdit }); S.master = clone(S.mEdit); S.mDirty = false; rerenderMain(); toast('Master disimpan'); }
     catch (e) { toast(e.message, true); } finally { loading(false); }
   },
@@ -3541,7 +3702,81 @@ const ACT = {
   mDelAturan: el => { S.mEdit.produk[+el.dataset.pi].aturan.splice(+el.dataset.k, 1); S.mDirty = true; rerenderMain(); },
   mAddTamb: el => { const p = S.mEdit.produk[+el.dataset.pi]; (p.tambahan = p.tambahan || []).push({ nama: 'Tambahan', harga: 0 }); S.mDirty = true; rerenderMain(); },
   mDelTamb: el => { S.mEdit.produk[+el.dataset.pi].tambahan.splice(+el.dataset.k, 1); S.mDirty = true; rerenderMain(); },
-  mDelProd: async el => { const p = S.mEdit.produk[+el.dataset.pi]; if (!(await ask('Hapus produk ' + p.nama + '? Pesanan lama tetap menyimpan harganya.'))) return; S.mEdit.produk.splice(+el.dataset.pi, 1); S.ui.prod = ''; S.mDirty = true; rerenderMain(); },
+  mDelProd: el => ACT.pDel({ dataset: { id: (S.mEdit.produk[+el.dataset.pi] || {}).id } }),
+  /* ---- daftar produk: urutan, menu, duplikat, arsip, hapus ---- */
+  arsTog: () => { S.ui.ars = !S.ui.ars; rerenderMain(); },
+  pMenu: el => {
+    const p = S.mEdit.produk.find(x => x.id === el.dataset.id); if (!p) return;
+    const b = (act, icon, label, cls) => `<button class="btn ${cls || ''}" data-act="${act}" data-id="${p.id}" style="justify-content:flex-start">${ic(icon)} ${label}</button>`;
+    modal(`<h3>${esc(p.nama)}</h3><div class="pmenu">
+      ${p.arsip ? '' : b('pUp', 'arrow_upward', 'Naik') + b('pDown', 'arrow_downward', 'Turun')}
+      ${b('pRename', 'edit', 'Ganti nama')}${b('pDup', 'content_copy', 'Duplikat')}
+      ${b('pArsip', p.arsip ? 'unarchive' : 'archive', p.arsip ? 'Kembalikan dari arsip' : 'Arsipkan')}${b('pDel', 'delete', 'Hapus permanen', 'danger')}</div>
+      <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" data-act="closeM">Tutup</button></div>`, 'sm');
+  },
+  closeM: () => closeModal(),
+  pUp: el => { closeModal(); pindahProduk(el.dataset.id, -1); },
+  pDown: el => { closeModal(); pindahProduk(el.dataset.id, 1); },
+  pRename: el => {
+    closeModal(); S.ui.prod = el.dataset.id; rerenderMain();
+    const pi = S.mEdit.produk.findIndex(x => x.id === el.dataset.id), n = document.querySelector(`[data-mb="produk.${pi}.nama"]`);
+    if (n) { n.scrollIntoView({ block: 'center' }); n.focus(); n.select(); }
+  },
+  pDup: el => {
+    closeModal();
+    const M = S.mEdit, i = M.produk.findIndex(x => x.id === el.dataset.id), src = M.produk[i]; if (!src) return;
+    const c = clone(src); c.id = uid('p'); c.nama = src.nama + ' (salinan)'; delete c.arsip;
+    const ia = M.produk.findIndex(x => x.arsip); M.produk.splice(src.arsip ? (ia < 0 ? M.produk.length : ia) : i + 1, 0, c);
+    // bahan di menu Bahan yang dipakai produk asal ikut bisa dipilih di salinan
+    (M.bahan || []).forEach(b => { const pk = b.pakai || {}; [['', ''], [':celana', ':celana']].forEach(([a]) => { if (pk[src.id + a] != null) pk[c.id + a] = pk[src.id + a]; }); });
+    if (isOwnerHpp() && S.hpp) {
+      if ((S.hpp.produk || {})[src.id]) S.hpp.produk[c.id] = clone(S.hpp.produk[src.id]);
+      if ((S.hpp.jer || {})[src.id]) { const j = clone(S.hpp.jer[src.id]); (j.bahan || []).forEach(e => e.id = uid('jb')); S.hpp.jer[c.id] = j; }
+      S.hppDirty = true;
+    }
+    S.ui.prod = c.id; S.mDirty = true; rerenderMain(); toast('Produk diduplikat. Ubah namanya lalu tekan Simpan.');
+  },
+  pArsip: async el => {
+    closeModal();
+    const p = S.mEdit.produk.find(x => x.id === el.dataset.id); if (!p) return;
+    if (!p.arsip && !(await ask('Arsipkan ' + p.nama + '?\nProduk tidak muncul lagi di pilihan pesanan dan pricelist. Data, harga, dan pesanan lama tetap tersimpan, dan bisa dikembalikan kapan saja.', 'Arsipkan'))) return;
+    const M = S.mEdit, i = M.produk.indexOf(p); M.produk.splice(i, 1);
+    if (p.arsip) { delete p.arsip; const ia = M.produk.findIndex(x => x.arsip); if (ia < 0) M.produk.push(p); else M.produk.splice(ia, 0, p); }
+    else { p.arsip = true; M.produk.push(p); S.ui.prod = (M.produk.find(x => !x.arsip) || {}).id || ''; }
+    S.mDirty = true; rerenderMain(); toast(p.arsip ? p.nama + ' diarsipkan. Tekan Simpan.' : p.nama + ' dikembalikan. Tekan Simpan.');
+  },
+  pDel: async el => {
+    closeModal();
+    const M = S.mEdit, i = M.produk.findIndex(x => x.id === el.dataset.id), p = M.produk[i]; if (!p) return;
+    const n = (S.orders || []).filter(o => (o.items || []).some(it => it.produkId === p.id)).length;
+    if (n) {
+      if (p.arsip) { toast(p.nama + ' sudah dipakai di ' + n + ' pesanan, jadi tetap disimpan di arsip.', true); return; }
+      if (await ask(p.nama + ' sudah dipakai di ' + n + ' pesanan, jadi tidak bisa dihapus permanen supaya nota lama tetap utuh.\nArsipkan saja?', 'Arsipkan')) { p.arsip = true; M.produk.splice(i, 1); M.produk.push(p); S.ui.prod = ''; S.mDirty = true; rerenderMain(); toast(p.nama + ' diarsipkan. Tekan Simpan.'); }
+      return;
+    }
+    if (!(await ask('Hapus permanen ' + p.nama + '?\nSemua tabel harga dan data modal produk ini ikut terhapus setelah Anda menekan Simpan.', 'Hapus permanen'))) return;
+    M.produk.splice(i, 1);
+    (M.bahan || []).forEach(b => { if (b.pakai) { delete b.pakai[p.id]; delete b.pakai[p.id + ':celana']; } });
+    if (isOwnerHpp() && S.hpp) { if (S.hpp.produk) delete S.hpp.produk[p.id]; if (S.hpp.jer) delete S.hpp.jer[p.id]; S.hppDirty = true; }
+    S.ui.prod = ''; S.mDirty = true; rerenderMain(); toast(p.nama + ' dihapus. Tekan Simpan.');
+  },
+  mGrupSalin: async el => {
+    const p = S.mEdit.produk[+el.dataset.pi];
+    if (!(await ask('Ganti semua baris ukuran ' + p.nama + ' dengan kelompok dari tab Ukuran?\nHarga pada baris yang namanya sama tetap dipakai.', 'Salin'))) return;
+    p.baris = clone(S.mEdit.grupUkuran || []); p.barisDariGrup = false; S.mDirty = true; rerenderMain();
+  },
+  entUpd: el => {
+    const e = getPath(S.hpp, el.dataset.path); if (!e) return;
+    const w = entWarn(e, S.mEdit, true); if (!w) return;
+    e.harga = w.harga; if (e.satuan !== 'meter' && w.mkg) e.mkg = w.mkg; if (w.toko) e.sup = w.toko; e.tgl = todayISO();
+    S.hppDirty = true; rerenderMain(); toast('Harga diperbarui. Tekan Simpan.');
+  },
+  jbAdd: el => { JH(el.dataset.pid).bahan.push(Object.assign({ id: uid('jb'), nama: 'Bahan baru' }, ENT0(), { tgl: todayISO() })); S.hppDirty = true; rerenderMain(); },
+  jbDel: async el => {
+    const j = JH(el.dataset.pid), e = j.bahan[+el.dataset.x]; if (!e) return;
+    if (!(await ask('Hapus bahan ' + (e.nama || '') + ' dari jersey ini? Setelah diterapkan, bahan ini tidak bisa dipilih lagi di pesanan baru.', 'Hapus'))) return;
+    j.bahan.splice(+el.dataset.x, 1); S.hppDirty = true; rerenderMain();
+  },
   bAdd: () => { const b = { id: uid('b'), nama: 'Bahan baru', kategori: S.ui.bkat || '', gramasi: '', lebar: '', panjangKg: 0, supplier: [], sup: 0, pakai: {} }; S.mEdit.bahan.push(b); S.ui.bahan = b.id; S.mDirty = true; rerenderMain(); },
   bDel: async el => { const b = S.mEdit.bahan[+el.dataset.i]; if (!(await ask('Hapus bahan ' + b.nama + '? Pesanan lama tetap menyimpan nama bahannya.'))) return; S.mEdit.bahan.splice(+el.dataset.i, 1); S.ui.bahan = ''; S.mDirty = true; rerenderMain(); },
   gAdd: () => { S.mEdit.grupUkuran.push({ nama: 'Kelompok baru', ukuran: [] }); S.mDirty = true; rerenderMain(); },
