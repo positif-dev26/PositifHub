@@ -476,7 +476,8 @@ h3.tog{cursor:pointer;margin-bottom:0}h3.tog+*{margin-top:10px}
 .addprod{width:100%;justify-content:center;border:1.5px dashed var(--acc);color:var(--acc);background:rgba(212,255,63,.04);padding:12px;font-weight:700;margin:2px 0 14px}.addprod:hover{background:rgba(212,255,63,.1)}
 .ppick{margin-top:10px}.ppick .chips .btn{padding:12px 16px;font-size:14px}
 .sbh{cursor:pointer;gap:8px;flex-wrap:nowrap;padding:8px 0 2px}.sbh .sbs{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.tmbk{border-top:1px dashed var(--line);margin-top:10px;padding-top:8px}.npk{margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:14px}
+.tmbk{border-top:1px dashed var(--line);margin-top:10px;padding-top:2px}.sbh .tbon{color:var(--acc);font-weight:600}
+.fbig label.f>span{font-size:13.5px}.fbig label.f input,.fbig label.f select{font-size:16px!important;min-height:44px}.npk{margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:14px}
 .dpwrap{border:1px solid var(--line);border-radius:14px;padding:12px;background:rgba(255,255,255,.015)}
 .dpwrap .dbtn{font-size:15px}.dpwrap .chips{margin-top:8px}.dpgrid{align-items:start}
 .psum{display:grid;gap:6px;align-content:start;max-width:440px;width:100%;justify-self:end}
@@ -1572,7 +1573,7 @@ function editorView() {
   <div class="dgrid3">
       <div class="card"><h3>Customer</h3>
         <div class="seg" style="margin-bottom:10px">${[['umum', 'Umum'], ['agen', 'Agen'], ['langganan', 'Langganan']].map(([v, t]) => `<button class="btn ${o.pelanggan.jenis === v ? 'on' : ''}" data-act="jenisPel" data-v="${v}">${t}</button>`).join('')}</div>
-        <div class="grid g2">
+        <div class="grid g2 fbig">
           <label class="f"><span>Nama customer</span><input data-b="pelanggan.nama" list="dl-cust" value="${esc(o.pelanggan.nama)}" placeholder="Ketik atau pilih" autocomplete="off"></label>
           <label class="f"><span>No. telepon / WA</span><input data-b="pelanggan.telp" value="${esc(o.pelanggan.telp)}" inputmode="tel"></label>
         </div>
@@ -1704,8 +1705,11 @@ function namaItemView(o, it, i) {
 function tambahBlock(o, it, i, p, tipe) {
   if (tipe === 'bebas') return '';
   const tl = tipe === 'luas' ? [] : tambItemList(p).concat(((p && p.tambahan) || []).filter(a => tambBaris(a) && (it.addons || []).indexOf(a.nama) > -1));
-  const np = npItemOn(o, it);
-  return `<div class="tmbk"><b class="small">Tambahan</b><div class="addons" style="margin-top:4px">
+  const np = npItemOn(o, it), op = !!((S.ui.tb || {})[it.id]);
+  const lbl = tl.filter(a => (it.addons || []).indexOf(a.nama) > -1).map(a => a.nama).concat(np ? ['Nama & no punggung'] : []).join(', ');
+  const hd = `<div class="row sbh" data-act="tbTog" data-i="${i}"><b class="small">Tambahan</b><span class="small sbs ${lbl ? 'tbon' : 'muted'}">${esc(lbl || 'tidak ada')}</span><span class="spacer" style="flex:1"></span><span class="btn sm ghost">${op ? 'Sembunyikan' : 'Tampilkan'} ${ic(op ? 'expand_less' : 'expand_more')}</span></div>`;
+  if (!op) return `<div class="tmbk">${hd}</div>`;
+  return `<div class="tmbk">${hd}<div class="addons" style="margin-top:4px">
       ${tl.map(a => `<label><input type="checkbox" data-act-change="addon" data-i="${i}" data-n="${esc(a.nama)}" ${(it.addons || []).indexOf(a.nama) > -1 ? 'checked' : ''}> ${esc(a.nama)} <span class="muted">+${rp(a.harga)}</span></label>`).join('')}
       <label><input type="checkbox" data-act-change="npOn" data-i="${i}" ${np ? 'checked' : ''}> Nama &amp; no punggung</label></div>
     ${np ? namaItemView(o, it, i) : ''}</div>`;
@@ -1724,7 +1728,7 @@ function itemView(o, it, i) {
     <button class="btn icon sm danger" data-act="delItem" data-i="${i}" title="Hapus item">${ic('trash')}</button></div>`;
   if (!it.produkId) return `<div class="item" data-item="${i}">${head}${prodPicker(o, it, i)}</div>`;
   return `<div class="item ${it.tambahan ? 'tamb' : ''}" data-item="${i}">${head}
-    <div class="ih" style="margin-top:8px">
+    <div class="ih fbig" style="margin-top:8px">
       <label class="f"><span>Produk</span><select data-b="items.${i}.produkId" data-re="1">${produkOptions(o, it)}</select></label>
       <label class="f"><span>Nama desain</span><input data-b="items.${i}.desain" value="${esc(it.desain)}" placeholder="mis. Tim Garuda FC"></label>
       ${tipe === 'lg' ? `<label class="f"><span>Bahan / keterangan</span><input data-b="items.${i}.bahan" value="${esc(it.bahan)}"></label><label class="f"><span>Warna</span><input data-b="items.${i}.warna" value="${esc(it.warna)}"></label>` : bahanSelect(o, it, i)}
@@ -2032,10 +2036,10 @@ function desainCard(o, edit) {
       <div class="dthumbs">${gs.map((g, i) => `<div class="dth"><img src="${thumbSrc(g)}" data-act="zoom" data-i="${i}" alt="" title="${esc(g.ket || 'Perbesar')}">${edit ? `<button class="btn icon sm x" data-act="delImg" data-i="${i}" title="Hapus">${ic('x')}</button>` : ''}</div>`).join('')}
         ${edit ? `<label class="dth add" title="Tambah gambar">${ic('plus')}<input type="file" accept="image/*" multiple hidden data-act-change="addImg"></label>` : ''}${!gs.length && !edit ? '<span class="muted small">Belum ada gambar.</span>' : ''}</div>
       ${edit ? '<div class="muted small" style="margin-top:8px">Tempel screenshot: <b>Ctrl+V</b> / <b>⌘V</b>, atau seret gambar ke sini.</div>' : ''}</div>
-    <div class="card dsc fx"><h3>File desain <span class="muted small">${fs.length}</span></h3>
+    <div class="card dsc fx"><h3>File desain / DTF <span class="muted small">${fs.length}</span></h3>
       <div class="dfiles">${fs.map((f, i) => `<span class="dfile"><a href="${esc(fileUrl(f))}" target="_blank" rel="noopener" title="Unduh">${ic(f.url ? 'link' : 'description')} ${esc(f.name)}${f.size ? ` <span class="muted">${fmtSize(f.size)}</span>` : ''}</a>${cf ? `<button class="btn icon sm ghost" data-act="fDel" data-i="${i}" title="Hapus">${ic('x')}</button>` : ''}</span>`).join('')}
         ${cf ? `<button class="btn sm" data-act="fUpload">${ic('upload')} Unggah file</button><button class="btn sm ghost" data-act="fLink">${ic('link')} Tempel link</button><input type="file" id="fdIn" multiple hidden data-act-change="fdIn">` : ''}
-        ${!fs.length && !cf ? '<span class="muted small">Belum ada file desain.</span>' : ''}</div></div>
+        ${!fs.length && !cf ? '<span class="muted small">Belum ada file desain / DTF.</span>' : ''}</div></div>
   </div></div>`;
 }
 function dmSummary(o) {
@@ -3458,6 +3462,7 @@ const ACT = {
     bukaItem(it); recalcItem(o, it); markDirty(); rerenderMain();
   },
   gVar: el => { const it = S.edit.items[+el.dataset.i], v = el.dataset.v; S.ui.vs = S.ui.vs || {}; const a = S.ui.vs[it.id] = S.ui.vs[it.id] || []; const k = a.indexOf(v); if (k > -1) a.splice(k, 1); else a.push(v); rerenderMain(); },
+  tbTog: el => { const it = S.edit.items[+el.dataset.i]; S.ui.tb = S.ui.tb || {}; S.ui.tb[it.id] = !S.ui.tb[it.id]; rerenderMain(); },
   sbTog: el => { const it = S.edit.items[+el.dataset.i]; S.ui.sb = S.ui.sb || {}; S.ui.sb[it.id] = !S.ui.sb[it.id]; rerenderMain(); },
   gHarga: el => {
     const [i, u, v] = el.dataset.k.split('|'), o = S.edit, it = o.items[+i], r = rowOf(it, u, v);
