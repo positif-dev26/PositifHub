@@ -1171,12 +1171,36 @@ async function syncCheck(manual, force) {
 function mergeMaster(m) {
   const d = clone(DEFAULT_MASTER);
   if (S.user && S.user.role === 'staf') { const x = m || stripMaster(d); x.toko = Object.assign(clone(DEFAULT_MASTER.toko), x.toko || {}); x.opsi = Object.assign(clone(DEFAULT_MASTER.opsi), x.opsi || {}); return x; }
-  if (!m) { d.bahan = buildBahanFromLegacy(d); return isolasiMaster(d); }
+  if (!m) { d.bahan = buildBahanFromLegacy(d); return bordirMaster(isolasiMaster(d)); }
   const out = Object.assign(d, m);
   out.toko = Object.assign(clone(DEFAULT_MASTER.toko), m.toko || {});
   out.opsi = Object.assign(clone(DEFAULT_MASTER.opsi), m.opsi || {});
   if (!Array.isArray(out.bahan)) out.bahan = buildBahanFromLegacy(out);
-  return isolasiMaster(out);
+  return bordirMaster(isolasiMaster(out));
+}
+/* sekali jalan (Des 2026): polo bisa DTF atau bordir per titik; tambah produk Kemeja PDH (makloon, bordir saja, reflektif) */
+const PDH_BARIS = [['S - XL', ['S', 'M', 'L', 'XL']], ['XXL', ['XXL']], ['3XL', ['3XL']], ['4XL', ['4XL']], ['5XL', ['5XL']], ['6XL', ['6XL']]];
+function pdhProduk(agenPct) {
+  return { id: 'pdh', nama: 'Kemeja PDH', tipe: 'tabel', satuan: 'pcs', agenPct, catatan: 'Kemeja PDH makloon (kain + jahit dari vendor). Hiasan bordir per titik.',
+    barisDariGrup: false, baris: PDH_BARIS.map(([nama, ukuran]) => ({ nama, ukuran })), tingkat: [1, 12, 24, 50],
+    bahan: ['American Drill', 'Nagata Drill', 'Japan Drill'], harga: {}, hargaLP: {}, lp: true, makloon: true,
+    hias: 'bordir', bordir: brdTitik0(), bordirTingkat: [1, 12, 50], bordirPot: [0, 10, 20], bordirPola: 0,
+    tambahan: [{ nama: 'Reflektif 1 garis', harga: 0, per: 'item' }, { nama: 'Reflektif 2 garis', harga: 0, per: 'item' }] };
+}
+function bordirMaster(M) {
+  if (num(M.bordirV) >= 1 || !Array.isArray(M.produk)) return M;
+  M.produk.forEach(p => {
+    if (p.tipe === 'tabel' && /polo/i.test(p.nama || '') && !p.hias) {
+      p.hias = 'pilih';
+      if (!(p.bordir || []).length) { p.bordir = brdTitik0(); p.bordirTingkat = [1, 12, 50]; p.bordirPot = [0, 10, 20]; }
+    }
+  });
+  if (!M.produk.some(p => p.id === 'pdh' || /\bpdh\b/i.test(p.nama || ''))) {
+    const ia = M.produk.findIndex(x => x.arsip), np = pdhProduk(num(M.agenPct != null ? M.agenPct : 10));
+    if (ia < 0) M.produk.push(np); else M.produk.splice(ia, 0, np);
+  }
+  M.bordirV = 1;
+  return M;
 }
 /* sekali jalan: tiap produk berdiri sendiri — baris ukuran disalin ke produk, potongan agen diisi angka sendiri, Setelan diarsipkan */
 function isolasiMaster(M) {
@@ -1384,20 +1408,37 @@ function sbl(it) {
 }
 function sblPos(it) {
   const s = sbl(it), L = s.lengan, nL = L.sisi === 'Kiri & kanan' ? 2 : (L.d || L.a) ? 1 : 0;
-  return [{ k: 'depan', nama: 'Depan', d: s.depan.d, a: s.depan.a, n: 1 }, { k: 'belakang', nama: 'Belakang', d: s.belakang.d, a: s.belakang.a, n: 1 }, { k: 'lengan', nama: 'Lengan' + (L.sisi ? ' ' + L.sisi.toLowerCase() : ''), d: L.d, a: L.a, n: nL }]
-    .concat(s.lain.map(x => ({ k: 'lain', nama: x.nama || 'Titik lain', d: x.d, a: x.a, n: 1 })));
+  return [{ k: 'depan', nama: 'Depan', d: s.depan.d, a: s.depan.a, m: s.depan.m, n: 1 }, { k: 'belakang', nama: 'Belakang', d: s.belakang.d, a: s.belakang.a, m: s.belakang.m, n: 1 }, { k: 'lengan', nama: 'Lengan' + (L.sisi ? ' ' + L.sisi.toLowerCase() : ''), d: L.d, a: L.a, m: L.m, n: nL }]
+    .concat(s.lain.map(x => ({ k: 'lain', nama: x.nama || 'Titik lain', d: x.d, a: x.a, m: x.m, n: 1 })));
 }
-function sblAktif(p) { return !!(p && (p.titik || []).length); }
+/* hiasan produk: 'dtf' (sablon DTF saja), 'bordir' (bordir saja), 'pilih' (DTF atau bordir, dipilih per titik) */
+function hiasOf(p) { const h = p && p.hias; return h === 'bordir' || h === 'pilih' ? h : 'dtf'; }
+function bolehDtf(p) { return hiasOf(p) !== 'bordir'; }
+function bolehBordir(p) { return hiasOf(p) !== 'dtf'; }
+/* metode satu titik pesanan: produk bordir saja selalu bordir; produk pilih memakai pilihan titik (awal DTF) */
+function metodeTitik(p, z) { const h = hiasOf(p); return h === 'bordir' ? 'bordir' : h === 'pilih' && z && z.m === 'bordir' ? 'bordir' : 'dtf'; }
+function hiasJudul(p) { const h = hiasOf(p); return h === 'bordir' ? 'Bordir' : h === 'pilih' ? 'Sablon / bordir' : 'Sablon'; }
+function sblAktif(p) { return !!(p && ((bolehDtf(p) && (p.titik || []).length) || (bolehBordir(p) && (p.bordir || []).length))); }
+function pakaiBordir(it, p) { p = p || prodById(it && it.produkId); return !!p && bolehBordir(p) && sblPos(it).some(z => z.n && (z.d || z.a) && metodeTitik(p, z) === 'bordir'); }
+/* potongan bordir per jumlah pcs dalam item (persen dari harga jual titik) */
+function bordirPot(p, qty) { const tg = p.bordirTingkat || [1], pt = p.bordirPot || []; return num(pt[tierIndex(tg, qty)]); }
 const UK_RE = /^\s*(\d+(?:[.,]\d+)?)\s*[x×*]\s*(\d+(?:[.,]\d+)?)\s*(cm)?\s*$/i;
 /* harga satu titik: dari daftar titik produk; ukuran bebas (mis. 25x35) memakai harga titik terkecil yang luasnya cukup */
-function hargaTitik(p, uk) {
+function hargaTitik(p, uk, metode, qty) {
+  const bd = metode === 'bordir', list = (bd ? p.bordir : p.titik) || [], jn = bd ? 'bordir' : 'sablon';
+  const h0 = hargaTitikDasar(list, uk, jn);
+  if (!bd || h0.err || !h0.harga) return h0;
+  const pct = bordirPot(p, num(qty)); if (!pct) return h0;
+  return Object.assign({}, h0, { harga: ceil500(h0.harga * (1 - pct / 100)), pot: pct });
+}
+function hargaTitikDasar(list, uk, jn) {
   const n = String(uk || '').trim(); if (!n) return { harga: 0 };
-  const t = (p.titik || []).find(x => String(x.nama).trim().toLowerCase() === n.toLowerCase());
-  if (t) return num(t.harga) ? { harga: num(t.harga), label: t.nama } : { err: 'harga sablon ' + t.nama + ' belum diisi' };
-  const m = n.match(UK_RE); if (!m) return { err: 'ukuran sablon "' + n + '" tidak ada di daftar' };
+  const t = list.find(x => String(x.nama).trim().toLowerCase() === n.toLowerCase());
+  if (t) return num(t.harga) ? { harga: num(t.harga), label: t.nama } : { err: 'harga ' + jn + ' ' + t.nama + ' belum diisi' };
+  const m = n.match(UK_RE); if (!m) return { err: 'ukuran ' + jn + ' "' + n + '" tidak ada di daftar' };
   const luas = parseFloat(m[1].replace(',', '.')) * parseFloat(m[2].replace(',', '.'));
-  const ls = (p.titik || []).filter(x => num(x.p) && num(x.l) && num(x.harga)).map(x => ({ x, a: num(x.p) * num(x.l) })).sort((a, b) => a.a - b.a);
-  if (!ls.length) return { err: 'isi ukuran (cm) titik sablon di menu Harga' };
+  const ls = list.filter(x => num(x.p) && num(x.l) && num(x.harga)).map(x => ({ x, a: num(x.p) * num(x.l) })).sort((a, b) => a.a - b.a);
+  if (!ls.length) return { err: 'isi ukuran (cm) titik ' + jn + ' di menu Harga' };
   const cocok = ls.find(z => z.a >= luas - 0.01);
   if (cocok) return { harga: num(cocok.x.harga), label: n + ' (harga ' + cocok.x.nama + ')' };
   const big = ls[ls.length - 1]; return { harga: ceil500(num(big.x.harga) * luas / big.a), label: n };
@@ -1405,10 +1446,11 @@ function hargaTitik(p, uk) {
 function sablonHarga(p, it, ukuran, M) {
   if (!sblAktif(p)) return { total: 0 };
   const anak = isAnakUk(ukuran, M); let total = 0;
+  const q = itemQty(it);
   for (const z of sblPos(it)) {
     if (!z.n) continue;
     const uk = anak ? (z.a || z.d) : z.d; if (!uk) continue;
-    const h = hargaTitik(p, uk); if (h.err) return { err: h.err };
+    const h = hargaTitik(p, uk, metodeTitik(p, z), q); if (h.err) return { err: h.err };
     total += h.harga * z.n;
   }
   return { total, anak };
@@ -1449,7 +1491,7 @@ function itemFullLabel(it) {
   const parts = [itemLabel(it)];
   if (it.desain) parts.push('"' + it.desain + '"');
   if ((it.addons || []).length) parts.push('+ ' + it.addons.join(', '));
-  if (sablonLabel(it)) parts.push('sablon ' + sablonLabel(it));
+  if (sablonLabel(it)) parts.push('· ' + hiasCap(it).toLowerCase() + ': ' + sablonLabel(it));
   if (titikLabel(it)) parts.push('DTF ' + titikLabel(it));
   if (it.warna) parts.push('warna: ' + it.warna);
   return parts.join(' ');
@@ -1812,7 +1854,7 @@ function tambahBlock(o, it, i, p, tipe) {
 function sablonBlock(o, it, i, p, tipe) {
   if (tipe === 'luas' || tipe === 'bebas') return '';
   const op = !!((S.ui.sb || {})[it.id]), lbl = sablonLabel(it);
-  return `<div class="sblk"><div class="row sbh" data-act="sbTog" data-i="${i}"><b class="small">Sablon</b>${sblAktif(p) ? ' <span class="chip lime">menentukan harga</span>' : ''}
+  return `<div class="sblk"><div class="row sbh" data-act="sbTog" data-i="${i}"><b class="small">${esc(hiasJudul(p))}</b>${sblAktif(p) ? ' <span class="chip lime">menentukan harga</span>' : ''}${pakaiBordir(it, p) ? ' <span class="chip">bordir</span>' : ''}
       <span class="muted small sbs">${esc(lbl || 'belum diisi')}</span><span class="spacer" style="flex:1"></span><span class="btn sm ghost">${op ? 'Sembunyikan' : 'Tampilkan'} ${ic(op ? 'expand_less' : 'expand_more')}</span></div>
     ${op ? sablonTable(o, it, i, p) : ''}</div>`;
 }
@@ -1941,8 +1983,10 @@ function alurOf(o) {
   const s = ((o.items || []).map(it => it.produkId + ' ' + itemLabel(it)).join(' ') + ' ' + (o.jenisOrder || '')).toLowerCase();
   return /jersey/.test(s) ? 'jersey' : /dtf/.test(s) ? 'dtf' : 'kaos';
 }
+/* tahap tambahan: pilihan manual + Bordir otomatis kalau ada item yang memakai bordir */
+function opsiOf(o) { const op = (o.tahapOpsi || []).filter(x => OPSI_T.indexOf(x) > -1); if (op.indexOf('bordir') < 0 && (o.items || []).some(it => pakaiBordir(it))) op.push('bordir'); return OPSI_T.filter(x => op.indexOf(x) > -1); }
 function stepsOf(o) {
-  const a = ALUR[alurOf(o)].st.slice(), op = (o.tahapOpsi || []).filter(x => OPSI_T.indexOf(x) > -1);
+  const a = ALUR[alurOf(o)].st.slice(), op = opsiOf(o);
   if (op.length) a.splice(a.indexOf('qc'), 0, ...op);
   return a;
 }
@@ -1996,7 +2040,7 @@ function prodCard(o) {
   }).join('');
   const rej = rejList(o), sz = sizeTotals(o), tot = sz.reduce((s, x) => s + x[1], 0);
   return `<div class="card kpc">
-    <div class="khd"><b>Proses</b><span class="muted small">${esc(ALUR[alurOf(o)].nama)}${(o.tahapOpsi || []).map(k => ' + ' + TAHAP[k]).join('')}</span>
+    <div class="khd"><b>Proses</b><span class="muted small">${esc(ALUR[alurOf(o)].nama)}${opsiOf(o).map(k => ' + ' + TAHAP[k]).join('')}</span>
       <div class="ksteps">${steps}</div>
       <div class="ksz">${sz.map(([u, q]) => `<span class="kszc"><b>${esc(u)}</b> ${q}</span>`).join('')}<b class="ktot">${tot} pcs</b></div>
       ${belumDP(o) ? '<span class="chip amber" title="Produksi dimulai setelah DP masuk">Belum DP · isi DP dulu</span>' : ''}
@@ -2140,6 +2184,9 @@ function dmSummary(o) {
   return o.items.map(x => [itemLabel(x), x.desain, x.warna, sablonLabel(x)].filter(Boolean).join(' · ')).join(' | ') || 'Belum diisi';
 }
 /* tambahan per baris ukuran (lengan panjang, panjang rib) vs per item (krah kancing, reflektif) — diatur di menu Harga */
+/* tambahan yang saling menggantikan (mis. Reflektif 1 garis / 2 garis): hanya satu yang boleh dicentang */
+function tmbKey(n) { return String(n || '').trim().replace(/[.\s]+/g, '_'); }
+function grupTamb(n) { const m = String(n || '').match(/^\s*(reflektif)\b/i); return m ? m[1].toLowerCase() : ''; }
 function tambBaris(a) { return a.per ? a.per === 'baris' : /lengan\s*panjang|rib/i.test(a.nama || ''); }
 function tambItemList(p) { return ((p && p.tambahan) || []).filter(a => !tambBaris(a)); }
 function varList(p) {
@@ -2150,28 +2197,49 @@ function varList(p) {
 }
 const SBL_LENGAN = ['Kiri', 'Kanan', 'Kiri & kanan'];
 function sablonLabel(it) {
-  return sblPos(it).filter(z => z.n && (z.d || z.a)).map(z => z.nama + ' ' + (z.d || '-') + (z.a && z.a !== z.d ? ' (anak ' + z.a + ')' : '')).join(', ');
+  const p = prodById(it && it.produkId), h = hiasOf(p);
+  return sblPos(it).filter(z => z.n && (z.d || z.a)).map(z => z.nama + ' ' + (z.d || '-') + (z.a && z.a !== z.d ? ' (anak ' + z.a + ')' : '') + (h !== 'pilih' ? '' : metodeTitik(p, z) === 'bordir' ? ' bordir' : ' DTF')).join(', ');
 }
-function sablonOpsi(p) { const t = ((p && p.titik) || []).map(x => x.nama); return t.length ? t : ['A3', 'A4', 'A5', 'Logo kecil']; }
+/* judul baris keterangan di faktur & PO */
+function hiasCap(it) { const p = prodById(it && it.produkId), h = hiasOf(p); if (h === 'dtf') return 'Sablon'; if (h === 'bordir') return 'Bordir'; const ms = sblPos(it).filter(z => z.n && (z.d || z.a)).map(z => metodeTitik(p, z)); return ms.every(m => m === 'bordir') ? 'Bordir' : ms.some(m => m === 'bordir') ? 'Sablon & bordir' : 'Sablon'; }
+function sablonOpsi(p, metode) {
+  if (metode === 'bordir') { const t = ((p && p.bordir) || []).map(x => x.nama); return t.length ? t : ['Logo 7×7', 'Logo 10×10', 'Nama dada']; }
+  const t = ((p && p.titik) || []).map(x => x.nama); return t.length ? t : ['A3', 'A4', 'A5', 'Logo kecil'];
+}
+/* biaya pola bordir: sekali per desain, ditagih sebagai baris tersendiri (produk tipe bebas) */
+function polaBaris(o, it) { const tag = 'pola bordir' + (it.desain ? ' – ' + lc(it.desain) : ''); return (o.items || []).some(x => tipeItem(x) === 'bebas' && (x.rows || []).some(r => lc(r.ket).indexOf(tag) === 0)); }
+function polaNote(o, it, i, p) {
+  if (!pakaiBordir(it, p)) return '';
+  const h = num(p.bordirPola), ada = polaBaris(o, it);
+  return `<div class="row small" style="margin-top:6px;gap:8px;align-items:center">${ic('info')}<span>Biaya pola bordir ${h ? '<b>' + rp(h) + '</b> ' : ''}sekali per desain${it.desain ? ' "' + esc(it.desain) + '"' : ''}.</span>
+    ${ada ? '<span class="chip lime">sudah ada di rincian</span>' : `<button class="btn sm" data-act="polaAdd" data-i="${i}">${ic('plus')} Tambahkan ke rincian</button>`}</div>`;
+}
 /* baris kedua detail model per item: ukuran sablon dan tambahan per item (krah kancing, reflektif, …) */
 function sablonTable(o, it, i, p) {
-  const sb = sbl(it), ops = sablonOpsi(p), harga = sblAktif(p);
-  const hc = (uk, n) => { if (!harga || !uk || !n) return ''; const h = hargaTitik(p, uk); return h.err ? `<span style="color:var(--warn)">${esc(h.err)}</span>` : rp(h.harga * n); };
+  const sb = sbl(it), harga = sblAktif(p), hs = hiasOf(p), q = itemQty(it), anak = barisOf(p).some(b => anakGrup(b));
+  const hc = (uk, n, m, nt) => { if (!harga || !uk || !n) return ''; const h = hargaTitik(p, uk, m, q); return h.err ? `<span style="color:var(--warn)">${esc(h.err)}</span>` : rp(h.harga * n) + (h.pot && !nt ? `<div class="muted">−${h.pot}% jumlah</div>` : ''); };
   const B = `items.${i}.sablon`;
-  const inp = (path, val, ph) => `<input data-b="${B}.${path}" data-re="1" list="dl-sbl-${i}" value="${esc(val || '')}" placeholder="${ph}">`;
-  const row = (label, k, z, n, extra) => `<tr><td>${label}</td><td>${inp(k + '.d', z.d, 'mis. A3')}</td><td>${inp(k + '.a', z.a, 'sama dewasa')}</td>
-      ${harga ? `<td class="right small">${hc(z.d, n) || '<span class="muted">-</span>'}${z.d || z.a ? `<div class="muted">anak ${hc(z.a || z.d, n) || '-'}</div>` : ''}</td>` : ''}<td>${extra || ''}</td></tr>`;
+  const inp = (path, val, ph, m) => `<input data-b="${B}.${path}" data-re="1" list="dl-${m === 'bordir' ? 'brd' : 'sbl'}-${i}" value="${esc(val || '')}" placeholder="${ph}">`;
+  const mSel = (k, z) => hs !== 'pilih' ? '' : `<td><select data-b="${B}.${k}.m" data-re="1" style="width:auto;padding:5px 6px">${opts([['', 'DTF'], ['bordir', 'Bordir']], z.m === 'bordir' ? 'bordir' : '')}</select></td>`;
+  const row = (label, k, z, n, extra) => { const m = metodeTitik(p, z), ph = m === 'bordir' ? 'mis. Logo 7×7' : 'mis. A3';
+    return `<tr><td>${label}</td>${mSel(k, z)}<td>${inp(k + '.d', z.d, ph, m)}</td>${anak ? `<td>${inp(k + '.a', z.a, 'sama dewasa', m)}</td>` : ''}
+      ${harga ? `<td class="right small">${hc(z.d, n, m) || '<span class="muted">-</span>'}${anak && (z.d || z.a) ? `<div class="muted">anak ${hc(z.a || z.d, n, m, 1) || '-'}</div>` : ''}</td>` : ''}<td>${extra || ''}</td></tr>`; };
   const L = sb.lengan, nL = L.sisi === 'Kiri & kanan' ? 2 : 1;
-  return `<datalist id="dl-sbl-${i}">${ops.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
-    <div style="margin-top:6px"><div class="row" style="justify-content:space-between;margin-bottom:4px"><span class="muted small">${harga ? 'Harga sablon ditambahkan ke harga kaos per pcs.' : 'Produk ini tidak memakai harga sablon, jadi hanya keterangan untuk PO.'}</span>
+  const dl = (id, list) => `<datalist id="${id}">${list.map(x => `<option value="${esc(x)}">`).join('')}</datalist>`;
+  const opsDtf = sablonOpsi(p, 'dtf'), opsBrd = sablonOpsi(p, 'bordir');
+  const daftar = hs === 'bordir' ? 'bordir: ' + opsBrd.join(', ') : hs === 'pilih' ? 'DTF: ' + opsDtf.join(', ') + ' · bordir: ' + opsBrd.join(', ') : opsDtf.join(', ');
+  const ket = !harga ? 'Produk ini tidak memakai harga sablon, jadi hanya keterangan untuk PO.' : hs === 'bordir' ? 'Harga bordir per titik ditambahkan ke harga per pcs.' : hs === 'pilih' ? 'Pilih DTF atau bordir di tiap titik. Harganya ditambahkan ke harga per pcs.' : 'Harga sablon ditambahkan ke harga kaos per pcs.';
+  return `${bolehDtf(p) ? dl('dl-sbl-' + i, opsDtf) : ''}${bolehBordir(p) ? dl('dl-brd-' + i, opsBrd) : ''}
+    <div style="margin-top:6px"><div class="row" style="justify-content:space-between;margin-bottom:4px"><span class="muted small">${ket}</span>
       <button class="btn sm ghost" data-act="sblAdd" data-i="${i}">${ic('plus')} Titik lain</button></div>
-    <div class="scroll"><table class="t sbt"><thead><tr><th style="width:22%">Posisi</th><th>Ukuran dewasa</th><th>Ukuran anak</th>${harga ? '<th class="right" style="width:18%">Harga / pcs</th>' : ''}<th style="width:36px"></th></tr></thead><tbody>
+    <div class="scroll"><table class="t sbt"><thead><tr><th style="width:22%">Posisi</th>${hs === 'pilih' ? '<th style="width:90px">Metode</th>' : ''}<th>${anak ? 'Ukuran dewasa' : 'Ukuran'}</th>${anak ? '<th>Ukuran anak</th>' : ''}${harga ? '<th class="right" style="width:18%">Harga / pcs</th>' : ''}<th style="width:36px"></th></tr></thead><tbody>
       ${row('Depan', 'depan', sb.depan, 1)}
       ${row('Belakang', 'belakang', sb.belakang, 1)}
       ${row(`<div class="row" style="gap:6px;flex-wrap:nowrap">Lengan <select data-b="${B}.lengan.sisi" style="width:auto;padding:5px 6px">${opts(SBL_LENGAN, L.sisi || 'Kiri')}</select></div>`, 'lengan', L, nL)}
       ${sb.lain.map((z, k) => row(`<input data-b="${B}.lain.${k}.nama" value="${esc(z.nama || '')}" placeholder="mis. Dada kiri">`, 'lain.' + k, z, 1, `<button class="btn icon sm ghost" data-act="sblDel" data-i="${i}" data-k="${k}" title="Hapus">${ic('x')}</button>`)).join('')}
     </tbody></table></div>
-    <div class="muted small" style="margin-top:4px">Pilih dari daftar (${esc(ops.join(', '))}) atau tulis ukuran cm, mis. <b>25x35</b>. Ukuran anak kosong = sama dengan dewasa. ${isAnakLabel()}</div></div>`;
+    <div class="muted small" style="margin-top:4px">Pilih dari daftar (${esc(daftar)}) atau tulis ukuran cm, mis. <b>25x35</b>.${anak ? ' Ukuran anak kosong = sama dengan dewasa. ' + isAnakLabel() : ''}</div>
+    ${polaNote(o, it, i, p)}</div>`;
 }
 function isAnakLabel() { const g = ((S.master || {}).grupUkuran || []).filter(anakGrup).map(g => g.nama); return g.length ? 'Dihitung anak: ' + esc(g.join(', ')) + '.' : ''; }
 /* tambah gambar desain dari tombol, tempel (Ctrl+V / ⌘V), atau seret ke kotak gambar */
@@ -2256,6 +2324,26 @@ function hppMigrate() {
   H.v = 2;
   return true;
 }
+/* isi awal modal makloon (perkiraan Des 2026) untuk produk yang belum punya angka; Owner menggantinya dengan harga vendor */
+function hppSeedBordir() {
+  const M = S.mEdit || S.master; let n = 0;
+  (M.produk || []).forEach(p => {
+    if (bolehBordir(p) && (p.bordir || []).length) {
+      const d = brdOf(p.id), mk0 = BRD_MK0();
+      if (!Object.keys(d.mk).length) { p.bordir.forEach(t => { if (mk0[t.id]) { d.mk[t.id] = mk0[t.id]; n++; } }); if (!num(d.pola)) d.pola = 100000; }
+    }
+    if (p.makloon && p.id === 'pdh') {
+      const h = HP(p.id); if (h.mkl && Object.keys(h.mkl).length) return;
+      const dasar = { 'S - XL': 65000, XXL: 70000, '3XL': 75000, '4XL': 80000, '5XL': 85000, '6XL': 90000 }, bah = { 'American Drill': 0, 'Nagata Drill': 8000, 'Japan Drill': 12000 }, pot = [0, 3000, 5000, 7000];
+      h.mkl = {}; h.mklLP = {};
+      (p.bahan || []).forEach(k => { const plus = num(bah[k]); h.mkl[k] = {}; h.mklLP[k] = {};
+        barisOf(p, M).forEach(b => { const v = dasar[b.nama]; if (!v) return; h.mkl[k][b.nama] = pot.map(x => v + plus - x); h.mklLP[k][b.nama] = pot.map(x => v + plus + 8000 - x); }); });
+      if (!h.tmb) h.tmb = { Reflektif_1_garis: 12000, Reflektif_2_garis: 20000 };
+      n++;
+    }
+  });
+  return n > 0;
+}
 async function loadHpp(force) {
   if (!isOwnerHpp() || (S.hppLoaded && !force)) return;
   S.hppLoaded = true;
@@ -2267,6 +2355,7 @@ async function loadHpp(force) {
       if (S.demo) localStorage.setItem('ppc_hpp', JSON.stringify(S.hpp)); else await api('saveHpp', { hpp: S.hpp });
       toast('Data modal sekarang disimpan per produk');
     }
+    if (hppSeedBordir()) { S.hppDirty = true; toast('Harga makloon perkiraan (PDH & bordir) sudah diisi. Periksa lalu tekan Simpan modal.'); }
   } catch (e) { S.hppLoaded = false; toast('Rincian modal belum bisa dimuat: ' + (/tidak dikenal|aksi/i.test(e.message) ? 'server Kaos Custom perlu diperbarui.' : e.message), true); }
   if (S.view === 'harga') rerenderMain();
 }
@@ -2280,7 +2369,8 @@ async function saveHpp() {
 }
 const LP_RE = /^\s*lengan\s+panjang\s*$/i;
 const ongkosOf = h => (h.komp || []).reduce((s, k) => s + num(k.nilai), 0);
-function modalBaris(p, key, bn, M, lp) {
+function modalBaris(p, key, bn, M, lp, ti) {
+  if (p.makloon) return mkModal(p, key, bn, lp, ti);
   const h = HP(p.id), n = num((((lp ? h.kpkLPB : h.kpkB) || {})[key] || {})[bn]), kg = entKg(bhnOf(p, key));
   return (n && kg ? kg / n : 0) + ongkosOf(h);
 }
@@ -2445,6 +2535,70 @@ function titikCard(p, pi, own) {
     </tbody></table></div>${own ? `<div class="row" style="margin-top:8px;justify-content:space-between"><span class="muted small">Modal titik = harga lembar ÷ isi per lembar + press.</span><button class="btn sm" data-act="tkSaran" data-pi="${pi}">Isi harga saran</button></div>` : ''}` : '<div class="muted small">Belum ada titik sablon. Titik sablon dipilih per item saat membuat order, dan harganya ditambahkan ke harga per pcs.</div>'}
   </div>`;
 }
+/* ---------- titik bordir (makloon): modal = harga vendor per titik (Owner), harga jual per titik di master ---------- */
+function brdOf(pid) { const h = HP(pid); h.brd = h.brd || {}; h.brd.mk = h.brd.mk || {}; return h.brd; }
+function brdModal(t, pid) { return num(brdOf(pid).mk[t.id]); }
+/* contoh titik bordir; angka makloon = perkiraan awal (Des 2026), diganti Owner dengan harga vendor */
+const BRD_CONTOH = () => [['bd-nama', 'Nama dada', 9, 2, 4000], ['bd-l7', 'Logo 7×7', 7, 7, 6000], ['bd-l10', 'Logo 10×10', 10, 10, 10000], ['bd-tp', 'Tulisan punggung', 25, 10, 20000], ['bd-pb', 'Punggung besar', 25, 30, 40000]]
+  .map(([id, nama, p, l, mk]) => ({ id, nama, p, l, harga: 0, mk }));
+const BRD_MK0 = () => Object.fromEntries(BRD_CONTOH().map(t => [t.id, t.mk]));
+const brdTitik0 = () => BRD_CONTOH().map(t => { delete t.mk; return t; });
+function bordirCard(p, pi, own) {
+  if (!bolehBordir(p)) return '';
+  const B = 'produk.' + pi, d = own ? brdOf(p.id) : {}, DP = 'produk.' + p.id + '.brd';
+  if (!(p.bordir || []).length) return `<div class="card tkoff" style="margin-top:12px"><h3>Titik bordir <span class="muted small">belum ada titik</span><span class="spacer"></span><button class="btn sm" data-act="brdContoh" data-pi="${pi}">${ic('plus')} Isi contoh (harga makloon perkiraan)</button></h3></div>`;
+  const tg = p.bordirTingkat || [1, 12, 50], pt = p.bordirPot || [];
+  return `<div class="card" style="margin-top:12px"><h3>Titik bordir <span class="muted small">makloon · harga per titik, ditambahkan ke harga per pcs</span><span class="spacer"></span>${own && S.hppDirty ? '<span class="chip amber">modal belum disimpan</span>' : ''}${own ? `<button class="btn sm" data-act="hpSave">${ic('save')} Simpan modal</button>` : ''}<button class="btn sm" data-act="brdAdd" data-pi="${pi}">${ic('plus')} Titik</button></h3>
+    <div class="grid g3" style="margin-bottom:10px">
+      ${own ? `<label class="f"><span>Biaya pola dari vendor (per desain)</span><input type="text" inputmode="numeric" class="uang" data-hp="${DP}.pola" data-re="1" value="${num(d.pola) || ''}" placeholder="0"></label>` : ''}
+      <label class="f"><span>Biaya pola ditagih ke pelanggan (per desain)</span><input type="text" inputmode="numeric" class="uang" data-mb="${B}.bordirPola" data-re="1" value="${num(p.bordirPola) || ''}" placeholder="0">${own ? labaChip(p.bordirPola, num(d.pola), num(d.target)) : ''}</label>
+      ${own ? `<label class="f"><span>Target laba titik (%)</span><input type="number" data-hp="${DP}.target" data-re="1" value="${num(d.target) || ''}" placeholder="mis. 50"></label>` : ''}</div>
+    <div class="grid g2" style="margin-bottom:10px">
+      <label class="f"><span>Potongan jumlah: mulai qty (pisahkan koma)</span><input data-mb-list="${B}.bordirTingkat" data-numlist="1" value="${esc(tg.join(', '))}"></label>
+      <label class="f"><span>Potongan harga titik (%) tiap kolom, urut sama</span><input data-act-change="brdPot" data-pi="${pi}" value="${esc(tg.map((t, i) => num(pt[i])).join(', '))}"></label></div>
+    <div class="scroll"><table class="t hpt"><thead><tr><th>Nama titik</th><th class="r">Ukuran (cm)</th>${own ? '<th class="r">Makloon</th>' : ''}<th class="r">Harga jual</th>${own ? '<th></th>' : ''}${tg.slice(1).map((t, i) => `<th class="r muted small">${esc(tierLabel(tg, i + 1))}</th>`).join('')}<th></th></tr></thead><tbody>
+      ${p.bordir.map((t, k) => { const mo = own ? brdModal(t, p.id) : 0; return `<tr><td><input data-mb="${B}.bordir.${k}.nama" value="${esc(t.nama)}"></td>
+        <td class="r"><span class="row" style="gap:3px;flex-wrap:nowrap;justify-content:flex-end"><input type="number" data-mb="${B}.bordir.${k}.p" data-re="1" value="${num(t.p) || ''}" style="width:58px">×<input type="number" data-mb="${B}.bordir.${k}.l" data-re="1" value="${num(t.l) || ''}" style="width:58px"></span></td>
+        ${own ? `<td class="r"><input type="text" inputmode="numeric" class="uang" data-hp="${DP}.mk.${t.id}" data-re="1" value="${mo || ''}" style="width:96px" placeholder="0"></td>` : ''}
+        <td class="r"><input type="text" inputmode="numeric" class="uang" data-mb="${B}.bordir.${k}.harga" data-re="1" value="${num(t.harga) || ''}" style="width:96px" placeholder="0"></td>
+        ${own ? `<td>${labaChip(t.harga, mo, num(d.target))}</td>` : ''}
+        ${tg.slice(1).map((x, i) => `<td class="r muted small">${num(t.harga) && num(pt[i + 1]) ? rp(ceil500(num(t.harga) * (1 - num(pt[i + 1]) / 100))) : '-'}</td>`).join('')}
+        <td><button class="btn icon sm ghost" data-act="brdDel" data-pi="${pi}" data-k="${k}">${ic('x')}</button></td></tr>`; }).join('')}
+    </tbody></table></div>
+    <div class="row" style="margin-top:8px;justify-content:space-between;gap:8px"><span class="muted small">Ukuran bebas di pesanan (mis. 12x8) memakai harga titik terkecil yang luasnya cukup. Kolom abu-abu = harga setelah potongan jumlah.${own ? ' Angka makloon awal masih perkiraan, ganti dengan harga vendor.' : ''}</span>${own ? `<button class="btn sm" data-act="brdSaran" data-pi="${pi}">Isi harga saran</button>` : ''}</div>
+  </div>`;
+}
+/* ---------- produk makloon (beli jadi dari vendor): modal = harga makloon per bahan, ukuran, lengan, tingkat jumlah ---------- */
+function mkProfit(p, i) { const a = HP(p.id).mkP || [], x = a[i] && a[i].v !== '' && a[i].v != null ? a[i] : (a[0] || {}); return { t: x.t === 'rp' ? 'rp' : '%', v: num(x.v) }; }
+function mkModal(p, key, bn, lp, ti) {
+  const h = HP(p.id), a = ((((lp ? h.mklLP : h.mkl) || {})[key] || {})[bn]) || [];
+  for (let k = ti || 0; k >= 0; k--) if (num(a[k])) return num(a[k]);
+  return 0;
+}
+function mkIsiKey(p, key, M) {
+  const tg = p.tingkat || [1];
+  [false].concat(p.lp ? [true] : []).forEach(lp => { const src = lp ? 'hargaLP' : 'harga'; p[src] = p[src] || {}; p[src][key] = p[src][key] || {};
+    barisOf(p, M).forEach(b => { const a = tg.map((t, i) => { const mo = mkModal(p, key, b.nama, lp, i); return mo ? mkSaran(p, mo, i) : 0; }); if (a.some(Boolean)) p[src][key][b.nama] = a; }); });
+}
+function mkSaran(p, mo, i) { const x = mkProfit(p, i); return x.t === 'rp' ? Math.ceil((mo + x.v) / 1000) * 1000 : saranHarga(mo, x.v); }
+function makloonCard(p, M) {
+  const h = HP(p.id), H = 'produk.' + p.id, keys = p.bahan || [], baris = barisOf(p, M), tg = p.tingkat || [1];
+  const hk = (S.ui.mk || {})[p.id], key = keys.indexOf(hk) > -1 ? hk : keys[0];
+  if (!key) return `<div class="card hpp"><h3>Harga makloon <span class="chip">Owner</span></h3><div class="muted small">Isi kelompok bahan di Pengaturan tabel dulu.</div></div>`;
+  const P = h.mkP || [];
+  const rows = baris.map(b => [false].concat(p.lp ? [true] : []).map(lp => { const src = lp ? 'mklLP' : 'mkl';
+    return `<tr class="${lp ? 'lp' : ''}"><td>${lp ? '↳ Lengan panjang' : esc(b.nama)}</td>${tg.map((t, i) => { const v = num(((((h[src] || {})[key]) || {})[b.nama] || [])[i]);
+      return `<td><input type="text" inputmode="numeric" class="uang" data-hp="${H}.${src}.${esc(key)}.${esc(b.nama)}.${i}" data-re="1" value="${v || ''}" placeholder="${i ? 'sama' : '0'}"></td>`; }).join('')}</tr>`; }).join('')).join('');
+  return `<div class="card hpp"><h3>Harga makloon vendor <span class="chip">Owner</span><span class="spacer"></span>
+      ${S.hppDirty ? '<span class="chip amber">belum disimpan</span>' : ''}<button class="btn sm pri" data-act="hpSave">${ic('save')} Simpan modal</button></h3>
+    <div class="muted small" style="margin-bottom:8px">Kain + jahit dari vendor, per pcs. Kolom kosong memakai harga kolom sebelumnya.</div>
+    ${keys.length > 1 ? `<div class="seg" style="margin-bottom:10px">${keys.map(k => `<button class="btn ${k === key ? 'on' : ''}" data-act="mkTab" data-pid="${p.id}" data-k="${esc(k)}">${esc(k)}</button>`).join('')}</div>` : ''}
+    <div class="scroll"><table class="t pgrid"><thead><tr><th>Baris</th>${tg.map((t, i) => `<th class="right">${esc(tierLabel(tg, i))}</th>`).join('')}</tr>
+      <tr class="tgr"><th class="muted small" style="font-weight:500">Profit</th>${tg.map((t, i) => { const x = P[i] || {}; return `<th><div class="row" style="gap:3px;flex-wrap:nowrap"><select data-hp="${H}.mkP.${i}.t" data-re="1" style="width:auto;padding:4px">${opts([['%', '%'], ['rp', 'Rp']], x.t === 'rp' ? 'rp' : '%')}</select><input type="text" inputmode="numeric" class="${x.t === 'rp' ? 'uang' : ''}" data-hp="${H}.mkP.${i}.v" data-re="1" value="${x.v != null && x.v !== '' ? (x.t === 'rp' ? fmtU(x.v) : num(x.v)) : ''}" placeholder="${i ? 'sama' : '0'}"></div></th>`; }).join('')}</tr></thead>
+      <tbody>${rows}</tbody></table></div>
+    <div class="row" style="margin-top:8px;justify-content:space-between;gap:8px"><span class="muted small">Harga jual = makloon + profit (persen dari makloon, atau rupiah), dibulatkan ke atas ribuan. Angka makloon awal masih perkiraan.</span><button class="btn sm pri" data-act="mkIsi" data-pid="${p.id}">Isi harga jual semua bahan</button></div>
+  </div>`;
+}
 function titikView(o, it, i, p) {
   if (!p || !(p.titik || []).length) return '';
   const tk = it.titik || {};
@@ -2466,7 +2620,8 @@ function plHarga(p, arr, i, agen) { const h = num(arr[i]); if (!h || !agen) retu
 function plProduk(p, sel, agen, M) {
   const ex = [];
   if ((p.tambahan || []).length) ex.push('Tambahan: ' + p.tambahan.map(a => esc(a.nama) + ' +' + rbS(a.harga)).join(' · '));
-  if ((p.titik || []).length) ex.push('Sablon DTF per titik (ditambahkan ke harga kaos): ' + p.titik.map(t => esc(t.nama) + ' ' + rbS(agen ? plHarga(p, [t.harga], 0, true) : t.harga)).join(' · '));
+  if (bolehBordir(p) && (p.bordir || []).length) ex.push('Bordir per titik (ditambahkan ke harga per pcs): ' + p.bordir.filter(t => num(t.harga)).map(t => esc(t.nama) + ' ' + rbS(agen ? plHarga(p, [t.harga], 0, true) : t.harga)).join(' · ') + (num(p.bordirPola) ? ' · biaya pola ' + rbS(p.bordirPola) + ' per desain' : ''));
+  if (bolehDtf(p) && (p.titik || []).length) ex.push('Sablon DTF per titik (ditambahkan ke harga kaos): ' + p.titik.map(t => esc(t.nama) + ' ' + rbS(agen ? plHarga(p, [t.harga], 0, true) : t.harga)).join(' · '));
   const foot = `${p.catatan ? `<div class="plc">${esc(p.catatan)}</div>` : ''}${ex.map(x => `<div class="plc">${x}</div>`).join('')}`;
   if (p.tipe === 'tabel') {
     const tg = p.tingkat || [1], bs = barisOf(p, M);
@@ -2615,7 +2770,7 @@ function aHead(title, no, extra, M) {
 function poItems(o) {
   let n = 0;
   return (o.items || []).filter(it => isBarang(it) && (it.rows || []).some(r => num(r.qty) > 0)).map(it => ({ it, n: ++n, rows: it.rows.filter(r => num(r.qty) > 0),
-    info: [it.desain && '<b>' + esc(it.desain) + '</b>', it.warna && 'Warna: ' + esc(it.warna), sablonLabel(it) && 'Sablon: ' + esc(sablonLabel(it)), (it.addons || []).length && '+ ' + esc(it.addons.join(', ')), titikLabel(it) && 'Sablon DTF: ' + esc(titikLabel(it))].filter(Boolean).join(' · ') }));
+    info: [it.desain && '<b>' + esc(it.desain) + '</b>', it.warna && 'Warna: ' + esc(it.warna), sablonLabel(it) && hiasCap(it) + ': ' + esc(sablonLabel(it)), (it.addons || []).length && '+ ' + esc(it.addons.join(', ')), titikLabel(it) && 'Sablon DTF: ' + esc(titikLabel(it))].filter(Boolean).join(' · ') }));
 }
 function poRows(o) {
   let h = '', tq = 0;
@@ -2634,7 +2789,7 @@ function aRows(o, price, kolomSbl) {
     if (!rows.length) return; n++;
     rows.forEach((r, j) => {
       if (isBarang(it)) tq += num(r.qty);
-      const info = [it.desain && esc(it.desain), sablonLabel(it) && 'Sablon: ' + esc(sablonLabel(it)), (it.addons || []).length && '+ ' + esc(it.addons.join(', ')), titikLabel(it) && 'Sablon DTF: ' + esc(titikLabel(it)), it.warna && 'Warna: ' + esc(it.warna)].filter(Boolean).join('<br>');
+      const info = [it.desain && esc(it.desain), sablonLabel(it) && hiasCap(it) + ': ' + esc(sablonLabel(it)), (it.addons || []).length && '+ ' + esc(it.addons.join(', ')), titikLabel(it) && 'Sablon DTF: ' + esc(titikLabel(it)), it.warna && 'Warna: ' + esc(it.warna)].filter(Boolean).join('<br>');
       h += `<tr class="${j === rows.length - 1 ? 'le' : 'in'}">${j === 0 ? `<td rowspan="${rows.length}" class="c">${n}</td><td rowspan="${rows.length}"><b>${esc(itemLabel(it))}</b>${it.tambahan ? ' <span class="tg">Tambahan</span>' : ''}${info ? '<div class="m">' + info + '</div>' : ''}</td>` : ''}
         <td class="c" style="white-space:nowrap">${esc(rowUkuranLabel(it, r))}</td><td class="c">${num(r.qty)}</td>${kolomSbl ? '<td class="cut"></td><td class="cut"></td><td class="cut"></td>' : ''}${price ? `<td class="r">${rp(r.harga)}${num(r.hNormal) > num(r.harga) ? `<div class="m">normal ${rp(r.hNormal)} · −${num(r.agenPct)}%</div>` : ''}</td><td class="r">${rp(num(r.qty) * num(r.harga))}</td>` : ''}</tr>`;
     });
@@ -3075,7 +3230,9 @@ function masterProduk(M) {
     <label class="f" style="flex:2 1 200px"><span>Nama produk</span><input data-mb="${B}.nama" value="${esc(p.nama)}"></label>
     <label class="f" style="flex:0 1 170px"><span>Potongan agen (%)</span><input type="number" min="0" max="90" data-mb="${B}.agenPct" value="${p.agenPct != null && p.agenPct !== '' ? num(p.agenPct) : ''}" placeholder="0"></label>
     <label class="f" style="flex:3 1 260px"><span>Catatan (muncul saat pilih produk)</span><input data-mb="${B}.catatan" value="${esc(p.catatan)}"></label>
+    ${p.tipe === 'tabel' ? `<label class="f" style="flex:0 1 210px"><span>Hiasan</span><select data-mb="${B}.hias" data-re="1">${opts([['dtf', 'Sablon DTF'], ['bordir', 'Bordir saja'], ['pilih', 'DTF atau bordir (per titik)']], hiasOf(p))}</select></label>` : ''}
     ${p.tipe === 'tabel' ? `<label class="row small lpt" style="gap:6px"><input type="checkbox" data-act-change="lpTog" data-pi="${pi}" ${p.lp ? 'checked' : ''} style="width:auto"> Ada lengan panjang</label>` : ''}
+    ${p.tipe === 'tabel' && p.bahanSumber !== 'jersey' ? `<label class="row small lpt" style="gap:6px" title="Modal diambil dari harga makloon vendor (kain + jahit), bukan dari hitungan kain per kg"><input type="checkbox" data-mb="${B}.makloon" data-re="1" ${p.makloon ? 'checked' : ''} style="width:auto"> Makloon (beli jadi dari vendor)</label>` : ''}
     ${p.tipe === 'tabel' ? `<button class="btn sm ${ptab ? 'on' : ''}" data-act="ptabTog" data-pid="${p.id}">${ic('gear')} Pengaturan tabel ${ptab ? '<span class=mi>arrow_drop_down</span>' : '<span class=mi>arrow_right</span>'}</button>` : ''}</div>`;
   if (p.tipe === 'tabel') {
     const baris = barisOf(p, M), keys = p.bahan || [];
@@ -3093,17 +3250,18 @@ function masterProduk(M) {
     const hk = (S.ui.hk || {})[p.id], key = (jer && !S.ui.jk) ? null : keys.indexOf(hk) > -1 ? hk : keys[0], tg = p.tingkat || [1];
     const lab = k => p.bahanSumber === 'jersey' ? 'Kelas ' + kelasNama(k, M) : k;
     if (key) {
-      html += `<div class="hgrid ${own ? 'own' : ''}">${own && !jer ? hppCard(p, M) : ''}<div class="card"><h3>Harga jual</h3>
+      html += `<div class="hgrid ${own ? 'own' : ''}">${own && !jer ? (p.makloon ? makloonCard(p, M) : hppCard(p, M)) : ''}<div class="card"><h3>Harga jual</h3>
         ${keys.length > 1 ? `<div class="seg" style="margin-bottom:10px">${keys.map(k => `<button class="btn ${k === key ? 'on' : ''}" data-act="hkTab" data-pid="${p.id}" data-k="${esc(k)}">${esc(lab(k))}</button>`).join('')}</div>` : ''}
         <div class="scroll"><table class="t pgrid"><thead><tr><th>Baris</th>${tg.map((t, i) => `<th class="right">${esc(tierLabel(tg, i))}</th>`).join('')}</tr>
-        ${own ? `<tr class="tgr"><th class="muted small" style="font-weight:500">Target laba %</th>${tg.map((t, i) => `<th><input type="number" data-hp="produk.${p.id}.target.${i}" data-re="1" value="${HP(p.id).target[i] != null ? HP(p.id).target[i] : ''}" placeholder="${i ? (tgtOf(p, 0) || '') : '0'}"></th>`).join('')}</tr>` : ''}</thead><tbody>
-        ${baris.map(b => [false].concat(p.lp ? [true] : []).map(lp => { const mo = own ? modalBaris(p, key, b.nama, M, lp) : 0, src = lp ? 'hargaLP' : 'harga'; return `<tr class="${lp ? 'lp' : ''}"><td>${lp ? '↳ Lengan panjang' : esc(b.nama) + ((b.ukuran || []).length ? '<div class="muted small">' + esc(b.ukuran.join(', ')) + '</div>' : '')}</td>${tg.map((t, i) => { const v = num((((p[src] || {})[key] || {})[b.nama] || [])[i]); return `<td><input type="text" inputmode="numeric" class="uang" data-mprice="${pi}" ${lp ? 'data-lp="1"' : ''} data-key="${esc(key)}" data-baris="${esc(b.nama)}" data-ti="${i}" value="${v || ''}">${own ? labaChip(v, mo, tgtOf(p, i)) : ''}</td>`; }).join('')}</tr>`; }).join('')).join('')}
+        ${own && !p.makloon ? `<tr class="tgr"><th class="muted small" style="font-weight:500">Target laba %</th>${tg.map((t, i) => `<th><input type="number" data-hp="produk.${p.id}.target.${i}" data-re="1" value="${HP(p.id).target[i] != null ? HP(p.id).target[i] : ''}" placeholder="${i ? (tgtOf(p, 0) || '') : '0'}"></th>`).join('')}</tr>` : ''}</thead><tbody>
+        ${baris.map(b => [false].concat(p.lp ? [true] : []).map(lp => { const mo0 = own ? modalBaris(p, key, b.nama, M, lp) : 0, src = lp ? 'hargaLP' : 'harga'; return `<tr class="${lp ? 'lp' : ''}"><td>${lp ? '↳ Lengan panjang' : esc(b.nama) + ((b.ukuran || []).length ? '<div class="muted small">' + esc(b.ukuran.join(', ')) + '</div>' : '')}</td>${tg.map((t, i) => { const v = num((((p[src] || {})[key] || {})[b.nama] || [])[i]); return `<td><input type="text" inputmode="numeric" class="uang" data-mprice="${pi}" ${lp ? 'data-lp="1"' : ''} data-key="${esc(key)}" data-baris="${esc(b.nama)}" data-ti="${i}" value="${v || ''}">${own ? (p.makloon ? labaChip(v, modalBaris(p, key, b.nama, M, lp, i), (x => x.t === 'rp' ? (modalBaris(p, key, b.nama, M, lp, i) ? Math.round(x.v / modalBaris(p, key, b.nama, M, lp, i) * 100) : 0) : x.v)(mkProfit(p, i))) : labaChip(v, mo0, tgtOf(p, i))) : ''}</td>`; }).join('')}</tr>`; }).join('')).join('')}
         </tbody></table></div>
-        ${own ? `<div class="row" style="margin-top:8px;justify-content:space-between;gap:8px"><span class="muted small">Persen = laba dibanding modal. Hijau sudah capai target, kuning kurang dari 10 poin, merah lebih rendah.</span><button class="btn sm" data-act="hpSaran" data-pi="${pi}" data-k="${esc(key)}">Isi harga saran</button></div>` : ''}
+        ${own && !p.makloon ? `<div class="row" style="margin-top:8px;justify-content:space-between;gap:8px"><span class="muted small">Persen = laba dibanding modal. Hijau sudah capai target, kuning kurang dari 10 poin, merah lebih rendah.</span><button class="btn sm" data-act="hpSaran" data-pi="${pi}" data-k="${esc(key)}">Isi harga saran</button></div>` : ''}
         <div class="row" style="margin-top:8px;justify-content:flex-end;gap:6px">${p.lp ? `<button class="btn sm" data-act="lpIsi" data-pi="${pi}">Isi lengan panjang = pendek + …</button>` : ''}<button class="btn sm" data-act="kurangIsi" data-pi="${pi}" title="Mis. untuk mengeluarkan harga sablon standar dari tabel kaos">${ic('remove')} Kurangi semua harga…</button></div>
       </div></div>`;
     }
-    html += titikCard(p, pi, own);
+    if (bolehDtf(p)) html += titikCard(p, pi, own);
+    html += bordirCard(p, pi, own);
   } else if (p.tipe === 'setelan') {
     const top = M.produk.find(x => x.id === p.atasan);
     html += `<div class="card" style="margin-top:12px"><h3>Atasan</h3><label class="f" style="max-width:300px"><span>Harga atasan diambil dari produk</span><select data-mb="${B}.atasan" data-re="1">${opts(M.produk.filter(x => x.tipe === 'tabel').map(x => [x.id, x.nama]), p.atasan)}</select></label></div>`;
@@ -3121,9 +3279,9 @@ function masterProduk(M) {
   }
   if (p.tipe !== 'bebas' || true) {
     html += `<div class="card" style="margin-top:12px"><h3>Biaya tambahan (per ${esc(p.satuan)})<span class="spacer"></span><button class="btn sm" data-act="mAddTamb" data-pi="${pi}">${ic('plus')} Tambahan</button></h3>
-      <div class="muted small" style="margin-bottom:8px"><b>Per item</b> (krah kancing, reflektif) dicentang di Detail model. <b>Per baris ukuran</b> (lengan panjang, panjang rib) jadi pilihan Model di tiap baris ukuran pesanan.</div>
+      <div class="muted small" style="margin-bottom:8px">${isOwnerHpp() ? 'Kolom pertama = modal/makloon (hanya Owner), kolom kedua = harga jual. ' : ''}<b>Per item</b> (krah kancing, reflektif) dicentang di Detail model. <b>Per baris ukuran</b> (lengan panjang, panjang rib) jadi pilihan Model di tiap baris ukuran pesanan.</div>
       ${p.lp && (p.tambahan || []).some(a => LP_RE.test(a.nama)) ? '<div class="muted small" style="margin-bottom:6px">Tambahan "Lengan panjang" disembunyikan karena produk ini sudah punya tabel harga lengan panjang.</div>' : ''}
-      ${(p.tambahan || []).map((a, k) => p.lp && LP_RE.test(a.nama) ? '' : `<div class="row" style="margin-bottom:6px;flex-wrap:nowrap"><input data-mb="${B}.tambahan.${k}.nama" value="${esc(a.nama)}"><input type="text" inputmode="numeric" class="uang" data-mb="${B}.tambahan.${k}.harga" value="${num(a.harga)}" style="max-width:140px"><select data-mb="${B}.tambahan.${k}.per" style="max-width:170px" title="Per item: dicentang di Detail model. Per baris: jadi pilihan Model di tiap baris ukuran.">${opts([['item', 'Per item'], ['baris', 'Per baris ukuran']], tambBaris(a) ? 'baris' : 'item')}</select><button class="btn icon sm ghost" data-act="mDelTamb" data-pi="${pi}" data-k="${k}">${ic('x')}</button></div>`).join('') || '<div class="muted small">Tidak ada.</div>'}
+      ${(p.tambahan || []).map((a, k) => p.lp && LP_RE.test(a.nama) ? '' : `<div class="row" style="margin-bottom:6px;flex-wrap:nowrap"><input data-mb="${B}.tambahan.${k}.nama" value="${esc(a.nama)}">${isOwnerHpp() ? `<input type="text" inputmode="numeric" class="uang" data-hp="produk.${p.id}.tmb.${tmbKey(a.nama)}" data-re="1" value="${num((HP(p.id).tmb || {})[tmbKey(a.nama)]) || ''}" placeholder="modal" title="Modal / makloon (hanya Owner)" style="max-width:120px">` : ''}<input type="text" inputmode="numeric" class="uang" data-mb="${B}.tambahan.${k}.harga" data-re="1" value="${num(a.harga)}" style="max-width:140px" title="Harga jual">${isOwnerHpp() ? labaChip(a.harga, num((HP(p.id).tmb || {})[tmbKey(a.nama)]), 0) || '<span style="width:34px"></span>' : ''}<select data-mb="${B}.tambahan.${k}.per" style="max-width:170px" title="Per item: dicentang di Detail model. Per baris: jadi pilihan Model di tiap baris ukuran.">${opts([['item', 'Per item'], ['baris', 'Per baris ukuran']], tambBaris(a) ? 'baris' : 'item')}</select><button class="btn icon sm ghost" data-act="mDelTamb" data-pi="${pi}" data-k="${k}">${ic('x')}</button></div>`).join('') || '<div class="muted small">Tidak ada.</div>'}
       <div class="row" style="margin-top:14px;gap:8px"><button class="btn sm" data-act="pArsip" data-id="${p.id}">${ic(p.arsip ? 'unarchive' : 'archive')} ${p.arsip ? 'Kembalikan dari arsip' : 'Arsipkan'}</button><button class="btn sm danger" data-act="pDel" data-id="${p.id}">${ic('trash')} Hapus permanen</button></div></div>`;
   }
   return `<div class="side">${left}<div>${html}</div></div>`;
@@ -3293,6 +3451,7 @@ const ACT_CHANGE = {
       finally { loading(false); }
     }
   },
+  brdPot: el => { const p = S.mEdit.produk[+el.dataset.pi]; p.bordirPot = el.value.split(',').map(x => Math.max(0, Math.min(90, num(x)))); S.mDirty = true; rerenderMain(); },
   lpTog: el => { const p = S.mEdit.produk[+el.dataset.pi]; p.lp = el.checked; S.mDirty = true; rerenderMain(); },
   plOn: el => { plCfg().pilih[el.dataset.pid].on = el.checked; rerenderMain(); },
   plKey: el => { const s = plCfg().pilih[el.dataset.pid], k = el.dataset.k; s.keys = s.keys.filter(x => x !== k); if (el.checked) s.keys.push(k); rerenderMain(); },
@@ -3308,7 +3467,7 @@ const ACT_CHANGE = {
     finally { loading(false); }
   },
   addImg: (el) => { const files = [...el.files]; el.value = ''; addImages(files); },
-  addon: (el) => { const it = S.edit.items[+el.dataset.i]; bukaItem(it); const n = el.dataset.n; it.addons = it.addons || []; if (el.checked) { if (it.addons.indexOf(n) < 0) it.addons.push(n); } else it.addons = it.addons.filter(x => x !== n); markDirty(); patchOrder(); },
+  addon: (el) => { const it = S.edit.items[+el.dataset.i]; bukaItem(it); const n = el.dataset.n; it.addons = it.addons || []; if (el.checked) { const g = grupTamb(n); if (g) it.addons = it.addons.filter(x => grupTamb(x) !== g); if (it.addons.indexOf(n) < 0) it.addons.push(n); if (g) { markDirty(); rerenderMain(); patchOrder(); return; } } else it.addons = it.addons.filter(x => x !== n); markDirty(); patchOrder(); },
   tamb: (el) => { S.edit.items[+el.dataset.i].tambahan = el.checked; markDirty(); rerenderMain(); },
   preset: (el) => {
     const it = S.edit.items[+el.dataset.i]; const v = el.value; el.value = '';
@@ -3519,9 +3678,30 @@ const ACT = {
     const M = S.mEdit, p = M.produk[+el.dataset.pi], key = el.dataset.k;
     if (!(await ask('Isi semua harga ' + (p.bahanSumber === 'jersey' ? 'kelas ' + kelasNama(key, M) : key) + ' dengan harga saran (modal + target laba, dibulatkan ke ribuan)? Harga lama di tabel ini akan diganti.', 'Isi harga saran'))) return;
     p.harga = p.harga || {}; p.harga[key] = p.harga[key] || {};
+    if (p.makloon) { mkIsiKey(p, key, M); S.mDirty = true; rerenderMain(); toast('Harga jual diisi dari makloon + profit. Periksa lalu tekan Simpan.'); return; }
     barisOf(p, M).forEach(b => { const mo = modalBaris(p, key, b.nama, M); if (mo) p.harga[key][b.nama] = (p.tingkat || [1]).map((t, i) => saranHarga(mo, tgtOf(p, i)));
       const ml = p.lp ? modalBaris(p, key, b.nama, M, true) : 0; if (ml && num(((HP(p.id).kpkLPB || {})[key] || {})[b.nama])) { p.hargaLP = p.hargaLP || {}; p.hargaLP[key] = p.hargaLP[key] || {}; p.hargaLP[key][b.nama] = (p.tingkat || [1]).map((t, i) => saranHarga(ml, tgtOf(p, i))); } });
     S.mDirty = true; rerenderMain(); toast('Harga saran diisi. Periksa lalu tekan Simpan.');
+  },
+  brdAdd: el => { const p = S.mEdit.produk[+el.dataset.pi]; (p.bordir = p.bordir || []).push({ id: uid('bd'), nama: 'Titik baru', p: 0, l: 0, harga: 0 }); S.mDirty = true; rerenderMain(); },
+  brdDel: el => { const p = S.mEdit.produk[+el.dataset.pi]; p.bordir.splice(+el.dataset.k, 1); S.mDirty = true; rerenderMain(); },
+  brdContoh: el => { const p = S.mEdit.produk[+el.dataset.pi]; p.bordir = BRD_CONTOH(); if (!p.bordirTingkat) { p.bordirTingkat = [1, 12, 50]; p.bordirPot = [0, 10, 20]; }
+    if (isOwnerHpp()) { const d = brdOf(p.id); p.bordir.forEach(t => { d.mk[t.id] = t.mk; }); if (!num(d.pola)) d.pola = 100000; S.hppDirty = true; }
+    p.bordir.forEach(t => { delete t.mk; }); S.mDirty = true; rerenderMain(); toast('Contoh titik bordir diisi. Harga makloon masih perkiraan.'); },
+  brdSaran: async el => {
+    const p = S.mEdit.produk[+el.dataset.pi], d = brdOf(p.id), t = num(d.target);
+    if (!t) { toast('Isi target laba titik (%) dulu.', true); return; }
+    if (!(await ask('Isi harga jual semua titik bordir dan biaya pola dengan makloon + ' + t + '%, dibulatkan ke ribuan?', 'Isi harga saran'))) return;
+    (p.bordir || []).forEach(x => { const mo = brdModal(x, p.id); if (mo) x.harga = saranHarga(mo, t); });
+    if (num(d.pola)) p.bordirPola = saranHarga(num(d.pola), t);
+    S.mDirty = true; rerenderMain();
+  },
+  mkTab: el => { S.ui.mk = S.ui.mk || {}; S.ui.mk[el.dataset.pid] = el.dataset.k; S.ui.hk = S.ui.hk || {}; S.ui.hk[el.dataset.pid] = el.dataset.k; rerenderMain(); },
+  mkIsi: async el => {
+    const M = S.mEdit, p = M.produk.find(x => x.id === el.dataset.pid); if (!p) return;
+    if (!mkProfit(p, 0).v && !(await ask('Profit masih 0, harga jual akan sama dengan makloon. Lanjut?', 'Lanjut'))) return;
+    if (!(await ask('Isi harga jual semua bahan ' + esc(p.nama) + ' = makloon + profit? Harga jual lama diganti.', 'Isi harga jual'))) return;
+    (p.bahan || []).forEach(k => mkIsiKey(p, k, M)); S.mDirty = true; rerenderMain(); toast('Harga jual diisi. Periksa lalu tekan Simpan.');
   },
   tkAdd: el => { const p = S.mEdit.produk[+el.dataset.pi]; (p.titik = p.titik || []).push({ nama: 'Titik baru', p: 0, l: 0, isi: 0, harga: 0 }); S.mDirty = true; rerenderMain(); },
   tkDel: el => { const p = S.mEdit.produk[+el.dataset.pi]; p.titik.splice(+el.dataset.k, 1); S.mDirty = true; rerenderMain(); },
@@ -3649,6 +3829,13 @@ const ACT = {
     if (after === before) { toast('Harga sudah sesuai tabel terbaru'); return; }
     if (!(await ask('Hitung ulang semua harga dengan tabel harga terbaru?\nTotal sekarang ' + rp(before) + ' → menjadi ' + rp(after) + '.\nBaris yang harganya diisi manual tidak berubah.', 'Hitung ulang'))) return;
     o.items.forEach(it => { bukaItem(it); recalcItem(o, it); }); markDirty(); rerenderMain(); toast('Harga dihitung ulang. Tekan Simpan.');
+  },
+  polaAdd: el => {
+    const o = S.edit, it = o.items[+el.dataset.i], p = prodById(it.produkId);
+    const pb = S.master.produk.find(x => x.id === 'lain' && x.tipe === 'bebas') || S.master.produk.find(x => x.tipe === 'bebas' && !x.arsip);
+    if (!pb) { toast('Buat dulu produk tipe Bebas (ongkir, biaya lain) di menu Harga.', true); return; }
+    const ni = newItem(pb.id); ni.rows = [{ ukuran: '', qty: 1, harga: num(p && p.bordirPola), p: 0, l: 0, ket: 'Pola bordir' + (it.desain ? ' – ' + it.desain : '') }];
+    o.items.push(ni); markDirty(); rerenderMain(); toast('Biaya pola bordir ditambahkan ke rincian');
   },
   sblAdd: el => { const it = S.edit.items[+el.dataset.i]; it.sablon = sbl(it); it.sablon.lain.push({ nama: '', d: '', a: '' }); bukaItem(it); markDirty(); rerenderMain(); },
   sblDel: el => { const it = S.edit.items[+el.dataset.i]; it.sablon = sbl(it); it.sablon.lain.splice(+el.dataset.k, 1); bukaItem(it); recalcItem(S.edit, it); markDirty(); rerenderMain(); },
