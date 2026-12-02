@@ -30,6 +30,8 @@
   (function () {
     var h = document.head || document.documentElement;
     if (!document.querySelector('link[href^="ikon.css"]')) { var k = document.createElement('link'); k.rel = 'stylesheet'; k.href = 'ikon.css?v=20261130b'; h.appendChild(k); }
+    /* favicon tab browser — sama dengan inti.js; hanya dipasang kalau halaman belum punya */
+    if (!document.querySelector('link[rel~="icon"]')) [['image/x-icon', '48x48', 'favicon.ico'], ['image/svg+xml', 'any', 'icon.svg'], ['image/png', '192x192', 'icon-192.png']].forEach(function (a) { var f = document.createElement('link'); f.rel = 'icon'; f.type = a[0]; f.setAttribute('sizes', a[1]); f.href = a[2] + '?v=2'; h.appendChild(f); });
     if (!document.querySelector('link[data-pcg]')) ['https://fonts.googleapis.com', 'https://fonts.gstatic.com'].forEach(function (u) { var p = document.createElement('link'); p.rel = 'preconnect'; p.href = u; if (u.indexOf('gstatic') > 0) p.crossOrigin = ''; p.setAttribute('data-pcg', '1'); h.appendChild(p); });
     if (document.querySelector('link[data-ms]')) return;
     var l = document.createElement('link'); l.rel = 'stylesheet'; l.setAttribute('data-ms', '1');
