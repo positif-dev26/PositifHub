@@ -678,6 +678,44 @@ input.uang{text-align:right;font-variant-numeric:tabular-nums}
   .pfh h1 .hsz{display:flex;margin:6px 0 0}
   .iprr{grid-template-columns:minmax(0,1fr) auto}.iprr input{grid-column:1/-1;grid-row:2}
 }
+
+/* ===== tampilan Staf (detail pesanan) ===== */
+.sfback{position:sticky;float:right;top:calc(var(--hs,var(--hh)) + 8px);margin:0 0 -48px 10px;z-index:40;width:48px;height:48px;border-radius:14px;border:1px solid var(--acc);background:rgba(10,10,10,.88);color:var(--acc);display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(6px)}
+.sfback .ms{font-size:24px}
+.sfhd{padding:2px 60px 12px 2px}
+.sfno{font-size:13px;color:var(--muted);font-weight:600;letter-spacing:.02em}
+.sfttl{margin:2px 0 8px;font:700 30px/1.05 "Barlow Condensed",sans-serif}
+.sfmeta{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sfdl{display:inline-flex;align-items:center;gap:5px;font-size:14px;font-weight:600}.sfdl .ms{font-size:18px}.sfdl.amber{color:var(--warn)}.sfdl.red{color:var(--bad)}
+.sfimg{display:grid;gap:8px;margin-bottom:10px}.sfimg img{width:100%;max-height:78vh;object-fit:contain;border-radius:16px;background:#fff;border:1px solid var(--line);cursor:zoom-in;display:block}
+.sfimg.multi{grid-auto-flow:column;grid-auto-columns:92%;overflow-x:auto;scroll-snap-type:x mandatory}.sfimg.multi img{scroll-snap-align:start}
+.sfimg.none{padding:28px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:16px}
+.sffile{display:flex;flex-wrap:wrap;gap:6px 14px;margin:-2px 2px 12px;font-size:13px}.sffile a{color:var(--acc);display:inline-flex;align-items:center;gap:4px}
+.sfcard{margin-bottom:12px}
+.sfjml{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}.sfjml span{color:var(--muted);font-size:14px}
+.sfjml b{font:700 40px/1 "Barlow Condensed",sans-serif;color:var(--acc)}.sfjml small{font-size:16px;color:var(--muted);font-family:Barlow,sans-serif}
+.sfit{display:flex;gap:6px;align-items:baseline;margin:10px 0 6px;font-size:14px}.sfit span{margin-left:auto;color:var(--muted);font-size:13px}
+.sfszw{overflow-x:auto}
+.sfsz{border-collapse:separate;border-spacing:4px;margin:0 -4px}
+.sfsz thead th{font-size:13px;color:var(--muted);font-weight:700;text-align:center;padding:0 2px}
+.sfsz tbody th{text-align:left;font-size:14px;font-weight:600;white-space:nowrap;padding-right:6px}
+.sfsz td{min-width:46px;height:46px;text-align:center;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+.sfsz td b{font:700 22px/1 "Barlow Condensed",sans-serif;color:var(--text)}
+.sfsz td.z{color:var(--muted);opacity:.5}
+.sfsz .sfsum{background:none;border:0;font:700 18px/1 "Barlow Condensed",sans-serif;color:var(--acc);padding-left:6px}
+.sfsz tr.sftot td{background:none;border:0;height:28px;font-weight:700;color:var(--muted)}.sfsz tr.sftot th{color:var(--muted)}
+.sfkv{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
+.sfkv span{color:var(--muted);font-size:13px;padding-top:2px}
+.sfnote{margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(255,194,71,.08);border:1px solid rgba(255,194,71,.35);font-size:15px}
+.sfnote span{display:block;font-size:12px;color:var(--warn);font-weight:700;margin-bottom:2px}
+.sfnp{margin-top:10px}.sfnp summary{cursor:pointer;padding:8px 0;font-size:14px;color:var(--muted)}.sfnp summary b{color:var(--text)}
+@media (min-width:900px){
+  .sfgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+  .sfl{position:sticky;top:calc(var(--hh) + 12px)}.sfimg img{max-height:calc(100vh - var(--hh) - 60px)}
+  .sfhd{padding-right:70px}.sfttl{font-size:38px}
+  .sfimg.multi{grid-auto-flow:row;grid-auto-columns:auto;overflow:visible}
+}
+@media (max-width:720px){.sfttl{font-size:26px}.sfkv{grid-template-columns:96px minmax(0,1fr)}}
 </style>
 <link rel="stylesheet" href="ikon.css?v=20261130b">
 </head>
@@ -2803,6 +2841,7 @@ function bahanPO(o) { return [...new Set((o.items || []).map(it => [[it.bahan, i
 /* ---------- detail (Admin & Staf, hanya lihat) ---------- */
 function detailView() {
   const o = S.edit, role = S.user.role;
+  if (role === 'staf') return stafView(o);
   const doc = role === 'staf' ? 'po' : (S.ui.ddoc || 'faktur');
   return `${pfhS(esc(o.no) + ' · ' + esc((o.pelanggan || {}).nama) + `<span class="hsz">${szChips(o)}</span>`, `${belumDP(o) ? '<span class="chip amber">Belum DP</span> ' : ''}<span class="chip tah">${esc(tahapNama(o))}</span>${role === 'staf' ? ' &nbsp;Tampilan staf: tanpa harga' : ''}`,
     ibc('backList', 'back', 'Kembali') + (role === 'admin' ? [['faktur', 'file', 'Faktur'], ['po', 'clipboard', 'PO'], ['arsip', 'archive', 'Arsip']].map(([d, i, t]) => ibc('ddoc', i, t, `data-d="${d}"`, doc === d ? 'pri' : '')).join('') + ibc('print', 'print', 'Cetak', `data-d="${doc}"`) + ibc('ddWa', 'wa', 'WA') : ''))}
@@ -2810,6 +2849,69 @@ function detailView() {
   ${desainCard(o, false)}
   ${kaosPolosCard(o)}
   <div class="docwrap">${docHTML(doc, o, role === 'staf')}</div>`;
+}
+
+/* ---------- tampilan Staf: ringkas untuk HP, tanpa harga & tanpa dokumen PO ---------- */
+function stafJudul(o) {
+  const ds = [...new Set((o.items || []).map(it => String(it.desain || '').trim()).filter(Boolean))];
+  return ds.length ? ds.join(' + ') : [...new Set((o.items || []).map(it => itemLabel(it)).filter(Boolean))].join(' + ') || (o.jenisOrder || 'Pesanan');
+}
+function stafDeadline(o) {
+  if (!o.deadline) return '';
+  const d = daysTo(o.deadline), done = o.status === 'Selesai';
+  const cls = done ? '' : d < 0 ? 'red' : d <= (S.master.deadlineWarnDays || 3) ? 'amber' : '';
+  const ket = done ? '' : d < 0 ? ' · lewat ' + (-d) + ' hari' : d === 0 ? ' · hari ini' : d === 1 ? ' · besok' : ' · ' + d + ' hari lagi';
+  return `<span class="sfdl ${cls}">${ic('event')} Deadline ${esc(fmtPendek(o.deadline))}${ket}</span>`;
+}
+/* tabel ukuran per item: baris = pendek / lengan panjang / varian, kolom = ukuran yang dipesan */
+function stafUkuran(o, it) {
+  const rows = (it.rows || []).filter(r => num(r.qty) > 0);
+  if (!rows.length) return '';
+  const tp = tipeItem(it), sat = ((prodById(it.produkId) || {}).satuan) || 'pcs';
+  if (tp === 'luas' || tp === 'bebas') return `<div class="sfrl">${rows.map(r => `<div><span>${esc(rowUkuranLabel(it, r))}</span><b>${num(r.qty)} ${esc(sat)}</b></div>`).join('')}</div>`;
+  const vars = [...new Set(rows.map(r => r.var || ''))].sort((a, b) => (a ? 1 : 0) - (b ? 1 : 0));
+  const sz = [...new Set(rows.map(r => String(r.ukuran || '-').trim().toUpperCase()))].sort((a, b) => sizeRank(a) - sizeRank(b) || a.localeCompare(b));
+  const q = (u, v) => rows.filter(r => String(r.ukuran || '-').trim().toUpperCase() === u && (r.var || '') === v).reduce((a, r) => a + num(r.qty), 0);
+  const nm = v => !v ? (vars.length > 1 ? 'Pendek' : 'Qty') : LP_RE.test(v) ? 'Panjang' : v;
+  return `<div class="sfszw"><table class="sfsz"><thead><tr><th></th>${sz.map(u => `<th>${esc(u)}</th>`).join('')}<th class="sfsum">Jml</th></tr></thead><tbody>
+    ${vars.map(v => `<tr><th>${esc(nm(v))}</th>${sz.map(u => { const n = q(u, v); return n ? `<td><b>${n}</b></td>` : '<td class="z">–</td>'; }).join('')}<td class="sfsum">${sz.reduce((a, u) => a + q(u, v), 0)}</td></tr>`).join('')}
+    ${vars.length > 1 ? `<tr class="sftot"><th>Total</th>${sz.map(u => `<td>${vars.reduce((a, v) => a + q(u, v), 0)}</td>`).join('')}<td class="sfsum">${rows.reduce((a, r) => a + num(r.qty), 0)}</td></tr>` : ''}
+  </tbody></table></div>`;
+}
+function stafView(o) {
+  const gs = o.gambar || [], fs = o.fileDesain || [], m = o.model || {}, p = o.pelanggan || {};
+  const tot = (o.items || []).reduce((a, it) => a + itemQty(it), 0), multi = (o.items || []).length > 1;
+  const kv = (k, v) => v ? `<div class="sfkv"><span>${k}</span><div>${v}</div></div>` : '';
+  const items = (o.items || []).filter(it => (it.rows || []).some(r => num(r.qty) > 0));
+  const np = o.namaPunggung || [];
+  return `<button class="sfback" data-act="backList" title="Kembali" aria-label="Kembali">${ic('back')}</button>
+  <div class="sfhd">
+    <div class="sfno">${esc(o.no || 'draf')} · ${esc(p.nama || '')}</div>
+    <h1 class="sfttl">${esc(stafJudul(o))}</h1>
+    <div class="sfmeta"><span class="chip tah">${esc(tahapNama(o))}</span>${stafDeadline(o)}</div>
+  </div>
+  <div class="sfgrid"><div class="sfl">
+  ${gs.length ? `<div class="sfimg ${gs.length > 1 ? 'multi' : ''}">${gs.map((g, i) => `<img src="${thumbSrc(g, true)}" data-act="zoom" data-i="${i}" alt="${esc(g.ket || 'Gambar desain')}" loading="lazy">`).join('')}</div>` : '<div class="sfimg none">Belum ada gambar desain.</div>'}
+  ${fs.length ? `<div class="sffile">${fs.map(f => `<a href="${esc(fileUrl(f))}" target="_blank" rel="noopener">${ic(f.url ? 'link' : 'attach_file')} ${esc(f.name)}</a>`).join('')}</div>` : ''}
+  </div><div class="sfr">
+  <div class="card sfcard">
+    <div class="sfjml"><span>Jumlah</span><b>${tot}<small> pcs</small></b></div>
+    ${items.map((it, k) => `${multi ? `<div class="sfit"><b>${esc(itemLabel(it))}</b>${it.desain ? ' · ' + esc(it.desain) : ''}<span>${itemQty(it)} pcs</span></div>` : ''}${stafUkuran(o, it)}`).join('')}
+  </div>
+  <div class="card sfcard"><h3>Rincian produksi</h3>
+    ${items.map((it, k) => `${multi ? `<div class="sfit"><b>Item ${k + 1} · ${esc(itemLabel(it))}</b></div>` : kv('Produk', esc(itemLabel(it)))}
+      ${kv('Bahan', esc([[it.bahan, it.bahanCelana].filter(Boolean).join(' + '), it.warna].filter(Boolean).join(' · ')))}
+      ${kv('Proses', esc(prosesLabel(it)))}
+      ${kv(esc(hiasCap(it)), esc(sablonLabel(it)))}${kv('Sablon DTF', esc(titikLabel(it)))}
+      ${kv('Tambahan', esc((it.addons || []).join(', ')))}`).join('')}
+    ${!items.some(it => it.bahan) ? kv('Bahan order', esc(o.bahan || '')) : ''}
+    ${kv('Model krah', esc(m.krah || ''))}${kv('Tutup krah', esc(m.tutupKrah || ''))}${kv('Ujung lengan', esc(m.ujungLengan || ''))}
+    ${o.catatan ? `<div class="sfnote"><span>Catatan produksi</span>${esc(o.catatan)}</div>` : ''}
+    ${np.length ? `<details class="sfnp"><summary>Nama &amp; no punggung <b>${np.length} orang</b></summary><table class="t"><thead><tr><th>#</th><th>Nama</th><th>No</th><th>Ukuran</th><th>Ket</th></tr></thead><tbody>
+      ${np.map((n, k) => `<tr><td class="muted">${k + 1}</td><td>${esc(n.nama)}</td><td>${esc(n.nomor)}</td><td>${esc(n.ukuran)}</td><td>${esc(n.ket || '')}</td></tr>`).join('')}</tbody></table></details>` : ''}
+  </div></div></div>
+  ${kaosPolosCard(o)}
+  ${prodCard(o)}`;
 }
 
 /* =========================================================
