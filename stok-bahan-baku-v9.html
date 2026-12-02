@@ -36,6 +36,20 @@ main{padding:16px 20px 40px;width:100%}
 .al{border-radius:14px;padding:12px 18px;margin-bottom:10px;border:1px solid;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .al.r{border-color:#7a3b37;background:#2a1716;color:var(--red)}.al.y{border-color:#7a6130;background:#2a2213;color:var(--yel)}
 .al i{font-style:normal;background:#0004;border-radius:999px;padding:3px 12px;font-size:14px;cursor:pointer}.al i:hover{background:#0008;text-decoration:underline}
+/* peringatan stok: kategori selalu di depan. PC = chip berderet; HP = satu baris per item, judul section menempel (seperti Riwayat stok) */
+.al i .ad{font-style:normal;font-weight:700}
+.al i .ad:after{content:" \00b7 ";opacity:.6}
+@media(max-width:760px){
+ body.vhm header{position:static}
+ .al{flex-direction:column;align-items:stretch;gap:0;padding:0 0 2px;overflow:clip}
+ .al>b{padding:10px 16px;font-size:16px}
+ .al i{display:flex;align-items:center;gap:6px;min-height:46px;padding:10px 16px;border-radius:0;background:transparent;border-top:1px solid #ffffff14;font-size:16px;line-height:1.3;color:var(--tx,#f2f2ee)}
+ .al i:active{background:#ffffff12}.al i:hover{text-decoration:none;background:transparent}
+ .al i .ad{flex:none;min-width:58px;font-size:13px;letter-spacing:.2px}
+ .al i .ad:after{content:" \00b7"}
+ .al i .an{flex:1;min-width:0;overflow-wrap:anywhere}
+ .al i:after{content:"\203a";flex:none;font-size:22px;line-height:1;opacity:.45}
+}
 .panel{background:var(--cd);border:1px solid var(--bd);border-radius:18px;padding:18px}
 .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .bar input[type=search]{flex:1;min-width:200px}
@@ -398,15 +412,34 @@ table.rh{table-layout:fixed;width:100%;border-collapse:separate;border-spacing:0
 body.rzing,body.rzing *{cursor:col-resize!important;user-select:none!important;-webkit-user-select:none!important}
 @media(max-width:760px){
  .rhc{height:calc(100dvh - var(--rtop,170px) - 84px - env(safe-area-inset-bottom,0px));padding:14px 14px 0}
- table.rh{table-layout:auto}
- .rh col{width:auto!important}
  .rh th,.rh td{padding-left:8px;padding-right:8px}
+ .rh th{padding-top:5px;padding-bottom:5px;padding-right:10px;font-size:12px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .rh th .sa{font-size:14px;margin-left:0;display:inline-block;line-height:1;vertical-align:-3px}
+ .rh td:last-child{padding-left:4px;padding-right:4px;text-align:center}
+ .rh td:last-child button{padding:6px 8px;font-size:13px;min-width:0}
  .rh th:nth-child(5),.rh td:nth-child(5),.rh col:nth-child(5){display:none}
- .rh .rz{display:none}
+ .rh .rz{width:22px;touch-action:none}
+ .rh .rz::after{right:9px;top:18%;bottom:18%;width:2px;opacity:.6}
  .rh .rk:not(:empty){display:block}
  .rh td{border-bottom:1px solid rgba(127,127,127,.45)}
  .rh tr:nth-child(even) td{background:rgba(127,127,127,.07)}
  .rh th{box-shadow:inset 0 -2px 0 rgba(127,127,127,.55)}
+}
+/* ===== Riwayat stok (HP): halaman bergulir biasa; header Workshop & judul ikut tergulung; bar tipis menempel di bawah nav; header kolom tetap ===== */
+.rhbar,.rhfx,.hmbar{display:none}
+@media(max-width:760px){
+ body.vrw header{position:static}
+ body.vrw .rhc{height:auto;min-height:0;display:block;padding-bottom:6px}
+ body.vrw .rhs{overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain auto;scrollbar-width:thin}
+ body.vrw .rhs table.rh{width:auto}
+ body.vrw .rh th{top:calc(var(--pbh,60px) + var(--rbh,34px))}
+ body.vrw .rhbar.rhv{display:flex;align-items:baseline;gap:6px;position:fixed;left:0;right:0;top:var(--pbh,60px);height:var(--rbh,34px);box-sizing:border-box;padding:0 16px;z-index:24;align-items:center;white-space:nowrap;overflow:hidden;background:color-mix(in srgb,var(--ac,#d4ff3f) 10%,#0d0d0d);border-bottom:1px solid rgba(212,255,63,.4);box-shadow:0 6px 10px -8px rgba(0,0,0,.7)}
+ body.vhm .hmbar.rhv{display:flex;align-items:baseline;gap:6px;position:fixed;left:0;right:0;top:var(--pbh,60px);height:var(--rbh,34px);box-sizing:border-box;padding:0 16px;z-index:24;align-items:center;white-space:nowrap;overflow:hidden;background:color-mix(in srgb,var(--ac,#d4ff3f) 10%,#0d0d0d);border-bottom:1px solid rgba(212,255,63,.4);box-shadow:0 6px 10px -8px rgba(0,0,0,.7)}
+ body.vrw .rhfx.rhv{display:block;position:fixed;top:calc(var(--pbh,60px) + var(--rbh,34px));z-index:23;overflow:hidden;background:#0d0d0d}
+ .rhfx table.rh{table-layout:fixed;border-collapse:separate;border-spacing:0;margin:0;max-width:none}
+ body.vrw .rhfx .rh th{position:relative;top:auto}
+ .rhbar b,.hmbar b{font:700 15px/1 "Space Grotesk",sans-serif;color:var(--ac,#d4ff3f);flex:none}
+ .rhbar span,.hmbar span{font:400 12px/1 "Barlow Semi Condensed",sans-serif;color:var(--mu,#aaa);opacity:.85;overflow:hidden;text-overflow:ellipsis}
 }
 </style>
 <script src="posbar.js?v=20261201c"></script>
@@ -624,10 +657,10 @@ function render(){
   $("tot").innerHTML=GN()+" · Total bahan: <b>"+ACT.filter(function(b){return!b.parent&&wsOf(b)==W}).length+"</b> · "+lv.length+" item (termasuk variasi)";
   $("sum").innerHTML=[["Stok menipis",c.tipis,"var(--yel)"],["Stok habis",c.habis,"var(--red)"],["Stok aman",c.aman,"var(--grn)"],["Order berjalan",ordW().filter(open_).length,"var(--blu)"]]
     .map(function(a){return'<div class="sc" style="--c:'+a[2]+'"><small>'+a[0]+'</small><b>'+a[1]+'</b></div>'}).join("");
-  var ch=function(s){return lv.filter(function(b){return sts(b)==s}).map(function(b){return'<i onclick="goItem(\''+b.id+'\')" title="Buka di Order restok">'+esc(fn(b))+" · "+esc(dn(b.divisi))+"</i>"}).join("")};
+  var ch=function(s){return lv.filter(function(b){return sts(b)==s}).map(function(b){return'<i onclick="goItem(\''+b.id+'\')" title="Buka di Order restok"><em class="ad">'+esc(dn(b.divisi))+'</em><span class="an">'+esc(fn(b))+'</span></i>'}).join("")};
   $("alerts").innerHTML=(c.habis?'<div class="al r"><b><span class=mi>warning</span> Stok habis ('+c.habis+')</b>'+ch("habis")+'</div>':"")+(c.tipis?'<div class="al y"><b>Stok menipis ('+c.tipis+')</b>'+ch("tipis")+'</div>':"");
   if(!READY){$("hm").style.display="none";$("view").style.display="";$("view").className="panel";$("view").innerHTML='<div class="mu" style="padding:34px;text-align:center;font-size:18px">Memuat data stok...</div>';return}
-  $("view").className="panel"+(view=="stok"||view=="riwayat"?" flat":"");$("view").innerHTML={home:vHome,ambil:vAmbil,stok:vStok,kain:vKain,order:vOrder,alat:vAlat,lap:vLap,riwayat:vRiwayat}[view]();if(view=="riwayat")rhFit();
+  $("view").className="panel"+(view=="stok"||view=="riwayat"?" flat":"");$("view").innerHTML={home:vHome,ambil:vAmbil,stok:vStok,kain:vKain,order:vOrder,alat:vAlat,lap:vLap,riwayat:vRiwayat}[view]();document.body.classList.toggle("vrw",view=="riwayat");document.body.classList.toggle("vhm",view=="home");if(view=="riwayat")rhFit();rhBar();hmBar();
   if(foc){var el=$("r-"+foc);if(el){el.scrollIntoView({block:"center",behavior:"smooth"});el.classList.add("fl")}foc=null}
 }
 var NV=[["home","Ringkasan Stok","dash","Ringkasan",1],["ambil","Pengambilan","hand_package","Ambil"],["stok","Stok persediaan","box","Stok"],["kain","Stok kain","stroke_full","Kain"],["order","Order restok","trolley","Restok"],["alat","Inventaris alat","scanner","Alat",1],["lap","Laporan pemakaian","hourglass_bottom","Laporan",1],["riwayat","Riwayat stok","hist","Riwayat",1]];
@@ -823,10 +856,16 @@ function dAlatDet(id){var m=S.Alat[idx(S.Alat,id)];if(!m)return X();var u=S.Alat
   +(u.map(function(x){return'<tr><td><b>'+esc(x.nama)+'</b></td><td>'+esc(x.merk)+'</td><td>'+esc(x.tipe)+'</td><td>'+esc(x.seri)+'</td><td><span class="bd '+(KC[x.kondisi]||"")+'" style="margin:0">'+esc(x.kondisi)+'</span></td><td>'+esc(x.servis)+'</td><td class="mu">'+esc(x.catatan)+'</td><td>'+(bisaAlat()?'<button onclick="dAlat(\''+x.id+'\')">Edit</button>':"")+'</td></tr>'}).join("")||'<tr><td colspan="8" class="mu">Belum ada unit.</td></tr>')
   +'</tbody></table></div><div class="rw">'+(bisaAlat()?'<button onclick="dAlat(null,\''+id+'\')">+ Unit</button><button onclick="dAlat(\''+id+'\')">Edit kategori</button>':"")+'<button class="pri" onclick="X()">Tutup</button></div>',"min(980px,95vw)")}
 /* ===== Riwayat: kartu seperti Riwayat penjualan (scroll terkunci, judul kolom tetap, urut, lebar kolom bisa digeser) ===== */
-var RHD=[150,300,110,160,250,90],rhS={k:"tgl",d:-1};
-function rhW(){try{var a=JSON.parse(localStorage.getItem("rhCols"));if(Array.isArray(a)&&a.length===6&&a.every(function(n){return n>=40}))return a}catch(e){}return RHD.slice()}
-function rhSave(a){try{localStorage.setItem("rhCols",JSON.stringify(a))}catch(e){}}
+var RHD=[150,300,110,160,250,90],RHM=[96,170,84,130,0,72],rhS={k:"tgl",d:-1};
+/* PC: kolom berbagi lebar tabel (geser = tukar lebar dengan kolom sebelahnya). HP: tiap kolom punya lebar sendiri (piksel),
+   tabel boleh lebih lebar dari layar dan digeser ke samping. Kolom ke-5 (Keterangan) disembunyikan di HP, jadi diabaikan. Disimpan terpisah. */
+function rhMob(){return matchMedia("(max-width:760px)").matches}
+function rhW(){var m=rhMob();try{var a=JSON.parse(localStorage.getItem(m?"rhColsM2":"rhCols"));if(Array.isArray(a)&&a.length===6&&a.every(function(n,j){return(m&&j===4)||n>=40}))return a}catch(e){}return(m?RHM:RHD).slice()}
+function rhSave(a){try{localStorage.setItem(rhMob()?"rhColsM2":"rhCols",JSON.stringify(a))}catch(e){}}
+function rhTs(a){if(!rhMob())return"";a=a||rhW();return"width:"+a.reduce(function(n,v,j){return n+(j===4?0:v)},0)+"px"}
+function rhReset(t){var m=rhMob(),d=m?RHM:RHD;rhSave(d);if(t){t.querySelectorAll("col").forEach(function(c,j){c.style.width=d[j]+"px"});if(m)t.style.width=rhTs(d).slice(6);rhBar()}}
 function rhTbl(){
+  var u="px";
   var dt=function(d){return new Date(d).toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"})},tm=function(d){return new Date(d).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})};
   var L=S.Riwayat.filter(function(h){return inW(h.bahanId)}).sort(function(a,b){return String(b.tgl).localeCompare(String(a.tgl))}).slice(0,300);
   var f={tgl:function(h){return+new Date(h.tgl)},bahan:function(h){return bn(h.bahanId)},jumlah:function(h){return Number(h.jumlah)},oleh:function(h){return String(h.oleh||"")},ket:function(h){return String(h.ket||"")}}[rhS.k];
@@ -834,22 +873,69 @@ function rhTbl(){
   var H=[["tgl","Waktu"],["bahan","Bahan"],["jumlah","Jumlah"],["oleh","Oleh"],["ket","Keterangan"]];
   var th=H.map(function(x,i){var on=rhS.k===x[0];return'<th class="sh" aria-sort="'+(on?(rhS.d>0?"ascending":"descending"):"none")+'" title="Klik untuk mengurutkan" onclick="rhSort(\''+x[0]+'\')">'+x[1]+(on?'<i class="sa"><span class=mi>'+(rhS.d>0?"arrow_drop_up":"arrow_drop_down")+'</span></i>':"")+'<span class="rz" data-i="'+i+'" title="Geser untuk ubah lebar · klik 2x untuk reset" onclick="event.stopPropagation()"></span></th>'}).join("")+"<th></th>";
   var rows=L.map(function(h){var k=esc(h.ket||"");return'<tr><td>'+dt(h.tgl)+'<br><small>'+tm(h.tgl)+'</small></td><td><b>'+esc(bn(h.bahanId))+'</b><small class="rk">'+k+'</small></td><td class="jm '+(h.jumlah<0?"habis":"aman")+'"><b>'+(h.jumlah>0?"+":"")+h.jumlah+'</b></td><td>'+esc(h.oleh)+'</td><td class="mu">'+k+'</td><td>'+(h.jumlah<0&&me&&(kelola()||h.oleh==me.name)?'<button onclick="dEA(\''+h.id+'\')">Edit</button>':"")+'</td></tr>'}).join("");
-  return'<colgroup>'+rhW().map(function(w){return'<col style="width:'+w+'px">'}).join("")+'</colgroup><thead><tr>'+th+'</tr></thead><tbody>'+(rows||'<tr><td colspan="6" class="mu">Belum ada riwayat.</td></tr>')+'</tbody>'}
-function rhSort(k){if(Date.now()-(window._rzEnd||0)<200)return;rhS=rhS.k===k?{k:k,d:-rhS.d}:{k:k,d:(k==="tgl"?-1:1)};var t=$("rht");if(t)t.innerHTML=rhTbl()}
-/* geser lebar kolom (desktop) + klik 2x reset; satu listener untuk semua render */
-document.addEventListener("mousedown",function(e){
-  var h=e.target.closest&&e.target.closest(".rh .rz");if(!h||e.button!==0||!matchMedia("(min-width:761px)").matches)return;
-  var t=h.closest("table");if(!t||!t.rows[0])return;e.preventDefault();e.stopPropagation();
-  var i=+h.dataset.i,cols=[].slice.call(t.querySelectorAll("col")),w=[].slice.call(t.rows[0].cells).map(function(c){return c.getBoundingClientRect().width}),x0=e.clientX;
-  cols.forEach(function(c,j){c.style.width=w[j]+"px"});document.body.classList.add("rzing");
-  var mv=function(ev){var dx=Math.max(60-w[i],Math.min(w[i+1]-60,ev.clientX-x0));cols[i].style.width=(w[i]+dx)+"px";cols[i+1].style.width=(w[i+1]-dx)+"px"};
-  var up=function(){removeEventListener("mousemove",mv);removeEventListener("mouseup",up);document.body.classList.remove("rzing");window._rzEnd=Date.now();rhSave(cols.map(function(c){return Math.round(parseFloat(c.style.width))}))};
-  addEventListener("mousemove",mv);addEventListener("mouseup",up)});
-document.addEventListener("dblclick",function(e){var h=e.target.closest&&e.target.closest(".rh .rz");if(!h)return;rhSave(RHD);h.closest("table").querySelectorAll("col").forEach(function(c,j){c.style.width=RHD[j]+"px"})});
+  return'<colgroup>'+rhW().map(function(w){return'<col style="width:'+w+u+'">'}).join("")+'</colgroup><thead><tr>'+th+'</tr></thead><tbody>'+(rows||'<tr><td colspan="6" class="mu">Belum ada riwayat.</td></tr>')+'</tbody>'}
+function rhSort(k){if(Date.now()-(window._rzEnd||0)<200)return;rhS=rhS.k===k?{k:k,d:-rhS.d}:{k:k,d:(k==="tgl"?-1:1)};var t=$("rht");if(t){t.innerHTML=rhTbl();rhBar()}}
+/* geser lebar kolom (PC: mouse, HP: sentuh) + klik 2x / ketuk 2x reset. Pegangan boleh di header asli atau header yang menempel (rhfx). */
+var rhTap={t:0,i:-1};
+document.addEventListener("pointerdown",function(e){
+  var h=e.target.closest&&e.target.closest(".rh .rz");if(!h||(e.pointerType==="mouse"&&e.button!==0))return;
+  var t=h.closest("table");t=t&&t.id==="rht"?t:$("rht");if(!t||!t.rows[0])return;e.preventDefault();e.stopPropagation();
+  var m=rhMob(),i=+h.dataset.i,cols=[].slice.call(t.querySelectorAll("col")),cells=[].slice.call(t.rows[0].cells),
+      vis=cells.map(function(c,j){return j}).filter(function(j){return cells[j].offsetWidth>0}),k=vis[vis.indexOf(i)+1];
+  if(!m&&k==null)return;
+  var w=cells.map(function(c){return c.getBoundingClientRect().width}),x0=e.clientX,mn=m?60:60,moved=false,tot=vis.reduce(function(n,j){return n+w[j]},0);
+  vis.forEach(function(j){cols[j].style.width=w[j]+"px"});if(m)t.style.width=tot+"px";document.body.classList.add("rzing");
+  try{h.setPointerCapture(e.pointerId)}catch(_){}
+  var mv=function(ev){var dx=ev.clientX-x0;if(Math.abs(dx)>2)moved=true;
+    if(m){var nw=Math.max(mn,w[i]+dx);cols[i].style.width=nw+"px";t.style.width=(tot-w[i]+nw)+"px"}
+    else{dx=Math.max(mn-w[i],Math.min(w[k]-mn,dx));cols[i].style.width=(w[i]+dx)+"px";cols[k].style.width=(w[k]-dx)+"px"}
+    rhBar()};
+  var up=function(ev){removeEventListener("pointermove",mv);removeEventListener("pointerup",up);removeEventListener("pointercancel",up);document.body.classList.remove("rzing");window._rzEnd=Date.now();
+    if(!moved&&ev.pointerType!=="mouse"){var n=Date.now();if(rhTap.i===i&&n-rhTap.t<400){rhTap.t=0;rhReset(t);return}rhTap={t:n,i:i}}
+    var r=rhW();vis.forEach(function(j){r[j]=Math.round(parseFloat(cols[j].style.width))});rhSave(r);rhBar()};
+  addEventListener("pointermove",mv);addEventListener("pointerup",up);addEventListener("pointercancel",up)});
+document.addEventListener("dblclick",function(e){var h=e.target.closest&&e.target.closest(".rh .rz");if(!h)return;rhReset($("rht"))});
+/* pindah antara tampilan HP dan PC (putar layar / ubah ukuran): gambar ulang tabel supaya lebar kolom sesuai */
+var _rm=rhMob();addEventListener("resize",function(){var m=rhMob();if(m!==_rm){_rm=m;var t=$("rht");if(t){t.innerHTML=rhTbl();t.style.cssText=rhTs();rhBar()}}});
 /* tinggi kartu: dari posisi atas kartu sampai tepat di atas bar bawah, jadi hanya baris data yang bergulir */
 function rhFit(){var m=function(){var c=document.querySelector(".rhc");if(!c)return;c.style.setProperty("--rtop",Math.round(c.getBoundingClientRect().top+scrollY)+"px");c.style.setProperty("--rx","0px");if(matchMedia("(min-width:761px)").matches){var de=document.documentElement,ov=de.scrollHeight-de.clientHeight;if(ov>0)c.style.setProperty("--rx",ov+"px")}};m();requestAnimationFrame(m);setTimeout(m,300);setTimeout(m,1200);if(!window._rhf){window._rhf=1;addEventListener("resize",m);addEventListener("orientationchange",function(){setTimeout(m,200)})}}
+/* bar tipis "Riwayat · Gudang" (HP): muncul saat judul kartu sudah tertutup di bawah nav, hilang saat kartu habis tergulung */
+function rhBar(){
+  var b=document.querySelector(".rhbar");
+  if(!document.body.classList.contains("vrw")||!matchMedia("(max-width:760px)").matches){if(b)b.classList.remove("rhv");rhFx(0);return}
+  var c=document.querySelector(".rhc"),h=c&&c.querySelector("h4");if(!h){if(b)b.classList.remove("rhv");rhFx(0);return}
+  if(!b){b=document.createElement("div");b.className="rhbar";b.setAttribute("aria-hidden","true");b.innerHTML="<b>Riwayat</b><span></span>";document.body.appendChild(b)}
+  b.lastChild.textContent="\u00b7 "+GN();
+  var cs=getComputedStyle(document.documentElement),T=parseFloat(cs.getPropertyValue("--pbh"))||60,bh=parseFloat(cs.getPropertyValue("--rbh"))||34,
+      on=h.getBoundingClientRect().bottom<=T+bh&&c.getBoundingClientRect().bottom>T+bh+44;
+  b.classList.toggle("rhv",on);rhFx(on,c,T+bh)}
+function hmBar(){
+  var b=document.querySelector(".hmbar"),off=function(){if(b)b.classList.remove("rhv")};
+  if(!document.body.classList.contains("vhm")||!matchMedia("(max-width:760px)").matches)return off();
+  var cs=getComputedStyle(document.documentElement),T=parseFloat(cs.getPropertyValue("--pbh"))||60,bh=parseFloat(cs.getPropertyValue("--rbh"))||34,y=T+bh,t=null;
+  [].forEach.call(document.querySelectorAll("#alerts .al"),function(a){var h=a.querySelector("b");if(h&&h.getBoundingClientRect().bottom<=y&&a.getBoundingClientRect().bottom>y+44)t=h});
+  if(!t)return off();
+  if(!b){b=document.createElement("div");b.className="hmbar";b.setAttribute("aria-hidden","true");b.innerHTML="<b></b><span></span>";document.body.appendChild(b)}
+  var c=t.cloneNode(true),m=c.querySelector(".mi");if(m)m.remove();
+  b.firstChild.textContent=c.textContent.trim();b.lastChild.textContent="\u00b7 "+GN();
+  b.classList.add("rhv")}
+/* header kolom yang menempel (HP): salinan header di atas layar yang ikut bergeser ke samping bersama tabel.
+   Dipakai karena tabel yang bisa digeser ke samping tidak bisa membuat header menempel ke halaman lewat CSS saja. */
+function rhFx(on,c,top){
+  var x=document.querySelector(".rhfx"),t=$("rht"),s=c&&c.querySelector(".rhs");
+  if(!on||!t||!s||!t.tHead){if(x)x.classList.remove("rhv");return}
+  var r=t.rows[0].getBoundingClientRect();
+  if(!(r.top<=top+.5&&t.getBoundingClientRect().bottom>top+r.height+20)){if(x)x.classList.remove("rhv");return}
+  if(!x){x=document.createElement("div");x.className="rhfx";x.innerHTML='<table class="rh"></table>';document.body.appendChild(x)}
+  var px=x.firstChild,cg=t.querySelector("colgroup");
+  if(document.body.classList.contains("rzing")){var pc=px.querySelectorAll("col");[].forEach.call(cg.children,function(cl,j){if(pc[j])pc[j].style.width=cl.style.width})}
+  else{var sig=cg.innerHTML+t.tHead.innerHTML;if(x._s!==sig){x._s=sig;px.innerHTML=cg.outerHTML+t.tHead.outerHTML}}
+  px.style.width=t.style.width;
+  var sr=s.getBoundingClientRect();x.style.left=sr.left+"px";x.style.width=s.clientWidth+"px";x.style.top=top+"px";px.style.transform="translateX("+(-s.scrollLeft)+"px)";
+  x.classList.add("rhv")}
+(function(){var r=0,q=function(){if(!r)r=requestAnimationFrame(function(){r=0;rhBar();hmBar()})};addEventListener("scroll",q,{passive:true,capture:true});addEventListener("resize",q)})();
 function vRiwayat(){
-  return'<div class="panel rhc"><h4>Riwayat · '+GN()+'</h4><div class="rhs"><table class="rh" id="rht">'+rhTbl()+'</table></div></div>'}
+  return'<div class="panel rhc"><h4>Riwayat · '+GN()+'</h4><div class="rhs"><table class="rh" id="rht" style="'+rhTs()+'">'+rhTbl()+'</table></div></div>'}
 function vLap(){
   var t=new Date(),a,b,lab;t.setHours(0,0,0,0);
   if(lm=="minggu"){b=new Date(t);b.setDate(b.getDate()+lo*7);a=new Date(b);a.setDate(a.getDate()-6);lab=a.toLocaleDateString("id-ID",{day:"numeric",month:"short"})+" – "+b.toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"})}
