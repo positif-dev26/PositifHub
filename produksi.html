@@ -52,6 +52,7 @@
 .lkl{flex:1 1 auto;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:12px 16px 22px;display:flex;flex-wrap:wrap;align-items:flex-start;align-content:flex-start;gap:10px}
 .lkk{display:block;flex:0 0 calc(50% - 5px);min-width:0;border:1px solid #2c2c2c;border-radius:14px;background:#161616;overflow:hidden}
 .lke{flex:1 1 100%}
+.pjc{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}.pjc .btn{padding:8px 14px;font-size:15px;min-height:42px;display:inline-flex;align-items:center;gap:6px}.pjc .btn b{color:var(--sc,#e879b9);font-weight:700}.pjc .btn.on{background:color-mix(in srgb,var(--sc,#e879b9) 20%,transparent);border-color:var(--sc,#e879b9);box-shadow:0 0 14px -6px var(--sc,#e879b9)}.pjc .btn.on b{color:inherit}
 .qk{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 2px}.qk .btn{padding:6px 12px;font-size:14px;min-height:36px}
 .pjw{display:flex;gap:6px;align-items:center}.pjw select{flex:1;min-width:0;height:42px;font-size:16px}.pjw .pjr{width:42px;height:42px;flex:none;display:inline-flex;align-items:center;justify-content:center;padding:0}.pjw .lki{font-size:20px}
 .mvq{display:flex;align-items:baseline;gap:10px;margin:4px 0 10px;padding:10px 14px;border-radius:12px;background:rgba(212,255,63,.13);border:1px solid rgba(212,255,63,.45)}.mvq small{font-size:13px;color:var(--muted)}.mvq b{font-size:26px;line-height:1.1}.mvq span{font-size:14px;color:var(--muted)}
@@ -540,7 +541,7 @@ function thInit(){if(!thOn){thOn=true;const q=()=>{if(!thR)thR=requestAnimationF
 /* ---------- popup proses: muncul saat jumlah diklik ---------- */
 const XIC='<span class="ms" style="font-size:20px" aria-hidden="true">close</span>';
 function ppOpen(k){const G=groups().find(x=>x.k===k);if(!G)return;if(isV(G))return toast('Masih menyimpan, tunggu sebentar.',1);
- psel=k;$('ppc').innerHTML=panel(G,warn(G));$('pp').classList.add('on');if($('sisa'))prc(k);if($('pjh')||$('pth')){pjhFill();ptFill();if(isAdm&&!pjhTried)pjhSync()}
+ psel=k;ppPj=null;{const L=pjGrp(G),me=L.length===1?L[0]:L.find(x=>x.n&&String(ME||'').toLowerCase()===x.n.toLowerCase());if(me)ppPj=me.n}$('ppc').innerHTML=panel(G,warn(G));$('pp').classList.add('on');if($('sisa'))prc(k);if($('pjh')||$('pth')){pjhFill();ptFill();if(isAdm&&!pjhTried)pjhSync()}
  document.querySelectorAll('.vr.on').forEach(b=>b.classList.remove('on'));}
 function ppClose(){const m=$('pp');if(m&&m.classList.contains('on')){m.classList.remove('on');psel='';document.querySelectorAll('.vr.on,.sb.cur').forEach(b=>b.classList.remove('on','cur'))}}
 addEventListener('keydown',e=>{if(e.key==='Escape')ppClose()});
@@ -554,12 +555,12 @@ function panel(G,W){if(G.st==='rencana'&&LN()!=='kaos')return panelR(G,W);
  if(!can(permSt(G.st)))return h+'<p class="muted" style="margin:10px 0">Akun Anda tidak punya akses untuk memproses tahap ini.</p>'+gabH(G)+'</div>';
  const rjSel='<div class="r2"><select id="ra" title="Alasan reject"><option value="">Alasan reject…</option>'+RSN.map(x=>'<option>'+esc(x)+'</option>').join('')+'</select><select id="rt" title="Tindak lanjut reject"><option value="buang">Buang / afkir</option>'+(LN()==='kaos'?LSTK.slice(1,Math.max(1,LSTK.indexOf(G.st)+1)):RS.slice(0,ix+1)).map(s=>'<option value="'+s+'">'+(s==='cetak'?'Cetak ulang di vendor':'Perbaiki di '+STL[s])+'</option>').join('')+'</select></div>';
  if(!cet){const one=oth.length===1;
-  const d1=dDef(G),npj=needPj(G),npt=needPt(G),jk=jhKdw(G);
+  const d1=pjGrp(G).length&&ppPj===null?0:Math.min(dDef(G),selQty(G)),npj=needPj(G),npt=needPt(G),jk=jhKdw(G);
   if(jk&&!manOk())return h+'<div class="card" style="margin:10px 0;padding:12px;border-color:var(--lmb)"><b>Pindah ke Finishing lewat setor jahit</b><p class="muted" style="margin:6px 0 0">Di Workshop Kedawung, barang Jahit pindah ke Finishing setelah unit jahit menyetor di menu Kinerja dan disetujui supervisor. Pemindahan manual khusus Owner, Admin, dan akun yang diberi izin "Pindah manual Jahit → Finishing".</p></div>'
-   +'<label class="ppl" for="dl">Jumlah untuk kirim / kembalikan</label><div class="f2"><input '+ni+' id="dl" value="'+Math.floor(G.qty/12)+'" aria-label="Lusin"><span>lusin</span><input '+ni+' id="dp" value="'+G.qty%12+'" aria-label="Pcs"><span>pcs</span></div>'
+   +pjcH(G,k)+'<label class="ppl" for="dl">Jumlah untuk kirim / kembalikan</label><div class="f2"><input '+ni+' id="dl" value="'+Math.floor(selQty(G)/12)+'" aria-label="Lusin"><span>lusin</span><input '+ni+' id="dp" value="'+selQty(G)%12+'" aria-label="Pcs"><span>pcs</span></div>'
    +(oth.length>1?'<select id="kt" class="kts" aria-label="Workshop tujuan">'+oth.map(x=>'<option value="'+esc(x.id)+'">Kirim ke '+esc(x.name)+'</option>').join('')+'</select>':'')+'<div class="pp2">'+(oth.length?'<button class="btn sec" onclick="psend(\''+k+'\')">'+MS('truck')+(one?'Kirim ke '+esc(oth[0].name):'Kirim')+'</button>':'')+(pv?'<button class="btn sec bk2" onclick="pback(\''+k+'\')">'+MS('undo')+'Kembali '+STL[pv]+'</button>':'')+'</div><details><summary>Rincian & riwayat</summary>'+gabH(G)+'</details></div>';
-  h+='<label class="ppl" for="dl">Jumlah</label><div class="f2 big"><input '+ni+' id="dl" value="'+Math.floor(d1/12)+'" oninput="prc(\''+k+'\')" aria-label="Lusin"><span>lusin</span><input '+ni+' id="dp" value="'+d1%12+'" oninput="prc(\''+k+'\')" aria-label="Pcs"><span>pcs</span></div>'
-  +(G.qty>12?'<div class="qk"><button type="button" class="btn sec" onclick="qAdd(\''+k+'\',12)">+1 lusin</button><button type="button" class="btn sec" onclick="qAdd(\''+k+'\',-12)">&minus;1 lusin</button><button type="button" class="btn sec" onclick="qAll(\''+k+'\')">Semua ('+dz(G.qty)+')</button></div>':'')
+  h+=pjcH(G,k)+'<label class="ppl" for="dl">Jumlah</label><div class="f2 big"><input '+ni+' id="dl" value="'+Math.floor(d1/12)+'" oninput="prc(\''+k+'\')" aria-label="Lusin"><span>lusin</span><input '+ni+' id="dp" value="'+d1%12+'" oninput="prc(\''+k+'\')" aria-label="Pcs"><span>pcs</span></div>'
+  +(G.qty>12?'<div class="qk"><button type="button" class="btn sec" onclick="qAdd(\''+k+'\',12)">+1 lusin</button><button type="button" class="btn sec" onclick="qAdd(\''+k+'\',-12)">&minus;1 lusin</button><button type="button" class="btn sec" id="qall" onclick="qAll(\''+k+'\')">Semua ('+dz(pjGrp(G).length&&ppPj!==null?selQty(G):G.qty)+')</button></div>':'')
   +'<div id="sisa" class="muted"></div>'
   +(npt?'<label class="ppl" for="pth">Pemotong <small class="muted">(wajib)</small></label><div class="pjw"><select id="pth" data-loc="'+esc(G.loc)+'"></select>'+(isAdm?'<button type="button" class="ib pjr" onclick="pjhSync(1)" title="Perbarui daftar dari data karyawan" aria-label="Perbarui daftar pemotong">'+LKI('refresh')+'</button>':'')+'</div>':'')
   +(npj?'<label class="ppl" for="pjh">Unit jahit <small class="muted">(wajib)</small></label><div class="pjw"><select id="pjh" data-loc="'+esc(G.loc)+'"></select>'+(isAdm?'<button type="button" class="ib pjr" onclick="pjhSync(1)" title="Perbarui daftar dari data karyawan" aria-label="Perbarui daftar unit jahit">'+LKI('refresh')+'</button>':'')+'</div>':'')
@@ -600,11 +601,24 @@ async function konfirm(ids,o,msg){if(!can('prod_cetak'))return toast('Akun Anda 
  if(ids.some(id=>String(id)[0]==='v'))return toast('Masih menyimpan, tunggu sebentar.',1);
  return srvCall([['__konfirm__','','','',{},Object.assign({ids},o)]],msg)}
 function mvSum(G,rows,from,to,ft,tt,big){return '<div class="mvs"><div class="mvn">'+esc(G.name)+'</div><div class="mvf"><span style="color:'+(SC[ft]||'')+';border-color:'+(SC[ft]||'')+'">'+esc(from)+'</span><b>&rarr;</b><span class="to" style="background:'+(SC[tt]||'')+';border-color:'+(SC[tt]||'')+'">'+esc(to)+'</span></div>'+(big?'<div class="mvq"><small>Dipindah</small><b>'+dz(big)+'</b>'+(big>=12?'<span>'+nf(big)+' pcs</span>':'')+'</div>':'')+rows.map(r=>'<div class="dr2"><span>'+r[0]+'</span><b>'+r[1]+'</b></div>').join('')+'</div>'}
+/* PILIH PENJAHIT (tahap Jahit): bila isi gabungan dari >1 penjahit, pengguna wajib memilih
+   penjahit mana yang dipindah/dikirim/dikembalikan. Jumlah, "Semua", dan sisa mengikuti penjahit terpilih. */
+let ppPj=null;
+const pjOf=p=>p.j.pj||'';
+function pjGrp(G){if(G.st!=='jahit')return[];const m={};G.parts.forEach(p=>{const n=pjOf(p);(m[n]=m[n]||{n,q:0}).q+=p.it.qty});const L=Object.values(m);return L.length>1||(L.length===1&&L[0].n)?L.sort((a,b)=>a.n.localeCompare(b.n,'id')):[]}
+const selParts=G=>pjGrp(G).length?G.parts.filter(p=>pjOf(p)===ppPj):G.parts;
+const selQty=G=>selParts(G).reduce((a,p)=>a+p.it.qty,0);
+const pjNeed=G=>pjGrp(G).length&&ppPj===null?(toast('Pilih dulu penjahit yang barangnya dipindah.',1),true):false;
+function pjcH(G,k){const L=pjGrp(G);if(!L.length)return '';
+ return '<label class="ppl">Penjahit <small class="muted">('+(L.length===1?'otomatis':'pilih yang dipindah')+')</small></label><div class="pjc" id="pjc">'+L.map((x,i)=>'<button type="button" class="btn sec'+(ppPj===x.n?' on':'')+'" onclick="pjPick(\''+k+'\','+i+')">'+esc(x.n||'Tanpa nama')+' <b>'+dz(x.q)+'</b></button>').join('')+'</div>'}
+function pjPick(k,i){const G=groups().find(x=>x.k===k);if(!G)return;const L=pjGrp(G);if(!L[i])return;ppPj=L[i].n;
+ document.querySelectorAll('#pjc .btn').forEach((b,j)=>b.classList.toggle('on',j===i));
+ const a=$('qall');if(a)a.textContent='Semua ('+dz(L[i].q)+')';qSet(k,$('qall')?Math.min(12,L[i].q):L[i].q)}
 const vqty=(l,p)=>(Math.floor(+(($(l)||{}).value)||0))*12+(Math.floor(+(($(p)||{}).value)||0));
 /* jumlah bawaan saat pindah ke Cutting / Jahit / Finishing = 1 lusin (atau semua bila kurang dari 1 lusin) */
 const dDef=G=>['rencana','bahan','cutting','jahit'].includes(G.st)?Math.min(12,G.qty):G.qty;
-function qSet(k,n){const G=groups().find(x=>x.k===k);if(!G)return;n=Math.max(0,Math.min(G.qty,n));$('dl').value=Math.floor(n/12);$('dp').value=n%12;prc(k)}
-const qAdd=(k,d)=>qSet(k,vqty('dl','dp')+d),qAll=k=>{const G=groups().find(x=>x.k===k);if(G)qSet(k,G.qty)};
+function qSet(k,n){const G=groups().find(x=>x.k===k);if(!G)return;n=Math.max(0,Math.min(selQty(G),n));$('dl').value=Math.floor(n/12);$('dp').value=n%12;prc(k)}
+const qAdd=(k,d)=>qSet(k,vqty('dl','dp')+d),qAll=k=>{const G=groups().find(x=>x.k===k);if(G)qSet(k,selQty(G))};
 /* ---------- UNIT JAHIT (v13): khusus Workshop Kedawung, pindah Cutting → Jahit, wajib dipilih ----------
    Daftar penjahit disalin dari data karyawan server HRD (menu Kinerja) ke pengaturan Produksi (pcfg.pjh)
    oleh Owner/Admin — otomatis saat membuka menu Produksi, atau tombol di menu Atur. Staf tanpa akses Kinerja
@@ -644,7 +658,7 @@ function pjhH(){const P=pjhList(),G={},PT={};P.l.forEach(k=>{const g=gname(k.gud
  +'<p class="muted" style="font-size:13px;margin:8px 0 0">'+(P.t?'Diperbarui '+new Date(P.t).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'}):'Belum pernah diperbarui')+'</p>'+(isAdm?'<button class="btn sec" style="margin-top:8px" onclick="pjhSync(1)">Perbarui dari data karyawan</button>':'')+'</div>'}
 /* ingat penjahit terakhir per workshop di perangkat ini */
 const lpj=l=>{try{return localStorage.getItem('pos_lpu_'+l)||''}catch(e){return ''}},spj=(l,v)=>{try{localStorage.setItem('pos_lpu_'+l,v)}catch(e){}};
-function prc(k){const G=groups().find(x=>x.k===k),e=$('sisa');if(!G||!e)return;const rx=$('rjx');if(rx)rx.hidden=!(Math.floor(+$('rj').value)>0);const s=G.qty-vqty('dl','dp')-(Math.floor(+$('rj').value)||0);e.textContent=s<0?'Melebihi jumlah ('+dz(-s)+')':'Sisa di tahap ini: '+dzf(s);e.style.color=s<0?'var(--bad)':''}
+function prc(k){const G=groups().find(x=>x.k===k),e=$('sisa');if(!G||!e)return;const rx=$('rjx');if(rx)rx.hidden=!(Math.floor(+$('rj').value)>0);if(pjGrp(G).length&&ppPj===null){e.textContent='Pilih penjahit dulu.';e.style.color='var(--warn,#f5b942)';return}const s=selQty(G)-vqty('dl','dp')-(Math.floor(+(($('rj')||{}).value))||0);e.textContent=s<0?'Melebihi jumlah ('+dz(-s)+')':'Sisa di tahap ini'+(pjGrp(G).length?' ('+esc(ppPj||'Tanpa nama')+')':'')+': '+dzf(s);e.style.color=s<0?'var(--bad)':''}
 const nextSel=G=>{const L=groups().filter(x=>x.st===G.st),i=L.findIndex(x=>x.k===G.k);return(L[i+1]||L[i-1]||{}).k||''};
 const isV=G=>G.parts.some(p=>String(p.j.id)[0]==='v');
 function enq(calls,ov,msg){PV.push(...ov);PQ.push({calls,ov,msg});if(isProdT()&&pst==='alur')flowView();lkRe();if(!PR)runQ()}
@@ -660,34 +674,35 @@ async function srvCall(list,msg){if(!(await chkSrv()))return false;busyW++;setSy
 /* pindah ke tahap berikutnya (termasuk terima dari vendor) + reject dengan alasan & tindak lanjut */
 async function padv(k){const G=groups().find(x=>x.k===k);if(!G)return;if(isV(G))return toast('Masih menyimpan, tunggu sebentar.',1);
  const cet=G.st==='cetak',d=vqty('dl','dp'),r=Math.floor(+$('rj').value)||0,by=cet?'':ME,nt=$('nt').value||'',ra=$('ra').value,rt=$('rt').value,g=cet?$('tg').value:$('tg2')?$('tg2').value:G.st==='rencana'?G.loc:'';
- if(d+r<=0)return toast(cet?'Isi jumlah yang diterima atau reject.':'Isi jumlah yang sudah jadi atau reject.',1);if(d+r>G.qty)return toast('Jumlah + reject melebihi jumlah ('+dz(G.qty)+').',1);
+ if(pjNeed(G))return;const SQ=selQty(G),spj=pjGrp(G).length?(ppPj||'Tanpa nama'):'';
+ if(d+r<=0)return toast(cet?'Isi jumlah yang diterima atau reject.':'Isi jumlah yang sudah jadi atau reject.',1);if(d+r>SQ)return toast('Jumlah + reject melebihi jumlah'+(spj?' '+spj:'')+' ('+dz(SQ)+').',1);
  if(r>0&&!ra){$('ra').focus();return toast('Pilih alasan reject.',1)}
  const nx=nxSt(G.st),fix=r>0&&rt!=='buang'?rt:'';
  let pj=null,pjv='';if(needPj(G)&&d>0){const s=$('pjh');pjv=s?s.value:'';const o=pjv&&pjhOpts(G.loc).find(x=>x.v===pjv);if(!o){if(s)s.focus();return toast(pjhList().l.length?'Pilih unit jahit dulu (wajib untuk Workshop Kedawung).':'Daftar unit jahit belum ada. Minta Owner/Admin membuka menu Produksi atau Atur → Unit jahit.',1)}pj={id:o.id,nama:o.pj}}
  let pt=null,ptv='';if(needPt(G)&&d>0){const s=$('pth');ptv=s?s.value:'';const o=ptv&&ptOpts(G.loc).find(x=>x.v===ptv);if(!o){if(s)s.focus();return toast(pjhList().l.some(kP)?'Pilih pemotong dulu (wajib untuk Workshop Kedawung).':'Daftar pemotong belum ada. Minta Owner/Admin memperbarui di Atur → Unit jahit & pemotong.',1)}pt={id:o.id,nama:o.pj}}
  const jkm=jhKdw(G)&&d>0;if(jkm){if(!manOk())return toast('Di Kedawung, Jahit → Finishing lewat setor jahit di menu Kinerja.',1);if(!nt.trim()){$('nt').focus();return toast('Isi alasan pindah manual di kolom catatan.',1)}}
- const rows=[[cet?'Diterima':'Jadi dipindah',d?dzf(d):'-']];if(pj)rows.push(['Unit jahit',esc(pj.nama)]);if(pt)rows.push(['Pemotong',esc(pt.nama)]);if(jkm)rows.push(['Pindah manual','tanpa setoran (tercatat di rekap unit)']);if(r)rows.push(['Reject',r+' pcs · '+esc(ra)],['Tindak lanjut',fix?(fix==='cetak'?'Cetak ulang di vendor':'Perbaiki di '+STL[fix]):'Buang / afkir']);
+ const rows=[[cet?'Diterima':'Jadi dipindah',d?dzf(d):'-']];if(spj)rows.push(['Penjahit',esc(spj)]);if(pj)rows.push(['Unit jahit',esc(pj.nama)]);if(pt)rows.push(['Pemotong',esc(pt.nama)]);if(jkm)rows.push(['Pindah manual','tanpa setoran (tercatat di rekap unit)']);if(r)rows.push(['Reject',r+' pcs · '+esc(ra)],['Tindak lanjut',fix?(fix==='cetak'?'Cetak ulang di vendor':'Perbaiki di '+STL[fix]):'Buang / afkir']);
  rows.push(['Sisa di '+STL[G.st],dzf(G.qty-d-r)]);if(cet||$('tg2'))rows.push(['Masuk ke workshop',esc(gname(g))]);if(nt)rows.push(['Catatan',esc(nt)]);
  if(!(await uiBox({title:cet?'Terima dari vendor?':'Pindahkan produk?',html:mvSum(G,rows,STL[G.st],nx==='selesai'?'Masuk stok POS':STL[nx],G.st,nx,cet?0:d),ok:'Ya, simpan',cancel:'Batal'})))return;
  if(!(await ((pt||jkm)?needV(14):pj?needV(13):(G.st==='rencana'||isMk(G.loc))?needV(12):chkSrv())))return;if(pj)spj(G.loc,pjv);if(pt)spj('pt_'+G.loc,ptv);if(!cet)sby(G.st,by);const calls=[],ov=[];let rd=d,rr=r;
- G.parts.slice().sort((a,b)=>a.j.date<b.j.date?-1:1).forEach(p=>{const cap=p.it.qty,td=Math.min(rd,cap),tr=Math.min(rr,cap-td),v=p.it.vid;rd-=td;rr-=tr;if(td||tr){const ex={done:td?{[v]:td}:{},reason:tr?ra:''};if(g)ex.loc=g;if(pj&&td)ex.pj=pj;if(pt&&td)ex.pt=pt;if(tr&&fix)ex.fix={to:fix};calls.push([p.j.id,p.j.stage,by,nt,tr?{[v]:tr}:{},ex]);ov.push({k:++PK,jid:p.j.id,vid:v,done:td,rej:tr,to:nx,by,loc:g||undefined,pj:pj&&td?pj.nama:undefined});if(tr&&fix)ov.push({k:++PK,jid:p.j.id,vid:v,add:tr,to:fix})}});
- ppClose();enq(calls,ov,G.name+': '+dz(d)+' → '+(nx==='selesai'?'masuk stok POS':STL[nx])+(pj?' · '+pj.nama:'')+(r?' · reject '+r+' pcs':''))}
+ selParts(G).slice().sort((a,b)=>a.j.date<b.j.date?-1:1).forEach(p=>{const cap=p.it.qty,td=Math.min(rd,cap),tr=Math.min(rr,cap-td),v=p.it.vid;rd-=td;rr-=tr;if(td||tr){const ex={done:td?{[v]:td}:{},reason:tr?ra:''};if(g)ex.loc=g;if(pj&&td)ex.pj=pj;if(pt&&td)ex.pt=pt;if(tr&&fix)ex.fix={to:fix};calls.push([p.j.id,p.j.stage,by,nt,tr?{[v]:tr}:{},ex]);ov.push({k:++PK,jid:p.j.id,vid:v,done:td,rej:tr,to:nx,by,loc:g||undefined,pj:pj&&td?pj.nama:undefined});if(tr&&fix)ov.push({k:++PK,jid:p.j.id,vid:v,add:tr,to:fix})}});
+ ppClose();enq(calls,ov,G.name+(spj?' ('+spj+')':'')+': '+dz(d)+' → '+(nx==='selesai'?'masuk stok POS':STL[nx])+(pj?' · '+pj.nama:'')+(r?' · reject '+r+' pcs':''))}
 /* kembalikan ke tahap sebelumnya / batalkan pindah: ambil dari order yang paling baru masuk dulu */
 async function pback(k){const G=groups().find(x=>x.k===k);if(!G)return;if(isV(G))return toast('Masih menyimpan, tunggu sebentar.',1);
- const pv=pvSt(G.st),q=vqty('dl','dp')||G.qty;if(!pv)return;
- if(q>G.qty)return toast('Jumlah melebihi yang ada ('+dz(G.qty)+').',1);
+ const pv=pvSt(G.st);if(!pv)return;if(pjNeed(G))return;const SQ=selQty(G),q=vqty('dl','dp')||SQ;
+ if(q>SQ)return toast('Jumlah melebihi yang ada ('+dz(SQ)+').',1);
  const al=await uiBox({title:'Kembalikan ke '+STL[pv]+'?',html:mvSum(G,[['Dikembalikan',dzf(q)],['Sisa di '+STL[G.st],dzf(G.qty-q)]],STL[G.st],STL[pv],G.st,pv)+'<p class="muted" style="margin:8px 0 0;font-size:13px">Alasan (wajib)</p>',input:'Salah pindah',ok:'Ya, kembalikan',cancel:'Batal',danger:true});
  if(al===null||al===false)return;const nt=String(al).trim();if(!nt)return toast('Alasan wajib diisi.',1);
  if(!(await (pv==='rencana'?needV(12):chkSrv())))return;let rem=q;const calls=[],ov=[];
- G.parts.slice().sort((a,b)=>lastH(a.j).date<lastH(b.j).date?1:-1).forEach(p=>{const t=Math.min(rem,p.it.qty);rem-=t;if(t){calls.push([p.j.id,G.st,'',nt,{},{mode:'back',back:{[p.it.vid]:t}}]);ov.push(pv==='rencana'?{k:++PK,jid:p.j.id,vid:p.it.vid,done:t,to:'cetak',rc:1}:{k:++PK,jid:p.j.id,vid:p.it.vid,done:t,to:pv})}});
+ selParts(G).slice().sort((a,b)=>lastH(a.j).date<lastH(b.j).date?1:-1).forEach(p=>{const t=Math.min(rem,p.it.qty);rem-=t;if(t){calls.push([p.j.id,G.st,'',nt,{},{mode:'back',back:{[p.it.vid]:t}}]);ov.push(pv==='rencana'?{k:++PK,jid:p.j.id,vid:p.it.vid,done:t,to:'cetak',rc:1}:{k:++PK,jid:p.j.id,vid:p.it.vid,done:t,to:pv})}});
  ppClose();enq(calls,ov,G.name+': '+dz(q)+' dikembalikan ke '+STL[pv])}
 /* tujuan kirim: gudang/workshop lain + makloon (tahap Jahit, semua lini) dalam satu daftar */
 function dests(G){return GL().filter(x=>x.id!==G.loc).concat(G.st==='jahit'?mkList().filter(m=>m.id!==G.loc).map(m=>({id:m.id,name:'Makloon '+m.name})):[])}
 async function psend(k){const G=groups().find(x=>x.k===k);if(!G)return;if(isV(G))return toast('Masih menyimpan, tunggu sebentar.',1);const by=ME,oth=dests(G),to=oth.length===1?oth[0].id:($('kt')||{}).value,mk=isMk(to);if(!to)return;
- const a=vqty('dl','dp'),q=a>0?a:G.qty;if(q>G.qty)return toast('Jumlah kirim melebihi jumlah yang ada ('+dz(G.qty)+').',1);
+ if(pjNeed(G))return;const SQ=selQty(G),a=vqty('dl','dp'),q=a>0?a:SQ;if(q>SQ)return toast('Jumlah kirim melebihi jumlah yang ada ('+dz(SQ)+').',1);
  if(!(await uiBox({title:'Kirim ke '+esc(gname(to))+'?',html:mvSum(G,[['Dikirim',dzf(q)],['Sisa di '+esc(gname(G.loc)),dzf(G.qty-q)]],gname(G.loc),gname(to),G.st,G.st),ok:'Ya, kirim',cancel:'Batal'})))return;
  if(!(await ((mk||isMk(G.loc))?needV(12):chkSrv())))return;let rem=q;const calls=[],ov=[];
- G.parts.slice().sort((a,b)=>a.j.date<b.j.date?-1:1).forEach(p=>{const t=Math.min(rem,p.it.qty);rem-=t;if(t){calls.push([p.j.id,G.st,by,$('nt').value||'',{},{mode:'send',to,send:{[p.it.vid]:t}}]);ov.push({k:++PK,jid:p.j.id,vid:p.it.vid,mv:t,toLoc:to})}});
+ selParts(G).slice().sort((a,b)=>a.j.date<b.j.date?-1:1).forEach(p=>{const t=Math.min(rem,p.it.qty);rem-=t;if(t){calls.push([p.j.id,G.st,by,($('nt')||{}).value||'',{},{mode:'send',to,send:{[p.it.vid]:t}}]);ov.push({k:++PK,jid:p.j.id,vid:p.it.vid,mv:t,toLoc:to})}});
  ppClose();enq(calls,ov,G.name+': '+dz(q)+' dikirim ke '+gname(to))}
 /* Owner: hapus seluruh pesanan dari semua tahap. Hapus lunak: order ditandai Dibatalkan, riwayat & siapa/kapan tetap tersimpan. */
 async function pHapus(k){if(!OWN())return toast('Hanya Owner yang bisa menghapus pesanan.',1);const G=groups().find(x=>x.k===k);if(!G)return;
