@@ -549,6 +549,27 @@ input.uang{text-align:right;font-variant-numeric:tabular-nums}
 .hview input.uang,.hview input.des,.hview input[type=number]{text-align:center}
 .hview .pgrid td .lb{display:block;width:fit-content;margin:3px auto 0}
 .lpt{align-self:center;padding-bottom:10px}
+
+/* ===== Menu atas SERAGAM dengan posbar.js (PC): logo · menu · jam · status · refresh · mode · akun ===== */
+.hib{display:none}
+@media(min-width:861px){
+ header.top{gap:10px;min-height:60px;box-sizing:border-box;background:rgba(10,10,10,.92);border-bottom-color:rgba(255,255,255,.08)}
+ header.top .logo{filter:none}
+ nav.mn{margin-left:clamp(8px,3vw,48px);padding:0;gap:6px;min-width:0}
+ nav.mn .nv,.hub button{padding:9px 12px;font-size:15px}
+ nav.mn .nv{border:1px solid transparent}
+ nav.mn .ico.ms,nav.mn .ms{font-size:24px}
+ .hub{margin-left:0;border:1px solid rgba(255,255,255,.12);border-radius:12px}
+ .hub .hubb{gap:6px;padding:9px 12px}
+ header.top #sync{font-size:12px}
+ header.top #sync:not(:empty)::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok);margin-right:6px}
+ header.top #sync.bad::before{background:var(--bad);box-shadow:0 0 8px var(--bad)}
+ header.top .hib{display:inline-grid;place-items:center;width:38px;height:38px;padding:0;border:1px solid rgba(212,255,63,.3);background:var(--bg);color:var(--text);border-radius:10px;cursor:pointer;flex:none}
+ header.top .hib:hover{border-color:var(--acc);color:var(--acc)}
+ header.top .hib .ms{font-size:20px}
+ header.top .accb{border-color:rgba(212,255,63,.35);background:#060606;border-radius:10px}
+ header.top .accb:hover{border-color:#d4ff3f}
+}
 </style>
 <link rel="stylesheet" href="ikon.css?v=20261130b">
 </head>
@@ -1405,13 +1426,15 @@ function posGo(path) {
 function headerHTML() {
   const nb = ([k, i, l, f, p, g]) => g ? `<button class="nv grp" title="${l}" data-act="ddGrp" data-k="${k}">${ic(i)}<span class="nl">${l}</span><span class="grc mi">arrow_drop_down</span></button>` : `<button class="nv ${k === 'pesanan' ? 'on' : ''}" title="${l}" data-act="${k === 'pesanan' ? 'nav' : 'posFile'}" data-v="list" data-f="${f}">${ic(i)}<span class="nl">${l}</span>${k === 'pesanan' && aktifCount() ? `<span class="bgn">${aktifCount()}</span>` : ''}</button>`;
   return `<header class="top">
-    ${LOGO.indexOf('data:') === 0 ? `<img class="logo" src="${LOGO}" alt="Positif" title="Beranda Positif POS" data-act="posTab" data-v="beranda">` : `<span class="logo-t" data-act="posTab" data-v="beranda"><b>+</b>POSITIF</span>`}
+    ${LOGO.indexOf('data:') === 0 ? `<img class="logo" src="logo-positif.png" onerror="this.onerror=null;this.src=LOGO;this.style.filter='invert(1)'" alt="Positif" title="Beranda Positif POS" data-act="posTab" data-v="beranda">` : `<span class="logo-t" data-act="posTab" data-v="beranda"><b>+</b>POSITIF</span>`}
     <nav class="mn">${POS_TABS.filter(t => posCan(t[4])).map(nb).join('')}
       ${HUBAPPS.some(a => posCan([a[2]])) ? `<span class="hub"><button class="hubb" title="Positif Hub" aria-label="Aplikasi lain" aria-haspopup="true" data-act="ddHub">${ic('grid')}<span class=mi>arrow_drop_down</span></button></span>` : ''}
       ${posCan(['app_layout']) ? `<button class="nv" title="Layout Stiker" data-act="posFile" data-f="LAYOUT_STIKER.html">${ic('layout')}</button>` : ''}
     </nav>
     <span id="pclk" class="clk">${clkHTML()}</span>
     <span id="sync" title="Klik untuk memuat ulang data" data-act="syncNow">${esc(S.syncText || '')}</span>
+    <button class="hib" data-act="syncNow" title="Muat ulang data" aria-label="Muat ulang data"><span class="ico ms" aria-hidden="true">refresh</span></button>
+    <button class="hib" data-act="temaInfo" title="Ganti tema terang/gelap" aria-label="Ganti tema terang/gelap"><span class="ico ms" aria-hidden="true">light_mode</span></button>
     <button class="accb" data-act="ddAcc">${esc(S.user.nama)} <span class=mi style="font-size:18px">arrow_drop_down</span></button>
   </header>`;
 }
@@ -1452,7 +1475,7 @@ function afterRender() {
   if (S.view === 'order' && S.user.role === 'pemilik') patchOrder();
 }
 function setSync(t, bad) {
-  S.syncText = t === 'ok' ? 'Tersinkron · ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace('.', ':') : t;
+  S.syncText = t === 'ok' ? 'Tersinkron ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace('.', ':') : t;
   const e = document.getElementById('sync'); if (e) { e.textContent = S.syncText; e.classList.toggle('bad', !!bad); }
 }
 function dropMenu(anchor, html) {
@@ -3650,6 +3673,7 @@ const ACT = {
     ${S.user.role === 'pemilik' ? `<a href="#" data-act="posFile" data-f="pengaturan.html">${ic('gear')} Pengaturan</a>` : ''}
     <hr><a href="#" data-act="logout" style="color:var(--red,#ff8a8a)">${ic('out')} Keluar</a>`),
   posRetry: async () => { if (await posConnect()) boot(); },
+  temaInfo: () => toast('Mode terang/gelap belum tersedia di halaman ini'),
   syncNow: async () => { closeDrop(); await syncCheck(true); },
   bPick: el => { S.ui.bahan = el.dataset.id; rerenderMain(); if (innerWidth < 1000) { const b = document.getElementById('bPanel'); if (b) b.scrollIntoView({ behavior: 'smooth' }); } },
   bGrp: el => { S.ui.bgt = S.ui.bgt || {}; S.ui.bgt[el.dataset.k] = !S.ui.bgt[el.dataset.k]; rerenderMain(); },

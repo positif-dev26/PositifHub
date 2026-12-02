@@ -105,7 +105,11 @@
     '.pb-block div{width:min(380px,100%);text-align:center;padding:28px 24px;border-radius:22px;background:#0f0f0f;border:1.5px solid rgba(212,255,63,.5);box-shadow:0 0 44px -14px rgba(212,255,63,.55)}' +
     '.pb-block img{width:70%;margin:0 auto 14px;display:block}.pb-block p{margin:0 0 18px;color:#c9c9c4}' +
     '.pb-block a{display:block;padding:12px;border-radius:12px;background:#d4ff3f;color:#0a0a0a;font-weight:700;text-decoration:none}' +
-    '@media(max-width:860px){.pbar{flex-wrap:wrap;gap:6px 10px;padding:6px 10px}.pbar .pb-logo img{height:28px}.pbar .pb-nav{order:3;flex:1 0 100%;margin-left:0}.pbar .pb-clk .pb-cd{display:none}.pbar .pb-nv{padding:8px 11px}}';
+    '.pbar .pb-sync{display:inline-flex;align-items:center;flex:none;font:400 12px/1 Barlow,sans-serif;color:#8f8f8a;white-space:nowrap}' +
+    '.pbar .pb-sync i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ddf9a;margin-right:6px;box-shadow:0 0 8px #4ddf9a}.pbar .pb-sync.off i{background:#ff6b6b;box-shadow:0 0 8px #ff6b6b}' +
+    '.pbar .pb-ib{display:inline-grid;place-items:center;width:38px;height:38px;padding:0;border:1px solid rgba(212,255,63,.3);background:#060606;color:#f4f4f2;border-radius:10px;cursor:pointer;flex:none}.pbar .pb-ib:hover{border-color:#d4ff3f;color:#d4ff3f}.pbar .pb-ib .pb-ico{font-size:20px}' +
+    '.pb-hint{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:400;background:rgba(24,24,24,.92);color:#fff;padding:10px 16px;border-radius:12px;font:500 14px Barlow,system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.4)}' +
+    '@media(max-width:860px){.pbar{flex-wrap:wrap;gap:6px 10px;padding:6px 10px}.pbar .pb-logo img{height:28px}.pbar .pb-nav{order:3;flex:1 0 100%;margin-left:0}.pbar .pb-clk .pb-cd{display:none}.pbar .pb-sync,.pbar .pb-ib{display:none}.pbar .pb-nv{padding:8px 11px}}';
 
   var HR = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'], BL = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
   function tick() {
@@ -116,6 +120,18 @@
   }
   function style() { if (document.getElementById('pbcss')) return; var s = document.createElement('style'); s.id = 'pbcss'; s.textContent = CSS; (document.head || document.documentElement).appendChild(s); }
 
+  /* status sinkron di menu atas (titik hijau = tersinkron, merah = offline). Modul boleh memanggil POSBAR.setSync(ok, teks) */
+  function hm2() { var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; }; return p(d.getHours()) + ':' + p(d.getMinutes()); }
+  function setSync(ok, msg) {
+    var e = document.getElementById('pbsync'); if (!e) return;
+    e.classList.toggle('off', !ok);
+    var t = e.querySelector('.pb-st'); if (t) t.textContent = msg || (ok ? 'Tersinkron ' + hm2() : 'Offline');
+  }
+  function hint(m) {
+    var o = document.querySelector('.pb-hint'); if (o) o.remove();
+    var d = document.createElement('div'); d.className = 'pb-hint noprint'; d.textContent = m; document.body.appendChild(d);
+    setTimeout(function () { if (d.parentNode) d.remove(); }, 2300);
+  }
   var menuEl = null;
   function closeMenu() { if (menuEl) menuEl.classList.remove('on'); }
   function openMenu(anchor, html, right) {
@@ -139,7 +155,8 @@
     setTimeout(function () { location.href = 'index.html'; }, 250);
   }
 
-  function html(active) {
+  function html(active, o) {
+    o = o || {};
     var ws = (new URLSearchParams(location.search).get('ws') || '');
     var nav = MENU().filter(function (m) { return m[4]; }).map(function (m) {
       if (m[5]) {
@@ -152,23 +169,28 @@
     if (can('app_layout')) nav += '<a class="pb-nv" href="LAYOUT_STIKER.html" title="Layout Stiker" aria-label="Layout Stiker">' + ic('sticker') + '</a>';
     var m = me();
     return '<a class="pb-logo" href="index.html#beranda" title="Beranda"><img src="' + LOGO + '" alt="Positif"></a>' +
-      '<nav class="pb-nav">' + nav + '</nav><span class="pb-clk" id="pbclk"></span><span class="pb-tools"></span>' +
+      '<nav class="pb-nav">' + nav + '</nav><span class="pb-clk" id="pbclk"></span><span class="pb-tools">' +
+      (o.tools ? '' : '<span class="pb-sync" id="pbsync"><i></i><span class="pb-st"></span></span>' +
+        '<button class="pb-ib" data-pbr="1" title="Muat ulang data" aria-label="Muat ulang data">' + ic('refresh') + '</button>' +
+        '<button class="pb-ib" data-pbt="1" title="Ganti tema terang/gelap" aria-label="Ganti tema terang/gelap">' + ic('light_mode') + '</button>') + '</span>' +
       (m ? '<button class="pb-acc" data-pbm="acc">' + esc(m.name) + ' <span class=mi style="font-size:18px">arrow_drop_down</span></button>' : '');
   }
 
   var POSBAR = {
-    cred: cred, me: me, can: can, logout: logout,
+    cred: cred, me: me, can: can, logout: logout, setSync: setSync, hint: hint,
     /* pasang menu atas. o.active = kunci menu yang menyala, o.replace = elemen yang diganti (opsional), o.tools = elemen yang dipindah ke kanan */
     mount: function (o) {
       o = o || {}; style();
       var bar = document.createElement('div'); bar.className = 'pbar noprint'; if (o.id) bar.id = o.id;
-      bar.innerHTML = html(o.active);
+      bar.innerHTML = html(o.active, o);
       var old = o.replace && (typeof o.replace === 'string' ? document.querySelector(o.replace) : o.replace);
       var tools = (o.tools || []).map(function (t) { return typeof t === 'string' ? document.querySelector(t) : t; });
       if (old) old.parentNode.replaceChild(bar, old); else document.body.insertBefore(bar, document.body.firstChild);
       var tl = bar.querySelector('.pb-tools');
       tools.forEach(function (el) { if (el) tl.appendChild(el); });
       bar.addEventListener('click', function (e) {
+        var rf = e.target.closest('[data-pbr]'); if (rf) { closeMenu(); if (o.onRefresh) o.onRefresh(); else location.reload(); return; }
+        var tm = e.target.closest('[data-pbt]'); if (tm) { if (o.onTheme) o.onTheme(); else hint('Mode terang/gelap belum tersedia di halaman ini'); return; }
         var b = e.target.closest('[data-pbm]'); if (!b) return; e.stopPropagation();
         if (menuEl && menuEl.classList.contains('on') && menuEl.dataset.k === b.dataset.pbm) { closeMenu(); return; }
         if (b.dataset.pbm.indexOf('g:') === 0) { var G = MENU().filter(function (x) { return x[0] === b.dataset.pbm.slice(2); })[0]; openMenu(b, G[5].map(function (x) { return '<a href="' + x[1] + '"' + (x[3] && x[3] === (new URLSearchParams(location.search).get('ws') || '') ? ' class="cur"' : '') + '>' + x[0] + '</a>'; }).join('')); }
@@ -191,6 +213,7 @@
         nv.scrollLeft += on.getBoundingClientRect().left - nv.getBoundingClientRect().left - (nv.clientWidth - on.offsetWidth) / 2;
       };
       seeOn(); setTimeout(seeOn, 300); addEventListener('load', seeOn); try { document.fonts.ready.then(seeOn); } catch (e) { }
+      if (!o.tools) { setSync(navigator.onLine !== false); addEventListener('online', function () { setSync(true); }); addEventListener('offline', function () { setSync(false); }); }
       tick(); setInterval(tick, 5000);
       return bar;
     },

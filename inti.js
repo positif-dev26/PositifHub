@@ -122,6 +122,12 @@ const cats=()=>['Semua',...new Set(S.products.map(p=>p.cat))];
 const today=d=>new Date(d).toDateString()===new Date().toDateString();
 const fmt=d=>new Date(d).toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'});
 $('lg').src=LOGO;
+/* menu atas seragam dengan posbar.js: logo sama, tombol refresh & mode terang/gelap */
+(function(){const lg=$('lg');if(lg&&document.documentElement.dataset.theme==='dark'){const im=new Image();im.onload=()=>{lg.src='logo-positif.png';lg.style.filter='none'};im.src='logo-positif.png'}
+ const a=$('acc'),h=a&&a.parentNode;if(!h||$('hdrRef'))return;
+ const mk=(id,t,ic,fn)=>{const b=document.createElement('button');b.className='hib';b.id=id;b.title=t;b.setAttribute('aria-label',t);b.innerHTML='<span class="ico ms" aria-hidden="true">'+ic+'</span>';b.onclick=fn;return b};
+ h.insertBefore(mk('hdrRef','Muat ulang data','refresh',()=>{try{syncNow()}catch(e){}}),a);
+ h.insertBefore(mk('hdrTema','Ganti tema terang/gelap','light_mode',()=>{try{toast('Mode terang/gelap belum tersedia di halaman ini')}catch(e){}}),a)})();
 let pend=null;
 const SALES=[['riwayat','Riwayat penjualan'],['laporan','Laporan penjualan']];
 const nb=(k,l)=>{const n=k==='produksi'?lowN('jersey'):k==='produksiK'?lowN('kaos'):0;return `<button class="nv${k===tab?' on':''}" title="${l}" aria-label="${l}" onclick="tab='${k}';render()">${IC(NI[k])}${k==='beranda'?'':`<span class="nl">${l}</span>`}${n?'<span class="bgn">'+n+'</span>':''}</button>`};
@@ -265,7 +271,7 @@ document.addEventListener('change',e=>{if(!e.target.closest||!e.target.closest('
 function pkSide(){const m=$('pk'),a=document.querySelector('aside.fl');m.style.right=(a&&innerWidth>=900?Math.max(0,innerWidth-a.getBoundingClientRect().left):0)+'px'}
 function emptyS(){return{jobs:[],gudang:[],v:2,products:[],sales:[],orders:[],log:[],low:10}}
 function invId(){const d=new Date(),p=n=>String(n).padStart(2,'0');return 'INV-'+String(d.getFullYear()).slice(2)+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+'-'+Math.floor(Math.random()*90+10)}
-function setSync(t,bad){const e=$('sync');if(e){if(t==='Tersinkron')t+=' · '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}).replace('.',':');e.textContent=t;e.className=bad?'bad':'muted'}}
+function setSync(t,bad){const e=$('sync');if(e){if(t==='Tersinkron')t+=' '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}).replace('.',':');e.textContent=t;e.className=bad?'bad':'muted'}}
 /* >>> Tempel alamat server (URL Apps Script yang berakhiran /exec) di antara tanda kutip di bawah ini. Boleh dikosongkan: aplikasi akan memintanya saat pertama dibuka. <<< */
 const API_URL='https://script.google.com/macros/s/AKfycbwUEqf4lS9mn3Gdyo3vpDmTl3u9gxQzIEIf83dJMeopMDDQpHu_-pcG9puoPFHfMOOBkA/exec';
 let API=/^https:\/\//.test(API_URL)?API_URL:'';try{if(!API)API=localStorage.getItem('positif_api')||''}catch(e){}

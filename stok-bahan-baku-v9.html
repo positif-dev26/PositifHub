@@ -36,6 +36,8 @@ main{padding:16px 20px 40px;width:100%}
 .al{border-radius:14px;padding:12px 18px;margin-bottom:10px;border:1px solid;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .al.r{border-color:#7a3b37;background:#2a1716;color:var(--red)}.al.y{border-color:#7a6130;background:#2a2213;color:var(--yel)}
 .al i{font-style:normal;background:#0004;border-radius:999px;padding:3px 12px;font-size:14px;cursor:pointer}.al i:hover{background:#0008;text-decoration:underline}
+/* PC: status sinkron sudah tampil di menu atas Positif POS */
+@media(min-width:861px){header #sync{display:none}}
 /* peringatan stok: kategori selalu di depan. PC = chip berderet; HP = satu baris per item, judul section menempel (seperti Riwayat stok) */
 .al i .ad{font-style:normal;font-weight:700}
 .al i .ad:after{content:" \00b7 ";opacity:.6}
@@ -442,7 +444,7 @@ body.rzing,body.rzing *{cursor:col-resize!important;user-select:none!important;-
  .rhbar span,.hmbar span{font:400 12px/1 "Barlow Semi Condensed",sans-serif;color:var(--mu,#aaa);opacity:.85;overflow:hidden;text-overflow:ellipsis}
 }
 </style>
-<script src="posbar.js?v=20261201c"></script>
+<script src="posbar.js?v=20261202a"></script>
 <link rel="stylesheet" href="ikon.css?v=20261130b">
 </head>
 <body>
@@ -468,7 +470,7 @@ body.rzing,body.rzing *{cursor:col-resize!important;user-select:none!important;-
 
 <script>
 /* menu atas Positif POS + login ikut akun POS (tidak perlu login lagi) */
-POSBAR.mount({active:'bahan'});
+POSBAR.mount({active:'bahan',onRefresh:function(){refresh()}});
 // ====== PENGATURAN ======
 // URL Web App Google Apps Script (berakhiran /exec). Masuk otomatis memakai akun Positif POS.
 var API="https://script.google.com/macros/s/AKfycbxIEy8C4YY0H_DJJHRWjAA38YvpD2M01Kb7H-zcvaXqnFWJk0HWnIgg2Vtj0MMivl41/exec";
@@ -606,7 +608,7 @@ function cacheNow(){clearTimeout(cT);cT=null;if(!CK||!READY)return;
 function cacheSave(){if(!CK)return;clearTimeout(cT);cT=setTimeout(cacheNow,300)}
 addEventListener("pagehide",function(){if(cT)cacheNow()});
 function cacheLoad(){try{var o=JSON.parse(localStorage.getItem(CK)||"null");if(o&&o.data&&o.data.Bahan){VER=o.ver;setData(o.data);return true}}catch(e){}return false}
-var setSync=function(t){$("sync").textContent=t};
+var setSync=function(t){$("sync").textContent=t;var off=/offline|tidak bisa|bermasalah|gagal/i.test(t);POSBAR.setSync(!off,t==="Tersinkron"?"":t)};
 /* perubahan: tampil langsung, dikirim ke server di belakang layar (berurutan) */
 async function call(op,p){p=p||{};p.op=op;p.auth=AUTH();
   var c=JSON.parse(JSON.stringify(S)),r0=run(c,p,AK(),p.auth);
