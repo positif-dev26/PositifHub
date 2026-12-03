@@ -4490,7 +4490,12 @@ addEventListener('popstate', async e => {
   if (!st || !st.app || !S.user || !H.cur) return;
   H.ys[H.cur.k] = H.y;   // posisi scroll layar yang ditinggalkan
   const stay = () => { try { H.cur = { app: 1, k: hKey(), sig: H.cur.sig, prev: st.sig, pk: st.k, py: H.ys[st.k] || st.y || 0, y: 0 }; history.pushState(H.cur, ''); } catch (er) {} };
-  if (H.busy || document.querySelector('.modal')) { stay(); return; }
+  if (H.busy || document.querySelector('.modal')) {
+    // popup terbuka: back menutup popup (sama seperti klik latar), layar tetap
+    const mo = document.querySelector('.modal');
+    if (mo) mo.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    stay(); return;
+  }
   H.busy = true;
   try {
     if (!(await leaveEdit())) { stay(); return; }   // "belum disimpan" dibatalkan: tetap di layar ini
