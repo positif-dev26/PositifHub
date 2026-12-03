@@ -1634,6 +1634,7 @@ function railItems() {
 }
 function railOn() { return ({ order: S.edit && !S.edit.id ? 'new' : 'list', customer: 'customers' })[S.view] || S.view; }
 function render() {
+  const _y = window.scrollY;
   document.body.classList.toggle('embed', !!S.embed);
   if (!S.user) { $app.innerHTML = loginView(); return; }
   const on = railOn();
@@ -1641,6 +1642,7 @@ function render() {
   <div class="shell"><aside class="rail">${railItems().map(x => x === '-' ? '<hr>' : `<button class="${on === x[0] ? 'on' : ''}" data-act="${x[0] === 'new' ? 'newOrder' : 'nav'}" data-v="${x[0]}" title="${x[2]}">${ic(x[1])}<span>${x[2]}</span></button>`).join('')}</aside>
   <div class="content" id="main">${mainView()}</div></div>`;
   afterRender();
+  histSync(_y);
 }
 function pfh(title, sub, actions) {
   return `<div class="pfh"><div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${actions ? `<div class="ibrow">${actions}</div>` : ''}</div>`;
@@ -3751,7 +3753,7 @@ document.addEventListener('click', e => {
 });
 
 const ACT = {
-  nav: async el => { closeDrop(); if (!(await leaveEdit())) return; S.view = el.dataset.v; S.edit = null; S.editCustomer = null; if (MASTER_VIEWS.indexOf(el.dataset.v) > -1 && !S.mEdit) S.mEdit = clone(S.master); if (el.dataset.v === 'master' || el.dataset.v === 'settings') { if (!S.mEdit) S.mEdit = clone(S.master); } render(); window.scrollTo(0, 0); },
+  nav: async el => { closeDrop(); if (!(await leaveEdit())) return; S.view = el.dataset.v; S.edit = null; S.editCustomer = null; if (MASTER_VIEWS.indexOf(el.dataset.v) > -1 && !S.mEdit) S.mEdit = clone(S.master); if (el.dataset.v === 'master' || el.dataset.v === 'settings') { if (!S.mEdit) S.mEdit = clone(S.master); } H.fresh = true; render(); window.scrollTo(0, 0); },
   logout: () => logout(),
   setApi: () => {
     modal(`<h3>Alamat server</h3><label class="f"><span>URL Apps Script (berakhiran /exec)</span><input id="apiIn" value="${esc(S.api)}" autofocus placeholder="https://script.google.com/macros/s/…/exec"></label>
@@ -4409,6 +4411,92 @@ function compressImage(file, maxSide, q) {
   });
 }
 window.addEventListener('beforeunload', e => { if ((S.editDirty && S.view === 'order') || S.mDirty) { e.preventDefault(); e.returnValue = ''; } });
+
+
+/* ---------- RIWAYAT BROWSER ----------
+   Tiap layar (daftar, editor order, pelanggan, harga, dst) dicatat sebagai entri riwayat,
+   jadi tombol back mouse/browser/HP kembali ke layar sebelumnya, bukan keluar ke Beranda.
+   Posisi scroll tiap layar disimpan dan dipulihkan saat kembali. */
+const H = { cur: null, ys: {}, y: 0, popping: false, silent: false, busy: false, fresh: false, restoreY: null, off: false, n: 0 };
+addEventListener('scroll', () => { H.y = window.scrollY; }, { passive: true });
+function hKey() { return 'h' + (++H.n) + '_' + Date.now().toString(36); }
+function hSig() {
+  const v = S.view;
+  if (v === 'order') return JSON.stringify([v, S.edit ? (S.edit.id || 'new') : '', S.editCustomer ? (S.editCustomer.id || 'new') : '']);
+  if (v === 'customer') return JSON.stringify([v, '', S.editCustomer ? (S.editCustomer.id || 'new') : '']);
+  return JSON.stringify([v, '', '']);
+}
+function hRestore(y) {
+  if (y == null) return;
+  window.scrollTo(0, y);
+  requestAnimationFrame(() => window.scrollTo(0, y));
+  setTimeout(() => window.scrollTo(0, y), 120);
+}
+function histSync(prevY) {
+  if (H.off || !S.user || H.popping) return;
+  try {
+    const sig = hSig(), fresh = H.fresh; H.fresh = false;
+    if (!H.cur) { H.cur = { app: 1, k: hKey(), sig, prev: null, pk: null, py: 0, y: 0 }; history.replaceState(H.cur, ''); return; }
+    if (H.cur.sig === sig) return;
+    const a = JSON.parse(H.cur.sig), b = JSON.parse(sig);
+    // order/pelanggan baru yang barusan disimpan (dapat id): layar yang sama, jangan tambah entri
+    if (a[0] === b[0] && ((a[1] === 'new' && b[1] && b[1] !== 'new' && a[2] === b[2]) || (a[2] === 'new' && b[2] && b[2] !== 'new' && a[1] === b[1]))) {
+      H.cur = Object.assign({}, H.cur, { sig }); history.replaceState(H.cur, ''); return;
+    }
+    // kembali ke layar tepat sebelumnya (tombol Kembali, hapus, dll): mundurkan riwayat, bukan menumpuk entri
+    if (H.cur.prev === sig && H.cur.pk) {
+      H.restoreY = fresh ? null : (H.ys[H.cur.pk] != null ? H.ys[H.cur.pk] : (H.cur.py || 0));
+      H.silent = true; setTimeout(() => { H.silent = false; }, 800);
+      history.back(); return;
+    }
+    // layar baru: simpan posisi scroll layar lama, lalu tambah entri
+    H.ys[H.cur.k] = prevY;
+    history.replaceState(Object.assign({}, H.cur, { y: prevY }), '');
+    H.cur = { app: 1, k: hKey(), sig, prev: H.cur.sig, pk: H.cur.k, py: prevY, y: 0 };
+    history.pushState(H.cur, '');
+  } catch (e) { H.off = true; }
+}
+function hApply(st) {
+  const [v, o, c] = JSON.parse(st.sig);
+  S.view = v; S.edit = null; S.editCustomer = null;
+  if (v === 'customer' || (v === 'order' && c)) {
+    const cu = c === 'new' ? { id: '', nama: '', telp: '', jenis: 'umum', catatan: '', ukuranKhusus: ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'], hargaKhusus: [] } : S.customers.find(x => x.id === c);
+    if (cu) S.editCustomer = clone(cu); else if (v === 'customer') S.view = 'customers';
+  }
+  if (v === 'order') {
+    if (o === 'new') { S.edit = blankOrder(S.editCustomer ? (S.customers.find(x => x.id === S.editCustomer.id) || S.editCustomer) : undefined); }
+    else {
+      const ord = S.orders.find(x => x.id === o) || ((S.arsipHasil || {}).list || []).find(x => x.id === o);
+      if (ord) S.edit = normalizeOrder(clone(ord)); else { S.view = 'list'; S.editCustomer = null; }
+    }
+    S.editDirty = false; S.kp = null; S.calc = {};
+  }
+  if (MASTER_VIEWS.indexOf(S.view) > -1 && !S.mEdit) S.mEdit = clone(S.master);
+  H.popping = true;
+  try { render(); } finally { H.popping = false; }
+  const sig = hSig();
+  H.cur = Object.assign({}, st, { sig });
+  if (sig !== st.sig) { try { history.replaceState(H.cur, ''); } catch (e) {} }
+  hRestore(H.ys[st.k] != null ? H.ys[st.k] : (st.y || 0));
+}
+addEventListener('popstate', async e => {
+  if (H.off) return;
+  const st = e.state;
+  if (H.silent) {   // mundur otomatis dari histSync: layar sudah tergambar, tinggal pulihkan scroll
+    H.silent = false;
+    if (st && st.app) { H.cur = st; hRestore(H.restoreY); } else H.cur = null;
+    H.restoreY = null; return;
+  }
+  if (!st || !st.app || !S.user || !H.cur) return;
+  H.ys[H.cur.k] = H.y;   // posisi scroll layar yang ditinggalkan
+  const stay = () => { try { H.cur = { app: 1, k: hKey(), sig: H.cur.sig, prev: st.sig, pk: st.k, py: H.ys[st.k] || st.y || 0, y: 0 }; history.pushState(H.cur, ''); } catch (er) {} };
+  if (H.busy || document.querySelector('.modal')) { stay(); return; }
+  H.busy = true;
+  try {
+    if (!(await leaveEdit())) { stay(); return; }   // "belum disimpan" dibatalkan: tetap di layar ini
+    hApply(st);
+  } finally { H.busy = false; }
+});
 
 /* ---------- mulai ---------- */
 (async function start() {
