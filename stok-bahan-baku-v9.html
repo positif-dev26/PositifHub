@@ -477,7 +477,7 @@ POSBAR.mount({active:'bahan',onRefresh:function(){refresh()}});
 var API="https://script.google.com/macros/s/AKfycbxIEy8C4YY0H_DJJHRWjAA38YvpD2M01Kb7H-zcvaXqnFWJk0HWnIgg2Vtj0MMivl41/exec";
 // ========================
 /* v12 (28 Nov 2026): peran "kantor" dihapus. Hak akses langsung dari akun Positif POS:
-   Owner & Admin = semua. Supervisor = semua kecuali hapus bahan & kelola divisi.
+   Owner & Admin = semua. Supervisor & Staf = melihat dan mengambil; kelola bahan, order, alat lewat izin di Pengaturan > Peran (4 Des 2026).
    Staf = ambil, request order, ubah pengambilan sendiri; tambahan lewat izin POS
    bahan_kelola (kelola bahan & stok), bahan_order (kelola order), bahan_alat (inventaris alat). */
 /* v10: tanpa "Dalam perjalanan" (order lama di tahap itu dianggap Dibelanjakan) */
@@ -510,16 +510,17 @@ var idx=function(t,id){for(var i=0;i<t.length;i++)if(t[i].id==id)return i;return
 /* ===== HAK AKSES: langsung dari akun Positif POS (peran + izin). Aturan sama dengan Code.gs ===== */
 var RLN={owner:"Owner",admin:"Admin",supervisor:"Supervisor",staf:"Staf"};
 function aksesDari(role,perm){role=String(role||"").trim().toLowerCase();perm=Array.isArray(perm)?perm:[];
-  var full=role=="owner"||role=="admin",top=full||role=="supervisor",h=function(k){return perm.indexOf(k)>=0};
-  return{role:role,full:full,kelola:top||h("bahan_kelola"),order:top||h("bahan_order"),alat:top||h("bahan_alat")}}
+  /* Supervisor tidak lagi otomatis mengelola: ikut izin di Pengaturan > Peran (bawaan hanya melihat) */
+  var full=role=="owner"||role=="admin",h=function(k){return perm.indexOf(k)>=0};
+  return{role:role,full:full,kelola:full||h("bahan_kelola"),order:full||h("bahan_order"),alat:full||h("bahan_alat")}}
 var AK=function(){return(me&&me.ak)||{}};
 var kelola=function(){return!!AK().kelola};      /* tambah/edit bahan, stok, kain, arsip */
 var bisaHapus=function(){return!!AK().full};     /* hapus bahan & kelola divisi: Owner/Admin */
 var bisaAlat=function(){return!!AK().alat};      /* inventaris alat */
-/* boleh memproses order restok: Admin/Supervisor, atau izin POS "Stok bahan: kelola order" */
+/* boleh memproses order restok: Owner/Admin, atau izin POS "Stok bahan: kelola order" */
 var bisaOrd=function(){return!!AK().order};     /* proses & batalkan order restok */
 var rlName=function(){return!me?"belum masuk":RLN[AK().role]||AK().role||"-"};
-var noEd=function(){return kelola()?"":'<div class="al y" style="margin-top:12px"><span>Anda masuk sebagai <b>'+esc(me?me.name:"-")+'</b> ('+rlName()+'). Edit bahan hanya untuk Owner, Admin, Supervisor, atau akun dengan izin POS "Stok bahan: kelola bahan &amp; stok".</span></div>'};
+var noEd=function(){return kelola()?"":'<div class="al y" style="margin-top:12px"><span>Anda masuk sebagai <b>'+esc(me?me.name:"-")+'</b> ('+rlName()+'). Edit bahan hanya untuk Owner, Admin, atau akun dengan izin POS "Stok bahan: kelola bahan &amp; stok".</span></div>'};
 function toast(m){var t=$("toast");var tx=String(m==null?'':m),ok=/^✓\s?/.test(tx);t.textContent=tx.replace(/^✓\s?/,'');if(ok)t.insertAdjacentHTML('afterbegin','<span class=mi>check_circle</span> ');t.style.display="block";clearTimeout(t._h);t._h=setTimeout(function(){t.style.display="none"},2600)}
 /* kotak konfirmasi bertema (pengganti confirm bawaan browser) */
 function ask(m,okL){return new Promise(function(res){var d=$("cf"),fin=function(v){d.onclose=null;if(d.open)d.close();res(v)};

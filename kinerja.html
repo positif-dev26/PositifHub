@@ -98,7 +98,7 @@ td input.sm{width:58px;min-height:34px;padding:4px 6px;text-align:center}
 .pl{display:flex;flex-direction:column;margin-top:8px;border-top:1px solid var(--line)}.pr{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.pr>span{flex:1;min-width:0}.pr .t{color:var(--mu);font-size:12px;min-width:38px}
 .bs{min-height:36px;padding:4px 12px;font-size:13px}
 .tp{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid #262626;border-radius:12px;background:#101010;margin-bottom:6px;cursor:pointer}.tp>span.tx{flex:1;font-size:14px}.tp .pill{flex:none}.tp input{width:20px;min-height:20px;flex:none}.tp:not(.on)>span.tx{color:var(--mu);text-decoration:line-through}
-.wsb{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px 10px;margin-bottom:6px;border-bottom:1px solid var(--line);text-align:center}.wsb small{font-size:10px;letter-spacing:.08em;color:var(--mu)}.wsb b{font:700 15px 'Barlow Condensed',sans-serif;color:var(--ac);line-height:1.1}.wsb a{font-size:11px;color:var(--mu);text-decoration:none}
+.wsb a.wsx{max-width:84px;white-space:normal;line-height:1.2;margin-top:4px;color:var(--ac)}.wsb{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px 10px;margin-bottom:6px;border-bottom:1px solid var(--line);text-align:center}.wsb small{font-size:10px;letter-spacing:.08em;color:var(--mu)}.wsb b{font:700 15px 'Barlow Condensed',sans-serif;color:var(--ac);line-height:1.1}.wsb a{font-size:11px;color:var(--mu);text-decoration:none}
 .x{border:0;background:transparent;color:inherit;font-size:15px;line-height:1;padding:0 0 0 4px;cursor:pointer;opacity:.7}
 .sopl{margin:8px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.45}
 .task>b{margin-left:auto;font-size:22px}
@@ -271,6 +271,8 @@ function MSI(n){return'<span class="ms" aria-hidden="true">'+(IC[n]||'')+'</span
 IC.jobdesk='user_attributes';IC.hasil='id_card_2';IC.unit='rule';IC.peraturan='gpp_maybe';
 function tabs(){var m=D.me,t=[];
   if(!WS&&(m.peran==='owner'||m.peran==='admin'))return t;
+  /* v10: workshop lain yang diizinkan Owner -> hanya persetujuan setoran */
+  if(m.lintas)return [['hasil','Setoran',sTg().length]];
   if(m.input)t.push(['jobdesk','Jobdesk']);
   if(m.cek||m.gaji)t.push(['hasil','Hasil kerja',nPeriksa()]);
   if(m.cek||m.gaji)t.push(['unit','Rekap unit']);
@@ -284,7 +286,9 @@ function vPilihWs(){return '<h1 style="font-size:32px">Kinerja — pilih worksho
 function render(){
   if(!WS&&(D.me.peran==='owner'||D.me.peran==='admin')){$('tabs').innerHTML='';$('v').innerHTML=vPilihWs();return}
   var lain=(D.gudang||[]).filter(function(g){return String(g.id)!==WS});
-  $('tabs').innerHTML='<div class="wsb"><small>WORKSHOP</small><b>'+esc(gN(WS).replace(/^Workshop\s+/,''))+'</b>'+((D.me.peran==='owner'||D.me.peran==='admin')&&lain.length?'<a href="kinerja.html?ws='+encodeURIComponent(lain[0].id)+'" title="Buka '+esc(wsN(lain[0].name))+'">ganti <span class=mi>swap_horiz</span></a>':'')+'</div>'+tabs().map(function(t){var ic=MSI(t[0]);
+  $('tabs').innerHTML='<div class="wsb"><small>WORKSHOP</small><b>'+esc(gN(WS).replace(/^Workshop\s+/,''))+'</b>'+((D.me.peran==='owner'||D.me.peran==='admin')&&lain.length?'<a href="kinerja.html?ws='+encodeURIComponent(lain[0].id)+'" title="Buka '+esc(wsN(lain[0].name))+'">ganti <span class=mi>swap_horiz</span></a>':'')
+   +(D.me.lintas?'<small style="margin-top:4px">SETORAN SAJA</small>'+(D.me.wsAkun?'<a class="wsx" href="kinerja.html?ws='+encodeURIComponent(D.me.wsAkun)+'" title="Kembali ke '+esc(gN(D.me.wsAkun))+'">kembali <span class=mi>undo</span></a>':''):'')
+   +(!D.me.lintas?(D.me.lintasWs||[]).filter(function(w){return w!==WS}).map(function(w){return '<a href="kinerja.html?ws='+encodeURIComponent(w)+'" class="wsx" title="Setujui setoran '+esc(gN(w))+'">setoran '+esc(gN(w).replace(/^Workshop\s+/,''))+'</a>'}).join(''):'')+'</div>'+tabs().map(function(t){var ic=MSI(t[0]);
     return '<button class="ti'+(t[0]===TAB?' on':'')+'" onclick="go(\''+t[0]+'\')"'+(t[0]===TAB?' aria-current="page"':'')+'>'+ic+t[1]+(t[2]?'<span class="bd">'+t[2]+'</span>':'')+'</button>'}).join('')
    +'<hr><button class="ti rf" onclick="load()" title="Muat ulang">'+MSI('ulang')+'Muat ulang</button>';
   var f={jobdesk:vSetor,hasil:vHasil,unit:vUnit,rekap:vRekap,peraturan:vPer,atur:vAtur}[TAB];
@@ -716,7 +720,10 @@ function lainHapus(i){var S=sopCopy(),n=S.lain[i][0];S.lain.splice(i,1);sopSimpa
 /* =================== HASIL KERJA (laporan + periksa) =================== */
 var HS='periksa',HF='',HD='',CW='';
 function kF(k){return !!k&&(!HF||kG(k)===HF)}
-function vHasil(){var gs=[...new Set(D.kar.map(kG))].filter(Boolean);if(HF&&gs.indexOf(HF)<0)HF='';
+function vHasil(){
+  if(D.me.lintas){HS='periksa';HF='';return '<div class="row" style="margin-bottom:10px"><h1 style="font-size:30px">Setoran '+esc(gN(WS).replace(/^Workshop\s+/,''))+'</h1><span class="pill ok">persetujuan lintas workshop</span></div>'
+    +'<div class="mu" style="font-size:13px;margin:-4px 0 10px">Owner mengizinkan akun Anda menyetujui setoran workshop ini. Menu lain workshop ini tidak terbuka untuk akun Anda.</div>'+hPeriksa()}
+  var gs=[...new Set(D.kar.map(kG))].filter(Boolean);if(HF&&gs.indexOf(HF)<0)HF='';
   var nP=D.akt.filter(function(a){return a.st==='tunggu'&&PERIKSA.indexOf(a.jenis)>=0&&kF(D.K[a.kid])&&bisaPeriksa(a)}).length;
   var nR=D.akt.filter(function(a){return a.jenis==='reject'&&a.st==='rak'&&(!HF||kF(D.K[a.kid]))}).length;
   var h='<div class="row" style="margin-bottom:10px"><h1 style="font-size:30px">Hasil kerja</h1>'+(D.me.gud?'<span class="pill ok">'+esc(gN(D.me.gud))+'</span>':'')+'<span class="sp"></span>'
@@ -743,6 +750,7 @@ function hPeriksa(){var h='';
      +(pr?'':bp?'<button class="btn" onclick="setorUbah(\''+a.id+'\','+d.q+')">Ubah jumlah</button><button class="btn dg" onclick="cekTolak(\''+a.id+'\')">Tolak</button><button class="btn pri" onclick="setor1(\''+a.id+'\')"><span class=mi>check</span> Setujui</button>':'<span class="pill">diperiksa Owner</span>')+'</div>'}).join('')+'</div>'
      +'<div class="mu" style="font-size:12px;margin-top:6px">Setujui = barang pindah ke tahap berikutnya sesuai jumlah (order dengan deadline terdekat didahulukan). Hitung fisik dulu; bila kurang, pakai Ubah jumlah.</div>'
     :'<div class="card mu">Tidak ada setoran yang menunggu.</div>')+'</div>';
+  if(D.me.lintas)return h;
   /* isian di luar alur produksi, dikelompokkan per orang per hari */
   var L=D.akt.filter(function(a){return a.st==='tunggu'&&a.jenis!=='setor'&&PERIKSA.indexOf(a.jenis)>=0&&kF(D.K[a.kid])}),G={},ord=[];
   L.forEach(function(a){var key=a.kid+'|'+dayOf(a.tgl);if(!G[key]){G[key]=[];ord.push(key)}G[key].push(a)});
@@ -1165,10 +1173,12 @@ function aturGaji(){var c=D.cfg,a=aturan(),pt=Object.keys(c.poin||{}),hk=HKD(),H
    +'<label class="f" style="margin-top:10px">Target mingguan per unit (satu baris: unit = target poin)</label>'+tx('a_tu',Object.keys(a.tu).map(function(u){return u+' = '+a.tu[u]}).join('\n'),'Tim Jahit Rejosari = 1200')
    +'<div class="mu" style="font-size:12px">Unit tanpa baris di sini memakai jumlah target/minggu anggotanya.</div></div></div>'
    +'<div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn pri" onclick="cfgSave(this)">Simpan aturan gaji '+esc(gN(WS))+'</button></div>'}
-function aturAkun(){var m=D.cfgAkun||{},B=akunBelum();
+function aturAkun(){var m=D.cfgAkun||{},B=akunBelum(),LT=D.cfgLintas||{};
   return '<div class="card"><h2 style="font-size:22px">Workshop per akun</h2><div class="mu" style="font-size:13px;margin-bottom:8px">Berlaku untuk semua workshop. Akun <b>supervisor &amp; staf</b> hanya bisa membuka menu Kinerja workshopnya. Akun yang belum diatur tidak bisa membuka menu Kinerja mana pun. Owner &amp; Admin bisa membuka semua workshop.</div>'
    +(B.length?'<div class="warn" style="font-size:13px;margin-bottom:8px"><span class=mi>warning</span> Belum diatur: '+B.map(function(a){return esc(a.name)}).join(', ')+'</div>':'')
-   +'<div class="scroll"><table><tr><th>AKUN POS</th><th>WORKSHOP</th></tr>'+(D.akun||[]).map(function(a){var v=m[String(a.user).toLowerCase()]||'';return '<tr><td><b>'+esc(a.name)+'</b> <span class="mu">@'+esc(a.user)+'</span></td><td><select class="akg" data-u="'+esc(a.user)+'" style="width:auto"><option value="">— belum diatur —</option>'+(D.gudang||[]).map(function(g){return '<option value="'+esc(g.id)+'"'+(String(g.id)===String(v)?' selected':'')+'>'+esc(wsN(g.name))+'</option>'}).join('')+'</select></td></tr>'}).join('')+'</table></div>'
+   +'<div class="scroll"><table><tr><th>AKUN POS</th><th>WORKSHOP</th><th>BOLEH SETUJUI SETORAN WORKSHOP LAIN</th></tr>'+(D.akun||[]).map(function(a){var un=String(a.user).toLowerCase(),v=m[un]||'',lt=LT[un]||[];return '<tr><td><b>'+esc(a.name)+'</b> <span class="mu">@'+esc(a.user)+'</span></td><td><select class="akg" data-u="'+esc(a.user)+'" style="width:auto"><option value="">— belum diatur —</option>'+(D.gudang||[]).map(function(g){return '<option value="'+esc(g.id)+'"'+(String(g.id)===String(v)?' selected':'')+'>'+esc(wsN(g.name))+'</option>'}).join('')+'</select></td>'
+     +'<td>'+(D.gudang||[]).map(function(g){return '<label class="lt" style="display:inline-flex;gap:6px;align-items:center;margin-right:12px;white-space:nowrap"><input type="checkbox" class="akl" data-u="'+esc(a.user)+'" value="'+esc(g.id)+'"'+(lt.indexOf(String(g.id))>=0?' checked':'')+'>'+esc(wsN(g.name).replace(/^Workshop\s+/,''))+'</label>'}).join('')+'</td></tr>'}).join('')+'</table></div>'
+   +'<div class="mu" style="font-size:12px;margin-top:6px">Centang workshop lain bila akun ini boleh menyetujui setoran di sana (mis. Supervisor Rejosari untuk setoran Kedawung). Di workshop itu ia hanya melihat dan menyetujui/menolak setoran; menu lain tetap tertutup. Centang workshop akunnya sendiri tidak berpengaruh.</div>'
    +'<div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn pri" onclick="akunSave(this)">Simpan workshop per akun</button></div></div>'}
 function aturAkses(){var A=D.akses||D.aksesDef||{},L=D.aksesL||{},R=['admin','supervisor','staf'],RL={admin:'Admin',supervisor:'Supervisor',staf:'Staf'};
   var kunci=[['Gaji & Tunjangan: lihat, ubah nilai, final, slip'],['Upah per jam karyawan'],['Atur: aturan gaji workshop'],['Peraturan & SOP: ubah'],['Atur: workshop per akun & hak akses']];
@@ -1192,8 +1202,9 @@ async function cfgSave(btn){var poin={},bad='';$('cp').value.split('\n').forEach
     sistemUpah:$('c_sis').value,tarif:tarif,tarifDef:+$('c_td').value||0,makanMode:$('c_mm').value,makanJam:+$('c_mj').value||0,makanRp:+$('c_mr').value||0,tunjOn:$('c_tj').checked,korAjuan:$('c_ka').checked};
   if(!(p.hasilB>p.hasilC&&p.mutuB<=p.mutuC&&p.jobB>p.jobC))return toast('Batas Baik harus lebih ketat dari batas Cukup.',1);
   var r=await run('cfgSave',p,'Aturan gaji '+gN(WS)+' tersimpan',btn);if(r&&r.cfg){D.cfg=r.cfg;simpanCache();render()}}
-async function akunSave(btn){var ak={};document.querySelectorAll('.akg').forEach(function(e){if(e.value)ak[e.dataset.u]=e.value});
-  var r=await run('cfgSave',{akun:ak},'Workshop per akun tersimpan',btn);if(r){D.cfgAkun=ak;simpanCache();render()}}
+async function akunSave(btn){var ak={},lt={};document.querySelectorAll('.akg').forEach(function(e){if(e.value)ak[e.dataset.u]=e.value});
+  document.querySelectorAll('.akl').forEach(function(e){var un=String(e.dataset.u).toLowerCase();if(e.checked&&ak[e.dataset.u]!==e.value)(lt[un]=lt[un]||[]).push(e.value)});
+  var r=await run('cfgSave',{akun:ak,lintas:lt},'Workshop per akun tersimpan',btn);if(r){D.cfgAkun=ak;D.cfgLintas=lt;simpanCache();render()}}
 async function aksesSave(btn){var A={};Object.keys(D.aksesL||{}).forEach(function(k){A[k]={admin:false,supervisor:false,staf:false}});
   document.querySelectorAll('.aks').forEach(function(e){A[e.dataset.k][e.dataset.r]=e.checked});
   var r=await run('cfgSave',{akses:A},'Hak akses tersimpan',btn);if(r){D.akses=A;simpanCache();render()}}
