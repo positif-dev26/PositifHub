@@ -76,7 +76,7 @@
       ['pesanan', 'kaoscustom', 'Kaos Custom', 'pesanan-custom.html', !!me() && (me().role === 'owner' || me().role === 'admin' || me().role === 'supervisor' || any(['pesanan', 'prod_buat', 'prod_cutting', 'prod_jahit', 'prod_finishing']))],
       ['rekap', 'rekap', 'Rekap order', 'rekap-order-custom.html', any(['rekap_kedawung', 'rekap_wonodadi'])],
       ['kinerja', 'users', 'Kinerja', 'kinerja.html', any(['kinerja_input', 'kinerja_cek', 'kinerja_gaji']), [['Kinerja Rejosari', 'kinerja.html?ws=g2', 'Rejosari', 'g2'], ['Kinerja Kedawung', 'kinerja.html?ws=g1', 'Kedawung', 'g1']]],
-      ['makloon', 'payments', 'Bayar Makloon', 'makloon.html', !!me() && me().role === 'owner']
+      ['makloon', 'payments', !!me() && me().role === 'owner' ? 'Bayar Makloon' : 'Ambil Bahan Makloon', 'makloon.html', !!me() && (me().role === 'owner' || can('prod_cutting'))] /* staf cutting: hanya catat ambil bahan */
     ];
   }
   var HUB = [['Resi Print', 'resi_print.html', 'app_resi_print'], ['Resi Video Packing', 'resi_video_packing.html', 'app_resi_video'], ['Resi Pickup Kurir', 'resi_pickup-kurir.html', 'app_resi_pickup']];
