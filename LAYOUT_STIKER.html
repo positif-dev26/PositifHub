@@ -97,6 +97,7 @@ header#tb{padding:6px 14px;padding-top:6px;min-height:0}
 .rq-r .n{font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rq-r .seg{grid-column:1/-1}
 .tw{width:44px;height:44px;display:grid;place-items:center;border-radius:8px;background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/10px 10px;overflow:hidden}
 .tw img{max-width:40px;max-height:40px;transition:transform .15s}
+.rail{max-height:100%;overflow-y:auto;scrollbar-width:none}.rail::-webkit-scrollbar{display:none}@media(min-width:861px){.rail .ib{height:52px}}
 .rail .ib[data-tg].on{background:rgba(212,255,63,.12);color:var(--acc);border-color:var(--acc);box-shadow:none}
 #bpng,#bpdf{flex-direction:column;gap:1px;height:46px;min-width:48px;padding:0 8px}#bpng .bl,#bpdf .bl{font:700 10px/1 Barlow,sans-serif;letter-spacing:.06em}
 .cpb{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px;border:1px solid var(--acc);border-radius:14px;background:#141a06;font-size:13px;font-weight:600;flex:none}
@@ -171,8 +172,9 @@ ICO.cps='<path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.
 const IC=n=>'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">'+ICO[n]+'</svg>';
 ICO.turn='<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><rect width="6" height="9" x="9" y="8" rx="1"/>';ICO.rowm='<rect width="18" height="7" x="3" y="3" rx="1"/><rect width="18" height="7" x="3" y="14" rx="1" stroke-dasharray="3 2"/>';
 const RAIL=[['d','imgp','Desain'],['k','file','Kertas'],['s','sl','Susunan'],['p','turn','Putar']];
-const MODES=[['auto','lay','Otomatis','Otomatis: banyak desain, ukuran dan jumlah per desain'],['grid','grid','Grid','Grid kolom × baris (desain pertama)'],['row','rowm','Ulang baris','Ulang baris: pola baris pertama diulang sampai lembar penuh']];
-$('rail').innerHTML=RAIL.map(r=>'<button class="ib'+(r[0]==='d'?' on':'')+'" data-tab="'+r[0]+'" title="'+r[2]+'" aria-label="'+r[2]+'">'+IC(r[1])+'<span>'+r[2]+'</span></button>').join('')+'<div class="sep"></div>'+MODES.map(m=>'<button class="ib md" data-mode="'+m[0]+'" title="'+m[3]+'" aria-label="'+m[2]+'">'+IC(m[1])+'<span>'+m[2]+'</span></button>').join('')+'<div class="sep"></div><button class="ib" data-tg="center" title="Tengahkan susunan di lembar (klik untuk nyala/mati)" aria-label="Tengahkan">'+IC('ctr')+'<span>Tengah</span></button>';
+ICO.pack='<rect width="8" height="8" x="3" y="3" rx="1"/><rect width="10" height="5" x="12" y="3" rx="1"/><rect width="5" height="10" x="3" y="12" rx="1"/><rect width="13" height="10" x="9" y="12" rx="1"/>';ICO.rst='<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>';ICO.rowg='<path d="M3 5h18"/><path d="M3 12h18"/><path d="M3 19h18"/><rect width="4" height="4" x="4" y="6" rx=".5"/><rect width="4" height="4" x="10" y="6" rx=".5"/><rect width="6" height="4" x="4" y="13" rx=".5"/>';
+const MODES=[['auto','rowg','Otomatis','Otomatis per baris: tiap desain punya baris sendiri (mudah dipotong per baris)'],['pack','pack','Padat','Padat: susunan paling hemat, posisi stiker bisa campur'],['grid','grid','Grid','Grid kolom × baris (desain pertama)'],['row','rowm','Ulang baris','Ulang baris: pola baris pertama diulang sampai lembar penuh']];
+$('rail').innerHTML=RAIL.map(r=>'<button class="ib'+(r[0]==='d'?' on':'')+'" data-tab="'+r[0]+'" title="'+r[2]+'" aria-label="'+r[2]+'">'+IC(r[1])+'<span>'+r[2]+'</span></button>').join('')+'<div class="sep"></div>'+MODES.map(m=>'<button class="ib md" data-mode="'+m[0]+'" title="'+m[3]+'" aria-label="'+m[2]+'">'+IC(m[1])+'<span>'+m[2]+'</span></button>').join('')+'<div class="sep"></div><button class="ib" data-tg="center" title="Tengahkan susunan di lembar (klik untuk nyala/mati)" aria-label="Tengahkan">'+IC('ctr')+'<span>Tengah</span></button><div class="sep"></div><button class="ib" id="rst" title="Kembalikan pengaturan dan ukuran semua desain ke awal" aria-label="Default">'+IC('rst')+'<span>Default</span></button>';
 const openTab=t=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('on',x.dataset.tab===t));document.querySelectorAll('.pn').forEach(p=>p.classList.toggle('on',p.dataset.pn===t));if(t==='p')drawRot();redraw()};
 $('rail').onclick=e=>{const m=e.target.closest('[data-mode]');if(m){ST.mode=m.dataset.mode;sync();store();later();if(ST.mode==='grid')openTab('s');return}
  const b=e.target.closest('[data-tab]');if(!b)return;openTab(b.dataset.tab);return;document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.pn').forEach(p=>p.classList.toggle('on',p.dataset.pn===b.dataset.tab));redraw()};
@@ -233,6 +235,9 @@ function drawRot(){const L=$('rl');if(!L)return;const QS=[['a','Auto'],['0','0°
  const all=DS.length&&DS.every(d=>String(d.rot==null?'a':d.rot)===String(DS[0].rot==null?'a':DS[0].rot))?String(DS[0].rot==null?'a':DS[0].rot):null;
  document.querySelectorAll('#rall button').forEach(b=>b.classList.toggle('on',b.dataset.q===all))}
 const setRot=(d,v)=>{d.rot=v==='a'?'a':+v};
+const DEF={paper:'b',pw:32,ph:48,aw:30,ah:46,unit:'cm',spacing:0,bleed:0,edge:0,rot:true,center:true,marks:'in',markL:.1,mode:'auto',cols:5,rows:11,crop:'ab',cropM:.5};
+$('rst').onclick=()=>{if(!confirm('Kembalikan ke awal?\n\n• Pengaturan kertas, susunan, tanda potong ke default\n• Ukuran semua desain kembali seperti saat diunggah (lebar 6 cm)\n\nDesain, preset simpanan dan catatan packing tetap ada.'))return;
+ Object.assign(ST,DEF);defP=null;CP=null;CPS.clear();DS.forEach(d=>{d.w=6;d.h=6*d.ph/d.pw;d.lock=false;d.rot='a';d.qty=''});cur=0;sync();store();drawList();later()};
 $('rl').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;const d=DS.find(x=>x.id==b.closest('.rq-r').dataset.id);if(!d)return;setRot(d,b.dataset.q);drawList();later()});
 $('rall').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b||!DS.length)return;DS.forEach(d=>setRot(d,b.dataset.q));drawList();later()});
 function updChip(){const ad=DS.find(x=>x.id===act)||DS[0];$('c4').textContent=ad?fv(ad.w)+' × '+fv(ad.h)+' '+ST.unit:'-'}
@@ -303,7 +308,23 @@ function layout(){const s=effSp(),b=ST.bleed,pad=ST.marks==='reg'?REGPAD:0,e=ST.
   if(Up)cands.push(run(Up,Rt));if(Rt)cands.push(run(Rt,Up));
   let best=null;for(const c of cands){const n=cnt({sheets:c}),sc=[c.length,-n,rotN({sheets:c})];if(!best||sc[0]<best.sc[0]||(sc[0]===best.sc[0]&&(sc[1]<best.sc[1]||(sc[1]===best.sc[1]&&sc[2]<best.sc[2]))))best={c,sc}}
   if(best)out.sheets=best.c.filter(x=>x.items.length);
- }else{
+ }else if(ST.mode==='auto'){
+  /* Otomatis per baris: tiap desain mengisi baris sendiri (kiri→kanan), desain berikutnya mulai baris baru.
+     Jml diisi = ditaruh dulu sesuai jumlah; Jml kosong = sisa baris dibagi rata berurutan (A di atas, lalu B, C). */
+  const P=[];DS.forEach(d=>{const it={d,fw:d.w+2*b,fh:d.h+2*b},q0=parseInt(d.qty)||0,qs=isMan(d)?[qd(d)]:ST.rot?[0,1]:[0];let best=null;
+   qs.forEach(q=>{const r=q%2,w=r?it.fh:it.fw,h=r?it.fw:it.fh;if(h>UH+E)return;const per=Math.floor((UW+s+E)/(w+s));if(per<1)return;
+    const sc=q0?Math.ceil(q0/per)*(h+s):-(per/(h+s));if(!best||sc<best.sc-E)best={q,r,w,h,per,sc}});
+   if(!best){if(!out.errs.includes(d))out.errs.push(d);return}P.push({d,it,q0,...best})});
+  const sheets=[];let sh=null,y=0;const nsh=()=>{sh={items:[]};sheets.push(sh);y=0};
+  const addRow=(p,n)=>{if(!sh||(y>0&&y+p.h>UH+E))nsh();for(let i=0;i<n;i++)sh.items.push({d:p.d,x:i*(p.w+s),y,w:p.w,h:p.h,r:p.r,q:p.q,fw:p.it.fw,fh:p.it.fh});y+=p.h+s};
+  P.filter(p=>p.q0).forEach(p=>{let left=p.q0;while(left>0){const n=Math.min(left,p.per);addRow(p,n);left-=n}});
+  const F=P.filter(p=>!p.q0);
+  if(F.length){if(!sh)nsh();let room=UH-y+s;const rows=F.map(()=>0);let more=true;
+   while(more){more=false;F.forEach((p,i)=>{if(p.h+s<=room+E){rows[i]++;room-=p.h+s;more=true}})}
+   if(rows.every(n=>!n)){nsh();room=UH+s;more=true;while(more){more=false;F.forEach((p,i)=>{if(p.h+s<=room+E){rows[i]++;room-=p.h+s;more=true}})}}
+   F.forEach((p,i)=>{for(let k=0;k<rows[i];k++)addRow(p,p.per)})}
+  out.sheets=sheets.filter(x=>x.items.length);
+ }else if(ST.mode==='pack'){
   const list=[],fills=[];DS.forEach(d=>{const it={d,fw:d.w+2*b,fh:d.h+2*b},q=parseInt(d.qty)||0;if(q>0)for(let i=0;i<q;i++)list.push(it);else fills.push(it)});
   const cands=[];
   if(DS.length===1){const it=fills.length?fills[0]:list[0],q=fills.length?0:list.length;
