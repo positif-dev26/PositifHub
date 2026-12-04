@@ -112,7 +112,7 @@ function mkMigrasi_() {
   P.setProperty('MK_MIG', new Date().toISOString());
 }
 function mkOwner_(u) { try { ownerOnly_(u); return true; } catch (e) { return false; } }
-function mkCut_(u) { if (mkOwner_(u)) return true; try { need_(u, 'prod_cutting'); return true; } catch (e) { return false; } }
+function mkCut_(u) { if (mkOwner_(u) || isAdm_(u)) return true; try { need_(u, 'prod_cutting'); return true; } catch (e) { return false; } }
 /* master bahan ada di Makloon Atur → data.bahan {p: profit default %, L: [{id,n,sat,beli,pr,ar}]} */
 function mkSet_() { const s = mkRows_('set').filter(function (r) { return r.id === 'main'; })[0]; return s ? mkJ_(s.data, {}) : {}; }
 function mkBahanHarga_(x, p) { const pr = x.pr !== '' && x.pr != null ? +x.pr : +p, beli = +x.beli || 0; return beli ? Math.ceil(beli * (1 + (pr || 0) / 100) / 500) * 500 : 0; }
