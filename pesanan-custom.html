@@ -1174,7 +1174,7 @@ function snapSave() {
   snapT = setTimeout(() => IDB.set('ppc:' + S.user.username, { ver: S.ver, t: Date.now(), role: S.user.role, master: S.master, orders: S.orders, customers: S.customers }), 700);
 }
 function applyData(j) {
-  S.master = mergeMaster(j.master);
+  S.master = mergeMaster(j.master); kopSimpan();
   S.orders = j.orders || []; S.customers = j.customers || [];
   S.ver = j.ver != null ? j.ver : S.ver;
   if (j.arsip != null) S.arsipN = j.arsip;
@@ -1196,7 +1196,7 @@ async function boot(keep) {
   if (!keep && !S.demo) {
     const snap = await IDB.get('ppc:' + S.user.username);
     if (snap && snap.master && snap.role === S.user.role) {
-      S.master = mergeMaster(snap.master); S.orders = snap.orders || []; S.customers = snap.customers || []; S.ver = snap.ver;
+      S.master = mergeMaster(snap.master); kopSimpan(); S.orders = snap.orders || []; S.customers = snap.customers || []; S.ver = snap.ver;
       S.view = 'list'; S.edit = null; S.editCustomer = null; S.mEdit = null; S.mDirty = false;
       setSync('Menyinkronkan...'); render(); startPoll();
       syncCheck(false);
@@ -2931,6 +2931,8 @@ function NC(M) {
     judul: Object.assign({ inv: 'INVOICE', po: 'PURCHASE ORDER', rk: 'REKAP TAGIHAN' }, t.judul || {})
   };
 }
+/* kop disimpan di perangkat supaya nota Bayar Makloon memakai kop yang sama */
+function kopSimpan() { try { const c = NC(); localStorage.setItem('positif_kop', JSON.stringify({ nama: c.nama, sub: c.sub, wa: c.wa, tiktok: c.tiktok, ig: c.ig, email: c.email, alamat: c.alamat, logo: c.logo ? imgSrc(c.logo) : LOGO })); } catch (e) { } }
 function imgSrc(x) { return !x ? '' : typeof x === 'string' ? x : thumbSrc(x, true); }
 function rekLines(M) { return NC(M).rek.map(r => [r.bank, r.no].filter(Boolean).join(' ') + (r.an ? ' a.n. ' + r.an : '')); }
 function aHead(title, no, extra, M) {
@@ -3843,7 +3845,7 @@ const ACT = {
     try {
       if (S.demo) localStorage.setItem('ppc_hpp', JSON.stringify(S.hpp)); else await api('saveHpp', { hpp: S.hpp });
       S.hppDirty = false;
-      await api('saveMaster', { master: S.mEdit }); S.master = clone(S.mEdit); S.mDirty = false;
+      await api('saveMaster', { master: S.mEdit }); S.master = clone(S.mEdit); kopSimpan(); S.mDirty = false;
       rerenderMain(); toast('Harga jersey diterapkan: ' + r.bahan + ' bahan');
     } catch (e) { toast(e.message, true); } finally { loading(false); }
   },
@@ -4235,7 +4237,7 @@ const ACT = {
         S.mEdit.produk.filter(x => x.bahanSumber === 'jersey' && S.hpp && S.hpp.jer && S.hpp.jer[x.id]).forEach(jp => { if (jp.hargaBahan || Object.keys(S.hpp.jer[jp.id].meter || {}).length) jerseyGenerate(jp, S.mEdit); });
         if (S.hppDirty) { if (S.demo) localStorage.setItem('ppc_hpp', JSON.stringify(S.hpp)); else await api('saveHpp', { hpp: S.hpp }); S.hppDirty = false; }
       }
-      await api('saveMaster', { master: S.mEdit }); S.master = clone(S.mEdit); S.mDirty = false; rerenderMain(); toast('Master disimpan'); }
+      await api('saveMaster', { master: S.mEdit }); S.master = clone(S.mEdit); kopSimpan(); S.mDirty = false; rerenderMain(); toast('Master disimpan'); }
     catch (e) { toast(e.message, true); } finally { loading(false); }
   },
   mAddBaris: el => { const p = S.mEdit.produk[+el.dataset.pi]; (p.baris = p.baris || []).push({ nama: 'Baris ' + (p.baris.length + 1), ukuran: [] }); S.mDirty = true; rerenderMain(); },
