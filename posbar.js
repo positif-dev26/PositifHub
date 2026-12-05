@@ -1,3 +1,5 @@
+/* TEMA: pastikan tema.js (mode terang/gelap bersama) termuat sedini mungkin */
+(function(){if(window.POSTHEME)return;try{if(document.readyState==='loading'){document.write('<script src="tema.js?v=1"><\/script>')}else{var s=document.createElement('script');s.src='tema.js?v=1';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
 /* =====================================================================
    POSBAR — menu atas Positif POS untuk aplikasi terpisah
    (Stok Bahan Baku, Rekap Order Custom). Memakai login Positif POS yang
@@ -109,22 +111,16 @@
     '.pbar .pb-sync i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ddf9a;margin-right:6px;box-shadow:0 0 8px #4ddf9a}.pbar .pb-sync.off i{background:#ff6b6b;box-shadow:0 0 8px #ff6b6b}' +
     '.pbar .pb-ib{display:inline-grid;place-items:center;width:38px;height:38px;padding:0;border:1px solid rgba(212,255,63,.3);background:#060606;color:#f4f4f2;border-radius:10px;cursor:pointer;flex:none}.pbar .pb-ib:hover{border-color:#d4ff3f;color:#d4ff3f}.pbar .pb-ib .pb-ico{font-size:20px}' +
     '.pb-hint{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:400;background:rgba(24,24,24,.92);color:#fff;padding:10px 16px;border-radius:12px;font:500 14px Barlow,system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.4)}' +
-    '@media(max-width:860px){.pbar{flex-wrap:wrap;gap:6px 10px;padding:6px 10px}.pbar .pb-logo img{height:28px}.pbar .pb-nav{order:3;flex:1 0 100%;margin-left:0}.pbar .pb-clk .pb-cd{display:none}.pbar .pb-nv{padding:8px 11px}}' +
+    '@media(max-width:860px){.pbar{flex-wrap:wrap;gap:6px 10px;padding:6px 10px}.pbar .pb-logo img{height:28px}.pbar .pb-nav{order:3;flex:1 0 100%;margin-left:0}.pbar .pb-clk .pb-cd{display:none}.pbar .pb-sync{display:none}.pbar .pb-nv{padding:8px 11px}}' +
     /* HP: baris atas seragam = Logo · jam · muat ulang · terang/gelap · akun (ikon). PC tidak berubah. */
-    /* titik status sinkron (PC & HP): abu = offline · merah berkedip = menyinkronkan · merah = tersinkron */
-    '.pbar .pb-sync i,.pbar #sync i{background:var(--sy-off,#8f8f8a)!important;box-shadow:none!important}' +
-    '.pbar [data-st=ok] i{background:var(--sy-ok,#ff0000)!important}' +
-    '.pbar [data-st=sync] i{background:var(--sy-run,#ff0000)!important;animation:pbBlink 1s ease-in-out infinite}' +
-    '.pbar .pb-aci{display:none}@keyframes pbBlink{50%{opacity:.2}}@media(prefers-reduced-motion:reduce){.pbar [data-st=sync] i{animation:none!important}}' +
+    '.pbar .pb-aci{display:none}' +
     '@media(max-width:860px){' +
       '.pbar{gap:6px 8px}.pbar .pb-tools{gap:6px}' +
       '.pbar .pb-ib,.pbar .pb-tools .ib{display:inline-grid;place-items:center;width:38px;height:38px}' +
       '.pbar .pb-acc{display:inline-grid;place-items:center;width:38px;height:38px;padding:0;border-radius:10px}' +
       '.pbar .pb-acc .pb-an,.pbar .pb-acc .pb-acr{display:none}.pbar .pb-acc .pb-aci{display:block}.pbar .pb-acc .pb-ico{font-size:24px}' +
-      '.pbar .pb-sync,.pbar #sync{display:inline-flex!important;align-items:center;justify-content:center;font-size:0!important;margin:0 2px!important}' +
-      '.pbar .pb-sync i,.pbar #sync i{width:11px;height:11px;margin:0!important;background:var(--sy-off,#8f8f8a)!important;box-shadow:none!important}' +
-      '.pbar [data-st=ok] i{background:var(--sy-ok,#ff0000)!important;box-shadow:none!important}' +
-      '.pbar [data-st=sync] i{background:var(--sy-run,#ff0000)!important;box-shadow:none!important;animation:pbBlink 1s ease-in-out infinite}' +
+      '.pbar .pb-tools>button:first-of-type{position:relative}' +
+      '.pbar:has(.pb-sync.off,#sync.off) .pb-tools>button:first-of-type::after{content:"";position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:#ff6b6b;box-shadow:0 0 6px #ff6b6b}' +
     '}';
 
   var HR = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'], BL = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -138,14 +134,10 @@
 
   /* status sinkron di menu atas (titik hijau = tersinkron, merah = offline). Modul boleh memanggil POSBAR.setSync(ok, teks) */
   function hm2() { var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; }; return p(d.getHours()) + ':' + p(d.getMinutes()); }
-  /* status sinkron = titik besar: abu = offline, merah berkedip = sedang menyinkronkan, hijau = tersinkron.
-     setSync(true) tersinkron · setSync(false) offline · setSync('sync') sedang menyinkronkan (atau teks pesan "Menyinkronkan/Menyimpan/Menghubungkan"). */
   function setSync(ok, msg) {
     var e = document.getElementById('pbsync'); if (!e) return;
-    var st = ok === 'sync' ? 'sync' : !ok ? 'off' : (/menyinkron|menyimpan|menghubung|memuat/i.test(msg || '') ? 'sync' : 'ok');
-    e.classList.toggle('off', st === 'off'); e.dataset.st = st;
-    var t = e.querySelector('.pb-st'), txt = msg || (st === 'sync' ? 'Menyinkronkan...' : st === 'ok' ? 'Tersinkron ' + hm2() : 'Offline');
-    if (t) t.textContent = txt; e.title = txt;
+    e.classList.toggle('off', !ok);
+    var t = e.querySelector('.pb-st'); if (t) t.textContent = msg || (ok ? 'Tersinkron ' + hm2() : 'Offline');
   }
   function hint(m) {
     var o = document.querySelector('.pb-hint'); if (o) o.remove();
@@ -210,7 +202,7 @@
       tools.forEach(function (el) { if (el) tl.appendChild(el); });
       bar.addEventListener('click', function (e) {
         var rf = e.target.closest('[data-pbr]'); if (rf) { closeMenu(); if (o.onRefresh) o.onRefresh(); else location.reload(); return; }
-        var tm = e.target.closest('[data-pbt]'); if (tm) { if (o.onTheme) o.onTheme(); else hint('Mode terang/gelap belum tersedia di halaman ini'); return; }
+        var tm = e.target.closest('[data-pbt]'); if (tm) { if (o.onTheme) o.onTheme(); else if (window.POSTHEME) window.POSTHEME.toggle(); else hint('Mode terang/gelap belum tersedia di halaman ini'); return; }
         var b = e.target.closest('[data-pbm]'); if (!b) return; e.stopPropagation();
         if (menuEl && menuEl.classList.contains('on') && menuEl.dataset.k === b.dataset.pbm) { closeMenu(); return; }
         if (b.dataset.pbm.indexOf('g:') === 0) { var G = MENU().filter(function (x) { return x[0] === b.dataset.pbm.slice(2); })[0]; openMenu(b, G[5].map(function (x) { return '<a href="' + x[1] + '"' + (x[3] && x[3] === (new URLSearchParams(location.search).get('ws') || '') ? ' class="cur"' : '') + '>' + x[0] + '</a>'; }).join('')); }
