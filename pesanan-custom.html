@@ -812,6 +812,33 @@ html[data-theme="light"] .login img{filter:none}
 /* bayangan kolom pertama tabel riwayat/harga: terlalu pekat di latar terang */
 @media(max-width:860px){html[data-theme="light"] .hview .pgrid th:first-child,html[data-theme="light"] .hview .pgrid td:first-child{box-shadow:6px 0 8px -6px rgba(0,0,0,.18)}}
 </style>
+<style id="pc-bar">
+/* ===== HP: bar bawah Kaos Custom disamakan dengan modul lain (Produksi, Stok Bahan Baku, dst) =====
+   Modul lain: ikon 26px dengan margin 3px atas-bawah (pil kuning 58x32 pas mengelilingi ikon),
+   min-width tombol 56px. Di sini ikon hanya 20px tanpa margin (aturan margin lama menarget svg.i,
+   padahal ikonnya span.ms.i) sehingga label naik ~12px dan pil tidak pas. Selektor dibuat lebih
+   spesifik karena CSS ikon (#mscss) disuntik lewat JS setelah halaman dimuat. */
+@media(max-width:760px){
+ html body .rail button{min-width:56px}
+ html body .rail button .ms.i{font-size:26px;margin:3px 0;flex:none}
+ html[data-theme="light"] body .rail button.on .ms{color:var(--acc-t)}
+ html[data-theme="dark"] body .rail button.on .ms{color:var(--acc)}
+}
+
+/* ===== menu "Lainnya" (HP): sama dengan Stok Bahan Baku ===== */
+.rail .rmo,.rmm{display:none}
+@media(max-width:760px){
+ .rail button.mr{display:none}
+ .rail .rmo{display:flex}
+ .rmm{position:fixed;right:10px;bottom:calc(70px + env(safe-area-inset-bottom,0px));z-index:40;flex-direction:column;gap:2px;min-width:230px;padding:6px;border-radius:16px;border:1px solid rgba(212,255,63,.45);background:var(--card);box-shadow:0 14px 40px #000}
+ .rmm.o{display:flex}
+ .rmm button{display:flex;align-items:center;gap:10px;min-height:48px;padding:11px 16px;border:0;border-radius:10px;background:transparent;color:var(--text);font:600 15px Barlow,sans-serif;text-align:left;cursor:pointer}
+ .rmm button .ms.i{font-size:22px;margin:0}
+ .rmm button:hover,.rmm button.on{background:rgba(212,255,63,.12)}
+ html[data-theme="light"] .rmm{background:#fff;border-color:rgba(165,185,0,.6);box-shadow:0 14px 34px -12px rgba(0,0,0,.35)}
+ html[data-theme="light"] .rmm button:hover,html[data-theme="light"] .rmm button.on{background:rgba(212,255,63,.28)}
+}
+</style>
 </head>
 <body>
 <div id="app"></div>
@@ -1733,9 +1760,12 @@ function render() {
   document.body.classList.toggle('embed', !!S.embed);
   if (!S.user) { $app.innerHTML = loginView(); return; }
   const on = railOn();
+  /* HP: kalau menu lebih dari 5, 4 menu pertama tampil di bar bawah, sisanya masuk popup "Lainnya" (pola sama dengan Stok Bahan Baku) */
+  const RI = railItems(), RIB = RI.filter(x => x !== '-'), OV = RIB.length > 5 ? RIB.slice(4) : [], ovk = OV.map(x => x[0]);
+  const rbtn = (x, cls) => `<button class="${cls}" data-act="${x[0] === 'new' ? 'newOrder' : 'nav'}" data-v="${x[0]}" title="${x[2]}">${ic(x[1])}<span>${x[2]}</span></button>`;
   $app.innerHTML = `${S.embed ? '' : headerHTML()}
-  <div class="shell"><aside class="rail">${railItems().map(x => x === '-' ? '<hr>' : `<button class="${on === x[0] ? 'on' : ''}" data-act="${x[0] === 'new' ? 'newOrder' : 'nav'}" data-v="${x[0]}" title="${x[2]}">${ic(x[1])}<span>${x[2]}</span></button>`).join('')}</aside>
-  <div class="content" id="main">${mainView()}</div></div>`;
+  <div class="shell"><aside class="rail">${RI.map(x => x === '-' ? '<hr>' : rbtn(x, (on === x[0] ? 'on' : '') + (ovk.indexOf(x[0]) > -1 ? ' mr' : ''))).join('')}${OV.length ? `<button class="rmo${ovk.indexOf(on) > -1 ? ' on' : ''}" data-act="moreRail" aria-label="Lainnya" title="Lainnya">${ic('more_horiz')}<span>Lainnya</span></button>` : ''}</aside>
+  <div class="content" id="main">${mainView()}</div></div>${OV.length ? `<div class="rmm" id="rmm">${OV.map(x => rbtn(x, on === x[0] ? 'on' : '')).join('')}</div>` : ''}`;
   afterRender();
   histSync(_y);
 }
@@ -3850,7 +3880,10 @@ document.addEventListener('click', e => {
   e.preventDefault(); f(el, e);
 });
 
+/* popup "Lainnya": klik di luar tombolnya menutup popup */
+document.addEventListener('click', e => { if (e.target.closest('[data-act="moreRail"]')) return; const m = document.getElementById('rmm'); if (m) m.classList.remove('o'); });
 const ACT = {
+  moreRail: () => { const m = document.getElementById('rmm'); if (m) m.classList.toggle('o'); },
   nav: async el => { closeDrop(); if (!(await leaveEdit())) return; S.view = el.dataset.v; S.edit = null; S.editCustomer = null; if (MASTER_VIEWS.indexOf(el.dataset.v) > -1 && !S.mEdit) S.mEdit = clone(S.master); if (el.dataset.v === 'master' || el.dataset.v === 'settings') { if (!S.mEdit) S.mEdit = clone(S.master); } H.fresh = true; render(); window.scrollTo(0, 0); },
   logout: () => logout(),
   setApi: () => {
