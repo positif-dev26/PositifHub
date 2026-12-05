@@ -16,7 +16,7 @@
     if (document.querySelector('link[data-tema-terang]')) return;
     var base = '', ss = document.getElementsByTagName('script');
     for (var i = 0; i < ss.length; i++) { var m = (ss[i].getAttribute('src') || '').match(/^(.*?)tema\.js/); if (m) { base = m[1]; break; } }
-    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = base + 'tema-terang.css?v=4'; l.setAttribute('data-tema-terang', '1');
+    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = base + 'tema-terang.css?v=5'; l.setAttribute('data-tema-terang', '1');
     (document.head || root).appendChild(l);
   })();
 
