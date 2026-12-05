@@ -72,16 +72,19 @@
   /* menu utama: [kunci, ikon, label, file, boleh dibuka?] — samakan dengan inti.js */
   function MENU() {
     var jual = can('riwayat') ? 'penjualan.html#riwayat' : 'penjualan.html#laporan';
+    /* izin buka menu: sub menu hanya yang boleh dibuka */
+    var prd = any(['prod_lihat', 'prod_buat']) ? [['Produksi Jersey', 'produksi.html#produksi', 'Jersey', '', 'prod_jersey'], ['Produksi Kaos', 'produksi.html#produksiK', 'Kaos', '', 'prod_kaos']].filter(function (x) { return can(x[4]); }) : [];
+    var kin = any(['kinerja_input', 'kinerja_cek', 'kinerja_gaji']) ? [['Kinerja Rejosari', 'kinerja.html?ws=g2', 'Rejosari', 'g2', 'kinerja_r'], ['Kinerja Kedawung', 'kinerja.html?ws=g1', 'Kedawung', 'g1', 'kinerja_k']].filter(function (x) { return can(x[4]); }) : [];
     return [
       ['kasir', 'receipt', 'Kasir', 'kasir.html', can('kasir')],
       ['penjualan', 'chart', 'Penjualan', jual, any(['riwayat', 'laporan'])],
       ['produk', 'box', 'Produk', 'produk.html', any(['produk_edit', 'harga_edit', 'stok_ubah', 'kasir'])],
-      ['bahan', 'stacks', 'Stok bahan baku', 'stok-bahan-baku-v9.html', !!me()],
-      ['produksi', 'factory', 'Produksi', 'produksi.html', any(['prod_lihat', 'prod_buat']), [['Produksi Jersey', 'produksi.html#produksi', 'Jersey'], ['Produksi Kaos', 'produksi.html#produksiK', 'Kaos']]],
-      ['pesanan', 'kaoscustom', 'Kaos Custom', 'pesanan-custom.html', !!me() && (me().role === 'owner' || me().role === 'admin' || me().role === 'supervisor' || any(['pesanan', 'prod_buat', 'prod_cutting', 'prod_jahit', 'prod_finishing']))],
+      ['bahan', 'stacks', 'Stok bahan baku', 'stok-bahan-baku-v9.html', can('bahan_buka')],
+      ['produksi', 'factory', 'Produksi', 'produksi.html', prd.length > 0, prd],
+      ['pesanan', 'kaoscustom', 'Kaos Custom', 'pesanan-custom.html', can('pesanan')],
       ['rekap', 'rekap', 'Rekap order', 'rekap-order-custom.html', any(['rekap_kedawung', 'rekap_wonodadi'])],
-      ['kinerja', 'users', 'Kinerja', 'kinerja.html', any(['kinerja_input', 'kinerja_cek', 'kinerja_gaji']), [['Kinerja Rejosari', 'kinerja.html?ws=g2', 'Rejosari', 'g2'], ['Kinerja Kedawung', 'kinerja.html?ws=g1', 'Kedawung', 'g1']]],
-      ['makloon', 'payments', !!me() && me().role === 'owner' ? 'Bayar Makloon' : 'Ambil Bahan Makloon', 'makloon.html', !!me() && (me().role === 'owner' || can('prod_cutting'))] /* staf cutting: hanya catat ambil bahan */
+      ['kinerja', 'users', 'Kinerja', 'kinerja.html', kin.length > 0, kin],
+      ['makloon', 'payments', !!me() && me().role === 'owner' ? 'Bayar Makloon' : 'Ambil Bahan Makloon', 'makloon.html', !!me() && (me().role === 'owner' || can('makloon_ambil'))] /* staf: hanya catat ambil bahan */
     ];
   }
   var HUB = [['Resi Print', 'resi_print.html', 'app_resi_print'], ['Resi Video Packing', 'resi_video_packing.html', 'app_resi_video'], ['Resi Pickup Kurir', 'resi_pickup-kurir.html', 'app_resi_pickup']];

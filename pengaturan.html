@@ -14,6 +14,12 @@
 <link rel="stylesheet" href="tema.css?v=20261205d">
 <link rel="stylesheet" href="ikon.css?v=20261130b">
 <style>
+/* ganti username & perangkat aktif */
+.urn{display:inline-grid;place-items:center;width:24px;height:24px;margin:0 2px 0 4px;padding:0;border:0;border-radius:6px;background:none;color:var(--muted);cursor:pointer;vertical-align:middle}.urn:hover{color:var(--text);background:var(--line)}.urn .ico{font-size:17px}
+.dvc{margin:14px 0}.dvh{display:flex;align-items:center;justify-content:space-between;gap:10px}.dvh .btn{display:inline-flex;align-items:center;gap:6px}
+.dvu{border-top:1px solid var(--line);padding:10px 0 4px}.dvn{margin-bottom:6px}
+.dvr{display:flex;align-items:center;gap:10px;padding:6px 0}.dvr>.mi{font-size:22px;color:var(--muted)}.dvd{flex:1;min-width:0;display:flex;flex-direction:column}.dvd small{font-size:12px}
+
 /* Peran & Pengguna v2 */
 .pdb{position:fixed;right:18px;z-index:70;display:flex;gap:8px;align-items:center}
 .pdb .btn{box-shadow:0 8px 24px -8px #000}.pdb .pds{display:inline-flex;align-items:center;gap:6px;font-weight:700}.pdb .pds .ms{font-size:19px}
@@ -60,7 +66,7 @@ div.pt.udt{border-color:rgba(212,255,63,.6)!important}
 <div id="zm" class="modal" onclick="if(event.target===this)zClose()"><div class="card wide" id="zmc"></div></div>
 <div id="plabels"></div>
 <script>window.PAGE_TABS=["pengguna", "peran", "cadangan"];window.PAGE_HOME="pengguna";</script>
-<script src="inti.js?v=20261203d"></script>
+<script src="inti.js?v=20261205p"></script>
 <script src="popback.js?v=20261203b"></script>
 <script>
 /* izin 'gudang' tidak dipakai lagi: menu Workshop & Atur produksi khusus Admin/Owner */
@@ -126,6 +132,35 @@ async function uPinLihat(un,btn){if(!OWN())return toast('Hanya Owner yang bisa m
  btn.disabled=true;let r;try{r=await api('userPinView',un)}catch(e){btn.disabled=false;return toast(e.message,1)}btn.disabled=false;
  if(!r||!r.pin)return toast('PIN belum tercatat. Akan terlihat setelah orangnya login ulang, atau atur PIN baru lewat ikon kunci.',1);
  const e=pvEl(un);if(e)e.textContent=' · PIN: '+r.pin;btn.innerHTML=IC('visibility_off');PVT[un]=setTimeout(()=>pvHide(un),10000)}
+/* Ganti username (khusus Owner). PIN tetap sama bila sudah tercatat; kalau belum, diminta PIN baru. */
+async function uRename(un){const x=USERS.find(y=>y.u===un);if(!x)return;if(!OWN())return toast('Hanya Owner yang bisa mengganti username.',1);
+ if(PD&&pdDiff().length)return toast('Simpan atau batalkan dulu perubahan yang belum disimpan.',1);
+ let nu=await uiPrompt('Username baru untuk '+x.n+' (sekarang @'+x.u+'). Huruf kecil, angka, titik, atau strip; 3-20 karakter.',x.u);if(nu===null)return;nu=nu.trim().toLowerCase();
+ if(nu===x.u)return;if(!/^[a-z0-9._-]{3,20}$/.test(nu))return toast('Username 3-20 karakter: huruf kecil, angka, titik, strip.',1);
+ if(USERS.some(y=>y.u===nu))return toast('Username @'+nu+' sudah dipakai.',1);
+ const me=x.u===USR;if(!(await uiConfirm('Ganti @'+x.u+' menjadi @'+nu+'?'+(me?' Anda akan keluar dan masuk lagi dengan username baru (PIN tetap sama).':' Perangkat '+x.n+' akan keluar; masuk lagi dengan username baru (PIN tetap sama).'),'Ganti')))return;
+ let r;try{r=await api('userRename',{u:x.u,nu})}catch(e){
+  if(!/PIN_PERLU/.test(e.message))return toast(e.message,1);
+  const p=await uiPrompt(e.message.replace(/^PIN_PERLU\s*/,'')+' (4-10 angka)','',{num:1});if(p===null)return;
+  if(!/^\d{4,10}$/.test(p.trim()))return toast('PIN harus 4-10 angka.',1);
+  try{r=await api('userRename',{u:x.u,nu,pin:p.trim()})}catch(e2){return toast(e2.message,1)}}
+ applyU(r);PTO.delete(x.u);
+ if(r.self){try{localStorage.setItem('positif_user',nu);sessionStorage.setItem('positif_lmsg','Username diganti menjadi @'+nu+'. Masuk lagi dengan PIN yang sama.')}catch(e){}window.LU=nu;logout(1);return}
+ toast('Username '+x.n+' sekarang @'+nu+'.');DEVS=null;uRef()}
+/* Perangkat aktif (khusus Owner): batas per akun Staf 1, Supervisor 2, Owner/Admin 3 */
+let DEVS=null,DEVL=false;
+const tglJ=t=>{if(!t)return'sebelum batas perangkat dipasang';const d=new Date(t);return d.toLocaleDateString('id-ID',{day:'numeric',month:'short'})+' '+d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})};
+function devHtml(){const mx=(DEVS&&DEVS.max)||{staf:1,supervisor:2,admin:3,owner:3};
+ let h='<div class="dvh"><b>Perangkat aktif</b><button class="btn sec" onclick="devLoad()"'+(DEVL?' disabled':'')+'>'+IC('refresh')+(DEVS?' Muat ulang':' Lihat perangkat')+'</button></div><p class="muted" style="margin:4px 0 10px;font-size:13px">Satu akun hanya boleh masuk di '+mx.staf+' perangkat (Staf), '+mx.supervisor+' (Supervisor), '+mx.admin+' (Owner/Admin). Masuk di perangkat baru otomatis mengeluarkan perangkat paling lama.</p>';
+ if(DEVL)return h+'<p class="muted">Memuat...</p>';if(!DEVS)return h;
+ const L=DEVS.list||[];if(!L.length)return h+'<p class="muted">Belum ada perangkat tercatat.</p>';
+ const g={};L.forEach(d=>{(g[d.u]=g[d.u]||[]).push(d)});
+ return h+Object.keys(g).map(u=>{const x=USERS.find(y=>y.u===u),n=x?x.n:g[u][0].n,lim=mx[x?x.r:'staf']||1;
+  return '<div class="dvu"><div class="dvn"><b>'+esc(n)+'</b> <span class="muted">@'+esc(u)+' · '+g[u].length+'/'+lim+'</span></div>'+g[u].map(d=>'<div class="dvr"><span class="mi" aria-hidden="true">'+(/iPhone|Android|iPad/.test(d.d)?'smartphone':'computer')+'</span><span class="dvd">'+esc(d.d||'Perangkat lama')+'<small class="muted">Masuk '+tglJ(d.t)+'</small></span>'+(d.me?'<span class="chp on" style="pointer-events:none">Perangkat ini</span>':'<button class="btn sec" onclick="devKick(\''+d.k+'\')">Keluarkan</button>')+'</div>').join('')+'</div>'}).join('')}
+function devRef(){const e=document.getElementById('devc');if(e)e.innerHTML=devHtml()}
+async function devLoad(){DEVL=true;devRef();try{DEVS=await api('sessList')}catch(e){toast(e.message,1)}DEVL=false;devRef()}
+async function devKick(k){const d=((DEVS&&DEVS.list)||[]).find(x=>x.k===k);if(!d)return;if(!(await uiConfirm('Keluarkan '+d.n+' dari '+(d.d||'perangkat ini')+'?','Keluarkan',true)))return;
+ try{DEVS=await api('sessKick',k);toast(d.n+' dikeluarkan dari '+(d.d||'perangkat')+'.')}catch(e){toast(e.message,1)}devRef()}
 function uDel2(un){const x=USERS.find(y=>y.u===un);if(aLock(x))return aMsg();uDel(un)}
 function pdUnload(e){if(PD&&pdDiff().length){e.preventDefault();e.returnValue=''}}
 function pdRef(){if(tab==='pengguna'||tab==='peran')vPengaturan();else pdBar()}
@@ -150,7 +185,7 @@ function kelWs(id,ws){const g=D().kel.find(q=>q.id===id);if(!g)return;g.ws=ws;pd
 async function kelDel(id){const d=D(),g=d.kel.find(q=>q.id===id);if(!g)return;const M=members(d,id);
  if(!(await askC('Hapus kelompok '+kN(g)+'?'+(M.length?' '+M.length+' anggotanya pindah ke Staf umum.':''),'Hapus')))return;
  M.forEach(x=>{const s=uSt(d,x);delete d.uk[x.u];s.plus=[];s.minus=[]});d.kel=d.kel.filter(q=>q.id!==id);RT='staf';pdRef()}
-const KSAR=[['Jahit',['prod_lihat','prod_jahit']],['Cutting',['prod_lihat','prod_bahan','prod_cutting']],['Finishing',['prod_lihat','prod_finishing']],['Kasir & Packing',['kasir','riwayat','app_resi_print','app_resi_video','app_resi_pickup']],['Admin Online',['riwayat','pesanan','app_resi_print','app_resi_video','app_resi_pickup','app_layout']]];
+const KSAR=[['Jahit',['prod_lihat','prod_jahit','prod_jersey','prod_kaos','pesanan','bahan_buka']],['Cutting',['prod_lihat','prod_bahan','prod_cutting','prod_jersey','prod_kaos','pesanan','bahan_buka','makloon_ambil']],['Finishing',['prod_lihat','prod_finishing','prod_jersey','prod_kaos','pesanan','bahan_buka']],['Kasir & Packing',['kasir','riwayat','bahan_buka','app_resi_print','app_resi_video','app_resi_pickup']],['Admin Online',['riwayat','pesanan','bahan_buka','app_resi_print','app_resi_video','app_resi_pickup','app_layout']]];
 function kelSaran(){const d=D(),W=WSL();let n=0;(W.length?W:[{id:'',n:''}]).forEach(w=>KSAR.forEach(([nm,p])=>{if(d.kel.some(k=>k.n===nm&&k.ws===w.id))return;const pp=p.slice(),s=w.n.toLowerCase();
   if(nm==='Admin Online'){if(s.includes('kedawung'))pp.push('rekap_kedawung');if(s.includes('wonodadi'))pp.push('rekap_wonodadi')}
   d.kel.push({id:'k'+Date.now().toString(36)+(n++),n:nm,ws:w.id,p:pp})}));
@@ -222,7 +257,7 @@ function uCard(v,x){const s=uSt(v,x),me=x.u===USR,adm=s.r==='admin'||s.r==='owne
  const chips=adm?'<span class="muted" style="font-size:13px">'+RL[s.r]+' punya semua akses.</span>':chipX(k=>E.includes(k),k=>'togU(\''+x.u+'\',\''+k+'\')',k=>{const c=oE.includes(k)!==E.includes(k)?'chg':'',p=E.includes(k)&&!T.includes(k)?'khusus +':!E.includes(k)&&T.includes(k)?'khusus −':'';return c+':'+p});
  const op=adm||PTO.has(x.u),nOn=nAks(E);
  return '<div class="pt ptu'+(op?' open':'')+(dirty?' udt':'')+'"><div class="pth"><span class="pav'+(s.on?'':' off')+'" aria-hidden="true">'+esc((s.n||x.u||'?').trim().charAt(0))+'</span><input aria-label="Nama" autocomplete="off" data-lpignore="true" data-1p-ignore value="'+esc(s.n)+'"'+(al?' disabled':'')+' onchange="setN(\''+x.u+'\',this.value)"><select aria-label="Tingkat / kelompok"'+(lk?' disabled':'')+' onchange="setLv(\''+x.u+'\',this.value)">'+lvs.map(([k,l])=>'<option value="'+esc(k)+'"'+(cur===k?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select><button class="chp'+(s.on?' on':'')+'"'+(lk?' disabled':'')+' onclick="togOn(\''+x.u+'\')">'+(s.on?'Aktif':'Nonaktif')+'</button>'+(al&&!me?'':'<button class="ib" title="Atur PIN baru" aria-label="Atur PIN baru" onclick="uPin2(\''+x.u+'\')">'+IC('key')+'</button>')+(OWN()?'<button class="ib" title="Lihat PIN" aria-label="Lihat PIN" data-pvb="'+esc(x.u)+'" onclick="uPinLihat(\''+x.u+'\',this)">'+IC('visibility')+'</button>':'')+(lk?'':'<button class="ib" title="Hapus" aria-label="Hapus" onclick="uDel2(\''+x.u+'\')">'+IC('trash')+'</button>')+'</div>'
-  +'<div class="muted" style="font-size:13px;margin:6px 0 0">@'+esc(x.u)+'<b class="upv" data-upv="'+esc(x.u)+'" style="color:var(--text);letter-spacing:.5px"></b>'+((x.pj||[]).length?' · PJ: '+x.pj.map(q=>STL[q]).join(', '):'')+((pl||mn)?' · <span class="udl">'+(pl?'+'+pl:'')+(pl&&mn?' ':'')+(mn?'−'+mn:'')+' khusus</span>':'')+(dirty?' · <span class="udc">belum disimpan</span>':'')+'</div>'
+  +'<div class="muted" style="font-size:13px;margin:6px 0 0">@'+esc(x.u)+(OWN()?'<button type="button" class="urn" title="Ganti username" aria-label="Ganti username" onclick="uRename(\''+x.u+'\')">'+IC('edit')+'</button>':'')+'<b class="upv" data-upv="'+esc(x.u)+'" style="color:var(--text);letter-spacing:.5px"></b>'+((x.pj||[]).length?' · PJ: '+x.pj.map(q=>STL[q]).join(', '):'')+((pl||mn)?' · <span class="udl">'+(pl?'+'+pl:'')+(pl&&mn?' ':'')+(mn?'−'+mn:'')+' khusus</span>':'')+(dirty?' · <span class="udc">belum disimpan</span>':'')+'</div>'
   +'<div class="muted pak" style="font-size:13px;margin:8px 0 4px">Akses</div>'+(adm?'':'<button type="button" class="pgx" aria-expanded="'+(op?'true':'false')+'" onclick="ptTog(this,\''+x.u+'\')"><span>Akses</span><b>'+nOn+' dari '+kp.length+'</b><span class="mi" aria-hidden="true">expand_more</span></button>')+'<div class="pgw">'+chips+'</div></div>'}
 function penggunaHtml(){if(!isAdm)return '';const v=V(),W=WSL();
  const sec=(t,L,sub)=>L.length?'<section class="ugs"><div class="ugh"><b>'+esc(t)+'</b><span>'+L.length+' orang'+(sub?' · '+esc(sub):'')+'</span></div><div class="ptl">'+L.map(x=>uCard(v,x)).join('')+'</div></section>':'';
@@ -231,6 +266,7 @@ function penggunaHtml(){if(!isAdm)return '';const v=V(),W=WSL();
  h+=sec('Owner',by(s=>s.r==='owner'))+sec('Admin',by(s=>s.r==='admin'))+sec('Supervisor',by(s=>s.r==='supervisor'));
  W.map(w=>w.id).concat(['']).forEach(id=>v.kel.filter(k=>k.ws===id).forEach(k=>{h+=sec(kN(k),by((s,x)=>s.r==='staf'&&v.uk[x.u]===k.id))}));
  h+=sec('Staf umum',by((s,x)=>s.r==='staf'&&!kelOf(v,x.u)),'belum masuk kelompok');
+ if(OWN())h+='<div class="card dvc" id="devc">'+devHtml()+'</div>';
  h+='<div class="card kadd"><b>Tambah pengguna</b><div class="form" style="flex-wrap:wrap"><input id="nu" placeholder="Username (huruf kecil)" autocapitalize="none" autocomplete="off"><input id="nn" placeholder="Nama lengkap" autocomplete="off"><input id="np" placeholder="PIN (4-10 angka)" inputmode="numeric" autocomplete="off"><select id="nr" aria-label="Tingkat / kelompok">'+[['staf','Staf umum']].concat(v.kel.map(k=>['k:'+k.id,kN(k)])).concat([['supervisor','Supervisor']]).concat(OWN()?[['admin','Admin']]:[]).map(([k,l])=>'<option value="'+esc(k)+'">'+esc(l)+'</option>').join('')+'</select><button class="btn" onclick="addU2()">Tambah pengguna</button></div></div>';
  return h}
 function addU2(){const u=$('nu').value.trim().toLowerCase(),n=$('nn').value.trim(),p=$('np').value.trim(),lv=$('nr').value;

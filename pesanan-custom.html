@@ -1714,7 +1714,7 @@ function sizesForItem(o, it) {
 const $app = document.getElementById('app');
 /* ---------- menu utama (sama dengan Positif POS) ---------- */
 /* [kunci, ikon, label, file, izin] — izin dibaca dari akun Positif POS di perangkat ini */
-const POS_TABS = [['kasir', 'receipt', 'Kasir', 'kasir.html', ['kasir']], ['penjualan', 'chart', 'Penjualan', 'penjualan.html#riwayat', ['riwayat', 'laporan']], ['produk', 'box', 'Produk', 'produk.html', ['produk_edit', 'harga_edit', 'stok_ubah', 'kasir']], ['bahan', 'stacks', 'Stok bahan baku', 'stok-bahan-baku-v9.html', null], ['produksi', 'factory', 'Produksi', 'produksi.html', ['prod_lihat', 'prod_buat'], [['Produksi Jersey', 'produksi.html#produksi'], ['Produksi Kaos', 'produksi.html#produksiK']]], ['pesanan', 'kaoscustom', 'Kaos Custom', '', null], ['rekap', 'rekap', 'Rekap order', 'rekap-order-custom.html', ['rekap_kedawung', 'rekap_wonodadi']], ['kinerja', 'badge', 'Kinerja', 'kinerja.html', ['kinerja_input', 'kinerja_cek', 'kinerja_gaji'], [['Kinerja Rejosari', 'kinerja.html?ws=g2'], ['Kinerja Kedawung', 'kinerja.html?ws=g1']]]];
+const POS_TABS = [['kasir', 'receipt', 'Kasir', 'kasir.html', ['kasir']], ['penjualan', 'chart', 'Penjualan', 'penjualan.html#riwayat', ['riwayat', 'laporan']], ['produk', 'box', 'Produk', 'produk.html', ['produk_edit', 'harga_edit', 'stok_ubah', 'kasir']], ['bahan', 'stacks', 'Stok bahan baku', 'stok-bahan-baku-v9.html', ['bahan_buka']], ['produksi', 'factory', 'Produksi', 'produksi.html', ['prod_lihat', 'prod_buat'], [['Produksi Jersey', 'produksi.html#produksi', 'prod_jersey'], ['Produksi Kaos', 'produksi.html#produksiK', 'prod_kaos']]], ['pesanan', 'kaoscustom', 'Kaos Custom', '', null], ['rekap', 'rekap', 'Rekap order', 'rekap-order-custom.html', ['rekap_kedawung', 'rekap_wonodadi']], ['kinerja', 'badge', 'Kinerja', 'kinerja.html', ['kinerja_input', 'kinerja_cek', 'kinerja_gaji'], [['Kinerja Rejosari', 'kinerja.html?ws=g2', 'kinerja_r'], ['Kinerja Kedawung', 'kinerja.html?ws=g1', 'kinerja_k']]]];
 const HUBAPPS = [['Resi Print', 'resi_print.html', 'app_resi_print'], ['Resi Video Packing', 'resi_video_packing.html', 'app_resi_video'], ['Resi Pickup Kurir', 'resi_pickup-kurir.html', 'app_resi_pickup']];
 function posMe() { try { const c = JSON.parse(localStorage.getItem('positif_cred') || 'null'), m = JSON.parse(localStorage.getItem('positif_me') || 'null'); return c && m && m.u === c.u ? m : null; } catch (e) { return null; } }
 function posCan(ks) { if (!ks) return true; const m = posMe(); if (!m) return true; return m.role === 'owner' || m.role === 'admin' || ks.some(k => (m.perm || []).includes(k)); }
@@ -1737,7 +1737,7 @@ function headerHTML() {
   const nb = ([k, i, l, f, p, g]) => g ? `<button class="nv grp" title="${l}" data-act="ddGrp" data-k="${k}">${ic(MIK(k, i))}<span class="nl">${l}</span><span class="grc mi">arrow_drop_down</span></button>` : `<button class="nv ${k === 'pesanan' ? 'on' : ''}" title="${l}" data-act="${k === 'pesanan' ? 'nav' : 'posFile'}" data-v="list" data-f="${f}">${ic(MIK(k, i))}<span class="nl">${l}</span>${k === 'pesanan' && aktifCount() ? `<span class="bgn">${aktifCount()}</span>` : ''}</button>`;
   return `<header class="top">
     ${LOGO.indexOf('data:') === 0 ? `<img class="logo" src="logo-positif.png" onerror="this.onerror=null;this.src=LOGO;this.style.filter='invert(1)'" alt="Positif" title="Beranda Positif POS" data-act="posTab" data-v="beranda">` : `<span class="logo-t" data-act="posTab" data-v="beranda"><b>+</b>POSITIF</span>`}
-    <nav class="mn">${POS_TABS.filter(t => posCan(t[4])).map(nb).join('')}
+    <nav class="mn">${POS_TABS.filter(t => posCan(t[4]) && (!t[5] || t[5].some(x => posCan([x[2]])))).map(nb).join('')}
       ${HUBAPPS.some(a => posCan([a[2]])) ? `<span class="hub"><button class="hubb" title="Positif Hub" aria-label="Aplikasi lain" aria-haspopup="true" data-act="ddHub">${ic(MIK('hub', 'grid'))}<span class=mi>arrow_drop_down</span></button></span>` : ''}
       ${posCan(['app_layout']) ? `<button class="nv" title="Layout Stiker" data-act="posFile" data-f="LAYOUT_STIKER.html">${ic(MIK('stiker', 'layout'))}</button>` : ''}
     </nav>
@@ -4310,7 +4310,7 @@ const ACT = {
   nSyAdd: () => { S.mEdit.toko.syarat.push({ t: '', inv: true, po: false, rk: false }); S.mDirty = true; rerenderMain(); },
   nSyDel: el => { S.mEdit.toko.syarat.splice(+el.dataset.i, 1); S.mDirty = true; rerenderMain(); },
   nImgDel: el => { S.mEdit.toko[el.dataset.k] = el.dataset.k === 'logo' ? '' : null; S.mDirty = true; rerenderMain(); },
-  ddGrp: el => dropMenu(el, POS_TABS.find(t => t[0] === el.dataset.k)[5].map(([l, f]) => `<a href="#" data-act="posFile" data-f="${f}">${l}</a>`).join('')),
+  ddGrp: el => dropMenu(el, POS_TABS.find(t => t[0] === el.dataset.k)[5].filter(x => posCan([x[2]])).map(([l, f]) => `<a href="#" data-act="posFile" data-f="${f}">${l}</a>`).join('')),
   ddHub: el => dropMenu(el, HUBAPPS.filter(a => posCan([a[2]])).map(([l, f]) => `<a href="#" data-act="posFile" data-f="${f}">${l}</a>`).join('')),
   ddAcc: el => dropMenu(el, `<div style="padding:10px 14px 6px"><b>${esc(S.user.nama)}</b><div class="muted small">${ROLE_LABEL[S.user.role]} · @${esc(S.user.username)}</div></div><hr>
     <a href="#" data-act="syncNow">${ic('refresh')} Muat ulang</a>
@@ -4642,6 +4642,7 @@ addEventListener('popstate', async e => {
   }
   const c = posCred(), ss = LS.get('ppc_session', null);
   if (!c) { LS.del('ppc_session'); render(); return; }               // belum masuk Positif POS
+  if (!posCan(['pesanan'])) { const m = posMe(); S.posErr = 'Akun ' + ((m && m.name) || c.u) + ' tidak punya izin membuka Kaos Custom. Minta Owner mengaturnya di Positif POS > Pengaturan > Pengguna.'; LS.del('ppc_session'); render(); return; }
   if (ss && ss.user && !ss.demo && ss.token && ss.pos === c.u) {     // sesi milik akun POS yang sama
     S.user = ss.user; S.token = ss.token; if (ss.api) S.api = S.api || ss.api;
     boot(); return;
