@@ -110,6 +110,7 @@
     '.pbar .pb-sync{display:inline-flex;align-items:center;flex:none;font:400 12px/1 Barlow,sans-serif;color:#8f8f8a;white-space:nowrap}' +
     '.pbar .pb-sync i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ddf9a;margin-right:6px;box-shadow:0 0 8px #4ddf9a}.pbar .pb-sync.off i{background:#ff6b6b;box-shadow:0 0 8px #ff6b6b}' +
     '.pbar .pb-ib{display:inline-grid;place-items:center;width:38px;height:38px;padding:0;border:1px solid rgba(212,255,63,.3);background:#060606;color:#f4f4f2;border-radius:10px;cursor:pointer;flex:none}.pbar .pb-ib:hover{border-color:#d4ff3f;color:#d4ff3f}.pbar .pb-ib .pb-ico{font-size:20px}' +
+    '@keyframes pbblink{0%,100%{opacity:1}50%{opacity:.15}}' +
     '.pb-hint{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:400;background:rgba(24,24,24,.92);color:#fff;padding:10px 16px;border-radius:12px;font:500 14px Barlow,system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.4)}' +
     '@media(max-width:860px){.pbar{flex-wrap:wrap;gap:6px 10px;padding:6px 10px}.pbar .pb-logo img{height:28px}.pbar .pb-nav{order:3;flex:1 0 100%;margin-left:0}.pbar .pb-clk .pb-cd{display:none}.pbar .pb-sync{display:none}.pbar .pb-nv{padding:8px 11px}}' +
     /* HP: baris atas seragam = Logo · jam · muat ulang · terang/gelap · akun (ikon). PC tidak berubah. */
@@ -119,8 +120,12 @@
       '.pbar .pb-ib,.pbar .pb-tools .ib{display:inline-grid;place-items:center;width:38px;height:38px}' +
       '.pbar .pb-acc{display:inline-grid;place-items:center;width:38px;height:38px;padding:0;border-radius:10px}' +
       '.pbar .pb-acc .pb-an,.pbar .pb-acc .pb-acr{display:none}.pbar .pb-acc .pb-aci{display:block}.pbar .pb-acc .pb-ico{font-size:24px}' +
+      '.pbar .pb-sync{display:inline-flex;margin:0 2px}.pbar .pb-sync .pb-st{display:none}' +
+      '.pbar .pb-sync i{width:10px;height:10px;margin:0;background:#ff4d4d;box-shadow:none}' +
+      '.pbar .pb-sync.off i{background:#9a9a95;box-shadow:none;animation:none}' +
+      '.pbar .pb-sync.syn:not(.off) i{animation:pbblink 1s ease-in-out infinite}' +
       '.pbar .pb-tools>button:first-of-type{position:relative}' +
-      '.pbar:has(.pb-sync.off,#sync.off) .pb-tools>button:first-of-type::after{content:"";position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:#ff6b6b;box-shadow:0 0 6px #ff6b6b}' +
+      '.pbar:has(#sync.off) .pb-tools>button:first-of-type::after{content:"";position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:#ff6b6b;box-shadow:0 0 6px #ff6b6b}' +
     '}';
 
   var HR = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'], BL = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
@@ -137,7 +142,15 @@
   function setSync(ok, msg) {
     var e = document.getElementById('pbsync'); if (!e) return;
     e.classList.toggle('off', !ok);
-    var t = e.querySelector('.pb-st'); if (t) t.textContent = msg || (ok ? 'Tersinkron ' + hm2() : 'Offline');
+    var tx = msg || (ok ? 'Tersinkron ' + hm2() : 'Offline');
+    var t = e.querySelector('.pb-st'); if (t) t.textContent = tx;
+    e.title = tx; e.setAttribute('aria-label', tx);
+  }
+  /* sedang sinkron: noktah berkedip (HP). Panggil POSBAR.setSyncing(true) saat mulai, setSyncing(false) saat selesai */
+  function setSyncing(on) {
+    var e = document.getElementById('pbsync'); if (!e) return;
+    e.classList.toggle('syn', !!on);
+    if (on) { e.title = 'Sinkronisasi…'; e.setAttribute('aria-label', 'Sinkronisasi…'); }
   }
   function hint(m) {
     var o = document.querySelector('.pb-hint'); if (o) o.remove();
@@ -189,7 +202,7 @@
   }
 
   var POSBAR = {
-    cred: cred, me: me, can: can, logout: logout, setSync: setSync, hint: hint,
+    cred: cred, me: me, can: can, logout: logout, setSync: setSync, setSyncing: setSyncing, hint: hint,
     /* pasang menu atas. o.active = kunci menu yang menyala, o.replace = elemen yang diganti (opsional), o.tools = elemen yang dipindah ke kanan */
     mount: function (o) {
       o = o || {}; style();
