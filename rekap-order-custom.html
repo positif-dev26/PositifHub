@@ -803,6 +803,46 @@ html,body{max-width:100%;overflow-x:clip}
 }
 </style>
 <link rel="stylesheet" href="ikon.css?v=20261130b">
+<style id="rt-css">
+/* ===== TABEL KOLOM (Produksi & Telasih): lebar bisa digeser, judul bisa diurutkan — pola sama dengan Riwayat di Penjualan ===== */
+.rtw{overflow:visible}
+.rt{table-layout:fixed;width:100%}
+.rt th,.rt td{padding-left:10px;padding-right:10px;overflow-wrap:anywhere;vertical-align:top}
+.rt td{overflow:hidden;min-width:0}
+.rt td .badge,.rt td .pc,.rt td .bh,.rt td .lgn{max-width:100%}
+.rt td.nowrap,.rt .nowrap{white-space:normal}
+.rt th.r,.rt td.r{text-align:right}
+.rt th{position:sticky;top:calc(var(--hh,52px) + var(--skh,0px));z-index:2;background:var(--card);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:16px;box-shadow:inset 0 -1px 0 var(--line)}
+.rt th.sh{cursor:pointer;user-select:none;-webkit-user-select:none}
+.rt th.sh:hover{background-image:linear-gradient(rgba(127,127,127,.14),rgba(127,127,127,.14))}
+.rt th .sa{font-style:normal;margin-left:2px;font-size:15px;vertical-align:middle}
+.rt th input.cb{vertical-align:middle}
+.rt .rz{display:block;position:absolute;right:0;top:0;bottom:0;width:11px;cursor:col-resize;z-index:3}
+.rt .rz::after{content:"";position:absolute;right:5px;top:22%;bottom:22%;width:1px;background:var(--line,#444)}
+.rt .rz:hover::after{width:2px;right:4px;background:currentColor;opacity:.7}
+.rt th:last-child .rz{display:none}
+.rtfx{display:none}
+body.rzing,body.rzing *{cursor:col-resize!important;user-select:none!important;-webkit-user-select:none!important}
+@media(max-width:760px){
+ /* satu gulir saja (halaman), seperti app besar: header & bar bawah tetap, bagian atas Produksi ikut bergulir (tidak dibekukan),
+    tabel hanya bergeser ke samping, judul kolom menempel di bawah header lewat salinan tetap (.rtfx) */
+ html,body{overscroll-behavior-y:auto}
+ .sk2.sk-free{position:static;margin:0 0 8px;padding:0;box-shadow:none;background:none}
+ .rtw{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+ .rt th,.rt td{padding-left:8px;padding-right:8px}
+ .rt th{position:relative;top:auto;padding-right:12px;box-shadow:inset 0 -2px 0 rgba(127,127,127,.55)}
+ .rt td{border-bottom:1px solid rgba(127,127,127,.45)}
+ .rt .rz{width:22px;touch-action:none}
+ .rt .rz::after{right:9px;top:18%;bottom:18%;width:2px;opacity:.9}
+ .rt th:last-child .rz{display:block}
+ .rtfx.on{display:block;position:fixed;z-index:14;overflow:hidden;background:var(--card);box-shadow:0 6px 10px -8px rgba(0,0,0,.7)}
+ .rtfx .rt{margin:0;max-width:none;width:auto}
+ /* popup terbuka: halaman di belakang terkunci, gulir tidak menembus ke halaman */
+ html:has(.modal.on,.ubx),html:has(.modal.on,.ubx) body{overflow:hidden}
+ .modal,.ubx,.modal .card,.ubc{overscroll-behavior:contain}
+ .modal .card,.ubc{-webkit-overflow-scrolling:touch}
+}
+</style>
 </head>
 <body>
 <header id="hd">
@@ -1256,6 +1296,8 @@ function go(v) {
   V.after && V.after();
   V.body && V.body();
   window.scrollTo(0, 0);
+  RT.sl = {};
+  RT.fit();
 }
 let refT = null;
 function refresh() {
@@ -1277,12 +1319,110 @@ function refresh() {
    ===================================================================== */
 const VW = {};
 
+/* =====================================================================
+   TABEL KOLOM — lebar bisa digeser & judul bisa diurutkan (pola sama dengan Riwayat di Penjualan)
+   PC : lebar kolom saling mengisi (total tetap), judul kolom menempel di bawah bagian atas.
+   HP : tiap kolom lebar piksel sendiri, tabel hanya bergeser ke samping; halaman tetap bergulir ke bawah
+        (satu gulir) dan judul kolom menempel di bawah header memakai salinan tetap (.rtfx).
+   Klik judul = urut naik/turun · geser garis di ujung judul = ubah lebar · ketuk/klik 2x garis = reset.
+   Lebar tersimpan per tabel di perangkat (terpisah untuk PC dan HP).
+   ===================================================================== */
+const RT = {
+  S: {}, C: {}, sl: {}, tap: { t: 0, id: '', i: -1 },
+  mob: () => matchMedia('(max-width:760px)').matches,
+  key: id => 'rtw_' + id + (RT.mob() ? '_m' : ''),
+  def: id => RT.C[id].map(c => RT.mob() ? c.wm : c.w),
+  W(id) { const a = LS.get(RT.key(id), null); return Array.isArray(a) && a.length === RT.C[id].length && a.every(n => n >= 40) ? a : RT.def(id); },
+  html(id, cols, rows, o = {}) {
+    RT.C[id] = cols;
+    const s = RT.S[id], sc = s && cols.find(c => c.k === s.k);
+    let L = rows.slice();
+    if (sc && sc.v) L.sort((a, b) => {
+      const x = sc.v(a), y = sc.v(b);
+      return (typeof x === 'string' || typeof y === 'string' ? String(x ?? '').localeCompare(String(y ?? ''), 'id', { numeric: true }) : (x ?? 0) - (y ?? 0)) * s.d;
+    });
+    if (o.max) L = L.slice(0, o.max);
+    const w = RT.W(id), m = RT.mob();
+    const th = cols.map((c, i) => `<th class="${c.v ? 'sh ' : ''}${c.th || ''}" ${c.v ? `data-act="rtsort" data-t="${id}" data-k="${c.k}" aria-sort="${s && s.k === c.k ? (s.d > 0 ? 'ascending' : 'descending') : 'none'}" title="Klik untuk mengurutkan"` : ''}>${c.l}${s && s.k === c.k ? `<i class="sa"><span class="mi">${s.d > 0 ? 'arrow_drop_up' : 'arrow_drop_down'}</span></i>` : ''}<span class="rz" data-t="${id}" data-i="${i}" title="Geser untuk ubah lebar · klik 2x untuk reset"></span></th>`).join('');
+    const body = L.map(r => `<tr ${o.tr ? o.tr(r) : ''}>${cols.map(c => `<td class="${c.td || ''}">${c.h(r)}</td>`).join('')}</tr>`).join('');
+    return `<div class="rtw"><table class="rt ${o.cls || ''}" id="rt-${id}" style="${m ? 'width:' + w.reduce((a, b) => a + b, 0) + 'px' : ''}"><colgroup>${w.map(x => `<col style="width:${x}px">`).join('')}</colgroup><thead><tr>${th}</tr></thead><tbody>${body}${o.foot || ''}</tbody></table></div>`;
+  },
+  sort(id, k) {
+    const s = RT.S[id]; RT.S[id] = s && s.k === k ? { k, d: -s.d } : { k, d: 1 };
+    const V = VW[ST.view]; if (V && V.body) V.body();
+  },
+  reset(id) {
+    const t = document.getElementById('rt-' + id); if (!t) return;
+    const d = RT.def(id); LS.del(RT.key(id));
+    t.querySelectorAll('col').forEach((c, j) => c.style.width = d[j] + 'px');
+    if (RT.mob()) t.style.width = d.reduce((a, b) => a + b, 0) + 'px';
+    RT.bar();
+  },
+  fit() {
+    const w = $('.rtw'), t = w && $('table.rt', w);
+    if (t && RT.sl[t.id]) w.scrollLeft = RT.sl[t.id];
+    RT.bar(); requestAnimationFrame(RT.bar); setTimeout(RT.bar, 300); },
+  /* HP: salinan judul kolom yang menempel tepat di bawah header, ikut bergeser ke samping bersama tabel */
+  bar() {
+    const k = $('.sk2'); document.documentElement.style.setProperty('--skh', k && getComputedStyle(k).position === 'sticky' ? k.offsetHeight + 'px' : '0px');
+    let x = $('.rtfx');
+    const off = () => { if (x) x.classList.remove('on'); };
+    const hd = $('#hd'), w = $('.rtw'), t = w && $('table.rt', w);
+    if (!RT.mob() || !hd || !t || !t.tHead) return off();
+    const H = Math.max(0, Math.round(hd.getBoundingClientRect().bottom)), r = t.tHead.getBoundingClientRect();
+    if (!(r.top <= H + .5 && t.getBoundingClientRect().bottom > H + r.height + 20)) return off();
+    if (!x) { x = document.createElement('div'); x.className = 'rtfx'; x.setAttribute('role', 'presentation'); x.innerHTML = '<table class="rt"></table>'; document.body.appendChild(x); }
+    const px = x.firstChild, cg = t.querySelector('colgroup');
+    if (document.body.classList.contains('rzing')) { const pc = px.querySelectorAll('col'); [...cg.children].forEach((cl, j) => { if (pc[j]) pc[j].style.width = cl.style.width; }); }
+    else { const sig = cg.innerHTML + t.tHead.innerHTML; if (x._s !== sig) { x._s = sig; px.innerHTML = cg.outerHTML + t.tHead.outerHTML; } }
+    px.style.width = t.style.width;
+    const sr = w.getBoundingClientRect();
+    x.style.left = sr.left + 'px'; x.style.width = w.clientWidth + 'px'; x.style.top = H + 'px';
+    px.style.transform = 'translateX(' + (-w.scrollLeft) + 'px)';
+    x.classList.add('on');
+  }
+};
+/* geser lebar kolom: mouse & sentuhan memakai satu jalur (Pointer Events) */
+document.addEventListener('pointerdown', e => {
+  const h = e.target.closest && e.target.closest('.rt .rz'); if (!h || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  const id = h.dataset.t, t = document.getElementById('rt-' + id); if (!t || !t.rows[0]) return;
+  const m = RT.mob(), i = +h.dataset.i, cols = [...t.querySelectorAll('col')];
+  if (!m && !cols[i + 1]) return;
+  e.preventDefault(); e.stopPropagation();
+  const w = [...t.rows[0].cells].map(c => c.getBoundingClientRect().width), x0 = e.clientX, tot = w.reduce((a, b) => a + b, 0);
+  let moved = false;
+  cols.forEach((c, j) => c.style.width = w[j] + 'px'); if (m) t.style.width = tot + 'px';
+  document.body.classList.add('rzing');
+  try { h.setPointerCapture(e.pointerId); } catch (_) { }
+  const mv = ev => {
+    const dx = ev.clientX - x0; if (Math.abs(dx) > 2) moved = true;
+    if (m) { const nw = Math.max(50, w[i] + dx); cols[i].style.width = nw + 'px'; t.style.width = (tot - w[i] + nw) + 'px'; }
+    else { const d = Math.max(50 - w[i], Math.min(w[i + 1] - 50, dx)); cols[i].style.width = (w[i] + d) + 'px'; cols[i + 1].style.width = (w[i + 1] - d) + 'px'; }
+    RT.bar();
+  };
+  const up = () => {
+    removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+    document.body.classList.remove('rzing'); window._rzEnd = Date.now();
+    if (!moved) { const n = Date.now(); if (RT.tap.id === id && RT.tap.i === i && n - RT.tap.t < 400) { RT.tap.t = 0; RT.reset(id); return; } RT.tap = { t: n, id, i }; }
+    LS.set(RT.key(id), cols.map(c => Math.round(parseFloat(c.style.width)))); RT.bar();
+  };
+  addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+});
+(function () {
+  let q = 0, m = RT.mob();
+  addEventListener('scroll', e => {
+    const w = e.target; if (w && w.classList && w.classList.contains('rtw')) { const t = w.querySelector('table.rt'); if (t) RT.sl[t.id] = w.scrollLeft; }
+    if (!q) q = requestAnimationFrame(() => { q = 0; RT.bar(); }); }, { passive: true, capture: true });
+  addEventListener('resize', () => { const x = RT.mob(); if (x !== m) { m = x; const V = VW[ST.view]; if (V && V.body && ST.loaded) V.body(); } RT.bar(); });
+  addEventListener('orientationchange', () => setTimeout(RT.bar, 200));
+})();
+
 /* ---------------- PRODUKSI ---------------- */
 VW.produksi = {
   live: true,
   mount() {
     const tk = ST.cfg.toko || [];
-    return `<div class="sk2"><div class="tbar">
+    return `<div class="sk2 sk-free"><div class="tbar">
         <button class="btn" data-act="upimp" title="Upload file export Shopee “Perlu Dikirim” (Order.toship…xlsx)">${ic('upload')}Upload Excel</button>
         <div class="upinfo" id="upinfo"></div>
         <input class="srch" id="q" data-live="1" placeholder="Cari no. pesanan, username, nama desain…" value="${esc(ST.f.q)}">
@@ -1291,11 +1431,12 @@ VW.produksi = {
       </div>
       <div class="chr bar" id="chips"></div><div class="chr bar" id="chips2"></div></div>
       <div class="stats" id="pstats"></div>
-      <div class="card" style="padding:4px 8px"><div class="scroll" id="plist"><div class="empty">Memuat data…</div></div></div>`;
+      <div class="card" style="padding:4px 8px"><div id="plist"><div class="empty">Memuat data…</div></div></div>`;
   },
   after() {
     let t; $('#q').addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => { ST.f.q = e.target.value; this.body(); }, 150); });
     $('#ftoko').addEventListener('change', e => { ST.f.toko = e.target.value; this.body(); });
+    try { new ResizeObserver(() => RT.bar()).observe($('.sk2')); } catch (e) { }
   },
   list() {
     const f = ST.f, q = f.q.trim().toLowerCase();
@@ -1341,18 +1482,20 @@ VW.produksi = {
     const max = 400, shown = arr.slice(0, max);
     if (!ST.loaded) return;
     if (!shown.length) { $('#plist').innerHTML = `<div class="empty">Tidak ada order${ST.f.q ? ' yang cocok dengan pencarian' : ''}. ${Object.keys(ST.orders).length ? '' : 'Mulai dengan menu <b>Import</b>.'}</div>`; return; }
-    $('#plist').innerHTML = `<table class="tb"><thead><tr><th>Deadline</th><th>No. Pesanan</th><th>Item</th><th>Nama Desain</th><th>Cetak</th><th>File</th><th>Status</th></tr></thead><tbody>${shown.map(o => {
-      const its = itemsOf(o.no), d = dlInfo(o), fl = liveFiles(o).length, lg = langganan(o);
-      const pcs = [...new Set(its.map(i => i.pencetak).filter(Boolean))];
-      return `<tr class="${d.row}" data-act="open" data-no="${esc(o.no)}">
-        <td class="nowrap">${dlb(o)}<div class="muted sm">${fD(o.deadline)}</div></td>
-        <td class="nowrap"><div class="no5">${esc(o.no5)}</div><div class="muted sm">${esc(o.toko || '')}${lg > 1 ? `<span class="lgn" title="Pelanggan ini sudah ${lg}× order">×${lg}</span>` : ''}</div></td>
-        <td>${its.map(i => `<div class="il">${bh(i.bahan)} <b>${esc(i.jumlah)}×</b> <span class="sm">${varS(i.variasi)}</span>${i.tglCetak ? ' <span class="ok sm"><span class=mi>check</span></span>' : ''}</div>`).join('') || '<span class="muted sm">(tanpa item)</span>'}${o.jasaDesain ? '<div class="sm" style="color:var(--acc)">+ jasa desain</div>' : ''}${o.catatanPembeli ? `<div class="sm muted" title="${esc(o.catatanPembeli)}"><span class=mi>edit</span> ${esc(o.catatanPembeli.slice(0, 50))}${o.catatanPembeli.length > 50 ? '…' : ''}</div>` : ''}</td>
-        <td>${its.map(i => `<div class="sm nd">${esc(i.namaDesain || '—')}</div>`).join('')}</td>
-        <td>${pcs.map(pcb).join(' ')}</td>
-        <td class="nowrap">${fl ? `<span class="ok">${ic('file')}</span><span class="sm"> ${fl}</span>` : '<span class="muted sm">—</span>'}</td>
-        <td>${sbg(o.status)}${o.cekShopee === 'AUTO' && o.status === 'KIRIM' ? '<div class="muted sm" title="Tidak ada lagi di export Shopee terbaru">otomatis</div>' : ''}</td></tr>`;
-    }).join('')}</tbody></table>${arr.length > max ? `<div class="empty">Menampilkan ${max} dari ${arr.length} order. Persempit dengan filter/pencarian.</div>` : ''}`;
+    const dl = o => pd(o.deadline)?.getTime() ?? 9e15;
+    const its0 = o => itemsOf(o.no);
+    const cols = [
+      { k: 'dl', l: 'Deadline', w: 130, wm: 96, v: dl, h: o => `${dlb(o)}<div class="muted sm">${fD(o.deadline)}</div>` },
+      { k: 'no', l: 'No. Pesanan', w: 150, wm: 112, v: o => o.no5 || '', h: o => { const lg = langganan(o); return `<div class="no5">${esc(o.no5)}</div><div class="muted sm">${esc(o.toko || '')}${lg > 1 ? `<span class="lgn" title="Pelanggan ini sudah ${lg}× order">×${lg}</span>` : ''}</div>`; } },
+      { k: 'item', l: 'Item', w: 340, wm: 240, v: o => its0(o).reduce((a, i) => a + (num(i.jumlah) || 1), 0), h: o => { const its = its0(o); return `${its.map(i => `<div class="il">${bh(i.bahan)} <b>${esc(i.jumlah)}×</b> <span class="sm">${varS(i.variasi)}</span>${i.tglCetak ? ' <span class="ok sm"><span class=mi>check</span></span>' : ''}</div>`).join('') || '<span class="muted sm">(tanpa item)</span>'}${o.jasaDesain ? '<div class="sm" style="color:var(--acc)">+ jasa desain</div>' : ''}${o.catatanPembeli ? `<div class="sm muted" title="${esc(o.catatanPembeli)}"><span class=mi>edit</span> ${esc(o.catatanPembeli.slice(0, 50))}${o.catatanPembeli.length > 50 ? '…' : ''}</div>` : ''}`; } },
+      { k: 'nd', l: 'Nama Desain', w: 220, wm: 170, v: o => its0(o).map(i => i.namaDesain || '').join(' ').trim(), h: o => its0(o).map(i => `<div class="sm nd">${esc(i.namaDesain || '—')}</div>`).join('') },
+      { k: 'pc', l: 'Cetak', w: 100, wm: 88, v: o => [...new Set(its0(o).map(i => i.pencetak).filter(Boolean))].join(','), h: o => [...new Set(its0(o).map(i => i.pencetak).filter(Boolean))].map(pcb).join(' ') },
+      { k: 'fl', l: 'File', w: 70, wm: 64, v: o => liveFiles(o).length, h: o => { const fl = liveFiles(o).length; return fl ? `<span class="ok">${ic('file')}</span><span class="sm"> ${fl}</span>` : '<span class="muted sm">—</span>'; } },
+      { k: 'st', l: 'Status', w: 120, wm: 104, v: o => Object.keys(STAT).indexOf(o.status), h: o => `${sbg(o.status)}${o.cekShopee === 'AUTO' && o.status === 'KIRIM' ? '<div class="muted sm" title="Tidak ada lagi di export Shopee terbaru">otomatis</div>' : ''}` }
+    ];
+    $('#plist').innerHTML = RT.html('produksi', cols, arr, { max, cls: 'tb', tr: o => `class="${dlInfo(o).row}" data-act="open" data-no="${esc(o.no)}"` })
+      + (arr.length > max ? `<div class="empty">Menampilkan ${max} dari ${arr.length} order. Persempit dengan filter/pencarian.</div>` : '');
+    RT.fit();
   }
 };
 
@@ -1573,6 +1716,19 @@ VW.telasih = {
     }
     return out.sort((a, b) => (pd(a.o.deadline)?.getTime() ?? 9e15) - (pd(b.o.deadline)?.getTime() ?? 9e15));
   },
+  cols(T, allOn) {
+    const dl = r => pd(r.o.deadline)?.getTime() ?? 9e15;
+    const c = [
+      { k: 'sel', l: `<input type="checkbox" class="cb" data-act="tselall" ${allOn ? 'checked' : ''}>`, w: 44, wm: 44, h: r => `<input type="checkbox" class="cb" data-act="tsel" data-k="${esc(r.i.kunci)}" ${T.sel.has(r.i.kunci) ? 'checked' : ''}>` },
+      { k: 'dl', l: 'Deadline', w: 140, wm: 100, v: dl, h: r => dlb(r.o) },
+      { k: 'no', l: 'No.', w: 120, wm: 86, v: r => r.o.no5 || '', h: r => `<a href="#" class="no5" style="color:inherit;text-decoration:none" data-act="open" data-no="${esc(r.o.no)}">${esc(r.o.no5)}</a>` },
+      { k: 'item', l: 'Item', w: 380, wm: 230, v: r => String(r.i.bahan || '') + ' ' + String(num(r.i.jumlah) || 1).padStart(6, '0'), h: r => `${bh(r.i.bahan)} <b>${esc(r.i.jumlah)}×</b> <span class="sm">${varS(r.i.variasi)}</span>` },
+      { k: 'nd', l: 'Nama desain', w: 240, wm: 170, td: 'nd sm', v: r => r.i.namaDesain || '', h: r => esc(r.i.namaDesain || '—') },
+      { k: 'fl', l: 'File', w: 90, wm: 76, v: r => liveFiles(r.o).length, h: r => { const f = liveFiles(r.o); return f.length ? `<span class="ok sm">${ic('file')} ${f.length}</span>` : '<span class="bad sm">belum ada</span>'; } }
+    ];
+    if (T.tab === 'di') c.push({ k: 'kirim', l: 'Dikirim', w: 140, wm: 104, td: 'sm', v: r => pd(r.i.tglKeVendor)?.getTime() ?? 0, h: r => fD(r.i.tglKeVendor) });
+    return c;
+  },
   body() {
     if (!$('#tbody')) return;
     const T = ST.tl, nk = this.rows('kirim').length, nd = this.rows('di').length;
@@ -1587,10 +1743,9 @@ VW.telasih = {
       ? `<button class="btn sec" data-act="wacopy" ${nsel ? '' : 'disabled'}>${ic('copy')}Salin teks</button><button class="btn" data-act="wasend" ${nsel ? '' : 'disabled'}>${ic('msg')}Kirim ke WhatsApp</button>`
       : `<button class="btn sec" data-act="tlunsent" ${nsel ? '' : 'disabled'}>Batalkan kirim</button><button class="btn" data-act="tldone" ${nsel ? '' : 'disabled'}>${ic('check')}Tandai sudah jadi / diterima</button>`;
     $('#tbody').innerHTML = `<div class="card"><div class="row" style="flex-wrap:wrap;margin-top:0"><span><b>${nsel}</b> <span class="muted">dipilih dari ${rows.length} item</span></span><div class="bar tb2" style="margin:0;flex-wrap:wrap">${tool}</div></div>
-      <div class="scroll"><table><thead><tr><th><input type="checkbox" class="cb" data-act="tselall" ${allOn ? 'checked' : ''}></th><th>Deadline</th><th>No.</th><th>Item</th><th>Nama desain</th><th>File</th>${T.tab === 'di' ? '<th>Dikirim</th>' : ''}</tr></thead><tbody>
-      ${rows.map(({ o, i }) => { const f = liveFiles(o); return `<tr class="${dlInfo(o).row}"><td><input type="checkbox" class="cb" data-act="tsel" data-k="${esc(i.kunci)}" ${T.sel.has(i.kunci) ? 'checked' : ''}></td><td class="nowrap">${dlb(o)}</td><td class="nowrap"><a href="#" class="no5" style="color:inherit;text-decoration:none" data-act="open" data-no="${esc(o.no)}">${esc(o.no5)}</a></td><td>${bh(i.bahan)} <b>${esc(i.jumlah)}×</b> <span class="sm">${varS(i.variasi)}</span></td><td class="nd sm">${esc(i.namaDesain || '—')}</td><td>${f.length ? `<span class="ok sm">${ic('file')} ${f.length}</span>` : '<span class="bad sm">belum ada</span>'}</td>${T.tab === 'di' ? `<td class="sm nowrap">${fD(i.tglKeVendor)}</td>` : ''}</tr>`; }).join('')}
-      </tbody></table></div></div>
+      ${RT.html('tl' + T.tab, this.cols(T, allOn), rows, { tr: ({ o }) => `class="${dlInfo(o).row}"` })}</div>
       ${T.tab === 'kirim' && nsel ? `<div class="sec"><h3>Pratinjau pesan WhatsApp</h3><p class="muted sm" style="margin:0 0 6px">File cetak ikut dikirim: lewat menu berbagi (PDF/gambar) atau sebagai satu file ZIP (bila ada CDR).</p><div class="wa">${esc(waText())}</div></div>` : ''}`;
+    RT.fit();
   },
   rekap() {
     const T = ST.tl, [y, m] = T.bulan.split('-').map(Number);
@@ -1600,10 +1755,20 @@ VW.telasih = {
     const hg = ST.cfg.hargaTelasih || {};
     const per = b => ['SATIN', 'MESH'].includes(b) ? 'm2' : 'pcs';
     let tot = 0;
-    const rowsH = Object.entries(g).map(([b, x]) => { const h = num(hg[b]); const biaya = h * (per(b) === 'm2' ? x.m2 : x.pcs); tot += biaya; return `<tr><td>${bh(b)}</td><td>${x.n}</td><td>${x.pcs}</td><td>${['SATIN', 'MESH'].includes(b) ? fx(x.m2) + ' m²' : '—'}</td><td>${h ? rp(h) + ' / ' + (per(b) === 'm2' ? 'm²' : 'pcs') : '<span class="muted">belum diatur</span>'}</td><td style="text-align:right">${h ? rp(biaya) : '—'}</td></tr>`; }).join('');
+    const data = Object.entries(g).map(([b, x]) => { const h = num(hg[b]); const biaya = h * (per(b) === 'm2' ? x.m2 : x.pcs); tot += biaya; return { b, x, h, biaya }; });
+    const cols = [
+      { k: 'b', l: 'Bahan', w: 150, wm: 100, v: r => r.b, h: r => bh(r.b) },
+      { k: 'n', l: 'Item', w: 90, wm: 60, v: r => r.x.n, h: r => r.x.n },
+      { k: 'p', l: 'Pcs', w: 90, wm: 60, v: r => r.x.pcs, h: r => r.x.pcs },
+      { k: 'm', l: 'Luas', w: 130, wm: 96, v: r => per(r.b) === 'm2' ? r.x.m2 : -1, h: r => ['SATIN', 'MESH'].includes(r.b) ? fx(r.x.m2) + ' m²' : '—' },
+      { k: 'h', l: 'Harga Telasih', w: 210, wm: 150, v: r => r.h, h: r => r.h ? rp(r.h) + ' / ' + (per(r.b) === 'm2' ? 'm²' : 'pcs') : '<span class="muted">belum diatur</span>' },
+      { k: 'e', l: 'Estimasi', w: 170, wm: 116, th: 'r', td: 'r', v: r => r.biaya, h: r => r.h ? rp(r.biaya) : '—' }
+    ];
+    const foot = `<tr><td colspan="5"><b>Total estimasi tagihan</b></td><td class="r"><b>${tot ? rp(tot) : '—'}</b></td></tr>`;
     $('#tbody').innerHTML = `<div class="card"><div class="row" style="margin-top:0"><label>Bulan <input type="month" id="tlbln" value="${T.bulan}"></label><span class="muted sm">Dihitung dari tanggal dikirim ke Telasih</span></div>
-      ${its.length ? `<table><thead><tr><th>Bahan</th><th>Item</th><th>Pcs</th><th>Luas</th><th>Harga Telasih</th><th style="text-align:right">Estimasi</th></tr></thead><tbody>${rowsH}<tr><td colspan="5"><b>Total estimasi tagihan</b></td><td style="text-align:right"><b>${tot ? rp(tot) : '—'}</b></td></tr></tbody></table>
+      ${its.length ? `${RT.html('tlrekap', cols, data, { foot })}
       <p class="muted sm">Harga Telasih diatur Owner di menu Pengaturan (fitur tahap 2).</p>` : `<div class="empty">Tidak ada order Telasih di ${BLNF[m - 1]} ${y}.</div>`}</div>`;
+    RT.fit();
     $('#tlbln').addEventListener('change', e => { T.bulan = e.target.value || ymNow(); this.rekap(); });
   }
 };
@@ -2390,6 +2555,7 @@ const ACT = {
   lamapick: () => pilihExcel('lama', $('#lToko')?.value),
   iincl: b => { b.checked ? IMP.incl.add(b.dataset.p) : IMP.incl.delete(b.dataset.p); renderImp(); },
   impsave: () => simpanImport(),
+  rtsort: (b, e) => { if (e.target.closest('.rz') || Date.now() - (window._rzEnd || 0) < 250) return; RT.sort(b.dataset.t, b.dataset.k); },
   ttab: b => { ST.tl.tab = b.dataset.v; ST.tl.sel.clear(); VW.telasih.body(); },
   tsel: b => { b.checked ? ST.tl.sel.add(b.dataset.k) : ST.tl.sel.delete(b.dataset.k); VW.telasih.body(); },
   tselall: b => { const rows = VW.telasih.rows(ST.tl.tab); ST.tl.sel = new Set(b.checked ? rows.map(r => r.i.kunci) : []); VW.telasih.body(); },
