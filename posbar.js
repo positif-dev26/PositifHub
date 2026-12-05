@@ -111,6 +111,10 @@
     '.pb-hint{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:400;background:rgba(24,24,24,.92);color:#fff;padding:10px 16px;border-radius:12px;font:500 14px Barlow,system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.4)}' +
     '@media(max-width:860px){.pbar{flex-wrap:wrap;gap:6px 10px;padding:6px 10px}.pbar .pb-logo img{height:28px}.pbar .pb-nav{order:3;flex:1 0 100%;margin-left:0}.pbar .pb-clk .pb-cd{display:none}.pbar .pb-nv{padding:8px 11px}}' +
     /* HP: baris atas seragam = Logo · jam · muat ulang · terang/gelap · akun (ikon). PC tidak berubah. */
+    /* titik status sinkron (PC & HP): abu = offline · merah berkedip = menyinkronkan · merah = tersinkron */
+    '.pbar .pb-sync i,.pbar #sync i{background:var(--sy-off,#8f8f8a)!important;box-shadow:none!important}' +
+    '.pbar [data-st=ok] i{background:var(--sy-ok,#ff0000)!important}' +
+    '.pbar [data-st=sync] i{background:var(--sy-run,#ff0000)!important;animation:pbBlink 1s ease-in-out infinite}' +
     '.pbar .pb-aci{display:none}@keyframes pbBlink{50%{opacity:.2}}@media(prefers-reduced-motion:reduce){.pbar [data-st=sync] i{animation:none!important}}' +
     '@media(max-width:860px){' +
       '.pbar{gap:6px 8px}.pbar .pb-tools{gap:6px}' +
