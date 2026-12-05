@@ -119,8 +119,8 @@
       '.pbar .pb-acc .pb-an,.pbar .pb-acc .pb-acr{display:none}.pbar .pb-acc .pb-aci{display:block}.pbar .pb-acc .pb-ico{font-size:24px}' +
       '.pbar .pb-sync,.pbar #sync{display:inline-flex!important;align-items:center;justify-content:center;font-size:0!important;margin:0 2px!important}' +
       '.pbar .pb-sync i,.pbar #sync i{width:14px;height:14px;margin:0!important;background:var(--sy-off,#8f8f8a)!important;box-shadow:none!important}' +
-      '.pbar [data-st=ok] i{background:var(--sy-ok,#4ddf9a)!important;box-shadow:0 0 8px var(--sy-ok,#4ddf9a)!important}' +
-      '.pbar [data-st=sync] i{background:var(--sy-run,#ff6b6b)!important;box-shadow:0 0 8px var(--sy-run,#ff6b6b)!important;animation:pbBlink 1s ease-in-out infinite}' +
+      '.pbar [data-st=ok] i{background:var(--sy-ok,#ff0000)!important;box-shadow:0 0 8px var(--sy-ok,#ff0000)!important}' +
+      '.pbar [data-st=sync] i{background:var(--sy-run,#ff0000)!important;box-shadow:0 0 8px var(--sy-run,#ff0000)!important;animation:pbBlink 1s ease-in-out infinite}' +
     '}';
 
   var HR = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'], BL = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
