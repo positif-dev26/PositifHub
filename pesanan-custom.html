@@ -281,6 +281,15 @@ table.t tr:last-child td{border-bottom:0}
  .rail hr{display:none}
   .shell{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 }
+/* HP: menu bawah gaya pil (aktif = pil kuning di belakang ikon + teks tebal), sama dengan modul lain */
+@media (max-width:760px){
+ .rail button{isolation:isolate;justify-content:flex-start;height:62px;padding:8px 4px 6px;gap:4px;font:500 11px/1.1 Barlow,sans-serif}
+ .rail button svg.i{margin:6px 0;flex:none}
+ .rail button.on{color:var(--text);font-weight:700}
+ .rail button.on:before{z-index:-1;top:8px;left:50%;right:auto;width:58px;height:32px;margin-left:-29px;border-radius:16px;background:var(--acc)}
+ .rail button.on svg.i{color:var(--acc-t)}
+ .shell{padding-bottom:calc(82px + env(safe-area-inset-bottom,0px))}
+}
 
 /* FIX HP: halaman Baru/Edit melebar -> bar bawah & header ikut tergeser.
    Penyebab: .shell (flex column, align-items:flex-start) membuat #main selebar isi terlebar
@@ -640,6 +649,26 @@ input.uang{text-align:right;font-variant-numeric:tabular-nums}
  header.top .hib .ms{font-size:20px}
  header.top .accb{border-color:rgba(212,255,63,.35);background:#060606;border-radius:10px}
  header.top .accb:hover{border-color:#d4ff3f}
+}
+
+/* ===== HP: baris atas seragam = logo · jam · noktah sinkron · muat ulang · mode · akun (ikon); menu tab di baris kedua ===== */
+@keyframes pbblink{0%,100%{opacity:1}50%{opacity:.15}}
+.accb .aci{display:none}
+@media (max-width:860px){
+ header.top{--hic:22px;gap:6px 8px;flex-wrap:wrap}
+ header.top .logo{height:28px}
+ header.top .clk{order:1;margin-left:auto}
+ header.top #sync{order:2;margin-left:0;display:inline-flex!important;align-items:center;flex:none;padding:14px 3px;font-size:0!important;line-height:0;cursor:pointer}
+ header.top #sync::before{content:""!important;display:block!important;width:10px!important;height:10px!important;margin:0!important;border-radius:50%!important;background:#9a9a95!important;box-shadow:none!important;animation:none!important}
+ header.top #sync[data-st="ok"]::before{background:#ff4d4d!important}
+ header.top #sync[data-st="syn"]::before{background:#ff4d4d!important;animation:pbblink 1s ease-in-out infinite!important}
+ header.top .hib{order:3;display:inline-grid;place-items:center;width:38px;height:38px;padding:0;border:1px solid rgba(212,255,63,.3);background:var(--bg);color:var(--text);border-radius:10px;cursor:pointer;flex:none}
+ header.top .hib .ms{font-size:var(--hic)}
+ header.top .accb{order:4;margin-left:0;display:inline-grid;place-items:center;width:38px;height:38px;padding:0;border:1px solid rgba(212,255,63,.35);background:var(--bg);color:var(--text);border-radius:10px;flex:none}
+ header.top .accb .an,header.top .accb .acr{display:none}
+ header.top .accb .aci{display:block}
+ header.top .accb .aci .ms{font-size:var(--hic)}
+ header.top nav.mn{order:9}
 }
 
 /* ===== revisi 2 Des: daftar lurus, ukuran grid, customer, proses ===== */
@@ -1621,10 +1650,10 @@ function headerHTML() {
       ${posCan(['app_layout']) ? `<button class="nv" title="Layout Stiker" data-act="posFile" data-f="LAYOUT_STIKER.html">${ic('layout')}</button>` : ''}
     </nav>
     <span id="pclk" class="clk">${clkHTML()}</span>
-    <span id="sync" title="Klik untuk memuat ulang data" data-act="syncNow">${esc(S.syncText || '')}</span>
+    <span id="sync" title="Klik untuk memuat ulang data" data-act="syncNow" data-st="${syncSt(S.syncText, S.syncBad)}">${esc(S.syncText || '')}</span>
     <button class="hib" data-act="syncNow" title="Muat ulang data" aria-label="Muat ulang data"><span class="ico ms" aria-hidden="true">refresh</span></button>
     <button class="hib" data-act="temaInfo" title="Ganti tema terang/gelap" aria-label="Ganti tema terang/gelap"><span class="ico ms" aria-hidden="true">light_mode</span></button>
-    <button class="accb" data-act="ddAcc">${esc(S.user.nama)} <span class=mi style="font-size:18px">arrow_drop_down</span></button>
+    <button class="accb" data-act="ddAcc" aria-label="Akun" title="${esc(S.user.nama)}"><span class="an">${esc(S.user.nama)}</span> <span class="acr mi" style="font-size:18px">arrow_drop_down</span><span class="aci"><span class="ico ms" aria-hidden="true">account_circle</span></span></button>
   </header>`;
 }
 function aktifCount() { return S.orders.filter(o => o.status !== 'Selesai').length; }
@@ -1667,9 +1696,10 @@ function afterRender() {
   stkVars();
   if (S.view === 'order' && S.user.role === 'pemilik') patchOrder();
 }
+function syncSt(t, bad) { t = t || ''; return !t ? '' : (bad || navigator.onLine === false || /offline|belum masuk/i.test(t)) ? 'off' : /(\.\.\.|…)\s*$/.test(t) ? 'syn' : 'ok'; }
 function setSync(t, bad) {
   S.syncText = t === 'ok' ? 'Tersinkron ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace('.', ':') : t;
-  const e = document.getElementById('sync'); if (e) { e.textContent = S.syncText; e.classList.toggle('bad', !!bad); }
+  S.syncBad = !!bad; const e = document.getElementById('sync'); if (e) { e.textContent = S.syncText; e.classList.toggle('bad', !!bad); e.dataset.st = syncSt(S.syncText, S.syncBad); }
 }
 function dropMenu(anchor, html) {
   let m = document.getElementById('dmenu');
