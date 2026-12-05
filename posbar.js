@@ -20,7 +20,7 @@
     clipboard: 'assignment',           /* Pesanan custom */
     rekap: 'assignment_turned_in',     /* Rekap order */
     users: 'badge',                    /* Kinerja */
-    payments: 'payments',              /* Bayar Makloon */
+    payments: 'moped_package',          /* Makloon (Bayar / Ambil Bahan) */
     grid: 'qr_code_scanner',           /* Aplikasi lain */
     sticker: 'auto_awesome_mosaic',       /* Layout stiker */
     key: 'key',                        /* Ganti PIN */
