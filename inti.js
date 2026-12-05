@@ -215,15 +215,31 @@ const zb=(p,v)=>`<span class="zm" role="button" tabindex="0" aria-label="Perbesa
 function zoomP(p,v){ZL=allV().filter(x=>x.v.img).map(x=>({v:x.v.id}));ZI=Math.max(0,ZL.findIndex(a=>a.v===v));zShow();$('zm').classList.add('on')}
 function zShow(){const a=ZL[ZI],x=a&&findV(a.v);if(!x){zClose();return}
  $('zmc').innerHTML=`<div class="zi"><img src="${x.v.img}" alt="${esc(cn(x.p,x.v))}" draggable="false"></div><div class="row"><div><b style="font-size:18px">${esc(x.p.name)}</b><div class="muted">${esc(vl(x.v))} · ${isJ(x.v)?'jasa':'stok '+nf(x.v.stock)} · <b>${rp(vp(x.p,x.v))}</b></div></div>${tab==='kasir'?`<button class="btn" id="zadd" ${x.v.stock<1?'disabled':''} onclick="zAdd(${x.v.id})">Tambah ke keranjang</button>`:''}</div><div class="row"><button class="btn sec" onclick="zNav(-1)">&lsaquo; Sebelumnya</button><span class="muted">${ZI+1} / ${ZL.length}</span><button class="btn sec" onclick="zNav(1)">Berikutnya &rsaquo;</button><button class="btn sec" onclick="zClose()">Tutup</button></div>`;zPan()}
-function zPan(){const c=document.querySelector('.zi'),im=c&&c.firstElementChild;if(!im)return;let sx,sy,sl,st,mv=0,dn=0;
- im.onpointerdown=e=>{if(e.pointerType==='touch'||!im.classList.contains('z2'))return;dn=1;mv=0;sx=e.clientX;sy=e.clientY;sl=c.scrollLeft;st=c.scrollTop;im.setPointerCapture(e.pointerId);c.classList.add('dr');e.preventDefault()};
- im.onpointermove=e=>{if(!dn)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)+Math.abs(dy)>4)mv=1;c.scrollLeft=sl-dx;c.scrollTop=st-dy};
- im.onpointerup=im.onpointercancel=()=>{dn=0;c.classList.remove('dr')};
- im.onclick=()=>{if(mv){mv=0;return}
- if(!im.classList.contains('z2'))c.style.height=c.clientHeight+'px'; /* kunci tinggi bingkai: popup tetap seukuran semula */
- im.classList.toggle('z2');
- if(im.classList.contains('z2')){c.scrollLeft=(c.scrollWidth-c.clientWidth)/2;c.scrollTop=(c.scrollHeight-c.clientHeight)/2} /* zoom tepat di tengah foto */
- else{c.style.height='';c.scrollLeft=c.scrollTop=0}}}
+function zPan(){const c=document.querySelector('.zi'),im=c&&c.firstElementChild;if(!im)return;
+ /* zoom halus: roda mouse (atau cubit di trackpad), cubit dua jari di HP, klik/ketuk untuk zoom cepat; geser untuk menggeser foto */
+ const MAXK=6,P=new Map();let k=1,w0=0,h0=0,mv=0,pan=null,pin=null;
+ const setZ=(nk,cx,cy,rx,ry)=>{nk=Math.max(1,Math.min(MAXK,nk));
+  const r=im.getBoundingClientRect();
+  if(rx==null){rx=r.width?Math.max(0,Math.min(1,(cx-r.left)/r.width)):.5;ry=r.height?Math.max(0,Math.min(1,(cy-r.top)/r.height)):.5}
+  if(nk<1.02){k=1;im.classList.remove('z2');im.style.width=im.style.height=im.style.maxWidth=im.style.maxHeight='';c.style.height='';c.scrollLeft=c.scrollTop=0;return}
+  if(k===1){w0=r.width;h0=r.height;c.style.height=c.clientHeight+'px'} /* kunci tinggi bingkai: popup tetap seukuran semula */
+  k=nk;im.classList.add('z2');
+  im.style.maxWidth=im.style.maxHeight='none';im.style.width=(w0*k)+'px';im.style.height=(h0*k)+'px';
+  const r2=im.getBoundingClientRect();
+  c.scrollLeft+=r2.left+rx*r2.width-cx;c.scrollTop+=r2.top+ry*r2.height-cy};
+ c.addEventListener('wheel',e=>{e.preventDefault();const f=Math.exp(-e.deltaY*(e.ctrlKey?.012:.0016));setZ(k*f,e.clientX,e.clientY)},{passive:false});
+ const dist=()=>{const a=[...P.values()];return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1};
+ const mid=()=>{const a=[...P.values()];return{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2}};
+ im.onpointerdown=e=>{P.set(e.pointerId,{x:e.clientX,y:e.clientY});try{im.setPointerCapture(e.pointerId)}catch(_){}
+  if(P.size===2){const m=mid(),r=im.getBoundingClientRect();pin={d:dist(),k:k,rx:Math.max(0,Math.min(1,(m.x-r.left)/(r.width||1))),ry:Math.max(0,Math.min(1,(m.y-r.top)/(r.height||1)))};pan=null;mv=1}
+  else if(P.size===1){mv=0;pin=null;if(k>1){pan={x:e.clientX,y:e.clientY,l:c.scrollLeft,t:c.scrollTop};c.classList.add('dr')}}
+  e.preventDefault()};
+ im.onpointermove=e=>{const p=P.get(e.pointerId);if(!p)return;p.x=e.clientX;p.y=e.clientY;
+  if(P.size>=2&&pin){const m=mid();setZ(pin.k*dist()/pin.d,m.x,m.y,pin.rx,pin.ry);mv=1;return}
+  if(pan){const dx=e.clientX-pan.x,dy=e.clientY-pan.y;if(Math.abs(dx)+Math.abs(dy)>4)mv=1;c.scrollLeft=pan.l-dx;c.scrollTop=pan.t-dy}};
+ im.onpointerup=im.onpointercancel=e=>{P.delete(e.pointerId);if(P.size<2)pin=null;if(!P.size){pan=null;c.classList.remove('dr')}
+  else if(P.size===1&&k>1){const q=[...P.values()][0];pan={x:q.x,y:q.y,l:c.scrollLeft,t:c.scrollTop}}};
+ im.onclick=e=>{if(mv){mv=0;return}setZ(k>1?1:2.5,e.clientX,e.clientY)}}
 function zAdd(id){if(typeof addV!=='function')return;addV(id);const c=cart.find(c=>c.id===id);$('zadd').textContent='Tambah lagi · di keranjang '+(c?c.qty:0)}
 function zNav(d){ZI=(ZI+d+ZL.length)%ZL.length;zShow()}
 function zClose(){$('zm').classList.remove('on')}
