@@ -27,7 +27,7 @@
   }
   function icons() {
     var light = cur() === 'light', ic = light ? 'dark_mode' : 'light_mode', t = light ? 'Ganti ke mode gelap' : 'Ganti ke mode terang';
-    var bs = document.querySelectorAll('#hdrTema,[data-pbt]');
+    var bs = document.querySelectorAll('#hdrTema,[data-pbt],[data-act="temaInfo"]');
     for (var i = 0; i < bs.length; i++) {
       var b = bs[i], s = b.querySelector('.pb-ico,.ico,.ms');
       if (s && s.textContent !== ic) s.textContent = ic;
