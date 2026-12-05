@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
-<script src="posbar.js?v=20261202a"></script>
+<script src="posbar.js?v=20261205a"></script>
 <script src="popback.js?v=20261203b"></script>
 <style>
 /* Positif POS — tampilan bersama (dipakai semua halaman) */
@@ -629,7 +629,7 @@ select.mini{padding:2px 8px;height:30px;font-size:13px}
  .tbar .srch{flex:1 1 100%;order:5}
  #md .card.wide{padding:12px}
 }
-@media(max-width:600px){#sync{display:none}#hd .ib{width:34px;height:34px}}
+@media(max-width:600px){#sync{display:none}}
 @media(max-width:520px){.icard .g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* ===== v1.2: popup detail dua kolom, tombol file, toolbar sejajar ===== */
@@ -1105,11 +1105,13 @@ function setSync(ok, msg) {
   ST.online = ok;
   const s = $('#sync');
   s.className = ok ? 'muted' : 'muted off';
+  s.dataset.st = ok ? 'ok' : 'off';
   s.innerHTML = `<i></i>${esc(msg || (ok ? (CONF.demo ? 'Mode demo' : 'Tersinkron ' + hm(new Date())) : 'Offline'))}`;
 }
 async function sync(full) {
   if (syncBusy || !SES) return;
   syncBusy = true;
+  { const e = $('#sync'); if (e) e.dataset.st = 'sync'; }
   try {
     const j = await api('pull', { since: full ? '' : ST.since });
     if (full) { ST.orders = {}; ST.items = {}; }

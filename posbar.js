@@ -109,7 +109,19 @@
     '.pbar .pb-sync i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ddf9a;margin-right:6px;box-shadow:0 0 8px #4ddf9a}.pbar .pb-sync.off i{background:#ff6b6b;box-shadow:0 0 8px #ff6b6b}' +
     '.pbar .pb-ib{display:inline-grid;place-items:center;width:38px;height:38px;padding:0;border:1px solid rgba(212,255,63,.3);background:#060606;color:#f4f4f2;border-radius:10px;cursor:pointer;flex:none}.pbar .pb-ib:hover{border-color:#d4ff3f;color:#d4ff3f}.pbar .pb-ib .pb-ico{font-size:20px}' +
     '.pb-hint{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:400;background:rgba(24,24,24,.92);color:#fff;padding:10px 16px;border-radius:12px;font:500 14px Barlow,system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.4)}' +
-    '@media(max-width:860px){.pbar{flex-wrap:wrap;gap:6px 10px;padding:6px 10px}.pbar .pb-logo img{height:28px}.pbar .pb-nav{order:3;flex:1 0 100%;margin-left:0}.pbar .pb-clk .pb-cd{display:none}.pbar .pb-sync,.pbar .pb-ib{display:none}.pbar .pb-nv{padding:8px 11px}}';
+    '@media(max-width:860px){.pbar{flex-wrap:wrap;gap:6px 10px;padding:6px 10px}.pbar .pb-logo img{height:28px}.pbar .pb-nav{order:3;flex:1 0 100%;margin-left:0}.pbar .pb-clk .pb-cd{display:none}.pbar .pb-nv{padding:8px 11px}}' +
+    /* HP: baris atas seragam = Logo · jam · muat ulang · terang/gelap · akun (ikon). PC tidak berubah. */
+    '.pbar .pb-aci{display:none}@keyframes pbBlink{50%{opacity:.2}}@media(prefers-reduced-motion:reduce){.pbar [data-st=sync] i{animation:none!important}}' +
+    '@media(max-width:860px){' +
+      '.pbar{gap:6px 8px}.pbar .pb-tools{gap:6px}' +
+      '.pbar .pb-ib,.pbar .pb-tools .ib{display:inline-grid;place-items:center;width:38px;height:38px}' +
+      '.pbar .pb-acc{display:inline-grid;place-items:center;width:38px;height:38px;padding:0;border-radius:10px}' +
+      '.pbar .pb-acc .pb-an,.pbar .pb-acc .pb-acr{display:none}.pbar .pb-acc .pb-aci{display:block}.pbar .pb-acc .pb-ico{font-size:24px}' +
+      '.pbar .pb-sync,.pbar #sync{display:inline-flex!important;align-items:center;justify-content:center;font-size:0!important;margin:0 2px!important}' +
+      '.pbar .pb-sync i,.pbar #sync i{width:14px;height:14px;margin:0!important;background:var(--sy-off,#8f8f8a)!important;box-shadow:none!important}' +
+      '.pbar [data-st=ok] i{background:var(--sy-ok,#4ddf9a)!important;box-shadow:0 0 8px var(--sy-ok,#4ddf9a)!important}' +
+      '.pbar [data-st=sync] i{background:var(--sy-run,#ff6b6b)!important;box-shadow:0 0 8px var(--sy-run,#ff6b6b)!important;animation:pbBlink 1s ease-in-out infinite}' +
+    '}';
 
   var HR = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'], BL = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
   function tick() {
@@ -122,10 +134,14 @@
 
   /* status sinkron di menu atas (titik hijau = tersinkron, merah = offline). Modul boleh memanggil POSBAR.setSync(ok, teks) */
   function hm2() { var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; }; return p(d.getHours()) + ':' + p(d.getMinutes()); }
+  /* status sinkron = titik besar: abu = offline, merah berkedip = sedang menyinkronkan, hijau = tersinkron.
+     setSync(true) tersinkron · setSync(false) offline · setSync('sync') sedang menyinkronkan (atau teks pesan "Menyinkronkan/Menyimpan/Menghubungkan"). */
   function setSync(ok, msg) {
     var e = document.getElementById('pbsync'); if (!e) return;
-    e.classList.toggle('off', !ok);
-    var t = e.querySelector('.pb-st'); if (t) t.textContent = msg || (ok ? 'Tersinkron ' + hm2() : 'Offline');
+    var st = ok === 'sync' ? 'sync' : !ok ? 'off' : (/menyinkron|menyimpan|menghubung|memuat/i.test(msg || '') ? 'sync' : 'ok');
+    e.classList.toggle('off', st === 'off'); e.dataset.st = st;
+    var t = e.querySelector('.pb-st'), txt = msg || (st === 'sync' ? 'Menyinkronkan...' : st === 'ok' ? 'Tersinkron ' + hm2() : 'Offline');
+    if (t) t.textContent = txt; e.title = txt;
   }
   function hint(m) {
     var o = document.querySelector('.pb-hint'); if (o) o.remove();
@@ -173,7 +189,7 @@
       (o.tools ? '' : '<span class="pb-sync" id="pbsync"><i></i><span class="pb-st"></span></span>' +
         '<button class="pb-ib" data-pbr="1" title="Muat ulang data" aria-label="Muat ulang data">' + ic('refresh') + '</button>' +
         '<button class="pb-ib" data-pbt="1" title="Ganti tema terang/gelap" aria-label="Ganti tema terang/gelap">' + ic('light_mode') + '</button>') + '</span>' +
-      (m ? '<button class="pb-acc" data-pbm="acc">' + esc(m.name) + ' <span class=mi style="font-size:18px">arrow_drop_down</span></button>' : '');
+      (m ? '<button class="pb-acc" data-pbm="acc" aria-label="Akun" title="' + esc(m.name) + '"><span class="pb-an">' + esc(m.name) + '</span> <span class="pb-acr mi" style="font-size:18px">arrow_drop_down</span><span class="pb-aci">' + ic('account_circle') + '</span></button>' : '');
   }
 
   var POSBAR = {
