@@ -1,5 +1,7 @@
 /* TEMA: pastikan tema.js (mode terang/gelap bersama) termuat sedini mungkin */
 (function(){if(window.POSTHEME)return;try{if(document.readyState==='loading'){document.write('<script src="tema.js?v=3"><\/script>')}else{var s=document.createElement('script');s.src='tema.js?v=3';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
+/* IKON MENU: ikon menu atas dibaca dari ikon-menu.js (satu tempat untuk semua halaman) */
+(function(){if(window.MENUIKON)return;try{if(document.readyState==='loading'){document.write('<script src="ikon-menu.js?v=1"><\/script>')}else{var s=document.createElement('script');s.src='ikon-menu.js?v=1';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
 (function(){const h=document.head||document.documentElement;if(!document.querySelector('link[href^="ikon.css"]')){const l=document.createElement('link');l.rel='stylesheet';l.href='ikon.css?v=20261130b';h.appendChild(l)}if(!document.querySelector('link[data-pcg]')){['https://fonts.googleapis.com','https://fonts.gstatic.com'].forEach(u=>{const p=document.createElement('link');p.rel='preconnect';p.href=u;if(u.includes('gstatic'))p.crossOrigin='';p.setAttribute('data-pcg','1');h.appendChild(p)})}document.querySelectorAll('link[rel~="icon"]').forEach(x=>x.remove());[['image/x-icon','48x48','favicon.ico'],['image/svg+xml','any','icon.svg'],['image/png','192x192','icon-192.png']].forEach(([t,z,f])=>{const l=document.createElement('link');l.rel='icon';l.type=t;l.setAttribute('sizes',z);l.href=f+'?v=2';h.appendChild(l)})})();
 /* Positif POS — inti bersama: login, server, sinkron, simpan di perangkat, menu utama, akun.
    Dipakai index.html dan produksi.html. Ubah di sini = berlaku di semua halaman. */
@@ -97,11 +99,12 @@ const JSVG='<svg class="ms-s" viewBox="0 0 24 24" aria-hidden="true" focusable="
 })();
 const MS=(n,sz)=>'<span class="ms" aria-hidden="true"'+(sz?' style="font-size:'+sz+'px"':'')+'>'+(n==='jahit'?JSVG:n==='kaoscustom'?window.KCSVG():(MSX[n]||n))+'</span>';
 const IC=n=>'<span class="ico ms" aria-hidden="true">'+(n==='jahit'?JSVG:n==='kaoscustom'?window.KCSVG():(MSN[n]||n))+'</span>';
+const MIK=(k,d)=>(window.MENUIKON&&window.MENUIKON[k])||d;const NIK={produksiK:'produksi',kinerjaR:'kinerja',kinerjaK:'kinerja'};
 const NI={beranda:'home',kasir:'receipt',produk:'package',stok:'box',bahan:'stacks',produksi:'factory',produksiK:'factory',pesanan:'kaoscustom',rekap:'rekap',kinerja:'badge',kinerjaR:'badge',kinerjaK:'badge',makloon:'moped_package'};
 const tabs=[['beranda','POS'],['kasir','Kasir'],['produk','Produk'],['stok','Stok Produk'],['bahan','Stok Bahan Baku'],['produksi','Produksi'],['pesanan','Kaos Custom'],['riwayat','Riwayat'],['laporan','Laporan'],['cadangan','Cadangan data']];
 /* aplikasi Hub: [nama, file, izin] — izin diatur di Pengaturan > Pengguna / Peran */
 const HUBAPPS=[['Resi Print','resi_print.html','app_resi_print'],['Resi Video Packing','resi_video_packing.html','app_resi_video'],['Resi Pickup Kurir','resi_pickup-kurir.html','app_resi_pickup']];
-const hubH=()=>(HUBAPPS.some(a=>can(a[2]))?`<span class="hub" onmouseenter="hubOpen(1)" onmouseleave="hubClose(1)"><button class="hubb" id="hubcaret" title="Positif Hub" aria-label="Aplikasi lain" aria-haspopup="true" aria-expanded="false" onclick="hubToggle(event)">${IC('grid')}<span class=mi>arrow_drop_down</span></button></span>`:'')+(can('app_layout')?`<button class="stk nv" title="Layout Stiker" aria-label="Layout Stiker" onclick="location.href='LAYOUT_STIKER.html'">${IC('layout')}</button>`:'');
+const hubH=()=>(HUBAPPS.some(a=>can(a[2]))?`<span class="hub" onmouseenter="hubOpen(1)" onmouseleave="hubClose(1)"><button class="hubb" id="hubcaret" title="Positif Hub" aria-label="Aplikasi lain" aria-haspopup="true" aria-expanded="false" onclick="hubToggle(event)">${IC(MIK('hub','grid'))}<span class=mi>arrow_drop_down</span></button></span>`:'')+(can('app_layout')?`<button class="stk nv" title="Layout Stiker" aria-label="Layout Stiker" onclick="location.href='LAYOUT_STIKER.html'">${IC(MIK('stiker','layout'))}</button>`:'');
 let hubT=null;
 function hubOpen(hov){
  if(hov&&!matchMedia('(hover:hover)').matches)return;
@@ -132,15 +135,15 @@ $('lg').src=LOGO;
  h.insertBefore(mk('hdrTema','Ganti tema terang/gelap','light_mode',()=>{try{if(window.POSTHEME)POSTHEME.toggle();else toast('Mode terang/gelap belum tersedia di halaman ini')}catch(e){}}),a)})();
 let pend=null;
 const SALES=[['riwayat','Riwayat penjualan'],['laporan','Laporan penjualan']];
-const nb=(k,l)=>{const n=k==='produksi'?lowN('jersey'):k==='produksiK'?lowN('kaos'):0;return `<button class="nv${k===tab?' on':''}" title="${l}" aria-label="${l}" onclick="tab='${k}';render()">${IC(NI[k])}${k==='beranda'?'':`<span class="nl">${l}</span>`}${n?'<span class="bgn">'+n+'</span>':''}</button>`};
+const nb=(k,l)=>{const n=k==='produksi'?lowN('jersey'):k==='produksiK'?lowN('kaos'):0;return `<button class="nv${k===tab?' on':''}" title="${l}" aria-label="${l}" onclick="tab='${k}';render()">${IC(MIK(NIK[k]||k,NI[k]))}${k==='beranda'?'':`<span class="nl">${l}</span>`}${n?'<span class="bgn">'+n+'</span>':''}</button>`};
 const navH=()=>(can('kasir')?nb('kasir','Kasir'):'')
- +(SALES.some(s=>can(s[0]))?`<button class="nv${SALES.some(s=>s[0]===tab)?' on':''}" title="Penjualan" aria-label="Penjualan" onclick="go('${SALES.find(s=>can(s[0]))[0]}')">${IC('monitoring')}<span class="nl">Penjualan</span></button>`:'')
+ +(SALES.some(s=>can(s[0]))?`<button class="nv${SALES.some(s=>s[0]===tab)?' on':''}" title="Penjualan" aria-label="Penjualan" onclick="go('${SALES.find(s=>can(s[0]))[0]}')">${IC(MIK('penjualan','monitoring'))}<span class="nl">Penjualan</span></button>`:'')
  +[['produk','Produk'],['bahan','Stok bahan baku'],['@produksi'],['pesanan','Kaos Custom'],['rekap','Rekap order'],['@kinerja'],['makloon',OWN()?'Bayar Makloon':'Ambil Bahan Makloon']].map(t=>t[0][0]==='@'?grpB(t[0].slice(1)):tabOk(t[0])?nb(t[0],t[1]):'').join('')+hubH();
 /* menu bergrup (Produksi, Kinerja): 1 tombol + dropdown. Kalau akun hanya boleh 1 pilihan, tombol langsung membuka halaman itu. */
 const GRP={produksi:{l:'Produksi',ic:'factory',it:[['produksi','Produksi Jersey','Jersey'],['produksiK','Produksi Kaos','Kaos']]},kinerja:{l:'Kinerja',ic:'badge',it:[['kinerjaR','Kinerja Rejosari','Rejosari'],['kinerjaK','Kinerja Kedawung','Kedawung']]}};
 const grpN=k=>k==='produksi'?lowN('jersey'):k==='produksiK'?lowN('kaos'):0;
 const grpB=g=>{const G=GRP[g],ok=G.it.filter(t=>tabOk(t[0]));if(!ok.length)return'';if(ok.length===1)return nb(ok[0][0],ok[0][1]);const cur=ok.find(t=>t[0]===tab),n=ok.reduce((s,t)=>s+grpN(t[0]),0);
- return `<button class="nv grp${cur?' on':''}" data-g="${g}" title="${G.l}" aria-label="${G.l}" aria-haspopup="true" onclick="grpToggle(event,'${g}')" onmouseenter="grpOpen('${g}',1)" onmouseleave="grpClose(1)">${IC(G.ic)}<span class="nl">${G.l}${cur?' · '+cur[2]:''}</span><span class="grc mi">arrow_drop_down</span>${n?'<span class="bgn">'+n+'</span>':''}</button>`};
+ return `<button class="nv grp${cur?' on':''}" data-g="${g}" title="${G.l}" aria-label="${G.l}" aria-haspopup="true" onclick="grpToggle(event,'${g}')" onmouseenter="grpOpen('${g}',1)" onmouseleave="grpClose(1)">${IC(MIK(g,G.ic))}<span class="nl">${G.l}${cur?' · '+cur[2]:''}</span><span class="grc mi">arrow_drop_down</span>${n?'<span class="bgn">'+n+'</span>':''}</button>`};
 let grpT=null;
 function grpOpen(g,hov){if(hov&&!matchMedia('(hover:hover)').matches)return;clearTimeout(grpT);hubClose(0);ddClose(0);const b=document.querySelector('.grp[data-g="'+g+'"]');if(!b)return;
  const m=mkMenu('grpmenu',GRP[g].it.filter(t=>tabOk(t[0])).map(t=>{const n=grpN(t[0]);return `<a role="menuitem" href="#" class="${t[0]===tab?'cur':''}" onclick="grpClose(0);go('${t[0]}');return false">${t[1]}${n?'<span class="bgn gb">'+n+'</span>':''}</a>`}).join(''));
