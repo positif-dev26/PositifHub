@@ -23,8 +23,8 @@ function leaveReset(){LEAVING=false;clearTimeout(LEAVE_T);const e=$('sync');if(e
 async function goPage(t){if(LEAVING)return;LEAVING=true;
  const nm=PG_NAME[t]||'halaman';document.documentElement.style.cursor='progress';
  /* tunggu kiriman yang sedang jalan selesai dulu, supaya perubahan tidak terkirim dua kali */
- const t0=Date.now();if(typeof flushing!=='undefined'&&flushing)pgInfo('Menyimpan perubahan dulu, lalu membuka '+nm+'...');
- while(typeof flushing!=='undefined'&&flushing&&Date.now()-t0<8000)await new Promise(r=>setTimeout(r,80));
+ const t0=Date.now();if(typeof flushing!=='undefined'&&flushing&&!DEDUP())pgInfo('Menyimpan perubahan dulu, lalu membuka '+nm+'...');
+ if(!DEDUP())while(typeof flushing!=='undefined'&&flushing&&Date.now()-t0<8000)await new Promise(r=>setTimeout(r,80));
  pgInfo('Membuka '+nm+'...');
  try{await Promise.race([snapNow(),new Promise(r=>setTimeout(r,1200))])}catch(e){}
  clearTimeout(LEAVE_T);LEAVE_T=setTimeout(leaveReset,8000);
@@ -270,6 +270,12 @@ const NAMES=['products','variants','sales','orders','log','cfg','jobs','gudang']
 let ready=false,isAdm=false,skipSetup=false,R={},KO={},Q=Promise.resolve(),busyW=0,errF=false,errMsg='',dirty=false,tm=null,VER=-1,PIN='',ME='',SSURL='';
 let DR=null,OUT=[],flushing=false,rt=null,rtN=0;try{OUT=JSON.parse(localStorage.getItem('positif_outbox')||'[]')||[]}catch(e){OUT=[]}
 function outSave(){try{localStorage.setItem('positif_outbox',JSON.stringify(OUT))}catch(e){}}
+/* kiriman yang sedang jalan: {bid,n} = nomor unik + jumlah perubahan terdepan di OUT. Server yang mengenal nomor ini tidak memproses kiriman yang sama dua kali,
+   jadi pindah menu tidak perlu menunggu kiriman selesai (halaman baru mengirim ulang dengan nomor yang sama). */
+let INF=null;try{INF=JSON.parse(localStorage.getItem('positif_infl')||'null')}catch(e){INF=null}
+function infSave(){try{if(INF)localStorage.setItem('positif_infl',JSON.stringify(INF));else localStorage.removeItem('positif_infl')}catch(e){}}
+const DEDUP=()=>{try{return localStorage.getItem('positif_dedup')==='1'}catch(e){return false}};
+const newBid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,10);
 /* ===== KOTAK PESAN BERTEMA: pengganti alert / confirm / prompt bawaan browser =====
    uiAlert(pesan) · uiConfirm(pesan, teksTombol, bahaya) · uiPrompt(pesan, isiAwal)  -> semuanya Promise */
 function uiBox(o){return new Promise(res=>{const d=document.createElement('div');d.className='ubx';
@@ -339,14 +345,18 @@ function save(){if(DR)return;S.products.forEach(p=>p.variants.forEach(v=>{if(!v.
  for(const p in KO)if(!(p in m)){const i=p.indexOf('/');ops.push({t:'delete',c:p.slice(0,i),id:p.slice(i+1)})}
  ops.forEach(sanOp);for(let i=ops.length-1;i>=0;i--)if(!opOk(ops[i]))ops.splice(i,1);if(!ops.length)return;
  ops.forEach(o=>{const p=o.c+'/'+o.id;if(o.t==='delete')delete KO[p];else{const{_d,...dd}=o.d;KO[p]=o.t==='set'?o.d:{...KO[p],...dd}}});
- OUT.push(...ops);outSave();flush()}
+ OUT.push(...ops);outSave();SNAPD=true;flush()}
 function flush(){
  if(flushing||!OUT.length)return;
  flushing=true;busyW++;errF=false;errMsg='';setSync('Menyimpan...');
  Q=Q.then(async()=>{let net=false;
-  while(OUT.length){const b=OUT.slice(0,20);
-   try{const pv=VER,r=await api('applyOps',b);if(r.ver!==pv+1)OTH=true;VER=r.ver;OUT.splice(0,b.length);outSave()}
-   catch(e){if(e.net){net=true;break}errF=true;errMsg=errMsg||e.message;OUT.splice(0,b.length);outSave()}}
+  while(OUT.length){
+   if(!INF||!INF.bid||!(INF.n>0)||INF.n>OUT.length){INF={bid:newBid(),n:Math.min(20,OUT.length)};infSave()}
+   const b=OUT.slice(0,INF.n);
+   try{const pv=VER,r=await api('applyOps',b,INF.bid);
+    if(r&&(r.bid||r.dup)){try{localStorage.setItem('positif_dedup','1')}catch(x){}}
+    if(r.dup||r.ver!==pv+1)OTH=true;VER=r.ver;OUT.splice(0,b.length);INF=null;infSave();outSave()}
+   catch(e){if(e.net){net=true;break}errF=true;errMsg=errMsg||e.message;OUT.splice(0,b.length);INF=null;infSave();outSave()}}
   return net}).catch(()=>true)
  .then(async net=>{flushing=false;busyW--;
   if(net){outRetry();return}
@@ -366,15 +376,15 @@ async function load(first){
  if(first&&!ready){ready=true;rebuild();render();startPoll();if(OUT.length)flush();else save()}else{rebuild();onData()}
  snapSave();setSync('Tersinkron')}
 /* ---------- simpan data terakhir di perangkat (IndexedDB) supaya aplikasi langsung tampil ---------- */
-let META=null,snapT=null,POLL=false;
+let META=null,snapT=null,POLL=false,SNAPD=false;
 const IDB={p:null,
  db(){return this.p||(this.p=new Promise((res,rej)=>{try{const q=indexedDB.open('positif-pos',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}catch(e){rej(e)}}))},
  run(mode,f){return Promise.race([this.db().then(db=>new Promise(res=>{const t=db.transaction('kv',mode),st=t.objectStore('kv'),q=f(st);t.oncomplete=()=>res(q&&q.result);t.onerror=t.onabort=()=>res(null)})),new Promise(r=>setTimeout(()=>r(null),2000))]).catch(()=>null)},
  get(k){return this.run('readonly',st=>st.get(k))},set(k,v){return this.run('readwrite',st=>st.put(v,k))},del(k){return this.run('readwrite',st=>st.delete(k))}};
 function metaOf(r){return{name:r.name,user:r.user,role:r.role,perm:r.perm,weak:r.weak,ss:r.ss,users:r.users,roles:r.roles}}
 function snapData(){const d={};NAMES.forEach(n=>{d[n]=[]});for(const p in KO){const i=p.indexOf('/'),c=p.slice(0,i);if(d[c])d[c].push({id:p.slice(i+1),...KO[p]})}return d}
-function snapNow(){clearTimeout(snapT);if(!ready||!META||!USR)return Promise.resolve();return IDB.set('snap:'+USR,{...META,users:USERS,roles:ROLEP,ver:VER,t:Date.now(),data:snapData()})}
-function snapSave(){if(!ready||!META||!USR)return;clearTimeout(snapT);snapT=setTimeout(snapNow,400)}
+function snapNow(){clearTimeout(snapT);if(!ready||!META||!USR||!SNAPD)return Promise.resolve();SNAPD=false;return IDB.set('snap:'+USR,{...META,users:USERS,roles:ROLEP,ver:VER,t:Date.now(),data:snapData()})}
+function snapSave(){if(!ready||!META||!USR)return;SNAPD=true;clearTimeout(snapT);snapT=setTimeout(snapNow,400)}
 function snapDel(u){return IDB.del('snap:'+(u||USR))}
 /* tampilkan langsung dari cuplikan, lalu sinkron di belakang layar */
 function fromSnap(r){ME=r.name;isAdm=r.role==='admin'||r.role==='owner';SSURL=r.ss;ACC(r);apply(r);META=metaOf(r);ready=true;rebuild();render();startPoll();if(OUT.length){OTH=true;flush()}}
@@ -415,7 +425,7 @@ async function replaceAll(o){
  o.log=o.log||[];o.low=o.low||10;o.v=2;
  busyW++;setSync('Menyimpan...');
  try{await api('applyOps',['variants','products','sales','orders','log'].concat(o.jobs?['jobs']:[]).concat(o.gudang?['gudang']:[]).map(c=>({t:'wipe',c})))}catch(e){errF=true;alert('Gagal menghapus data lama: '+e.message)}
- KO={};OUT=[];outSave();S=o;busyW--;save();
+ KO={};OUT=[];INF=null;infSave();outSave();S=o;busyW--;save();
  if(busyW===0){try{await load(false)}catch(e){}}
  render()}
 async function resetAll(){if(!OWN())return toast('Hanya Owner yang bisa menghapus semua data.',1);if(await uiConfirm('Hapus SEMUA data di spreadsheet (produk, stok, transaksi, pesanan) untuk semua komputer? Tindakan ini tidak bisa dibatalkan.','Hapus semua',true))replaceAll(emptyS())}
