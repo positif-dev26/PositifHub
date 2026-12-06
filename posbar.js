@@ -1,7 +1,7 @@
 /* TEMA: pastikan tema.js (mode terang/gelap bersama) termuat sedini mungkin */
 (function(){if(window.POSTHEME)return;try{if(document.readyState==='loading'){document.write('<script src="tema.js?v=3"><\/script>')}else{var s=document.createElement('script');s.src='tema.js?v=3';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
 /* IKON MENU: ikon menu atas dibaca dari ikon-menu.js (satu tempat untuk semua halaman) */
-(function(){if(window.MENUIKON)return;try{if(document.readyState==='loading'){document.write('<script src="ikon-menu.js?v=1"><\/script>')}else{var s=document.createElement('script');s.src='ikon-menu.js?v=1';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
+(function(){if(window.MENUIKON)return;try{if(document.readyState==='loading'){document.write('<script src="ikon-menu.js?v=2"><\/script>')}else{var s=document.createElement('script');s.src='ikon-menu.js?v=2';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
 /* =====================================================================
    POSBAR — menu atas Positif POS untuk aplikasi terpisah
    (Stok Bahan Baku, Rekap Order Custom). Memakai login Positif POS yang
@@ -23,6 +23,7 @@
     factory: 'factory',                /* Produksi */
     clipboard: 'assignment',           /* Pesanan custom */
     rekap: 'assignment_turned_in',     /* Rekap order */
+    retur: 'assignment_return',        /* Retur */
     users: 'badge',                    /* Kinerja */
     payments: 'moped_package',          /* Makloon (Bayar / Ambil Bahan) */
     grid: 'qr_code_scanner',           /* Aplikasi lain */
@@ -83,6 +84,7 @@
       ['produksi', 'factory', 'Produksi', 'produksi.html', prd.length > 0, prd],
       ['pesanan', 'kaoscustom', 'Kaos Custom', 'pesanan-custom.html', can('pesanan')],
       ['rekap', 'rekap', 'Rekap order', 'rekap-order-custom.html', any(['rekap_kedawung', 'rekap_wonodadi'])],
+      ['retur', 'retur', 'Retur', 'retur.html', any(['retur', 'retur_kelola'])],
       ['kinerja', 'users', 'Kinerja', 'kinerja.html', kin.length > 0, kin],
       ['makloon', 'payments', !!me() && me().role === 'owner' ? 'Bayar Makloon' : 'Ambil Bahan Makloon', 'makloon.html', !!me() && (me().role === 'owner' || can('makloon_ambil'))] /* staf: hanya catat ambil bahan */
     ];

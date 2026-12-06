@@ -6,9 +6,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="posbar.js?v=20261206a"></script>
 <style>
-:root{--bg:#060606;--card:#0f0f0f;--card2:#141414;--text:#f4f4f2;--muted:#8f8f8a;--line:rgba(255,255,255,.1);--acc:#d4ff3f;--acc-t:#0a0a0a;--ok:#4ddf9a;--bad:#ff6b6b;--mid:#ffc247}
-*{box-sizing:border-box}
+:root{--bg:#060606;--card:#0f0f0f;--card2:#141414;--text:#f4f4f2;--muted:#8f8f8a;--line:rgba(255,255,255,.1);--acc:#d4ff3f;--acc-t:#0a0a0a;--ok:#4ddf9a;--bad:#ff6b6b;--mid:#ffc247;--sub:rgba(10,10,10,.88)}
+:root[data-theme="light"]{--bg:#f1f1ee;--card:#fff;--card2:#f7f7f4;--text:#1b1b1a;--muted:#6b6b66;--line:rgba(0,0,0,.12);--acc:#c6f02b;--acc-t:#0a0a0a;--ok:#1f8a4c;--bad:#c62828;--mid:#b7791f;--sub:rgba(241,241,238,.9)}
+*{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:radial-gradient(900px 520px at 88% -8%,rgba(212,255,63,.07),transparent 60%),radial-gradient(760px 520px at -8% 112%,rgba(111,184,255,.05),transparent 60%),var(--bg);background-attachment:fixed;color:var(--text);font:15px/1.45 Barlow,system-ui,sans-serif;min-height:100vh;padding-bottom:env(safe-area-inset-bottom)}
 h1,h2,.num{font-family:"Barlow Condensed",Impact,sans-serif;letter-spacing:.01em}
 header{position:sticky;top:0;z-index:10;background:rgba(10,10,10,.88);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:8px 14px;padding-top:calc(8px + env(safe-area-inset-top))}
@@ -59,7 +61,10 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 6px;
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:14px;margin-top:14px}
 .bar2{height:4px;border-radius:2px;background:rgba(128,128,128,.2);margin-top:4px}.bar2 i{display:block;height:100%;border-radius:2px;background:var(--acc);opacity:.75}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.72);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:16px;z-index:40}
-.modal.on{display:flex}.modal .card{width:min(420px,100%);max-height:90vh;overflow:auto;position:relative;border-color:rgba(255,255,255,.16);box-shadow:0 24px 70px rgba(0,0,0,.65);background:#141414}
+.modal.on{display:flex}.modal .card{width:min(420px,100%);max-height:90vh;overflow:auto;position:relative;box-shadow:0 24px 70px rgba(0,0,0,.65);background:var(--card2)}
+.rtabs{position:sticky;top:var(--pbh,0px);z-index:9;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px clamp(10px,2vw,28px);background:var(--sub);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}.rtabs::-webkit-scrollbar{display:none}
+.rtabs button{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:none;color:var(--muted);font:600 15px Barlow,sans-serif;padding:8px 14px;border-radius:12px;cursor:pointer;white-space:nowrap;position:relative}
+.rtabs button.on{background:var(--acc);color:var(--acc-t);border-color:var(--acc)}
 .mx{position:absolute;top:10px;right:10px;width:34px;height:34px}
 .modal h2{margin:0 40px 10px 0}
 video{width:100%;border-radius:12px;background:#000;display:block}
@@ -72,7 +77,8 @@ video{width:100%;border-radius:12px;background:#000;display:block}
 @media(max-width:640px){.nl{display:none}nav button.on .nl{display:inline}input,select,textarea{font-size:16px}.brand span{display:none}}
 </style></head>
 <body>
-<header><a class="brand" href="#" onclick="go('terima');return false">Positif <b>Retur</b></a><nav id="nav"></nav><span id="acc"></span></header>
+<header id="hd"><a class="brand" href="#" onclick="go('terima');return false">Positif <b>Retur</b></a><span style="flex:1"></span><span id="acc"></span></header>
+<nav id="nav" class="rtabs"></nav>
 <main id="view"><p class="muted">Memuat...</p></main>
 <div id="md" class="modal" onclick="if(event.target===this)mClose()"><div class="card" id="mdc"></div></div>
 <div id="scm" class="modal"><div class="card"><button class="ib mx" onclick="scStop()" aria-label="Tutup">&#10005;</button><h2>Scan barcode</h2><video id="scv" playsinline muted></video><p class="muted" style="margin:8px 0 0">Arahkan kamera ke barcode resi atau label produk.</p></div></div>
@@ -81,7 +87,7 @@ video{width:100%;border-radius:12px;background:#000;display:block}
 <script>
 /* >>> Alamat server Positif POS (URL Apps Script berakhiran /exec), SAMA dengan yang dipakai Positif POS.
        Boleh dikosongkan: halaman memakai alamat yang tersimpan dari Positif POS, atau memintanya saat masuk. <<< */
-const API_URL='';
+const API_URL='https://script.google.com/macros/s/AKfycbwUEqf4lS9mn3Gdyo3vpDmTl3u9gxQzIEIf83dJMeopMDDQpHu_-pcG9puoPFHfMOOBkA/exec';
 
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -113,7 +119,8 @@ const R=(act,p)=>call('retur',[act,p||{}]);
 function busy(on,t){$('ld').classList.toggle('on',!!on);if(t)$('ldt').textContent=t}
 function toast(m,bad){const h=$('toasts'),t=document.createElement('div');t.className='toast'+(bad?' bad':'');t.innerHTML='<span>'+(bad?'!':'&#10003;')+'</span>'+esc(m);h.appendChild(t);setTimeout(()=>t.classList.add('out'),bad?4500:2800);setTimeout(()=>t.remove(),bad?5000:3300)}
 function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.value=.08;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.12)}catch(e){}}
-function authErr(e){if(/AUTH/.test(e.message)){try{localStorage.removeItem('retur_tok')}catch(x){}TOK='';vLogin(e.message.replace(/^AUTH\s*/,'').replace(/^sesi berakhir$/,'Sesi berakhir. Masuk lagi.'));return true}return false}
+function gate(msg){$('nav').innerHTML='';$('view').innerHTML='';if(window.POSBAR)POSBAR.block(msg);else vLogin(msg)}
+function authErr(e){if(/AUTH/.test(e.message)&&window.POSBAR){gate(e.message.replace(/^AUTH\s*/,'').replace(/^sesi berakhir$/,'')||'');return true}if(/AUTH/.test(e.message)){try{localStorage.removeItem('retur_tok')}catch(x){}TOK='';vLogin(e.message.replace(/^AUTH\s*/,'').replace(/^sesi berakhir$/,'Sesi berakhir. Masuk lagi.'));return true}return false}
 
 /* Pakai sesi login Positif POS di perangkat ini bila ada, supaya tidak perlu masuk dua kali. */
 function toks(){const out=[],add=t=>{t=String(t||'').trim();if(/^[a-f0-9]{32,80}$/.test(t)&&!out.includes(t))out.push(t)};
@@ -123,6 +130,11 @@ function toks(){const out=[],add=t=>{t=String(t||'').trim();if(/^[a-f0-9]{32,80}
    try{const o=JSON.parse(v);if(o&&typeof o==='object')Object.keys(o).forEach(x=>{if(typeof o[x]==='string')add(o[x])})}catch(e){}}});
  return out}
 async function boot(){
+ if(window.POSBAR){POSBAR.mount({active:'retur',replace:'#hd',id:'hd',onRefresh:()=>{if(D)reload('Data diperbarui');else location.reload()}});
+  const c=POSBAR.cred();if(!c){gate('');return}TOK=c.t;busy(1,'Menghubungkan...');
+  try{D=await R('init');busy(0);start()}catch(e){busy(0);if(/AUTH/.test(e.message)){gate(e.message.replace(/^AUTH\s*/,'').replace(/^sesi berakhir$/,''));return}
+   gate(/Akses ditolak/.test(e.message)?'Akun '+((POSBAR.me()||{}).name||c.u)+' belum punya izin Retur. Minta Owner mengaturnya di Positif POS > Pengaturan > Pengguna.':'Gagal memuat Retur: '+e.message)}
+  return}
  if(!API){vLogin();return}
  busy(1,'Menghubungkan...');
  for(const t of toks()){TOK=t;
@@ -153,7 +165,7 @@ function go(t){tab=t;render();scrollTo(0,0)}
 function render(){
  const nb=D.retur.filter(r=>r.status!=='batal'&&(r.banding==='Perlu banding')).length;
  $('nav').innerHTML=TABS.map(([k,l,i])=>'<button class="'+(k===tab?'on':'')+'" title="'+l+'" aria-label="'+l+'" onclick="go(\''+k+'\')">'+IC(i)+'<span class="nl">'+l+'</span>'+(k==='daftar'&&nb?'<span class="bgn">'+nb+'</span>':'')+'</button>').join('');
- $('acc').innerHTML='<span class="row"><button class="ib" title="Muat ulang data" aria-label="Muat ulang data" onclick="reload(\'Data diperbarui\')">'+IC('refresh')+'</button><button class="ib" title="Keluar ('+esc(D.me)+')" aria-label="Keluar" onclick="logout()">'+IC('logout')+'</button></span>';
+ if(!window.POSBAR)$('acc').innerHTML='<span class="row"><button class="ib" title="Muat ulang data" aria-label="Muat ulang data" onclick="reload(\'Data diperbarui\')">'+IC('refresh')+'</button><button class="ib" title="Keluar ('+esc(D.me)+')" aria-label="Keluar" onclick="logout()">'+IC('logout')+'</button></span>';
  try{history.replaceState(null,'','#'+tab)}catch(e){}
  ({terima:vTerima,daftar:vDaftar,reject:vReject,laporan:vLaporan})[tab]()}
 
