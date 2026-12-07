@@ -480,6 +480,7 @@ header .tools{display:flex;align-items:center;gap:6px;margin-left:auto}
 .s-PENDING{color:#c792ea;border-color:rgba(199,146,234,.6)}
 .s-SIAP{background:var(--acc);color:var(--acc-t);border-color:var(--acc)}
 .s-CETAK{color:var(--ok);border-color:var(--ok)}
+.s-AMBIL{color:#ffc247;border-color:rgba(255,194,71,.7)}
 .s-KIRIM{color:var(--muted)}
 .s-BATAL{color:var(--bad);border-color:var(--bad);text-decoration:line-through}
 .s-CEK{color:#ffd24a;border-color:rgba(255,210,74,.7)}
@@ -892,8 +893,12 @@ const MSN = {board:'view_kanban',printer:'print',truck:'local_shipping',upload:'
 const ic = (n, c = '') => `<span class="ico ms ${c}" aria-hidden="true">${MSN[n] || n}</span>`;
 
 /* ---------- konstanta ---------- */
-const STAT = { BARU: 'Perlu Desain', PROSES: 'Proses Desain', PENDING: 'Pending', SIAP: 'Siap Cetak', CETAK: 'Sudah Cetak', KIRIM: 'Dikirim', BATAL: 'Batal' };
+const STAT = { BARU: 'Perlu Desain', PROSES: 'Proses Desain', PENDING: 'Pending', SIAP: 'Siap Cetak', CETAK: 'Sudah Cetak', AMBIL: 'Menunggu Diambil', KIRIM: 'Dikirim', BATAL: 'Batal' };
 const ALUR = ['BARU', 'PROSES', 'SIAP', 'CETAK', 'KIRIM'];
+/* order WA/Offline: sudah jadi tapi belum diambil pembeli → status Menunggu Diambil (tidak dihitung telat di Jadwal Harian) */
+const ALUR_AMBIL = ['BARU', 'PROSES', 'SIAP', 'CETAK', 'AMBIL', 'KIRIM'];
+const diambil = o => !!o && (o.toko === 'WA/Offline' || o.sumber === 'WA' || o.platform === 'WA' || o.status === 'AMBIL');
+const alurOf = o => diambil(o) ? ALUR_AMBIL : ALUR;
 const PERAN = { OWNER: 'Owner', KEDAWUNG: 'Admin Kedawung', WONODADI: 'Admin Wonodadi' };
 const BAHAN = ['VINYL', 'BONTAK', 'SATIN', 'MESH', 'BANNER', 'TOPI', 'JORAN', 'LAIN'];
 const POTONG = { KOTAK: 'Kotak', KISSCUT: 'KissCut', DIECUT: 'DieCut' };
@@ -1228,7 +1233,7 @@ function autoStatus(no) {
   if (!its.length) return null;
   const semua = its.every(i => i.tglCetak);
   if (semua && ['BARU', 'PROSES', 'PENDING', 'SIAP'].includes(o.status)) return { no, status: 'CETAK' };
-  if (!semua && o.status === 'CETAK') return { no, status: liveFiles(o).length ? 'SIAP' : 'PROSES' };
+  if (!semua && (o.status === 'CETAK' || o.status === 'AMBIL')) return { no, status: liveFiles(o).length ? 'SIAP' : 'PROSES' };
   return null;
 }
 async function setCetak(keys, val) {
@@ -1245,10 +1250,10 @@ async function setCetak(keys, val) {
 async function setStatus(no, st) {
   const o = ST.orders[no]; if (!o || o.status === st) return;
   const dari = STAT[o.status] || o.status, ke = STAT[st] || st;
-  const judul = st === 'BATAL' ? 'Batalkan order ' + o.no5 + '?' : st === 'KIRIM' ? 'Tandai order dikirim?' : 'Pindah ke ' + ke + '?';
+  const judul = st === 'BATAL' ? 'Batalkan order ' + o.no5 + '?' : st === 'KIRIM' ? (diambil(o) ? 'Tandai sudah diambil pembeli?' : 'Tandai order dikirim?') : st === 'AMBIL' ? 'Order sudah jadi, menunggu diambil?' : 'Pindah ke ' + ke + '?';
   const ok = await dlg({ title: judul, danger: st === 'BATAL',
     html: `<div class="ubm">Order <b>${esc(o.no5)}</b>${o.username ? ' (' + esc(o.username) + ')' : ''} pindah dari <b>${esc(dari)}</b> ke <b class="acc">${esc(ke)}</b>.</div><div class="stmp">Tercatat atas nama <b>${esc(SES.nama)}</b> · ${esc(fD(nowStr()))}</div>`,
-    ok: st === 'BATAL' ? 'Ya, batalkan' : st === 'CETAK' ? 'Ya, sudah dicetak' : st === 'KIRIM' ? 'Ya, sudah dikirim' : 'Ya, pindahkan' });
+    ok: st === 'BATAL' ? 'Ya, batalkan' : st === 'CETAK' ? 'Ya, sudah dicetak' : st === 'AMBIL' ? 'Ya, sudah jadi' : st === 'KIRIM' ? (diambil(o) ? 'Ya, sudah diambil' : 'Ya, sudah dikirim') : 'Ya, pindahkan' });
   if (!ok) return;
   const p = { no, status: st };
   if (st === 'KIRIM') p.tglKirim = nowStr();
@@ -1483,7 +1488,7 @@ VW.produksi = {
       }
       return true;
     });
-    const asc = f.st === 'AKTIF' || ['BARU', 'PROSES', 'PENDING', 'SIAP', 'CETAK'].includes(f.st);
+    const asc = f.st === 'AKTIF' || ['BARU', 'PROSES', 'PENDING', 'SIAP', 'CETAK', 'AMBIL'].includes(f.st);
     arr.sort((a, b) => {
       const da = pd(a.deadline)?.getTime() ?? (asc ? 9e15 : 0), db = pd(b.deadline)?.getTime() ?? (asc ? 9e15 : 0);
       return asc ? da - db : db - da;
@@ -1496,7 +1501,7 @@ VW.produksi = {
     const all = Object.values(ST.orders);
     const act = all.filter(aktif);
     const cnt = s => all.filter(o => o.status === s).length;
-    const chips = [['AKTIF', 'Aktif', act.length], ...['BARU', 'PROSES', 'PENDING', 'SIAP', 'CETAK'].map(s => [s, STAT[s], cnt(s)]), ['KIRIM', 'Dikirim', cnt('KIRIM')], ['BATAL', 'Batal', cnt('BATAL')], ['SEMUA', 'Semua', all.length]];
+    const chips = [['AKTIF', 'Aktif', act.length], ...['BARU', 'PROSES', 'PENDING', 'SIAP', 'CETAK', 'AMBIL'].map(s => [s, STAT[s], cnt(s)]), ['KIRIM', 'Dikirim', cnt('KIRIM')], ['BATAL', 'Batal', cnt('BATAL')], ['SEMUA', 'Semua', all.length]];
     $('#chips').innerHTML = chips.map(([v, l, n]) => `<button class="chp ${ST.f.st === v ? 'on' : ''}" data-act="fst" data-v="${v}">${l}<b>${n}</b></button>`).join('');
     const bcount = {};
     act.forEach(o => itemsOf(o.no).forEach(i => { if (!i.tglCetak) bcount[i.bahan] = (bcount[i.bahan] || 0) + (num(i.jumlah) || 1); }));
@@ -1591,15 +1596,16 @@ function detInfo(o) {
 }
 function detFoot(o) {
   if (o.status === 'BATAL') return `<span class="sbg s-BATAL" style="align-self:flex-start">Batal</span><button class="btn sec" data-act="setst" data-st="BARU">Aktifkan lagi</button>`;
-  return `${o.status !== 'KIRIM' ? `<button class="btn" data-act="setst" data-st="KIRIM">Tandai dikirim</button>` : ''}
+  return `${diambil(o) && o.status === 'CETAK' ? `<button class="btn" data-act="setst" data-st="AMBIL">Sudah jadi, menunggu diambil</button>` : ''}
+    ${o.status !== 'KIRIM' ? `<button class="btn${diambil(o) && o.status === 'CETAK' ? ' sec' : ''}" data-act="setst" data-st="KIRIM">${diambil(o) ? 'Tandai sudah diambil' : 'Tandai dikirim'}</button>` : ''}
     ${o.status === 'PENDING' ? `<button class="btn sec" data-act="setst" data-st="${liveFiles(o).length ? 'SIAP' : 'PROSES'}">Lanjutkan (keluar dari Pending)</button>` : o.status !== 'KIRIM' ? `<button class="btn sec" data-act="setst" data-st="PENDING" title="Tunggu file / konfirmasi pembeli">Pending</button>` : ''}
     <button class="lnkred" data-act="setst" data-st="BATAL">Batalkan order</button>`;
 }
 function detStatusBadges(o) { return sbg(o.status); }
 function detSteps(o) {
-  const cur = ALUR.indexOf(o.status);
+  const AL = alurOf(o), cur = AL.indexOf(o.status);
   return (o.status === 'PENDING' ? '<button class="cur pend" data-act="setst" data-st="PENDING"><span class=mi>radio_button_checked</span> Pending</button>' : '')
-    + ALUR.map((s, i) => `<button class="${s === o.status ? 'cur' : i < cur ? 'dn' : ''}" data-act="setst" data-st="${s}" title="Pindah ke ${STAT[s]}">${s === o.status ? '<span class=mi>radio_button_checked</span>' : i < cur ? '<span class=mi>check_circle</span>' : '<span class=mi>radio_button_unchecked</span>'} ${STAT[s]}</button>`).join('');
+    + AL.map((s, i) => `<button class="${s === o.status ? 'cur' : i < cur ? 'dn' : ''}" data-act="setst" data-st="${s}" title="Pindah ke ${STAT[s]}">${s === o.status ? '<span class=mi>radio_button_checked</span>' : i < cur ? '<span class=mi>check_circle</span>' : '<span class=mi>radio_button_unchecked</span>'} ${STAT[s]}</button>`).join('');
 }
 function itemHTML(o, i, n = 0, tot = 1) {
   const k = esc(i.kunci), op = OPEN.has(i.kunci);

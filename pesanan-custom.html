@@ -1880,7 +1880,7 @@ function orderCard(o, money) {
     : `<span class="ocb">sisa ${rp(t.sisa)} · DP ${Math.round(t.dibayar / t.total * 100)}%</span>`;
   return `<div class="oc" data-act="openOrder" data-id="${o.id}">
     <div class="thumb" ${g ? `style="background-image:url('${thumbSrc(g)}')"` : ''}>${g ? '' : ic('shirt')}</div>
-    <div class="ocm"><div class="t1"><span class="ocn">${esc((o.pelanggan || {}).nama || '(tanpa nama)')}</span> <span class="muted small ocno">${esc(o.no || 'draf')}</span>${rejOpen(o) ? ` <span class="chip red">Reject ${rejOpen(o)}</span>` : ''}</div>
+    <div class="ocm"><div class="t1"><span class="ocn">${esc((o.pelanggan || {}).nama || '(tanpa nama)')}</span> <span class="muted small ocno">${esc(o.no || 'draf')}</span>${rejOpen(o) ? ` <span class="chip red">Reject ${rejOpen(o)}</span>` : ''}${wsOf(o) === 'kedawung' ? ' <span class="chip">Kedawung</span>' : ''}</div>
       <div class="t2">${esc(sum || o.jenisOrder || '')}</div></div>
     <div class="occ"><span class="occ1"><span class="chip tah">${esc(tahapNama(o))}</span></span><span class="occ2">${dl}</span></div>
     ${money ? `<div class="money"><b class="num">${rp(t.total)}</b><div>${bayar}</div></div>` : `<div class="money"><b>${t.qty}</b> <span class="muted">pcs</span></div>`}
@@ -2944,6 +2944,10 @@ function dpSet(k, v) {
   if (!r) { if (k === 'nominal' && !num(v)) return; r = { tgl: o.tglDP || todayISO(), nominal: 0, metode: (S.master.opsi.metodeBayar || ['Transfer'])[0], ket: 'DP 1' }; o.pembayaran.unshift(r); o.tglDP = r.tgl; o.tglOrder = r.tgl; autoDeadline(o); }
   if (k === 'nominal') r.nominal = num(v); else r[k] = v;
 }
+/* tempat produksi order: Workshop 1 Wonodadi (bawaan) atau Workshop 2 Kedawung. Desain & film DTF tetap di Admin Kedawung. Dipakai Jadwal Harian. */
+const WS_PROD = [['wonodadi', 'Wonodadi'], ['kedawung', 'Kedawung']];
+const wsOf = o => (o && o.ws === 'kedawung') ? 'kedawung' : 'wonodadi';
+const wsNama = o => 'Workshop ' + (wsOf(o) === 'kedawung' ? '2 Kedawung' : '1 Wonodadi');
 /* di kartu Customer: keterangan tanggal DP + deadline (bisa diatur walau belum DP) */
 function jadwalBlock(o) {
   const tgl = o.tglDP || o.tglOrder, base = tgl || todayISO(), r = dpRow(o);
@@ -2951,6 +2955,8 @@ function jadwalBlock(o) {
     <div class="f"><span>Deadline</span>
       <div class="dlrow"><button class="btn sm" data-act="dlGeser" data-v="-1">−1</button>${dateBtn('data-dl="1"', o.deadline)}<button class="btn sm" data-act="dlGeser" data-v="1">+1</button></div></div>
     <div class="chips">${[7, 14, 21, 30].map(n => `<button class="btn sm ${o.deadline === isoAdd(base, n) ? 'on' : ''}" data-act="dlH" data-v="${n}">H+${n}</button>`).join('')}</div>
+    <div class="f" style="margin-top:8px"><span>Dikerjakan di</span>
+      <div class="chips">${WS_PROD.map(([k, n]) => `<button class="btn sm ${wsOf(o) === k ? 'on' : ''}" data-act="wsSet" data-v="${k}">${n}</button>`).join('')}</div></div>
     <div class="muted small jdi">${r && num(r.nominal) ? 'DP masuk ' + esc(fmtHari(tgl)) : 'Order ' + esc(fmtHari(tgl)) + ' · belum DP'}${o.deadlineManual ? ' · deadline diatur manual' : ''}</div>
   </div>`;
 }
@@ -2989,7 +2995,7 @@ function stafDeadline(o) {
   const d = daysTo(o.deadline), done = o.status === 'Selesai';
   const cls = done ? '' : d < 0 ? 'red' : d <= (S.master.deadlineWarnDays || 3) ? 'amber' : '';
   const ket = done ? '' : d < 0 ? ' · lewat ' + (-d) + ' hari' : d === 0 ? ' · hari ini' : d === 1 ? ' · besok' : ' · ' + d + ' hari lagi';
-  return `<span class="sfdl ${cls}">${ic('event')} Deadline ${esc(fmtPendek(o.deadline))}${ket}</span>`;
+  return `<span class="sfdl ${cls}">${ic('event')} Deadline ${esc(fmtPendek(o.deadline))}${ket}</span> <span class="sfdl">Dikerjakan di ${esc(wsNama(o))}</span>`;
 }
 /* tabel ukuran per item: baris = pendek / lengan panjang / varian, kolom = ukuran yang dipesan */
 function stafUkuran(o, it) {
@@ -3137,7 +3143,7 @@ function poPage(o, opt) {
   const imgs = docImages(o, 4);
   return `<div class="page ia">${aHead(c.judul.po, 'No. <b>' + esc(o.no || '(draf)') + '</b>', `<div class="aTh">Tahap: <b>${esc(tahapNama(o))}</b></div>`)}
     <div class="ap"><div><div class="aLbl">Pemesan</div><div class="aB">${esc(p.nama || '-')}</div>${!opt.noTelp && p.telp ? `<div>${esc(p.telp)}</div>` : ''}</div>
-      <table class="am"><tr><td>Tanggal order</td><td>${esc(fmtPendek(o.tglOrder))}</td></tr>${o.tglDP ? `<tr><td>Tanggal DP</td><td>${esc(fmtPendek(o.tglDP))}</td></tr>` : ''}<tr><td>Deadline</td><td class="dl">${esc(o.deadline ? fmtTgl(o.deadline) : '-')}</td></tr></table></div>
+      <table class="am"><tr><td>Tanggal order</td><td>${esc(fmtPendek(o.tglOrder))}</td></tr>${o.tglDP ? `<tr><td>Tanggal DP</td><td>${esc(fmtPendek(o.tglDP))}</td></tr>` : ''}<tr><td>Deadline</td><td class="dl">${esc(o.deadline ? fmtTgl(o.deadline) : '-')}</td></tr><tr><td>Dikerjakan di</td><td>${esc(wsNama(o))}</td></tr></table></div>
     <div class="aPO">${kv(det)}${imgs ? `<div class="aImg">${imgs}</div>` : ''}</div>
     ${o.catatan ? `<div class="aNote"><b>Catatan produksi</b><br>${esc(o.catatan)}</div>` : ''}
     <div class="aSec">Rincian order</div>
@@ -4029,6 +4035,7 @@ const ACT = {
   dpMetode: el => { dpSet('metode', el.dataset.v); markDirty(); rerenderMain(); },
   dpTgl: el => { dpSet('tgl', isoAdd(todayISO(), +el.dataset.v)); markDirty(); rerenderMain(); },
   dlGeser: el => { const o = S.edit; o.deadline = isoAdd(o.deadline || isoAdd(o.tglDP || todayISO(), 14), +el.dataset.v); o.deadlineManual = true; markDirty(); rerenderMain(); },
+  wsSet: el => { const o = S.edit; if (!o || wsOf(o) === el.dataset.v) return; o.ws = el.dataset.v; markDirty(); rerenderMain(); },
   dlH: el => { const o = S.edit, n = +el.dataset.v; o.deadline = isoAdd(o.tglDP || o.tglOrder || todayISO(), n); o.deadlineManual = n !== 14; markDirty(); rerenderMain(); },
   ftile: el => { S.ui.tile = S.ui.tile === el.dataset.t ? '' : el.dataset.t; if (S.ui.tile) S.ui.status = 'aktif'; rerenderMain(); },
   tMaju: () => { const o = S.edit; moveTahap(o, tahapIdx(o) + 1); },
