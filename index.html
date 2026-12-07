@@ -103,11 +103,13 @@ function kProd(){const J=(S.jobs||[]).filter(j=>j.id!=='pcfg'&&KRS.includes(j.st
  const tgt=kPJ(cf.tgt)||{},aman=+cf.aman||14,lim=Object.assign({},KLIM,kPJ(cf.lim)||{}),V={},sold={},d30=Date.now()-30*864e5;
  (S.products||[]).forEach(p=>p.variants.forEach(v=>V[v.id]={p,v}));(S.sales||[]).forEach(s=>{if(new Date(s.date)>d30)(s.items||[]).forEach(c=>sold[c.id]=(sold[c.id]||0)+(+c.qty||0))});
  let tert=0;J.forEach(j=>{if(kDays(kLast(j).date)>=(lim[j.stage]||99))tert++});
- const rak=src=>{const m={};J.filter(j=>j.stage===src).forEach(j=>{const dt=kLast(j).date;j.items.forEach(i=>{if(i.qty<=0)return;const o=m[i.vid]=m[i.vid]||{vid:i.vid,name:i.name,qty:0,date:dt};o.qty+=i.qty;if(dt<o.date)o.date=dt})});
+ const rak=(src,L)=>{const m={};(L||J).filter(j=>!src||j.stage===src).forEach(j=>{const dt=kLast(j).date;j.items.forEach(i=>{if(i.qty<=0)return;const o=m[i.vid]=m[i.vid]||{vid:i.vid,name:i.name,qty:0,date:dt};o.qty+=i.qty;if(dt<o.date)o.date=dt})});
   return Object.values(m).map(o=>{const x=V[o.vid],st=x?x.v.stock:0,own=tgt[o.vid],tg=own!=null&&own!==''?Math.max(0,+own):Math.max(12,Math.round((sold[o.vid]||0)/30*aman/12)*12),lv=st<=0?0:st<tg?1:2;return{...o,st,tg,lv,age:kDays(o.date),src}})
    .sort((a,b)=>a.lv-b.lv||b.age-a.age)};
  const C=rak('bahan'),H=rak('cutting'),all=C.concat(H);
- return{C,H,habis:all.filter(r=>r.lv===0).length,tipis:all.filter(r=>r.lv===1).length,tert,hc:C.filter(r=>r.lv===0).length,hj:H.filter(r=>r.lv===0).length}}
+ /* rencana potong lini Kaos (tahap Rencana = cetak belum dikonfirmasi); dipakai Jadwal Harian */
+ const R=rak('',(S.jobs||[]).filter(j=>j.stage==='cetak'&&+j.rc===1)).filter(r=>{const x=V[r.vid];return x&&!/^jersey/i.test(x.p.cat||'')});
+ return{C,H,R,habis:all.filter(r=>r.lv===0).length,tipis:all.filter(r=>r.lv===1).length,tert,hc:C.filter(r=>r.lv===0).length,hj:H.filter(r=>r.lv===0).length}}
 let kLap=null,kLapErr='',kLapAt=0;
 async function kLoadLap(force){if(!isAdm)return;if(!force&&kLap&&Date.now()-kLapAt<120000)return;
  try{const r=await api('jobAdvance','__lap__',{},'','',{},{n:14});kLap=r&&r.rows||[];kLapErr=''}catch(e){kLap=null;kLapErr=/tidak dikenal|tidak ditemukan|Order tidak/i.test(e.message)?'Server belum memakai Produksi.gs versi 10, jadi laporan pagi belum bisa ditampilkan.':'Gagal memuat laporan: '+e.message}
@@ -149,7 +151,7 @@ function kBoard(x,y,w,h,P){const L=[];
  const lh=Math.min(19,(h-32)/Math.max(1,L.length));L.forEach(([c,t],i)=>{const ty=y+40+i*lh;s+='<rect x="'+(x+10)+'" y="'+(ty-8)+'" width="6" height="6" fill="'+c+'"/><text x="'+(x+22)+'" y="'+ty+'" font-family="'+KF2+'" font-size="18" fill="'+c+'" data-fw="'+(w-32)+'">'+esc(t)+'</text>'});
  return s}
 let kFullH=0;
-function kDraw(){const v=$('view');if(!v)return;const mob=matchMedia('(max-width:760px)').matches,P=(S.jobs&&!kOff('prod')&&(can('prod_lihat')||can('prod_buat')))?kProd():null;
+function kDraw(){const v=$('view');if(!v)return;const mob=matchMedia('(max-width:760px)').matches,P=(S.jobs&&!kOff('prod')&&(can('prod_lihat')||can('prod_buat')))?kProd():null;kSimpanProd(P);
  const badge={prod:P&&!kOff('prod')?P.habis:0,jad:!kOff('jad')?(kJad()||{}).telat||0:0,lap:!kOff('lap')&&kLap&&kLap[0]&&kLap[0].data?(+kLap[0].data.terlambat||0):0};
  let svg,hgt='';
  if(!mob){/* layar penuh: lebar gambar mengikuti perbandingan layar */
@@ -183,6 +185,8 @@ function kPop(){const a=KA.find(x=>x.id===kCur);if(!a)return;let m=$('kam');if(!
  +(isAdm&&a.kind!=='lowongan'?'<div class="kbt">'+(off?'<button class="btn" onclick="kSetLib(\''+a.id+'\',false)">Aktifkan lagi</button>':'<button class="btn koff" onclick="kSetLib(\''+a.id+'\',true)">Liburkan</button>')+'</div>':'');
  m.classList.add('on')}
 function kClose(){const m=$('kam');if(m)m.classList.remove('on')}
+/* urutan potong & jahit stok untuk halaman Jadwal Harian (disimpan di perangkat ini) */
+function kSimpanProd(P){if(!P)return;const k=r=>({name:r.name,qty:r.qty,st:r.st,tg:r.tg,lv:r.lv,age:r.age});try{localStorage.setItem('jh_prod',JSON.stringify({at:new Date().toISOString(),C:P.C.slice(0,12).map(k),H:P.H.slice(0,12).map(k),R:(P.R||[]).slice(0,12).map(k)}))}catch(e){}}
 /* ringkasan terakhir dari halaman Jadwal Harian (tersimpan di perangkat ini) */
 function kJad(){try{const j=JSON.parse(localStorage.getItem('jh_ringkas')||'null');return j&&j.tgl?j:null}catch(e){return null}}
 const kStat=L=>'<div class="kst">'+L.map(([n,l,c])=>'<div><b'+(c?' style="color:'+c+'"':'')+'>'+n+'</b><small>'+l+'</small></div>').join('')+'</div>';
