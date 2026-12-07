@@ -186,7 +186,7 @@
     var c = cred();
     if (c) { try { fetch(POS_API, { method: 'POST', body: JSON.stringify({ fn: 'logout', tok: c.t }) }).catch(function () { }); } catch (e) { } }
     try {
-      localStorage.removeItem('positif_cred'); sessionStorage.removeItem('positif_cred'); localStorage.removeItem('positif_me');
+      localStorage.removeItem('positif_cred'); sessionStorage.removeItem('positif_cred'); localStorage.removeItem('positif_me'); localStorage.removeItem('rko_cache');
       if (c) { var q = indexedDB.open('positif-pos', 1); q.onsuccess = function () { try { q.result.transaction('kv', 'readwrite').objectStore('kv').delete('snap:' + c.u); } catch (e) { } }; }
     } catch (e) { }
     setTimeout(function () { location.href = 'index.html'; }, 250);

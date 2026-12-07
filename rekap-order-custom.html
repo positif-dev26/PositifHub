@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
-<script src="posbar.js?v=20261205a"></script>
+<script src="posbar.js?v=20261207a"></script>
 <script src="popback.js?v=20261203b"></script>
 <style>
 /* Positif POS — tampilan bersama (dipakai semua halaman) */
@@ -1151,8 +1151,28 @@ const bh = b => `<span class="bh b-${esc(b)}">${esc(b || '?')}</span>`;
 const pcb = p => p ? `<span class="pc pc-${esc(p)}">${p === 'POSITIF' ? 'Positif' : p === 'TELASIH' ? 'Telasih' : esc(p)}</span>` : '';
 const varS = v => esc(String(v || '').replace(/,\s*/g, ' · '));
 
+/* ---------- simpanan di perangkat: tampil instan saat dibuka ---------- */
+const CACHE_V = 1;
+let cacheT = null;
+function simpanCache() {
+  clearTimeout(cacheT);
+  cacheT = setTimeout(() => {
+    const c = posCred(); if (!c || CONF.demo || !ST.loaded) return;
+    LS.set('cache', { v: CACHE_V, u: c.u, at: Date.now(), since: ST.since, orders: Object.values(ST.orders), items: Object.values(ST.items), cfg: ST.cfg, imports: ST.imports });
+  }, 800);
+}
+function muatCache() {
+  const c = posCred(), d = LS.get('cache', null);
+  if (!c || !d || d.v !== CACHE_V || d.u !== c.u) { LS.del('cache'); return false; }
+  ST.orders = {}; ST.items = {};
+  merge({ orders: d.orders, items: d.items });
+  ST.since = d.since || ''; ST.cfg = { ...DEF_CFG, ...(d.cfg || {}) }; ST.imports = d.imports || [];
+  ST.loaded = true;
+  return true;
+}
+
 /* ---------- sinkron ---------- */
-let syncBusy = false, syncTimer = null, fullTimer = null;
+let syncBusy = false, syncTimer = null;
 function setSync(ok, msg) {
   ST.online = ok;
   const s = $('#sync');
@@ -1174,16 +1194,17 @@ async function sync(full) {
     ST.loaded = true;
     setSync(true);
     refresh();
+    simpanCache();
   } catch (e) {
     if (/^(AUTH|AKSES)/.test(e.message)) blokir(e.message);
     else setSync(false, 'Offline — ' + e.message.slice(0, 40));
   } finally { syncBusy = false; }
 }
 function startTimers() {
-  clearInterval(syncTimer); clearInterval(fullTimer);
+  clearInterval(syncTimer);
   const s = Math.max(15, num(ST.cfg.intervalSync) || 30);
   syncTimer = setInterval(() => { if (document.visibilityState === 'visible') sync(); }, s * 1000);
-  fullTimer = setInterval(() => { if (document.visibilityState === 'visible') sync(true); }, 10 * 60 * 1000);
+  /* tarik penuh hanya saat dibuka & lewat tombol Muat ulang */
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && SES) sync(); });
 
@@ -1195,7 +1216,7 @@ async function patch(orders = [], items = [], aksi = 'ubah', mode = 'patch') {
   try {
     const ref = [...new Set(orders.map(o => o.no).concat(items.map(i => i.no)).filter(Boolean))].join(',');
     const j = await api('save', { orders, items, mode, aksi, ref });
-    merge(j); setSync(true); refresh();
+    merge(j); setSync(true); refresh(); simpanCache();
     if (DET && ref.split(',').includes(DET)) muatLog(DET);
     return true;
   } catch (e) {
@@ -2617,15 +2638,17 @@ function showSetup() {
 }
 /* tidak boleh masuk: belum login POS, sesi habis, atau tanpa izin Rekap */
 function blokir(msg) {
-  clearInterval(syncTimer); clearInterval(fullTimer);
-  SES = null; ST.orders = {}; ST.items = {}; reindex(); closeMd();
+  clearInterval(syncTimer); clearTimeout(cacheT);
+  SES = null; ST.orders = {}; ST.items = {}; ST.loaded = false; reindex(); closeMd(); LS.del('cache');
   $('#view').innerHTML = '';
   msg = String(msg || '').replace(/^(AUTH|AKSES)\s*/, '') || 'Masuk dulu ke Positif POS. Setelah itu menu ini terbuka otomatis.';
   if (window.POSBAR) POSBAR.block(msg); else $('#view').innerHTML = `<div class="gate"><div class="card"><p>${esc(msg)}</p><a class="btn" href="index.html">Buka Positif POS</a></div></div>`;
 }
 const bolehRekap = () => !window.POSBAR || POSBAR.can('rekap_kedawung') || POSBAR.can('rekap_wonodadi');
 async function start() {
-  setSync(true, 'Memuat…');
+  const adaCache = !CONF.demo && muatCache();
+  setSync(true, adaCache ? 'Memperbarui…' : 'Memuat…');
+  { const e = $('#sync'); if (e && adaCache) e.dataset.st = 'sync'; }
   const v = LS.get('view', null);
   go(v && can(v) ? v : 'produksi');
   await sync(true);
