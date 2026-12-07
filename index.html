@@ -77,6 +77,10 @@ const KA=[
   role:'Laporan pagi untuk owner: rekap order custom Shopee ke Rekap Order.',
   steps:['Ekspor pesanan "Perlu Dikirim" toko soundbalapblitar (hanya membaca)','Pilih order custom (kata kunci & SKU custom)','Simpan order baru ke aplikasi Rekap Order','Kirim ringkasan ke HP owner & simpan ke lembar "Laporan AI"'],
   sched:'Setiap hari 08.07 WIB',src:'Shopee Seller Center · Rekap Order · tugas terjadwal Claude'},
+ {id:'jad',n:'Penjadwal',s:'Jadwal',c:'#ffc247',skin:'#e0b08a',hair:'#3b2a1a',kind:'aktif',ok:()=>isAdm||ROLE==='supervisor',
+  role:'Menyusun jadwal kerja harian tiap karyawan Workshop Wonodadi dan Admin Kedawung.',
+  steps:['Ambil order aktif dari Rekap Order (stiker, satin, banner) dan Kaos Custom (kaos DTF, jersey)','Urutkan: telat → deadline hari itu → besoknya → lusa','Bagikan ke karyawan sesuai posisi di menu Kinerja (yang perannya sama dibagi merata)','Tambahkan rutinitas harian, siap dicetak atau disalin ke grup WA'],
+  sched:'Setiap kali Jadwal Harian dibuka (setelah jam pulang otomatis untuk hari kerja berikutnya)',src:'Rekap Order · Kaos Custom · Kinerja'},
  {id:'gud',n:'Gudang Bahan',s:'Gudang',kind:'lowongan',role:'Memantau stok kain & bahan baku di bawah batas minimum yang belum diminta.',steps:['Cek stok kain & bahan di bawah batas minimum','Cocokkan dengan permintaan belanja yang belum dibuat','Kirim daftar belanja ke owner']},
  {id:'cs',n:'CS Chat',s:'CS Chat',kind:'lowongan',role:'Menyiapkan draf balasan chat pembeli.',steps:['Baca chat pembeli yang belum dibalas','Siapkan draf balasan sesuai SOP toko']},
  {id:'kon',n:'Konten TikTok',s:'Konten',kind:'lowongan',role:'Ide & naskah video TikTok harian.',steps:['Cari ide konten dari produk laris','Tulis naskah video pendek']},
@@ -146,7 +150,7 @@ function kBoard(x,y,w,h,P){const L=[];
  return s}
 let kFullH=0;
 function kDraw(){const v=$('view');if(!v)return;const mob=matchMedia('(max-width:760px)').matches,P=(S.jobs&&!kOff('prod')&&(can('prod_lihat')||can('prod_buat')))?kProd():null;
- const badge={prod:P&&!kOff('prod')?P.habis:0,lap:!kOff('lap')&&kLap&&kLap[0]&&kLap[0].data?(+kLap[0].data.terlambat||0):0};
+ const badge={prod:P&&!kOff('prod')?P.habis:0,jad:!kOff('jad')?(kJad()||{}).telat||0:0,lap:!kOff('lap')&&kLap&&kLap[0]&&kLap[0].data?(+kLap[0].data.terlambat||0):0};
  let svg,hgt='';
  if(!mob){/* layar penuh: lebar gambar mengikuti perbandingan layar */
   const hd=document.querySelector('header'),hh=hd?hd.getBoundingClientRect().bottom:60,fullH=Math.max(320,innerHeight-hh),avW=Math.max(600,Math.min((v.clientWidth||innerWidth)-64,1320)),avH=Math.max(300,Math.min(fullH-64,Math.round(avW/2.1)));let H=360,W=Math.round(H*avW/avH);if(W<760){W=760;H=Math.round(W*avH/avW)}const AY=H-160;hgt=avH+'px;width:'+avW+'px';kFullH=fullH;
@@ -155,10 +159,12 @@ function kDraw(){const v=$('view');if(!v)return;const mob=matchMedia('(max-width
   +kSign(W/2,22,Math.min(520,W*0.5),17)+kBoard(34,84,bw,Math.min(170,AY-84-26),P)+kClock(cx,94,cw,15);
   const ws=34+bw+40,we=cx-40,n=Math.max(0,Math.floor((we-ws+24)/114));for(let i=0;i<n;i++){const tot=n*114-24,x0=ws+((we-ws)-tot)/2;svg+=kWin(x0+i*114,96)}
   KA.forEach((a,i)=>svg+=kAgent(a,slot*i+slot/2-48,AY,P,badge[a.id]));svg+='</svg>'}
- else{const W=380,AY1=196,F2=AY1+154,AY2=F2+50,H=AY2+150;
-  svg='<svg viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg" class="ksvg" role="img" aria-label="Kantor AI POSITIF Clothing Company">'+kRoom(W,[{y:0,wall:AY1+58,end:F2},{y:F2,wall:AY2+58,end:H}])
+ else{/* HP: 3 meja per lantai, jumlah lantai mengikuti jumlah meja */
+  const W=380,AY1=196,LT=Math.max(2,Math.ceil(KA.length/3)),AYf=f=>AY1+f*204,H=AYf(LT-1)+150;
+  const lt=Array.from({length:LT},(_,f)=>f?{y:AY1+154+(f-1)*204,wall:AYf(f)+58,end:f===LT-1?H:AY1+154+f*204}:{y:0,wall:AY1+58,end:AY1+154});
+  svg='<svg viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg" class="ksvg" role="img" aria-label="Kantor AI POSITIF Clothing Company">'+kRoom(W,lt)
   +kSign(W/2,20,340,13)+kBoard(16,82,212,94,P)+kClock(240,92,124,11);
-  KA.forEach((a,i)=>{const f=Math.floor(i/3),c=i%3;svg+=kAgent(a,10+c*124,f?AY2:AY1,P,badge[a.id])});svg+='</svg>'}
+  KA.forEach((a,i)=>{const f=Math.floor(i/3),c=i%3;svg+=kAgent(a,10+c*124,AYf(f),P,badge[a.id])});svg+='</svg>'}
  v.innerHTML='<div class="kao'+(mob?'':' kfull')+'" id="kaOff"'+(mob?'':' style="min-height:'+kFullH+'px"')+'><div class="kar"'+(hgt?' style="height:'+hgt+'"':'')+'>'+svg+'</div></div>';
  v.querySelectorAll('.kag').forEach(g=>{const o=()=>kOpen(g.dataset.k);g.addEventListener('click',o);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();o()}})});
  startClock();kFit()}
@@ -177,6 +183,8 @@ function kPop(){const a=KA.find(x=>x.id===kCur);if(!a)return;let m=$('kam');if(!
  +(isAdm&&a.kind!=='lowongan'?'<div class="kbt">'+(off?'<button class="btn" onclick="kSetLib(\''+a.id+'\',false)">Aktifkan lagi</button>':'<button class="btn koff" onclick="kSetLib(\''+a.id+'\',true)">Liburkan</button>')+'</div>':'');
  m.classList.add('on')}
 function kClose(){const m=$('kam');if(m)m.classList.remove('on')}
+/* ringkasan terakhir dari halaman Jadwal Harian (tersimpan di perangkat ini) */
+function kJad(){try{const j=JSON.parse(localStorage.getItem('jh_ringkas')||'null');return j&&j.tgl?j:null}catch(e){return null}}
 const kStat=L=>'<div class="kst">'+L.map(([n,l,c])=>'<div><b'+(c?' style="color:'+c+'"':'')+'>'+n+'</b><small>'+l+'</small></div>').join('')+'</div>';
 function kHasil(a){
  if(a.kind==='lowongan')return '<p class="muted">Belum ada karyawan di meja ini, jadi belum ada hasil kerja.</p>';
@@ -188,6 +196,11 @@ function kHasil(a){
   +'<h3>Rak bahan → tim Cutting</h3>'+(P.C.length?P.C.slice(0,4).map(row).join('')+(P.C.length>4?'<p class="muted ksm">+'+(P.C.length-4)+' produk lagi di lembar kerja</p>':''):'<p class="muted ksm">Rak bahan kosong.</p>')
   +'<h3>Rak cutting → tim Jahit</h3>'+(P.H.length?P.H.slice(0,4).map(row).join('')+(P.H.length>4?'<p class="muted ksm">+'+(P.H.length-4)+' produk lagi di lembar kerja</p>':''):'<p class="muted ksm">Rak cutting kosong.</p>')
   +'<div class="kbt"><a class="btn" href="produksi.html#lk=bahan">'+IC('scissors')+' Lembar Cutting</a><a class="btn" href="produksi.html#lk=cutting">'+IC('shirt')+' Lembar Jahit</a><a class="btn sec" href="produksi.html">Buka Produksi</a></div>'}
+ if(a.id==='jad'){const J=kJad();
+  return (J?kStat([[J.telat,'order telat','#ff8a8a'],[J.hariIni,'deadline hari itu','#f0b860'],[J.besok,'deadline besoknya','#d4ff3f']])
+   +'<p class="muted ksm">Jadwal '+esc(new Date(J.tgl+'T00:00').toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long'}))+' · disusun '+esc(new Date(J.at).toLocaleString('id-ID',{weekday:'short',hour:'2-digit',minute:'2-digit'}))+'</p>'
+   :'<p class="muted">Belum ada jadwal yang disusun di perangkat ini. Buka Jadwal Harian untuk menyusunnya dari data terbaru.</p>')
+  +'<div class="kbt"><a class="btn" href="jadwal-harian.html">'+IC('clipboard')+' Buka Jadwal Harian</a></div>'}
  if(a.id==='lap'){if(kLapErr)return '<p class="muted">'+esc(kLapErr)+'</p>';if(!kLap)return '<p class="muted">Memuat laporan…</p>';
   if(!kLap.length)return '<p class="muted">Belum ada laporan pagi yang tersimpan. Laporan berikutnya otomatis masuk ke sini setelah tugas pagi berjalan (setiap hari 08.07).</p>';
   const L=kLap[0],d=L.data||{},tg=x=>new Date(x).toLocaleString('id-ID',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
