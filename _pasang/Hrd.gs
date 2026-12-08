@@ -12,7 +12,7 @@
  * lalu Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone).
  * Setiap kode diubah: Deploy > Manage deployments > Edit > Version: New.
  */
-const HRD_V = 8;
+const HRD_V = 10;
 const KJ_V = 3; /* versi kontrak dengan kinerja.html */
 const POS_API = 'https://script.google.com/macros/s/AKfycbwUEqf4lS9mn3Gdyo3vpDmTl3u9gxQzIEIf83dJMeopMDDQpHu_-pcG9puoPFHfMOOBkA/exec';
 
@@ -131,7 +131,7 @@ function hash_(user, pin) {
 }
 
 const KJ_SH = {
-  kar: ['KJ Karyawan', ['id', 'cid', 'nama', 'bagian', 'kerja', 'hasil', 'satuan', 'area', 'upah', 'target', 'jobdesk', 'cek', 'pinh', 'on', 'urut', 'gud', 'unit', 'posisi', 'sistem']],
+  kar: ['KJ Karyawan', ['id', 'cid', 'nama', 'bagian', 'kerja', 'hasil', 'satuan', 'area', 'upah', 'target', 'jobdesk', 'cek', 'pinh', 'on', 'urut', 'gud', 'unit', 'posisi', 'sistem', 'akun']],
   /* v8: scan ceklok asli per minggu per workshop + koreksi */
   ck: ['KJ Ceklok', ['id', 'raw', 'kor', 'file', 'periode', 'by', 'at']],
   akt: ['KJ Aktivitas', ['id', 'tgl', 'kid', 'jenis', 'data', 'status', 'oleh', 'dev', 'cekBy', 'cekAt']],
@@ -155,7 +155,9 @@ const KJ_CFG_DEF = {
   /* v7 */
   hariKerja: [1, 2, 3, 4, 5, 6], jamMasuk: '08:00', jamPulang: '16:00', istirahat: '12:00-13:00', upahDef: 0, targetDef: 0, ws: {}, akses: null,
   /* v8: sistem upah & uang makan per workshop */
-  sistemUpah: 'jam', tarif: {}, tarifDef: 0, makanMode: 'lama', makanJam: 6.5, makanRp: 7500, tunjOn: true, korAjuan: false
+  sistemUpah: 'jam', tarif: {}, tarifDef: 0, makanMode: 'lama', makanJam: 6.5, makanRp: 7500, tunjOn: true, korAjuan: false,
+  /* v9: jam dihitung dari scan masuk atau jam masuk tetap; pembulatan menit per hari (0 = tidak) */
+  jamDari: 'scan', bulat: 0
 };
 const KJ_KERJA = ['jahit', 'potong', 'hasil', 'qc'];
 const KJ_KEG = ['Menunggu bahan', 'Bantu packing', 'Bantu bagian lain', 'Belanja', 'Mesin / alat bermasalah', 'Bersih-bersih', 'Lainnya'];
@@ -165,6 +167,10 @@ function kinerja_(a, u) {
   const act = String(a[0] || ''), p = a[1] || {};
   if (act === 'ping') return {v: KJ_V};
   if (peran_(u) === 'owner' && !kjAdaOwner_()) PropertiesService.getScriptProperties().setProperty('adaOwner', '1');
+  /* v10: Jadwal Harian — boleh untuk akun staf yang ditautkan ke karyawan (tanpa izin Kinerja lain) */
+  if (act === 'jadwal') return kjJadwal_(p, u);
+  if (act === 'selesai') return kjSelesai_(p, u);
+  if (act === 'urung') return kjUrung_(p, u);
   const anyK = ['kinerja_input', 'kinerja_cek', 'kinerja_gaji'].some(function (k) { return has_(u, k); }) || peran_(u) === 'supervisor';
   if (!anyK) throw new Error('Akses ditolak: akun Anda tidak punya izin Gaji & Kinerja.');
   switch (act) {
@@ -174,6 +180,8 @@ function kinerja_(a, u) {
     case 'docSave': return kjDocSave_(p, u);
     case 'sopSave': return kjSopSave_(p, u);
     case 'beri': return kjBeri_(p, u);
+    case 'beriMassal': return kjBeriMassal_(p, u);
+    case 'libur': return kjLibur_(p, u);
     case 'pin': butuh_(u, 'jobdesk'); kjKarWs_(kjAuthK_(p), u); return {ok: 1};
     case 'setor': return kjSetor_(p, u);
     case 'catat': return kjCatat_(p, u);
@@ -235,7 +243,7 @@ function kjJ_(v, d) { if (v && typeof v === 'object') return v; try { const x = 
 /* v7: aturan gaji & nilai disimpan per workshop (cfg.ws[gudang]); yang belum diisi memakai aturan umum lama */
 const KJ_WS_KEYS = ['poin', 'poinDef', 'makan', 'batas', 'penuh', 'setengah', 'jumBatas', 'jumPenuh', 'jumSetengah', 'hadir', 'kerja', 'hasilTangga', 'mutuTangga',
   'telatMaks', 'cekMin', 'hasilB', 'hasilC', 'mutuB', 'mutuC', 'jobB', 'jobC', 'ujiMulai', 'ujiMinggu', 'targetUnit', 'grade', 'hariKerja', 'jamMasuk', 'jamPulang', 'istirahat', 'upahDef', 'targetDef',
-  'sistemUpah', 'tarif', 'tarifDef', 'makanMode', 'makanJam', 'makanRp', 'tunjOn', 'korAjuan'];
+  'sistemUpah', 'tarif', 'tarifDef', 'makanMode', 'makanJam', 'makanRp', 'tunjOn', 'korAjuan', 'jamDari', 'bulat'];
 function kjCfgRaw_() {
   const c = kjJ_(PropertiesService.getScriptProperties().getProperty('KJ_CFG'), {});
   const o = JSON.parse(JSON.stringify(KJ_CFG_DEF));
@@ -301,7 +309,7 @@ function kjKarOut_(k, gaji) {
   return {id: String(k.id), cid: String(k.cid || ''), nama: k.nama, bagian: k.bagian, kerja: String(k.kerja || '').split(',').filter(Boolean),
     hasil: k.hasil || '', satuan: k.satuan || 'pcs', area: k.area || '', upah: gaji ? (+k.upah || 0) : undefined,
     target: +k.target || 0, jobdesk: k.jobdesk || '', cek: kjJ_(k.cek, []), pin: !!k.pinh, urut: +k.urut || 0,
-    gud: String(k.gud || ''), unit: String(k.unit || ''), posisi: String(k.posisi || ''), sistem: String(k.sistem || ''), on: String(k.on) !== '0'};
+    gud: String(k.gud || ''), unit: String(k.unit || ''), posisi: String(k.posisi || ''), sistem: String(k.sistem || ''), akun: String(k.akun || ''), on: String(k.on) !== '0'};
 }
 function kjLoad_(p, u) {
   const cfg = kjCfg_(), gaji = owner_(u), cek = boleh_(u, 'periksa', cfg);
@@ -644,6 +652,8 @@ function kjCek_(p, u) {
     out.n += kjUpdAkt_(hIds, function (o) {
       if (PERIKSA.indexOf(o.jenis) < 0) return false;
       if (gud && kjKarGud_(KM[String(o.kid)] || {}, cfg) !== gud) throw new Error('Laporan ini bukan dari workshop Anda.');
+      /* v10: tugas yang ditandai selesai dari Jadwal Harian bisa ditolak sampai akhir hari kerja berikutnya (Owner bebas) */
+      if (o.jenis === 'kerja' && o.data.via === 'jadwal' && !owner && kjDay_(now) > kjHkNext_(kjDay_(o.tgl), cfg)) throw new Error('Batas menolak "' + o.data.item + '" sudah lewat (sampai akhir hari kerja berikutnya). Hubungi Owner.');
       o.status = ok ? 'ok' : 'tolak'; o.cekBy = u.name; o.cekAt = now;
       if (!ok) o.data.tolak = note || 'ditolak pemeriksa';
       if (!ok && o.jenis === 'kerja' && o.data.src === 'beri') balik.push(o.data.ref);
@@ -706,6 +716,9 @@ function kjKarSave_(p, u) {
       CacheService.getScriptCache().remove('kjpin_' + id);
     }
     const cek = (p.cek || []).map(function (x) { return String(x).trim().slice(0, 160); }).filter(Boolean).slice(0, 10);
+    /* v10: akun Positif POS milik karyawan ini (untuk Jadwal Harian di HP sendiri) */
+    const akun = p.akun !== undefined ? String(p.akun || '').trim().toLowerCase().slice(0, 40) : String(old.akun || '');
+    if (akun && p.on !== false && L.some(function (x) { return String(x.id) !== id && String(x.on) !== '0' && String(x.akun || '').toLowerCase() === akun; })) throw new Error('Akun @' + akun + ' sudah ditautkan ke karyawan lain.');
     const row = {id: id, cid: String(p.cid || '').trim().slice(0, 10), nama: nama, bagian: String(p.bagian || '').slice(0, 60), kerja: kerja.join(','),
       hasil: String(p.hasil || '').slice(0, 40), satuan: String(p.satuan || 'pcs').slice(0, 15), area: String(p.area || '').slice(0, 30),
       /* upah hanya diubah Owner; karyawan baru memakai upah bawaan workshop */
@@ -713,7 +726,8 @@ function kjKarSave_(p, u) {
       pinh: pinh, on: p.on === false ? '0' : '1', urut: +p.urut || +old.urut || 0,
       gud: gud, unit: String(p.unit || '').trim().slice(0, 40), posisi: String(p.posisi || '').trim().slice(0, 60),
       /* sistem upah (kosong = ikut workshop) hanya diubah Owner */
-      sistem: own ? (['jam', 'borongan'].indexOf(String(p.sistem || '')) >= 0 ? String(p.sistem) : '') : String(old.sistem || '')};
+      sistem: own ? (['jam', 'borongan'].indexOf(String(p.sistem || '')) >= 0 ? String(p.sistem) : '') : String(old.sistem || ''),
+      akun: p.on === false ? '' : akun};
     kjPut_('kar', row);
     return {ok: 1, id: id, kar: kjKarOut_(row, own)};
   });
@@ -779,6 +793,158 @@ function kjGajiSave_(p, u) {
     kjPut_('gaji', {id: id, status: st === 'final' ? 'final' : 'draf', data: data, by: u.name, at: now,
       okBy: st === 'final' ? u.name : '', okAt: st === 'final' ? now : ''});
     return {ok: 1};
+  });
+}
+
+/* =================== v10: JADWAL HARIAN ↔ KINERJA ===================
+   - 'jadwal'     : daftar karyawan + tugas (beri) + laporan selesai (kerja) satu workshop, untuk Jadwal Harian.
+                    Boleh dibuka akun staf yang ditautkan ke karyawan (kolom Akun POS), tanpa izin Kinerja lain.
+   - 'beriMassal' : kirim banyak tugas sekaligus (otomatis mulai 08.00), tanpa dobel.
+   - 'selesai'    : karyawan menandai tugasnya selesai dari HP sendiri → langsung dikonfirmasi (cekBy 'otomatis').
+                    Supervisor/Admin/Owner boleh menandai atas nama karyawan (tercatat 'atas').
+   - 'urung'      : karyawan membatalkan tanda selesainya sendiri di hari yang sama.
+   - 'libur'      : tanda tidak masuk per tanggal, disimpan di server supaya semua HP sama.
+   Menolak tugas selesai memakai aksi 'cek' (ok:false); batasnya sampai akhir hari kerja berikutnya (Owner bebas). */
+function kjSaya_(u, L) {
+  const un = String(u.user || '').toLowerCase();
+  if (!un) return null;
+  return (L || kjRows_('kar')).filter(function (k) { return String(k.on) !== '0' && String(k.akun || '').toLowerCase() === un; })[0] || null;
+}
+function kjAktOut_(x) { return {id: x.id, tgl: x.tgl, kid: String(x.kid), jenis: x.jenis, d: kjJ_(x.data, {}), st: x.status, oleh: x.oleh, cekBy: x.cekBy, cekAt: x.cekAt}; }
+/* penyimpanan kecil per workshop: {libur:{tgl:[nama]}, kirim:{tgl:{at,by,n}}}; tanggal > 14 hari dibuang */
+function kjJhGet_(ws) { return kjJ_(PropertiesService.getScriptProperties().getProperty('JH_' + ws), {}) || {}; }
+function kjJhSet_(ws, o) {
+  const batas = kjDay_(new Date(Date.now() - 14 * 864e5).toISOString());
+  ['libur', 'kirim'].forEach(function (k) { o[k] = o[k] || {}; Object.keys(o[k]).forEach(function (t) { if (t < batas) delete o[k][t]; }); });
+  PropertiesService.getScriptProperties().setProperty('JH_' + ws, JSON.stringify(o));
+}
+/* hari kerja berikutnya sesudah tanggal (YYYY-MM-DD) */
+function kjHkNext_(day, cfg) {
+  const hk = (cfg.hariKerja && cfg.hariKerja.length) ? cfg.hariKerja : [1, 2, 3, 4, 5, 6];
+  let d = new Date(day + 'T00:00:00Z');
+  for (let i = 0; i < 8; i++) { d = new Date(d.getTime() + 864e5); if (hk.indexOf(d.getUTCDay()) >= 0) break; }
+  return d.toISOString().slice(0, 10);
+}
+function kjJadwal_(p, u) {
+  const ws = REQ.ws;
+  if (!ws) throw new Error('Workshop jadwal belum diatur.');
+  const cfg = kjCfg_(), own = owner_(u), R = peran_(u), L = kjRows_('kar'), saya = kjSaya_(u, L);
+  let boleh = own || R === 'admin';
+  if (!boleh) { try { boleh = kjGud_(u, cfg) === ws; } catch (e) { boleh = false; } }
+  if (!boleh && saya && kjKarGud_(saya, cfg) === ws) boleh = true;
+  if (!boleh) throw new Error('AKUN_BELUM Akun "' + u.user + '" belum ditautkan ke karyawan workshop ini. Minta Owner mengisi kolom Akun POS di Kinerja → Atur → Karyawan.');
+  const kar = L.filter(function (k) { return String(k.on) !== '0' && kjKarGud_(k, cfg) === ws; })
+    .sort(function (a, b) { return (+a.urut || 0) - (+b.urut || 0) || String(a.nama).localeCompare(String(b.nama)); });
+  const ks = {};
+  kar.forEach(function (k) { ks[String(k.id)] = 1; });
+  const from = /^\d{4}-\d{2}-\d{2}/.test(String(p.from || '')) ? String(p.from) : new Date(Date.now() - 8 * 864e5).toISOString();
+  const akt = kjRows_('akt', 8000).filter(function (x) {
+    if (!ks[String(x.kid)]) return false;
+    if (x.jenis === 'beri') return x.status === 'aktif' || String(x.tgl) >= from;
+    if (x.jenis === 'kerja') return String(x.tgl) >= from && kjJ_(x.data, {}).src === 'beri';
+    return false;
+  }).map(kjAktOut_);
+  const jh = kjJhGet_(ws), mapped = own || R === 'admin' || (function () { try { return kjGud_(u, cfg) === ws; } catch (e) { return false; } })();
+  return {v: KJ_V, hrd: HRD_V, kar: kar.map(function (k) { return {id: String(k.id), nama: String(k.nama).trim(), posisi: String(k.posisi || k.bagian || '').trim(), akun: String(k.akun || '')}; }),
+    akt: akt, libur: jh.libur || {}, kirim: jh.kirim || {}, hk: cfg.hariKerja || [1, 2, 3, 4, 5, 6],
+    me: {kid: saya ? String(saya.id) : '', nama: saya ? saya.nama : '', beri: mapped && boleh_(u, 'beri', cfg), cek: mapped && boleh_(u, 'periksa', cfg), gaji: own, peran: own ? 'owner' : R}};
+}
+function kjBeriMassal_(p, u) {
+  butuh_(u, 'beri');
+  const cfg = kjCfg_(), gud = kjGud_(u, cfg), owner = owner_(u), now = new Date().toISOString();
+  const items = (p.items || []).slice(0, 200), KM = {};
+  kjRows_('kar').forEach(function (k) { if (String(k.on) !== '0') KM[String(k.id)] = k; });
+  const out = [];
+  kjLock_(function () {
+    /* dobel = tugas aktif dengan isi sama (tanggal berapa pun) atau tugas tanggal itu yang belum dibatalkan */
+    const ada = {};
+    kjRows_('akt', 8000).forEach(function (x) {
+      if (x.jenis !== 'beri' || x.status === 'batal') return;
+      const d = kjJ_(x.data, {}), key = String(x.kid) + '|' + String(d.item || '');
+      if (x.status === 'aktif') ada[key] = 1;
+      ada[key + '|' + String(d.tgl || '')] = 1;
+    });
+    const rows = [];
+    items.forEach(function (it) {
+      const k = KM[String(it.kid || '')];
+      if (!k) return;
+      if (gud && kjKarGud_(k, cfg) !== gud) return;
+      if (!owner && /supervisor/i.test(String(k.posisi || ''))) return;
+      const item = String(it.item || '').trim().slice(0, 160);
+      const tg = /^\d{4}-\d{2}-\d{2}$/.test(String(it.tgl || '')) ? String(it.tgl) : kjDay_(now);
+      if (!item) return;
+      const key = String(k.id) + '|' + item;
+      if (ada[key] || ada[key + '|' + tg]) return;
+      ada[key] = 1; ada[key + '|' + tg] = 1;
+      const d = {item: item, tgl: tg};
+      if (it.src) d.src = String(it.src).slice(0, 12);
+      if (p.auto) d.auto = 1;
+      const o = {id: kjId_(), tgl: now, kid: String(k.id), jenis: 'beri', data: d, status: 'aktif', oleh: u.name, dev: u.user};
+      rows.push(o);
+      out.push({id: o.id, tgl: now, kid: o.kid, jenis: 'beri', d: d, st: 'aktif', oleh: u.name});
+    });
+    kjAppend_('akt', rows);
+  });
+  if (p.auto && /^\d{4}-\d{2}-\d{2}$/.test(String(p.tgl || '')) && REQ.ws) {
+    const jh = kjJhGet_(REQ.ws); jh.kirim = jh.kirim || {};
+    const lama = jh.kirim[p.tgl] || {};
+    jh.kirim[p.tgl] = {at: lama.at || now, by: lama.by || u.name, n: (+lama.n || 0) + out.length, akhir: now};
+    kjJhSet_(REQ.ws, jh);
+  }
+  return {ok: 1, a: out};
+}
+function kjSelesai_(p, u) {
+  const ref = String(p.ref || ''), now = new Date().toISOString(), cfg = kjCfg_(), KL = kjRows_('kar'), L = kjRows_('akt', 8000);
+  const b = L.filter(function (x) { return String(x.id) === ref && x.jenis === 'beri'; })[0];
+  if (!b || b.status === 'batal') throw new Error('Tugas ini sudah dibatalkan. Muat ulang jadwal.');
+  const k = KL.filter(function (x) { return String(x.id) === String(b.kid); })[0];
+  if (!k) throw new Error('Karyawan tugas ini tidak ditemukan.');
+  const saya = kjSaya_(u, KL);
+  let atas = '';
+  if (!saya || String(saya.id) !== String(b.kid)) {
+    butuh_(u, 'periksa');
+    const gud = kjGud_(u, cfg);
+    if (gud && kjKarGud_(k, cfg) !== gud) throw new Error(k.nama + ' bukan karyawan workshop Anda.');
+    if (!owner_(u) && /supervisor/i.test(String(k.posisi || ''))) throw new Error('Tugas supervisor hanya ditandai Owner.');
+    atas = u.name;
+  }
+  const ada = L.filter(function (x) { return x.jenis === 'kerja' && x.status !== 'tolak' && x.status !== 'batal' && kjJ_(x.data, {}).ref === ref; })[0];
+  if (ada) return {ok: 1, dup: 1, a: kjAktOut_(ada)};
+  const bd = kjJ_(b.data, {});
+  const d = {src: 'beri', ref: ref, item: bd.item, dari: b.oleh, via: 'jadwal', tglTugas: bd.tgl || ''};
+  if (atas) d.atas = atas;
+  if (bd.sop) d.sop = bd.sop;
+  const o = {id: kjId_(), tgl: now, kid: String(k.id), jenis: 'kerja', data: d, status: 'ok', oleh: k.nama, dev: u.user, cekBy: 'otomatis', cekAt: now};
+  kjLock_(function () { kjAppend_('akt', [o]); });
+  try { kjUpdAkt_([ref], function (x) { if (x.jenis !== 'beri') return false; x.status = 'selesai'; }); } catch (e) { }
+  return {ok: 1, a: kjAktOut_(o)};
+}
+function kjUrung_(p, u) {
+  const id = String(p.id || ''), now = new Date().toISOString(), KL = kjRows_('kar'), saya = kjSaya_(u, KL);
+  const x = kjRows_('akt', 8000).filter(function (r) { return String(r.id) === id && r.jenis === 'kerja'; })[0];
+  if (!x) throw new Error('Data tidak ditemukan. Muat ulang jadwal.');
+  const d = kjJ_(x.data, {});
+  if (d.via !== 'jadwal' || x.status !== 'ok') throw new Error('Tanda selesai ini tidak bisa diurungkan.');
+  const diriSendiri = saya && String(saya.id) === String(x.kid);
+  if (!diriSendiri) butuh_(u, 'periksa');
+  if (diriSendiri && kjDay_(x.tgl) !== kjDay_(now)) throw new Error('Hanya bisa diurungkan di hari yang sama. Hubungi Supervisor.');
+  kjUpdAkt_([id], function (o) { o.status = 'batal'; o.cekBy = u.name; o.cekAt = now; o.data.urung = 1; });
+  try { kjUpdAkt_([d.ref], function (o) { if (o.jenis !== 'beri' || o.status === 'batal') return false; o.status = 'aktif'; }); } catch (e) { }
+  return {ok: 1};
+}
+function kjLibur_(p, u) {
+  butuh_(u, 'beri');
+  const ws = REQ.ws, tg = String(p.tgl || ''), nm = String(p.nama || '').trim().toLowerCase().slice(0, 40);
+  if (!ws) throw new Error('Workshop belum diatur.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(tg) || !nm) throw new Error('Data tidak lengkap.');
+  kjGud_(u, kjCfg_());
+  return kjLock_(function () {
+    const jh = kjJhGet_(ws); jh.libur = jh.libur || {};
+    const s = (jh.libur[tg] || []).filter(function (x) { return x !== nm; });
+    if (p.on) s.push(nm);
+    if (s.length) jh.libur[tg] = s; else delete jh.libur[tg];
+    kjJhSet_(ws, jh);
+    return {ok: 1, libur: jh.libur};
   });
 }
 
