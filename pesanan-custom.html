@@ -206,6 +206,7 @@ table.t tr:last-child td{border-bottom:0}
 .info{background:rgba(111,184,255,.07);border:1px solid rgba(111,184,255,.3);color:#b9dcff;border-radius:12px;padding:8px 12px;font-size:13px}
 .docwrap{background:#2a2d33;border-radius:14px;padding:16px;overflow:auto}
 .docwrap .page{margin:0 auto 16px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.docwrap.full{padding:10px;overflow:hidden;margin-top:12px}.docwrap.full .page{margin:0 0 10px}
 .zoom img{max-width:100%;max-height:85vh;display:block;margin:auto}
 @media (max-width:1100px){.item .ih{grid-template-columns:1fr 1fr}}
 @media (max-width:860px){
@@ -472,6 +473,7 @@ nav.mn .grp{gap:4px}nav.mn .grp .grc{font-size:10px;opacity:.75}
 .kic{display:flex;gap:4px;align-items:center}
 .kstat{width:auto;padding:4px 8px;font-size:13px;height:32px}
 .kpc .krej{margin-top:6px}
+.kpc .khd .kic{order:1;margin-left:auto}.kpc .khd>.chip{order:1}.kpc .khd .ksteps{order:2;flex:1 1 100%}
 .kpx{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:10px;margin-top:8px}.kpx.nodtf{grid-template-columns:minmax(0,1fr)}
 @media (max-width:800px){.kpx{grid-template-columns:minmax(0,1fr)}}
 .kfile{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 10px;border:1px dashed var(--line);border-radius:10px;min-width:0}.kfile .dfiles{margin:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -704,13 +706,16 @@ header.top nav.mn{padding-top:12px;margin-top:-6px}
 /* ===== revisi 2 Des: daftar lurus, ukuran grid, customer, proses ===== */
 .oc{grid-template-columns:56px minmax(0,1fr) 250px 180px}
 .occ{display:grid;grid-template-columns:172px 104px;gap:10px;align-items:center}
+.occ.w3{grid-template-columns:96px 172px 104px}.occw{display:flex;flex-direction:column;align-items:flex-end;gap:1px;font-size:12.5px;font-weight:600}.occw small{font-size:10.5px;color:var(--muted);font-weight:500}.ocw.kedawung{color:var(--blue,#6aa8ff)}.ocw.wonodadi{color:var(--muted)}
+.seg .cnt{font-size:11px;opacity:.65;margin-left:2px}.rail button{position:relative}.rail .rbg,.rmm .rbg{position:absolute;top:4px;right:6px;min-width:18px;height:18px;border-radius:9px;background:var(--bad,#e5484d);color:#fff;font:700 11px/18px sans-serif;font-style:normal;text-align:center;padding:0 4px}
 .occ>span{min-width:0}.occ .chip.tah{max-width:100%;overflow:hidden;text-overflow:ellipsis;justify-content:center;min-width:96px}
 .ocdl{font-size:13px;font-weight:600;white-space:nowrap}.ocdl.red{color:var(--bad)}.ocdl.amber{color:var(--warn)}
 .oc .money{min-width:0}.ocb{display:inline-block;font-size:12px;color:var(--muted);margin-top:4px;white-space:nowrap}.ocb.wr{color:var(--warn)}.ocb.ok{color:var(--acc-x,var(--acc));font-weight:600}
 .pfh h1 .hsz{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center;vertical-align:middle;margin-left:12px;font-family:Barlow,sans-serif;letter-spacing:0}
 .pfh h1 .hsz:empty{display:none}
-.hsz .kszc{padding:2px 8px;font-size:13px;margin:0;font-weight:500}.hsz .kszc b{font-weight:700}
-.hsz .ktot{font:700 20px/1 "Barlow Condensed",sans-serif;margin-left:6px}
+.hsz .kszc{padding:3px 12px;margin:0;font:700 26px/1.1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.2px}.hsz .kszc b{font-weight:800}
+.hsz .ktot{font:800 30px/1 "Barlow Condensed",Impact,sans-serif;margin-left:8px}
+@media (max-width:720px){.hsz .kszc{font-size:19px;padding:2px 9px}.hsz .ktot{font-size:22px}}
 .item .ih{align-items:start}
 .item .ih label.f{font-size:14px}.item .ih label.f>span{height:20px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item .ih input,.item .ih select{height:48px;font-size:17px}
@@ -1827,13 +1832,15 @@ function headerHTML() {
     <button class="accb" data-act="ddAcc" aria-label="Akun" title="${esc(S.user.nama)}"><span class="an">${esc(S.user.nama)}</span> <span class="acr mi" style="font-size:18px">arrow_drop_down</span><span class="aci"><span class="ico ms" aria-hidden="true">account_circle</span></span></button>
   </header>`;
 }
-function aktifCount() { return S.orders.filter(o => o.status !== 'Selesai').length; }
+function aktifCount() { return S.orders.filter(o => !isJadi(o)).length; }
+function siapCount() { return S.orders.filter(o => jadiKey(o) === 'siap').length; }
 function railItems() {
   const r = S.user.role, it = [['list', 'orders', 'Pesanan']];
+  if (r !== 'staf') it.push(['selesai', 'task_alt', 'Selesai']);
   if (r === 'pemilik') it.push(['new', 'personadd', 'Baru'], '-', ['customers', 'users', 'Pelanggan'], ['bahan', 'roll', 'Bahan'], ['harga', 'tag', 'Harga'], ['ukuran', 'ruler', 'Ukuran'], ['model', 'shirt', 'Model'], ['nota', 'receipt_long', 'Nota'], '-', ['settings', 'gear', 'Atur']);
   return it;
 }
-function railOn() { return ({ order: S.edit && !S.edit.id ? 'new' : 'list', customer: 'customers' })[S.view] || S.view; }
+function railOn() { return ({ order: S.edit && !S.edit.id ? 'new' : S.edit && isJadi(S.edit) && bolehSelesai() ? 'selesai' : 'list', customer: 'customers' })[S.view] || S.view; }
 function render() {
   const _y = window.scrollY;
   document.body.classList.toggle('embed', !!S.embed);
@@ -1841,7 +1848,7 @@ function render() {
   const on = railOn();
   /* HP: kalau menu lebih dari 5, 4 menu pertama tampil di bar bawah, sisanya masuk popup "Lainnya" (pola sama dengan Stok Bahan Baku) */
   const RI = railItems(), RIB = RI.filter(x => x !== '-'), OV = RIB.length > 5 ? RIB.slice(4) : [], ovk = OV.map(x => x[0]);
-  const rbtn = (x, cls) => `<button class="${cls}" data-act="${x[0] === 'new' ? 'newOrder' : 'nav'}" data-v="${x[0]}" title="${x[2]}">${ic(x[1])}<span>${x[2]}</span></button>`;
+  const rbtn = (x, cls) => `<button class="${cls}" data-act="${x[0] === 'new' ? 'newOrder' : 'nav'}" data-v="${x[0]}" title="${x[2]}">${ic(x[1])}<span>${x[2]}</span>${x[0] === 'selesai' && siapCount() ? `<i class="rbg">${siapCount()}</i>` : ''}</button>`;
   $app.innerHTML = `${S.embed ? '' : headerHTML()}
   <div class="shell"><aside class="rail">${RI.map(x => x === '-' ? '<hr>' : rbtn(x, (on === x[0] ? 'on' : '') + (ovk.indexOf(x[0]) > -1 ? ' mr' : ''))).join('')}${OV.length ? `<button class="rmo${ovk.indexOf(on) > -1 ? ' on' : ''}" data-act="moreRail" aria-label="Lainnya" title="Lainnya">${ic('more_horiz')}<span>Lainnya</span></button>` : ''}</aside>
   <div class="content" id="main">${mainView()}</div></div>${OV.length ? `<div class="rmm" id="rmm">${OV.map(x => rbtn(x, on === x[0] ? 'on' : '')).join('')}</div>` : ''}`;
@@ -1855,6 +1862,7 @@ function ibc(act, icon, label, extra, cls) { return `<button class="ibc ${cls ||
 function mainView() {
   switch (S.view) {
     case 'order': return S.user.role === 'pemilik' ? editorView() : detailView();
+    case 'selesai': return selesaiView();
     case 'customers': return customersView();
     case 'customer': return customerView();
     case 'bahan': return bahanView();
@@ -1865,7 +1873,14 @@ function mainView() {
     default: return listView();
   }
 }
+/* PO tampil selebar layar: halaman A4 diperbesar/diperkecil mengikuti lebar kotak */
+function fitDocs() {
+  document.querySelectorAll('.docwrap.full').forEach(w => { const cs = getComputedStyle(w), lebar = w.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    w.querySelectorAll('.page').forEach(pg => { pg.style.zoom = ''; const asli = pg.offsetWidth; if (asli && lebar > 0) pg.style.zoom = (lebar / asli).toFixed(4); }); });
+}
+addEventListener('resize', () => { clearTimeout(window._fitT); window._fitT = setTimeout(fitDocs, 120); });
 function afterRender() {
+  fitDocs();
   if (S.view === 'bahan') bApply();
   stkVars();
   if (S.view === 'order' && S.user.role === 'pemilik') patchOrder();
@@ -1908,20 +1923,17 @@ function orderFlags(o) {
   return { late: !done && d != null && d < 0, soon: !done && d != null && d >= 0 && d <= (S.master.deadlineWarnDays || 3), d };
 }
 function thumbSrc(g, big) { if (!g) return ''; if (g.data) return g.data; if (g.id) return 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(g.id) + '&sz=' + (big ? 'w1600' : 'w240'); return ''; }
-function listView() {
-  const role = S.user.role, money = role !== 'staf' && hargaOk();
-  const q = S.ui.q.trim().toLowerCase(), wf = wsFilter();
-  let os = S.orders.slice();
-  if (wf !== 'semua') os = os.filter(o => wsNow(o) === wf);
-  const aktif = os.filter(o => o.status !== 'Selesai');
-  const TL = {
-    belum: ['Belum DP', o => belumDP(o), 'var(--warn)'],
-    late: ['Terlambat', o => !belumDP(o) && orderFlags(o).late, 'var(--bad)'], today: ['Deadline hari ini', o => !belumDP(o) && orderFlags(o).d === 0, 'var(--warn)'], besok: ['Besok', o => !belumDP(o) && orderFlags(o).d === 1, ''],
-    desain: ['Perlu desain', o => tahapKey(o) === 'desain', 'var(--blue)'], prod: ['Produksi', o => !belumDP(o) && ['desain', 'kirim', 'selesai'].indexOf(tahapKey(o)) < 0, ''], kirim: ['Siap diambil', o => tahapKey(o) === 'kirim', 'var(--acc)'],
-    rej: ['Reject belum diganti', o => rejOpen(o) > 0, 'var(--bad)']
-  };
-  if (S.ui.tile && TL[S.ui.tile]) os = aktif.filter(TL[S.ui.tile][1]); else if (S.ui.status === 'aktif') os = aktif; else if (S.ui.status !== 'semua') os = os.filter(o => o.status === S.ui.status);
-  if (q) os = os.filter(o => [o.no, o.pelanggan && o.pelanggan.nama, o.jenisOrder, o.bahan, o.catatan, ...(o.items || []).map(it => itemFullLabel(it))].join(' ').toLowerCase().indexOf(q) > -1);
+/* Des 2026: order dibagi dua menu — Pesanan (masih dikerjakan) dan Selesai (siap diambil, diambil sebagian, diambil/dikirim) */
+function jadiKey(o) { if (o.status === 'Diambil Sebagian') return 'sebagian'; const k = tahapKey(o); if (k === 'selesai' || o.status === 'Selesai') return 'tuntas'; if (k === 'kirim') return 'siap'; return ''; }
+const isJadi = o => !!jadiKey(o);
+const JADI_F = [['siap', 'Siap diambil'], ['sebagian', 'Diambil sebagian'], ['tuntas', 'Diambil / Dikirim']];
+/* filter tahap di daftar Pesanan */
+const TAHAP_F = [['semua', 'Semua'], ['desain', 'Desain'], ['cetak', 'Cek bahan / Cetak vendor'], ['siapkan', 'Siapkan kaos'], ['cutting', 'Cutting'], ['jahit', 'Jahit'], ['press', 'Press sablon'], ['bordir', 'Bordir'], ['qc', 'QC & Finishing'], ['dtf', 'DTF antri']];
+const dtfAntri = o => dtfAktif(o) && dtfState(o) !== 'siap' && ['desain', 'selesai', 'kirim'].indexOf(tahapKey(o)) < 0;
+const tahapCocok = (o, f) => f === 'semua' ? true : f === 'dtf' ? dtfAntri(o) : tahapKey(o) === f;
+const bolehSelesai = () => S.user && S.user.role !== 'staf';
+function cariOrder(os, q) { return !q ? os : os.filter(o => [o.no, o.pelanggan && o.pelanggan.nama, o.jenisOrder, o.bahan, o.catatan, ...(o.items || []).map(it => itemFullLabel(it))].join(' ').toLowerCase().indexOf(q) > -1); }
+function urutOrder(os) {
   const sorters = {
     deadline: (a, b) => (a.deadline || '9999').localeCompare(b.deadline || '9999'),
     baru: (a, b) => (b.tglOrder || '').localeCompare(a.tglOrder || '') || (b.no || '').localeCompare(a.no || '') || String(b.diubahData || b.diubah || '').localeCompare(String(a.diubahData || a.diubah || '')),
@@ -1929,22 +1941,57 @@ function listView() {
     sisa: (a, b) => orderTotals(b).sisa - orderTotals(a).sisa,
     nama: (a, b) => ((a.pelanggan || {}).nama || '').localeCompare((b.pelanggan || {}).nama || '')
   };
-  os.sort(sorters[S.ui.sort] || sorters.baru);
-  return `${pfh('Kaos Custom', 'Order kaos & jersey custom, dari desain sampai dikirim.', (role === 'pemilik' || (role === 'admin' && hargaOk()) ? ibc('plOpen', 'sell', 'Pricelist') : '') + (role === 'pemilik' ? ibc('newOrder', 'plus', 'Baru', '', 'pri') : ''))}
-  <div class="tiles k6 k7">${Object.keys(TL).map(k => `<button class="tile tb ${S.ui.tile === k ? 'on' : ''}" data-act="ftile" data-t="${k}"><span>${TL[k][0]}</span><b ${TL[k][2] ? `style="color:${TL[k][2]}"` : ''}>${aktif.filter(TL[k][1]).length}</b></button>`).join('')}</div>
-  <div class="toolbar">
+  return os.sort(sorters[S.ui.sort] || sorters.baru);
+}
+function toolbarHTML(money, wf) {
+  return `<div class="toolbar">
     <div class="search">${ic('search')}<input data-ui="q" value="${esc(S.ui.q)}" placeholder="Cari nama, nomor nota, desain, bahan…"></div>
     <select data-ui="sort" style="width:auto">${[['baru', 'Terbaru'], ['deadline', 'Deadline terdekat'], ['lama', 'Terlama'], ['nama', 'Nama A-Z']].concat(money ? [['sisa', 'Sisa bayar terbesar']] : []).map(([v, t]) => `<option value="${v}" ${S.ui.sort === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
   </div>
-  <div class="seg wsf" style="margin-bottom:8px">${wsFilterKunci() ? `<span class="chip">${ic('factory')} ${esc(wsLabel(wf))}</span>` : [['semua', 'Semua workshop'], ...WS_PROD].map(([k, n]) => `<button class="btn ${wf === k ? 'on' : ''}" data-act="fws" data-v="${k}">${k === 'semua' ? n : ic('factory') + ' ' + n}</button>`).join('')}</div>
-  <div class="seg" style="margin-bottom:12px">${['aktif', ...STATUS, 'semua'].map(s => `<button class="btn ${!S.ui.tile && S.ui.status === s ? 'on' : ''}" data-act="fstatus" data-s="${s}">${s === 'aktif' ? 'Aktif' : s === 'semua' ? 'Semua' : s}</button>`).join('')}</div>
+  <div class="seg wsf" style="margin-bottom:8px">${wsFilterKunci() ? `<span class="chip">${ic('factory')} ${esc(wsLabel(wf))}</span>` : [['semua', 'Semua workshop'], ...WS_PROD].map(([k, n]) => `<button class="btn ${wf === k ? 'on' : ''}" data-act="fws" data-v="${k}">${k === 'semua' ? n : ic('factory') + ' ' + n}</button>`).join('')}</div>`;
+}
+function listView() {
+  const role = S.user.role, money = role !== 'staf' && hargaOk();
+  const q = S.ui.q.trim().toLowerCase(), wf = wsFilter();
+  let os = S.orders.slice();
+  if (wf !== 'semua') os = os.filter(o => wsNow(o) === wf);
+  const aktif = os.filter(o => !isJadi(o));
+  const TL = {
+    belum: ['Belum DP', o => belumDP(o), 'var(--warn)'],
+    late: ['Terlambat', o => !belumDP(o) && orderFlags(o).late, 'var(--bad)'], today: ['Deadline hari ini', o => !belumDP(o) && orderFlags(o).d === 0, 'var(--warn)'], besok: ['Besok', o => !belumDP(o) && orderFlags(o).d === 1, ''],
+    desain: ['Perlu desain', o => tahapKey(o) === 'desain', 'var(--blue)'], prod: ['Produksi', o => !belumDP(o) && tahapKey(o) !== 'desain', ''],
+    rej: ['Reject belum diganti', o => rejOpen(o) > 0, 'var(--bad)']
+  };
+  const tf = TAHAP_F.some(x => x[0] === S.ui.tahap) ? S.ui.tahap : 'semua';
+  os = S.ui.tile && TL[S.ui.tile] ? aktif.filter(TL[S.ui.tile][1]) : aktif.filter(o => tahapCocok(o, tf));
+  os = urutOrder(cariOrder(os, q));
+  const nT = k => aktif.filter(o => tahapCocok(o, k)).length;
+  return `${pfh('Kaos Custom', 'Order yang masih dikerjakan, dari desain sampai QC & finishing.', (role === 'pemilik' || (role === 'admin' && hargaOk()) ? ibc('plOpen', 'sell', 'Pricelist') : '') + (role === 'pemilik' ? ibc('newOrder', 'plus', 'Baru', '', 'pri') : ''))}
+  <div class="tiles k6">${Object.keys(TL).map(k => `<button class="tile tb ${S.ui.tile === k ? 'on' : ''}" data-act="ftile" data-t="${k}"><span>${TL[k][0]}</span><b ${TL[k][2] ? `style="color:${TL[k][2]}"` : ''}>${aktif.filter(TL[k][1]).length}</b></button>`).join('')}</div>
+  ${toolbarHTML(money, wf)}
+  <div class="seg tahf" style="margin-bottom:12px">${TAHAP_F.filter(([k]) => k === 'semua' || k === tf || nT(k)).map(([k, n]) => `<button class="btn ${!S.ui.tile && tf === k ? 'on' : ''}" data-act="ftahap" data-v="${k}">${esc(n)} <span class="cnt">${nT(k)}</span></button>`).join('')}</div>
   <div class="list">${os.length ? os.map(o => orderCard(o, money)).join('') : '<div class="empty">Belum ada pesanan di filter ini.</div>'}</div>
-  ${arsipBlock(money)}`;
+  ${q && bolehSelesai() ? (() => { const n = cariOrder(S.orders.filter(isJadi), q).length; return n ? `<div class="muted small" style="margin-top:10px">${n} order yang cocok ada di menu <a href="#" data-act="nav" data-v="selesai">Selesai</a>.</div>` : ''; })() : ''}`;
+}
+/* menu Selesai: order yang barangnya sudah jadi (Owner, Admin, Supervisor) */
+function selesaiView() {
+  if (!bolehSelesai()) return listView();
+  const money = hargaOk(), q = S.ui.q.trim().toLowerCase(), wf = wsFilter();
+  let os = S.orders.filter(isJadi);
+  if (wf !== 'semua') os = os.filter(o => wsNow(o) === wf);
+  const jf = JADI_F.some(x => x[0] === S.ui.jadi) ? S.ui.jadi : 'siap';
+  const nJ = k => os.filter(o => jadiKey(o) === k).length;
+  const list = urutOrder(cariOrder(os.filter(o => jadiKey(o) === jf), q));
+  return `${pfh('Order selesai', 'Barang sudah jadi: menunggu diambil, diambil sebagian, atau sudah diambil / dikirim.', '')}
+  ${toolbarHTML(money, wf)}
+  <div class="seg" style="margin-bottom:12px">${JADI_F.map(([k, n]) => `<button class="btn ${jf === k ? 'on' : ''}" data-act="fjadi" data-v="${k}">${esc(n)} <span class="cnt">${nJ(k)}</span></button>`).join('')}</div>
+  <div class="list">${list.length ? list.map(o => orderCard(o, money)).join('') : '<div class="empty">Tidak ada order di sini.</div>'}</div>
+  ${jf === 'tuntas' || q ? arsipBlock(money, true) : ''}`;
 }
 /* order Selesai + lunas yang lebih lama dari batas arsip tidak ikut dimuat; dicari lewat tombol ini */
-function arsipBlock(money) {
+function arsipBlock(money, tampil) {
   if (S.demo || S.user.role === 'staf') return '';
-  const tampil = S.ui.q.trim() || S.ui.status === 'semua' || S.ui.status === 'Selesai' || S.arsipHasil;
+  tampil = tampil || S.arsipHasil;
   if (!tampil || !(S.arsipN || S.arsipHasil)) return '';
   const h = S.arsipHasil;
   return `<div class="card" style="margin-top:14px"><h3>${ic('archive')} Arsip <span class="muted small">${S.arsipN || 0} order selesai &amp; lunas lebih dari ${num((S.master || {}).arsipHari) || 90} hari</span><span class="spacer"></span>
@@ -1961,9 +2008,9 @@ function orderCard(o, money) {
     : `<span class="ocb">sisa ${rp(t.sisa)} · DP ${Math.round(t.dibayar / t.total * 100)}%</span>`;
   return `<div class="oc" data-act="openOrder" data-id="${o.id}">
     <div class="thumb" ${g ? `style="background-image:url('${thumbSrc(g)}')"` : ''}>${g ? '' : ic('shirt')}</div>
-    <div class="ocm"><div class="t1"><span class="ocn">${esc((o.pelanggan || {}).nama || '(tanpa nama)')}</span> <span class="muted small ocno">${esc(o.no || 'draf')}</span>${rejOpen(o) ? ` <span class="chip red">Reject ${rejOpen(o)}</span>` : ''}${wsNow(o) === 'kedawung' ? ' <span class="chip">Kedawung</span>' : ''}${wsPerTahap(o) ? ' <span class="chip" title="' + esc(wsRingkas(o)) + '">per tahap</span>' : ''}${dtfAktif(o) && dtfState(o) !== 'siap' && ['desain', 'selesai'].indexOf(tahapKey(o)) < 0 ? ' <span class="chip blue">DTF: ' + esc(dtfNama(dtfState(o))) + '</span>' : ''}</div>
+    <div class="ocm"><div class="t1"><span class="ocn">${esc((o.pelanggan || {}).nama || '(tanpa nama)')}</span> <span class="muted small ocno">${esc(o.no || 'draf')}</span>${rejOpen(o) ? ` <span class="chip red">Reject ${rejOpen(o)}</span>` : ''}${S.user.role !== 'pemilik' && wsNow(o) === 'kedawung' ? ' <span class="chip">Kedawung</span>' : ''}${dtfAntri(o) ? ' <span class="chip blue">DTF: ' + esc(dtfNama(dtfState(o))) + '</span>' : ''}</div>
       <div class="t2">${esc(sum || o.jenisOrder || '')}</div></div>
-    <div class="occ"><span class="occ1"><span class="chip tah" title="${esc(tahapNama(o))}">${esc(tahapNama(o))}</span></span><span class="occ2">${dl}</span></div>
+    <div class="occ ${S.user.role === 'pemilik' ? 'w3' : ''}">${S.user.role === 'pemilik' ? `<span class="occw" title="${esc(wsRingkas(o))}"><span class="ocw ${wsNow(o)}">${wsNow(o) === 'kedawung' ? 'Kedawung' : 'Wonodadi'}</span>${wsPerTahap(o) ? '<small>per tahap</small>' : ''}</span>` : ''}<span class="occ1"><span class="chip tah" title="${esc(tahapNama(o))}">${esc(tahapNama(o))}</span></span><span class="occ2">${dl}</span></div>
     ${money ? `<div class="money"><b class="num">${rp(t.total)}</b><div>${bayar}</div></div>` : `<div class="money"><b>${t.qty}</b> <span class="muted">pcs</span></div>`}
   </div>`;
 }
@@ -2306,13 +2353,16 @@ function dtfRow(o, can) {
   const cur = dtfState(o), ci = Math.max(0, DTF_ST.findIndex(x => x[0] === cur)), L = dtfLog(o).slice().reverse();
   const pi = stepsOf(o).indexOf('press'), kunci = pi > -1 && tahapIdx(o) >= pi; // sudah di Press: jalur DTF selesai
   return `<div class="kdtf"><span class="kdl">${ic('print')} Cetak DTF</span>
-    <div class="kdst">${DTF_ST.map(([k, n], x) => { const l = L.find(r => r.ke === k), go = can && !kunci && Math.abs(x - ci) === 1;
+    <div class="kdst">${DTF_ST.map(([k, n], x) => { const l = L.find(r => r.ke === k), go = can && !kunci && x !== ci;
       return `<button class="kds ${x < ci || (x === ci && k === 'siap') ? 'done' : x === ci ? 'on' : ''} ${go ? 'go' : ''}" ${go ? `data-act="dtfSet" data-v="${k}"` : ''} title="${esc(l ? n + ' · ' + (l.oleh || '') + ' · ' + fmtJam(l.t) : n)}">${x < ci || (x === ci && k === 'siap') ? '<span class=mi>check</span>' : ''}${esc(n)}</button>`; }).join('<span class="kdar">›</span>')}</div>
     ${cur !== 'siap' && !kunci ? '<span class="muted small">Press sablon bisa dimulai setelah DTF siap press.</span>' : ''}</div>`;
 }
 /* pindah ke Press sablon hanya kalau DTF sudah siap press */
 function dtfMenahan(o, keIdx) { const st = stepsOf(o); return st[keIdx] === 'press' && dtfAktif(o) && dtfState(o) !== 'siap'; }
-function dtfLog(o) { return (o.tahapLog || []).filter(l => l.jalur === 'dtf'); }
+const DTF_K = ['antri', 'dicetak', 'siap'];
+/* riwayat DTF dikenali dari penanda jalur, atau dari nama statusnya (kalau server tidak menyimpan kolom tambahan) */
+const isDtfLog = l => !!l && (l.jalur === 'dtf' || (DTF_K.indexOf(l.ke) > -1 && DTF_K.indexOf(l.dari) > -1));
+function dtfLog(o) { return (o.tahapLog || []).filter(isDtfLog); }
 function dtfState(o) {
   const L = dtfLog(o); if (L.length) return L[L.length - 1].ke;
   const st = stepsOf(o), p = st.indexOf('press'); // order lama yang sudah lewat Press dianggap DTF-nya sudah jadi
@@ -2385,7 +2435,7 @@ function szChips(o) {
 function prodCard(o) {
   if (!o.id) return '';
   const st = stepsOf(o), i = tahapIdx(o), log = o.tahapLog || [], can = canTahap();
-  const lastAt = k => { for (let x = log.length - 1; x >= 0; x--) if (!log[x].jalur && log[x].dari === k && log[x].maju !== false) return log[x]; return null; };
+  const lastAt = k => { for (let x = log.length - 1; x >= 0; x--) if (!isDtfLog(log[x]) && log[x].dari === k && log[x].maju !== false) return log[x]; return null; };
   const all = st.concat(['selesai']);
   const steps = all.map((k, x) => {
     const L = x < i ? lastAt(k) : null, nm = tNama(k);
@@ -3136,12 +3186,12 @@ function detailView() {
   // Faktur & Arsip (berisi harga) hanya untuk yang punya akses cetak faktur di menu Akses harga; PO produksi selalu tanpa harga
   const fk = fakturOk(), docs = (fk ? [['faktur', 'file', 'Faktur'], ['po', 'clipboard', 'PO'], ['arsip', 'archive', 'Arsip']] : [['po', 'clipboard', 'PO']]);
   const doc = 'po'; // di halaman: PO produksi; Faktur/PO/Arsip dibuka sebagai pratinjau (tombol cetak ada di dalamnya)
-  return `${pfhS(esc(o.no) + ' · ' + esc((o.pelanggan || {}).nama) + `<span class="hsz">${szChips(o)}</span>`, `${belumDP(o) ? '<span class="chip amber">Belum DP</span> ' : ''}<span class="chip tah">${esc(tahapNama(o))}</span>${!hargaOk() ? ' &nbsp;<span class="muted small">tanpa harga</span>' : ''}`,
+  return `${pfhS(esc(o.no) + ' · ' + esc((o.pelanggan || {}).nama) + `<span class="hsz">${szChips(o)}</span>`, `${belumDP(o) ? '<span class="chip amber">Belum DP</span> ' : ''}<span class="chip tah">${esc(tahapNama(o))}</span>`,
     ibc('backList', 'back', 'Kembali') + (role === 'admin' ? docs.map(([d, i, t]) => ibc('preview', i, t, `data-d="${d}"`)).join('') + (hargaOk() ? ibc('ddWa', 'wa', 'WA') : '') : ''))}
   ${prodCard(o)}
   ${galeriBaca(o)}
   ${kaosPolosCard(o)}
-  <div class="docwrap">${docHTML(doc, o, false)}</div>`;
+  <div class="docwrap full">${docHTML(doc, o, false)}</div>`;
 }
 
 /* ---------- tampilan Staf: ringkas untuk HP, tanpa harga & tanpa dokumen PO ---------- */
@@ -3204,7 +3254,8 @@ function stafView(o) {
       ${np.map((n, k) => `<tr><td class="muted">${k + 1}</td><td>${esc(n.nama)}</td><td>${esc(n.nomor)}</td><td>${esc(n.ukuran)}</td><td>${esc(n.ket || '')}</td></tr>`).join('')}</tbody></table></details>` : ''}
   </div></div></div>
   ${kaosPolosCard(o)}
-  ${prodCard(o)}`;
+  ${prodCard(o)}
+  <div class="docwrap full">${docHTML('po', o, true)}</div>`;
 }
 
 /* =========================================================
@@ -3244,7 +3295,7 @@ function poRows(o) {
   poItems(o).forEach(({ it, n, rows }) => {
     rows.forEach((r, j) => { tq += num(r.qty);
       h += `<tr class="${j === rows.length - 1 ? 'le' : 'in'}">${j === 0 ? `<td rowspan="${rows.length}" class="c">${n}</td><td rowspan="${rows.length}"><b>${esc(itemLabel(it))}</b>${it.tambahan ? ' <span class="tg">Tambahan</span>' : ''}</td>` : ''}
-        <td style="white-space:nowrap">${esc(rowUkuranTampil(it, r))}</td><td class="c">${num(r.qty)}</td><td class="cut"></td><td class="cut"></td><td class="cut"></td></tr>`; });
+        <td style="overflow-wrap:anywhere">${esc(rowUkuranTampil(it, r))}</td><td class="c">${num(r.qty)}</td><td class="cut"></td><td class="cut"></td><td class="cut"></td></tr>`; });
   });
   return { h, tq };
 }
@@ -3258,7 +3309,7 @@ function aRows(o, price, kolomSbl) {
       if (isBarang(it)) tq += num(r.qty);
       const info = [it.desain && esc(it.desain), sablonLabel(it) && hiasCap(it) + ': ' + esc(sablonLabel(it)), (it.addons || []).length && '+ ' + esc(it.addons.join(', ')), titikLabel(it) && 'Sablon DTF: ' + esc(titikLabel(it)), it.warna && 'Warna: ' + esc(it.warna)].filter(Boolean).join('<br>');
       h += `<tr class="${j === rows.length - 1 ? 'le' : 'in'}">${j === 0 ? `<td rowspan="${rows.length}" class="c">${n}</td><td rowspan="${rows.length}"><b>${esc(itemLabel(it))}</b>${it.tambahan ? ' <span class="tg">Tambahan</span>' : ''}${info ? '<div class="m">' + info + '</div>' : ''}</td>` : ''}
-        <td class="c" style="white-space:nowrap">${esc(rowUkuranTampil(it, r))}</td><td class="c">${num(r.qty)}</td>${kolomSbl ? '<td class="cut"></td><td class="cut"></td><td class="cut"></td>' : ''}${price ? `<td class="r">${rp(r.harga)}${num(r.hNormal) > num(r.harga) ? `<div class="m">normal ${rp(r.hNormal)} · −${num(r.agenPct)}%</div>` : ''}</td><td class="r">${rp(num(r.qty) * num(r.harga))}</td>` : ''}</tr>`;
+        <td class="c" style="min-width:24mm">${esc(rowUkuranTampil(it, r))}</td><td class="c">${num(r.qty)}</td>${kolomSbl ? '<td class="cut"></td><td class="cut"></td><td class="cut"></td>' : ''}${price ? `<td class="r">${rp(r.harga)}${num(r.hNormal) > num(r.harga) ? `<div class="m">normal ${rp(r.hNormal)} · −${num(r.agenPct)}%</div>` : ''}</td><td class="r">${rp(num(r.qty) * num(r.harga))}</td>` : ''}</tr>`;
     });
   });
   return { h, tq };
@@ -3307,8 +3358,8 @@ function poPage(o, opt) {
     <div class="aPO">${kv(det)}${imgs ? `<div class="aImg">${imgs}</div>` : ''}</div>
     ${o.catatan ? `<div class="aNote"><b>Catatan produksi</b><br>${esc(o.catatan)}</div>` : ''}
     <div class="aSec">Rincian order</div>
-    <table class="at po"><colgroup><col style="width:8mm"><col style="width:26mm"><col style="width:33mm"><col style="width:12mm"><col><col><col></colgroup><thead><tr class="grp"><th colspan="4" class="sp"></th><th colspan="3" class="c dvp">Divisi potong</th></tr>
-      <tr><th class="c" style="width:8mm">No</th><th style="width:34mm">Item</th><th>Ukuran</th><th class="c" style="width:13mm">Qty</th><th class="c cut">Depan</th><th class="c cut">Belakang</th><th class="c cut">Lengan</th></tr></thead>
+    <table class="at po"><colgroup><col style="width:8mm"><col style="width:30mm"><col style="width:46mm"><col style="width:12mm"><col><col><col></colgroup><thead><tr class="grp"><th colspan="4" class="sp"></th><th colspan="3" class="c dvp">Divisi potong</th></tr>
+      <tr><th class="c" style="width:8mm">No</th><th style="width:30mm">Item</th><th>Ukuran</th><th class="c" style="width:13mm">Qty</th><th class="c cut">Depan</th><th class="c cut">Belakang</th><th class="c cut">Lengan</th></tr></thead>
       <tbody>${g.h || '<tr><td colspan="7" class="c">-</td></tr>'}
     <tr class="tot"><td></td><td colspan="2">Jumlah</td><td class="c">${g.tq}</td><td></td><td></td><td></td></tr></tbody></table>
     ${namesTable(o)}
@@ -4070,7 +4121,8 @@ const ACT = {
   arsipTutup: () => { S.arsipHasil = null; rerenderMain(); },
 
   fws: el => { S.ui.ws = el.dataset.v; LS.set('ppc_ws', el.dataset.v); rerenderMain(); },
-  fstatus: el => { S.ui.status = el.dataset.s; S.ui.tile = ''; rerenderMain(); },
+  ftahap: el => { S.ui.tahap = el.dataset.v; S.ui.tile = ''; rerenderMain(); },
+  fjadi: el => { S.ui.jadi = el.dataset.v; rerenderMain(); },
   tKlik: el => {
     const o = S.edit, st = stepsOf(o), i = tahapIdx(o), x = +el.dataset.x, nm = k => k >= st.length ? tNama('selesai') : TAHAP[st[k]];
     if (belumDP(o) && x > i) {
@@ -4098,7 +4150,7 @@ const ACT = {
     closeModal(); moveTahap(S.edit, x, q > 0 ? q : 0, q > 0 ? window.RJA + (k ? ' · ' + k : '') : k);
   },
   tPaksa: el => { closeModal(); const o = S.edit, st = stepsOf(o), x = +el.dataset.x, ke = st[x] || 'selesai'; saveTahap(o.id, { tahap: ke, status: statusFor(Object.assign(clone(o), { tahap: ke }), x), dpLanjut: true }, { dari: st[tahapIdx(o)], ke, maju: true, oleh: meNama(), t: new Date().toISOString(), rej: 0, ket: 'Lanjut tanpa DP' }, 'Pindah ke ' + TAHAP[ke]); },
-  tLog: () => { const log = (S.edit.tahapLog || []).slice().reverse(); modal(`<h3>Riwayat tahap</h3><div class="klog">${log.map(l => `<div><span class="muted">${fmtJam(l.t)}</span> ${esc(l.oleh || '')}: ${l.jalur === 'dtf' ? 'DTF: ' + esc(dtfNama(l.dari)) + ' &rarr; ' + esc(dtfNama(l.ke)) : esc(tNama(l.dari)) + ' &rarr; ' + esc(tNama(l.ke))}${num(l.rej) ? ' · reject ' + num(l.rej) : ''}${l.ket ? ' · ' + esc(l.ket) : ''}</div>`).join('')}</div><div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" data-act="closeModal">Tutup</button></div>`); },
+  tLog: () => { const log = (S.edit.tahapLog || []).slice().reverse(); modal(`<h3>Riwayat tahap</h3><div class="klog">${log.map(l => `<div><span class="muted">${fmtJam(l.t)}</span> ${esc(l.oleh || '')}: ${isDtfLog(l) ? 'DTF: ' + esc(dtfNama(l.dari)) + ' &rarr; ' + esc(dtfNama(l.ke)) : esc(tNama(l.dari)) + ' &rarr; ' + esc(tNama(l.ke))}${num(l.rej) ? ' · reject ' + num(l.rej) : ''}${l.ket ? ' · ' + esc(l.ket) : ''}</div>`).join('')}</div><div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" data-act="closeModal">Tutup</button></div>`); },
   dmTog: () => { S.ui.dm = S.ui.dm || {}; const k = S.edit.id || 'baru'; S.ui.dm[k] = !dmOpen(S.edit); rerenderMain(); },
   npTog: () => { S.ui.np = S.ui.np || {}; const k = S.edit.id || 'baru'; S.ui.np[k] = !npOpen(S.edit); rerenderMain(); },
   fUpload: () => { const inp = document.getElementById('fdIn'); if (inp) inp.click(); },
@@ -4207,7 +4259,7 @@ const ACT = {
   },
   wsTSet: el => { const o = S.edit; if (!o) return; o.wsT = o.wsT || {}; o.wsT[el.dataset.k] = el.dataset.v; markDirty(); rerenderMain(); },
   dlH: el => { const o = S.edit, n = +el.dataset.v; o.deadline = isoAdd(o.tglDP || o.tglOrder || todayISO(), n); o.deadlineManual = n !== 14; markDirty(); rerenderMain(); },
-  ftile: el => { S.ui.tile = S.ui.tile === el.dataset.t ? '' : el.dataset.t; if (S.ui.tile) S.ui.status = 'aktif'; rerenderMain(); },
+  ftile: el => { S.ui.tile = S.ui.tile === el.dataset.t ? '' : el.dataset.t; rerenderMain(); },
   dtfSet: el => {
     const o = S.edit, cur = dtfState(o), ke = el.dataset.v, ci = DTF_ST.findIndex(x => x[0] === cur), ki = DTF_ST.findIndex(x => x[0] === ke);
     saveTahap(o.id, {}, { jalur: 'dtf', dari: cur, ke, maju: ki > ci, oleh: meNama(), t: new Date().toISOString(), rej: 0, ket: '' }, 'DTF: ' + dtfNama(ke));
@@ -4285,7 +4337,7 @@ const ACT = {
     if (!(await leaveEdit())) return;
     S.edit = normalizeOrder(clone(o)); S.editDirty = false; S.kp = null; S.calc = {}; S.view = 'order'; render(); window.scrollTo(0, 0);
   },
-  backList: async () => { if (!(await leaveEdit())) return; S.edit = null; S.view = S.editCustomer ? 'customer' : 'list'; render(); },
+  backList: async () => { if (!(await leaveEdit())) return; const dari = S.edit && isJadi(S.orders.find(x => x.id === S.edit.id) || S.edit) && bolehSelesai() ? 'selesai' : 'list'; S.edit = null; S.view = S.editCustomer ? 'customer' : dari; render(); },
   jenisPel: el => { S.edit.pelanggan.jenis = el.dataset.v; S.edit.items.forEach(bukaItem); S.edit.items.forEach(it => recalcItem(S.edit, it)); markDirty(); rerenderMain(); },
   addItem: el => { const it = newItem(); if (el.dataset.t) it.tambahan = true; bukaItem(it); S.edit.items.push(it); markDirty(); rerenderMain(); const c = document.querySelector(`[data-item="${S.edit.items.length - 1}"]`); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
   pickProd: el => { const it = S.edit.items[+el.dataset.i]; it.produkId = el.dataset.v; setProduk(it); bukaItem(it); recalcItem(S.edit, it); markDirty(); rerenderMain(); },
