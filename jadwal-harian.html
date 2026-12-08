@@ -59,6 +59,12 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 6px;
 .toast span{color:#6fcf97;font-weight:700}.toast.bad span{color:#ff8a80}.toast.out{opacity:0}
 .ldv{position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.5);z-index:80}.ldv.on{display:grid}.ldv div{background:rgba(24,24,24,.92);color:#fff;padding:14px 22px;border-radius:14px}
 .ponly{display:none}
+.boot{position:fixed;inset:0;z-index:95;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:42px;transition:opacity .45s}
+.boot.on{display:flex}.boot.out{opacity:0}.boot img{width:min(220px,52vw);height:auto;filter:brightness(1.05)}
+.boot .bar{width:min(220px,52vw);height:5px;border-radius:3px;background:rgba(255,255,255,.22);overflow:hidden}
+.boot .bar i{display:block;height:100%;width:0;background:#e9e9e9;border-radius:3px;transition:width .5s ease}
+.tline{position:fixed;left:0;top:0;height:3px;width:0;background:var(--acc);z-index:96;transition:width .4s ease,opacity .4s;box-shadow:0 0 10px rgba(212,255,63,.6)}
+@media print{.boot,.tline{display:none!important}}
 .src{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:-2px 0 12px;align-items:baseline}.src .ok{color:var(--ok)}.src .bad{color:var(--bad)}.src small{color:var(--muted)}
 .tkr{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
 .mini{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:999px;padding:3px 10px;font:600 12px Barlow,sans-serif;cursor:pointer;white-space:nowrap;flex:none}
@@ -82,6 +88,8 @@ dialog#dlg::backdrop{background:rgba(0,0,0,.6)}dialog#dlg h3{margin:0 0 10px;fon
 <body>
 <header id="hd"></header>
 <main id="view"><p class="muted">Memuat...</p></main>
+<div id="boot" class="boot" aria-label="Memuat"><img src="logo-positif.png" alt="Positif"><div class="bar"><i id="bootbar"></i></div></div>
+<div id="tline" class="tline"></div>
 <div id="ld" class="ldv"><div id="ldt">Memuat...</div></div>
 <dialog id="dlg"></dialog>
 <div id="toasts"></div>
@@ -412,9 +420,9 @@ function render(){if(!J)return;const h=J.hit,b=tglBerikut(tglAwal()),a=tglAwal()
    +'<p class="muted sm">Tugas tambahan dari Owner/Supervisor ada di Jobdesk menu Kinerja.</p>';return}
  $('view').innerHTML='<div class="ph"><div><h1>Jadwal Harian</h1><p class="muted">'+esc(fTgl(J.tgl))+' · Workshop Wonodadi · jam kerja '+JAM_MULAI+'–'+JAM_SELESAI+'</p></div>'
   +'<div class="row noprint">'+tglChip
-  +'<button class="btn sec" onclick="muat(1)">'+IC('refresh')+'Muat ulang</button>'+(BOLEH()?'<button class="btn sec" onclick="kirimBuka()">'+IC('send')+'Kirim ke Kinerja</button>':'')+'<button class="btn sec" onclick="salinWA()">'+IC('copy')+'Salin untuk WA</button><button class="btn" onclick="print()">'+IC('print')+'Cetak</button><a class="btn sec" href="index.html">Kantor AI</a></div></div>'
+  +'<button class="btn sec" onclick="muat(1)">'+IC('refresh')+'Muat ulang</button>'+(BOLEH()?'<button class="btn sec" onclick="kirimBuka()">'+IC('send')+'Kirim ke Kinerja</button>':'')+'<button class="btn sec" onclick="salinWA()">'+IC('copy')+'Salin untuk WA</button><button class="btn" onclick="print()">'+IC('print')+'Cetak</button>'+(ME&&(ME.role==='owner'||ME.role==='admin')?'<a class="btn sec" href="index.html">Kantor AI</a>':'')+'</div></div>'
   +statusH()
-  +(!P||umurP>18?'<div class="warn noprint"><b>Urutan potong & jahit stok '+(P?'sudah lama ('+esc(new Date(P.at).toLocaleString('id-ID',{weekday:'short',hour:'2-digit',minute:'2-digit'}))+')':'belum ada di perangkat ini')+'.</b> Buka <a href="index.html">Kantor AI</a> sebentar, lalu kembali dan tekan Muat ulang.</div>':'')
+  +(!P||umurP>18?'<div class="warn noprint"><b>Urutan potong & jahit stok '+(P?'sudah lama ('+esc(new Date(P.at).toLocaleString('id-ID',{weekday:'short',hour:'2-digit',minute:'2-digit'}))+')':'belum ada di perangkat ini')+'.</b> Buka <a href="index.html">Beranda</a> sekali (urutan disimpan otomatis), lalu kembali ke sini.</div>':'')
   +'<div class="stats noprint"><div class="stat t"><div class="num">'+h.telat+'</div><span>order telat</span></div><div class="stat h"><div class="num">'+h.hariIni+'</div><span>deadline hari itu</span></div><div class="stat b"><div class="num">'+h.besok+'</div><span>deadline besoknya</span></div><div class="stat"><div class="num">'+h.ambil+'</div><span>sudah jadi, menunggu diambil</span></div><div class="stat"><div class="num">'+nf(h.po)+'</div><span>lembar PO kaos/jersey berjalan · '+nf(h.ro)+' order stiker/satin</span></div>'+(rs?'<div class="stat"><div class="num">'+nf(rs.cetak)+'</div><span>paket marketplace hari ini · '+nf(rs.cetak-rs.pack)+' belum dipacking</span></div>':'')+'</div>'
   +'<div class="chs noprint" style="margin-bottom:12px"><button class="chp'+(VW==='orang'?' on':'')+'" onclick="VW=\'orang\';render()">Per orang</button><button class="chp'+(VW==='order'?' on':'')+'" onclick="VW=\'order\';render()">Order mendesak</button></div>'
   +(VW==='order'?'<div class="card ord">'+ordH()+'</div>':'<div class="grid">'+J.tim.map((k,i)=>orangH(k,i)).join('')+orangH(J.kdw)+orangH(J.ked)+'</div>')
@@ -457,15 +465,20 @@ async function segarResi(){const rows=await ambilResi(),t=ymd(new Date()),k=addD
 let SEGAR=false,MEMUAT=false;
 async function muat(ulang){const c=window.POSBAR&&POSBAR.cred();if(!c){if(window.POSBAR)POSBAR.block();return}if(MEMUAT)return;MEMUAT=true;
  if(!CACHE){CACHE=await IDB.get(CK());if(CACHE){D=dariCache(CACHE);ERR={};J=susun(D,TGL);render()}}
- const awal=!CACHE;if(awal)busy(1,'Mengambil data pertama kali (sekali saja)...');else{SEGAR=false;setSync('memperbarui…')}
+ const awal=!CACHE;progres(awal,0.06);if(!awal){SEGAR=false;setSync('memperbarui…')}
  const C=CACHE||{},E={};
- const SRC=[['rekap',segarRekap(c,C)],['kaos',segarKaos(c,C)],['tim',STAF?Promise.reject(new Error('akun staf')):ambilTim(c)],['resi',segarResi()],['bahan',segarBahan(c,C)],['retur',STAF?Promise.reject(new Error('akun staf')):ambilRetur(c)]];
+ const SRC0=[['rekap',segarRekap(c,C)],['kaos',segarKaos(c,C)],['tim',STAF?Promise.reject(new Error('akun staf')):ambilTim(c)],['resi',segarResi()],['bahan',segarBahan(c,C)],['retur',STAF?Promise.reject(new Error('akun staf')):ambilRetur(c)]];
+ let sel=0;const SRC=SRC0.map(([k,pr])=>[k,pr.finally(()=>{sel++;progres(awal,0.06+0.9*sel/SRC0.length)})]);
  const H=await Promise.allSettled(SRC.map(x=>x[1]));const N={...C};
  SRC.forEach(([k],i)=>{if(H[i].status==='fulfilled')N[k]=H[i].value;else E[k]=H[i].reason.message});
  N.at=new Date().toISOString();CACHE=N;IDB.set(CK(),N);
- ERR=E;D=dariCache(N);SEGAR=true;MEMUAT=false;busy(0);setSync('');J=susun(D,TGL);render();
+ ERR=E;D=dariCache(N);SEGAR=true;MEMUAT=false;setSync('');J=susun(D,TGL);render();progres(awal,1);
  try{if(!STAF){const s=susun(D,tglAwal()).hit;localStorage.setItem('jh_ringkas',JSON.stringify({at:new Date().toISOString(),tgl:tglAwal(),...s}))}}catch(e){}
  if(ulang)toast('Jadwal diperbarui')}
+/* layar mulai ala Mac (pertama kali) atau garis tipis di atas (pembaruan) */
+let _pt=null;function progres(awal,f){const bx=$('boot'),bb=$('bootbar'),tl=$('tline');clearTimeout(_pt);
+ if(awal){bx.classList.add('on');bx.classList.remove('out');bb.style.width=Math.round(f*100)+'%';if(f>=1)_pt=setTimeout(()=>{bx.classList.add('out');_pt=setTimeout(()=>bx.classList.remove('on','out'),460)},350)}
+ else{tl.style.opacity='1';tl.style.width=Math.round(f*100)+'%';if(f>=1)_pt=setTimeout(()=>{tl.style.opacity='0';_pt=setTimeout(()=>tl.style.width='0',420)},300)}}
 function setSync(t){const e=$('jsync');if(e)e.textContent=t}
 
 let STAF=false,ME=null;

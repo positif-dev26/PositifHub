@@ -221,14 +221,20 @@ function kRinci(a){return '<h3>Langkah kerja</h3><ol class="kol">'+a.steps.map(s
  +(a.kind==='lowongan'?'<p class="muted ksm" style="margin-top:10px">Meja ini masih kosong. Rincian di atas adalah rencana tugasnya.</p>':'')}
 /* halaman awal per pengguna (diatur di Produksi → Workshop): tim jahit/cutting langsung ke lembar kerjanya, akun lain ke Jadwal Harian.
    Hanya sekali per sesi, supaya Beranda tetap bisa dibuka lewat logo. */
-function homeGo(){if(!ready||!USR)return false;const k='hg:'+USR;try{if(sessionStorage.getItem(k))return false}catch(e){return false}
+/* Kantor AI hanya untuk Owner & Admin. Supervisor & Staf: Beranda selalu membuka Jadwal Harian. */
+const kantorBoleh=()=>ROLE==='owner'||ROLE==='admin';
+function homeGo(){if(!ready||!USR)return false;const k='hg:'+USR;let sudah=true;try{sudah=!!sessionStorage.getItem(k)}catch(e){}
+ if(sudah&&kantorBoleh())return false;
  const j=(S.jobs||[]).find(x=>x.id==='pcfg');let m=j&&j.uhome;if(typeof m==='string'){try{m=JSON.parse(m)}catch(e){m=null}}const h=m&&m[USR];
  try{sessionStorage.setItem(k,'1')}catch(e){}
- if(h==='jahit'||h==='cutting'){location.href='produksi.html#lk='+(h==='jahit'?'cutting':'bahan');return true}
- /* selain tim jahit/cutting: halaman awal = Jadwal Harian (staf melihat "Jadwal saya"). Urutan potong/jahit disimpan dulu untuk jadwal. */
+ /* tim jahit/cutting: sekali per sesi langsung ke lembar kerjanya */
+ if(!sudah&&(h==='jahit'||h==='cutting')){location.href='produksi.html#lk='+(h==='jahit'?'cutting':'bahan');return true}
+ /* urutan potong/jahit disimpan dulu untuk jadwal, lalu buka Jadwal Harian */
  try{if(S.jobs&&(can('prod_lihat')||can('prod_buat')))kSimpanProd(kProd())}catch(e){}
  location.replace('jadwal-harian.html');return true}
-function vBeranda(){if(homeGo())return;kDraw();kLoadLap(false)}
+function vBeranda(){if(homeGo())return;
+ if(!kantorBoleh()){const v=$('view');if(v)v.innerHTML='<div class="card" style="margin:24px auto;max-width:420px;text-align:center"><p class="muted">Membuka Jadwal Harian…</p></div>';return}
+ kDraw();kLoadLap(false)}
 let clkT=null,kMq=null;
 function startClock(){clearInterval(clkT);const tick=()=>{const e=$('kclk');if(!e){clearInterval(clkT);return}const n=new Date(),p=x=>String(x).padStart(2,'0');
  e.textContent=p(n.getHours())+':'+p(n.getMinutes())+':'+p(n.getSeconds());const d=$('kdt');if(d&&!d.textContent){d.textContent=n.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});kFit()}};tick();clkT=setInterval(tick,1000)}
