@@ -806,23 +806,39 @@ html,body{max-width:100%;overflow-x:clip}
 </style>
 <link rel="stylesheet" href="ikon.css?v=20261130b">
 <style id="rt-css">
-/* ===== TABEL KOLOM (Produksi & Telasih): lebar bisa digeser, judul bisa diurutkan — pola sama dengan Riwayat di Penjualan ===== */
+/* ===== TABEL KOLOM (Produksi): sama seperti Riwayat di Penjualan / Laporan Retur =====
+   lebar tiap kolom berdiri sendiri (geser satu kolom tidak menggeser kolom lain, sisa lebar = ruang kosong di kanan),
+   klik judul: naik > turun > urutan awal, garis pemisah antar kolom, judul tipis */
+/* bagian atas (tombol, cari, filter) ikut bergulir di semua ukuran layar; yang terkunci hanya judul kolom */
+.sk2.sk-free{position:static;margin:0 0 8px;padding:0;box-shadow:none;background:none}
 .rtw{overflow:visible}
-.rt{table-layout:fixed;width:100%}
-.rt th,.rt td{padding-left:10px;padding-right:10px;overflow-wrap:anywhere;vertical-align:top}
-.rt td{overflow:hidden;min-width:0}
+.rtbtn{display:flex;justify-content:flex-end;margin:0 0 6px}
+.rlr{font-size:12px;font-weight:500;line-height:1;font-family:inherit;letter-spacing:0;text-transform:none;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--muted);cursor:pointer;white-space:nowrap}
+.rlr:hover{color:var(--text);border-color:var(--text)}
+table.rt{--cl:color-mix(in srgb,var(--text) 24%,var(--card));border-collapse:separate;border-spacing:0;table-layout:fixed;width:100%;font-size:14px;border-left:1px solid var(--cl);border-top:1px solid var(--cl)}
+table.rt th,table.rt td{border-right:1px solid var(--cl);text-align:left;vertical-align:top}
+table.rt td{padding:9px 10px;overflow:hidden;min-width:0;overflow-wrap:anywhere;border-bottom:1px solid var(--cl)}
+table.rt td.r,table.rt th.r{text-align:right}
 .rt td .badge,.rt td .pc,.rt td .bh,.rt td .lgn{max-width:100%}
 .rt td.nowrap,.rt .nowrap{white-space:normal}
-.rt th.r,.rt td.r{text-align:right}
-.rt th{position:sticky;top:calc(var(--hh,52px) + var(--skh,0px));z-index:2;background:var(--card);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:16px;box-shadow:inset 0 -1px 0 var(--line)}
-.rt th.sh{cursor:pointer;user-select:none;-webkit-user-select:none}
-.rt th.sh:hover{background-image:linear-gradient(rgba(127,127,127,.14),rgba(127,127,127,.14))}
-.rt th .sa{font-style:normal;margin-left:2px;font-size:15px;vertical-align:middle}
+table.rt tbody tr:nth-child(even):where(:not(.st-bad):not(.st-mid)) td{background:color-mix(in srgb,var(--text) 4%,transparent)}
+@media(hover:hover){table.rt tbody tr:hover td{background:color-mix(in srgb,var(--text) 9%,transparent)}}
+table.rt th{position:sticky;top:calc(var(--hh,52px) + var(--skh,0px));z-index:2;padding:0;height:32px;background:color-mix(in srgb,var(--text) 7%,var(--card));border-bottom:1px solid var(--cl);border-right-color:color-mix(in srgb,var(--text) 16%,var(--card));font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap}
+table.rt th:nth-last-child(2),table.rt td:nth-last-child(2),table.rt .rf{border-right:0}
+table.rt td.rf{padding:0}
 .rt th input.cb{vertical-align:middle}
-.rt .rz{display:block;position:absolute;right:0;top:0;bottom:0;width:11px;cursor:col-resize;z-index:3}
-.rt .rz::after{content:"";position:absolute;right:5px;top:22%;bottom:22%;width:1px;background:var(--line,#444)}
-.rt .rz:hover::after{width:2px;right:4px;background:currentColor;opacity:.7}
-.rt th:last-child .rz{display:none}
+.thi{position:relative;display:flex;align-items:center;height:32px;padding:0 14px 0 10px}
+.thi.n{justify-content:flex-end}
+.thb{display:inline-flex;align-items:center;gap:6px;max-width:100%;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:inherit;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.thb:hover,table.rt th[aria-sort] .thb{color:var(--text)}
+.thb:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:4px}
+.sa{display:none;flex:none;width:5px;height:5px;border-left:1.5px solid var(--acc);border-top:1.5px solid var(--acc)}
+th[aria-sort="ascending"] .sa{display:inline-block;transform:rotate(45deg) translate(1px,1px)}
+th[aria-sort="descending"] .sa{display:inline-block;transform:rotate(225deg) translate(1px,1px)}
+.rzh{position:absolute;top:0;right:-1px;bottom:0;width:14px;display:flex;justify-content:flex-end;cursor:col-resize;touch-action:none;z-index:5;-webkit-user-select:none;user-select:none}
+.rzh::after{content:"";width:2px;height:100%;background:transparent;transition:background .12s}
+.rzh:hover::after,.rzh.on::after{background:var(--acc)}
+@media(pointer:coarse){.rzh{width:24px}}
 .rtfx{display:none}
 body.rzing,body.rzing *{cursor:col-resize!important;user-select:none!important;-webkit-user-select:none!important}
 @media(max-width:760px){
@@ -831,14 +847,10 @@ body.rzing,body.rzing *{cursor:col-resize!important;user-select:none!important;-
  html,body{overscroll-behavior-y:auto}
  .sk2.sk-free{position:static;margin:0 0 8px;padding:0;box-shadow:none;background:none}
  .rtw{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
- .rt th,.rt td{padding-left:8px;padding-right:8px}
- .rt th{position:relative;top:auto;padding-right:12px;box-shadow:inset 0 -2px 0 rgba(127,127,127,.55)}
- .rt td{border-bottom:1px solid rgba(127,127,127,.45)}
- .rt .rz{width:22px;touch-action:none}
- .rt .rz::after{right:9px;top:18%;bottom:18%;width:2px;opacity:.9}
- .rt th:last-child .rz{display:block}
+ table.rt{font-size:13px}table.rt td{padding:8px}
+ table.rt th{position:relative;top:auto}
  .rtfx.on{display:block;position:fixed;z-index:14;overflow:hidden;background:var(--card);box-shadow:0 6px 10px -8px rgba(0,0,0,.7)}
- .rtfx .rt{margin:0;max-width:none;width:auto}
+ .rtfx table.rt{margin:0;max-width:none}
  /* popup terbuka: halaman di belakang terkunci, gulir tidak menembus ke halaman */
  html:has(.modal.on,.ubx),html:has(.modal.on,.ubx) body{overflow:hidden}
  .modal,.ubx,.modal .card,.ubc{overscroll-behavior:contain}
@@ -849,8 +861,7 @@ body.rzing,body.rzing *{cursor:col-resize!important;user-select:none!important;-
 /* ===== MODE TERANG: judul kolom tabel (resize + urut) dibuat lebih gelap agar jelas ===== */
 html[data-theme="light"] .rt th{background-color:#d5d5cb!important;color:#1a1a17!important;font-weight:700!important;box-shadow:inset 0 -2px 0 rgba(0,0,0,.30)!important}
 html[data-theme="light"] .rtfx{background:#d5d5cb!important}
-html[data-theme="light"] .rt .rz::after{background:rgba(0,0,0,.35)!important}
-html[data-theme="light"] .rt th.sh:hover{background-color:#c9c9be!important}
+html[data-theme="light"] .rt th:hover{background-color:#c9c9be!important}
 </style>
 <style id="th-terang-semua">
 /* ===== MODE TERANG: semua judul kolom tabel dibuat lebih gelap ===== */
@@ -1365,39 +1376,61 @@ const VW = {};
    Lebar tersimpan per tabel di perangkat (terpisah untuk PC dan HP).
    ===================================================================== */
 const RT = {
-  S: {}, C: {}, sl: {}, tap: { t: 0, id: '', i: -1 },
+  S: {}, C: {}, A: {}, sl: {}, tap: { t: 0, id: '', i: -1 },
   mob: () => matchMedia('(max-width:760px)').matches,
-  key: id => 'rtw_' + id + (RT.mob() ? '_m' : ''),
-  def: id => RT.C[id].map(c => RT.mob() ? c.wm : c.w),
-  W(id) { const a = LS.get(RT.key(id), null); return Array.isArray(a) && a.length === RT.C[id].length && a.every(n => n >= 40) ? a : RT.def(id); },
+  key: id => 'rtv2_' + id + (RT.mob() ? '_m' : ''),
+  /* lebar bawaan; di PC diperkecil bila jumlahnya melebihi lebar tempat tabel */
+  def(id) {
+    const d = RT.C[id].map(c => RT.mob() ? c.wm : c.w), box = !RT.mob() && ($('#plist') || {}).clientWidth, sum = d.reduce((a, b) => a + b, 0);
+    return box && sum > box ? d.map(x => Math.max(56, Math.floor(x * box / sum))) : d;
+  },
+  W(id) {
+    if (RT.A[id] && RT.A[id].length === RT.C[id].length) return RT.A[id];
+    const a = LS.get(RT.key(id), null);
+    return RT.A[id] = Array.isArray(a) && a.length === RT.C[id].length && a.every(n => n >= 48 && n <= 900) ? a : RT.def(id);
+  },
+  head(id, cols) {
+    const s = RT.S[id];
+    return cols.map((c, i) => {
+      const on = s && s.k === c.k, r = /\br\b/.test(c.th || '');
+      return `<th class="${c.th || ''}" ${c.v ? `data-act="rtsort" data-t="${id}" data-k="${c.k}"` : ''}${on ? ` aria-sort="${s.d > 0 ? 'ascending' : 'descending'}"` : ''}><div class="thi${r ? ' n' : ''}"><button type="button" class="thb"${c.v ? ` title="Urutkan menurut ${esc(c.l)}"` : ''}>${c.l}<span class="sa" aria-hidden="true"></span></button><span class="rzh" role="separator" aria-orientation="vertical" aria-label="Ubah lebar kolom ${esc(c.l)}" data-t="${id}" data-i="${i}" title="Geser untuk ubah lebar · ketuk 2x untuk reset"></span></div></th>`;
+    }).join('') + '<th class="rf"></th>';
+  },
+  cg: w => w.map(x => `<col style="width:${x}px">`).join('') + '<col>',
   html(id, cols, rows, o = {}) {
     RT.C[id] = cols;
     const s = RT.S[id], sc = s && cols.find(c => c.k === s.k);
-    let L = rows.slice();
-    if (sc && sc.v) L.sort((a, b) => {
-      const x = sc.v(a), y = sc.v(b);
-      return (typeof x === 'string' || typeof y === 'string' ? String(x ?? '').localeCompare(String(y ?? ''), 'id', { numeric: true }) : (x ?? 0) - (y ?? 0)) * s.d;
+    let L = rows.map((r, i) => ({ r, i }));
+    if (sc && sc.v) L.sort((A, B) => {
+      const x = sc.v(A.r), y = sc.v(B.r);
+      const c = (typeof x === 'string' || typeof y === 'string' ? String(x ?? '').localeCompare(String(y ?? ''), 'id', { numeric: true, sensitivity: 'base' }) : (x ?? 0) - (y ?? 0)) * s.d;
+      return c || (A.i - B.i);
     });
+    L = L.map(x => x.r);
     if (o.max) L = L.slice(0, o.max);
     const w = RT.W(id), m = RT.mob();
-    const th = cols.map((c, i) => `<th class="${c.v ? 'sh ' : ''}${c.th || ''}" ${c.v ? `data-act="rtsort" data-t="${id}" data-k="${c.k}" aria-sort="${s && s.k === c.k ? (s.d > 0 ? 'ascending' : 'descending') : 'none'}" title="Klik untuk mengurutkan"` : ''}>${c.l}${s && s.k === c.k ? `<i class="sa"><span class="mi">${s.d > 0 ? 'arrow_drop_up' : 'arrow_drop_down'}</span></i>` : ''}<span class="rz" data-t="${id}" data-i="${i}" title="Geser untuk ubah lebar · klik 2x untuk reset"></span></th>`).join('');
-    const body = L.map(r => `<tr ${o.tr ? o.tr(r) : ''}>${cols.map(c => `<td class="${c.td || ''}">${c.h(r)}</td>`).join('')}</tr>`).join('');
-    return `<div class="rtw"><table class="rt ${o.cls || ''}" id="rt-${id}" style="${m ? 'width:' + w.reduce((a, b) => a + b, 0) + 'px' : ''}"><colgroup>${w.map(x => `<col style="width:${x}px">`).join('')}</colgroup><thead><tr>${th}</tr></thead><tbody>${body}${o.foot || ''}</tbody></table></div>`;
+    const body = L.map(r => `<tr ${o.tr ? o.tr(r) : ''}>${cols.map(c => `<td class="${c.td || ''}">${c.h(r)}</td>`).join('')}<td class="rf"></td></tr>`).join('');
+    return `<div class="rtbtn"><button type="button" class="rlr" data-act="rtreset" data-t="${id}" title="Kembalikan lebar kolom dan urutan awal">Reset kolom</button></div><div class="rtw"><table class="rt ${o.cls || ''}" id="rt-${id}" data-t="${id}" style="${m ? 'min-width:' + w.reduce((a, b) => a + b, 0) + 'px' : ''}"><colgroup class="rcg">${RT.cg(w)}</colgroup><thead><tr>${RT.head(id, cols)}</tr></thead><tbody>${body}${o.foot || ''}</tbody></table></div>`;
   },
+  /* terapkan lebar ke tabel asli dan salinan judul (HP) */
+  apply(id) {
+    const w = RT.W(id), sum = w.reduce((a, b) => a + b, 0), m = RT.mob();
+    $$('table.rt[data-t="' + id + '"]').forEach(t => { const g = t.querySelector('colgroup.rcg'); if (g) g.innerHTML = RT.cg(w); t.style.minWidth = m ? sum + 'px' : ''; });
+    RT.bar();
+  },
+  /* klik 1x naik, 2x turun, 3x kembali ke urutan awal */
   sort(id, k) {
-    const s = RT.S[id]; RT.S[id] = s && s.k === k ? { k, d: -s.d } : { k, d: 1 };
+    const s = RT.S[id];
+    if (!s || s.k !== k) RT.S[id] = { k, d: 1 }; else if (s.d > 0) RT.S[id] = { k, d: -1 }; else delete RT.S[id];
     const V = VW[ST.view]; if (V && V.body) V.body();
   },
   reset(id) {
-    const t = document.getElementById('rt-' + id); if (!t) return;
-    const d = RT.def(id); LS.del(RT.key(id));
-    t.querySelectorAll('col').forEach((c, j) => c.style.width = d[j] + 'px');
-    if (RT.mob()) t.style.width = d.reduce((a, b) => a + b, 0) + 'px';
-    RT.bar();
+    LS.del(RT.key(id)); delete RT.A[id]; delete RT.S[id];
+    const V = VW[ST.view]; if (V && V.body) V.body();
   },
   fit() {
     const w = $('.rtw'), t = w && $('table.rt', w);
-    if (t && RT.sl[t.id]) w.scrollLeft = RT.sl[t.id];
+    if (t) { if (RT.sl[t.id]) w.scrollLeft = RT.sl[t.id]; RT.apply(t.dataset.t); }
     RT.bar(); requestAnimationFrame(RT.bar); setTimeout(RT.bar, 300); },
   /* HP: salinan judul kolom yang menempel tepat di bawah header, ikut bergeser ke samping bersama tabel */
   bar() {
@@ -1410,38 +1443,32 @@ const RT = {
     if (!(r.top <= H + .5 && t.getBoundingClientRect().bottom > H + r.height + 20)) return off();
     if (!x) { x = document.createElement('div'); x.className = 'rtfx'; x.setAttribute('role', 'presentation'); x.innerHTML = '<table class="rt"></table>'; document.body.appendChild(x); }
     const px = x.firstChild, cg = t.querySelector('colgroup');
+    px.dataset.t = t.dataset.t;
     if (document.body.classList.contains('rzing')) { const pc = px.querySelectorAll('col'); [...cg.children].forEach((cl, j) => { if (pc[j]) pc[j].style.width = cl.style.width; }); }
     else { const sig = cg.innerHTML + t.tHead.innerHTML; if (x._s !== sig) { x._s = sig; px.innerHTML = cg.outerHTML + t.tHead.outerHTML; } }
-    px.style.width = t.style.width;
+    px.style.minWidth = t.style.minWidth; px.style.width = t.offsetWidth + 'px';
     const sr = w.getBoundingClientRect();
     x.style.left = sr.left + 'px'; x.style.width = w.clientWidth + 'px'; x.style.top = H + 'px';
     px.style.transform = 'translateX(' + (-w.scrollLeft) + 'px)';
     x.classList.add('on');
   }
 };
-/* geser lebar kolom: mouse & sentuhan memakai satu jalur (Pointer Events) */
+/* geser lebar kolom: mouse & sentuhan memakai satu jalur (Pointer Events) · hanya kolom itu yang berubah */
 document.addEventListener('pointerdown', e => {
-  const h = e.target.closest && e.target.closest('.rt .rz'); if (!h || (e.pointerType === 'mouse' && e.button !== 0)) return;
-  const id = h.dataset.t, t = document.getElementById('rt-' + id); if (!t || !t.rows[0]) return;
-  const m = RT.mob(), i = +h.dataset.i, cols = [...t.querySelectorAll('col')];
-  if (!m && !cols[i + 1]) return;
+  const h = e.target.closest && e.target.closest('.rt .rzh'); if (!h || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  const id = h.dataset.t, t = document.getElementById('rt-' + id); if (!t) return;
+  const m = RT.mob(), i = +h.dataset.i, w = RT.W(id), w0 = w[i], x0 = e.clientX, box = t.parentNode;
+  const mx = m || !box ? 900 : Math.max(48, box.clientWidth - w.reduce((a, v, j) => a + (j === i ? 0 : v), 0) - 30);
   e.preventDefault(); e.stopPropagation();
-  const w = [...t.rows[0].cells].map(c => c.getBoundingClientRect().width), x0 = e.clientX, tot = w.reduce((a, b) => a + b, 0);
   let moved = false;
-  cols.forEach((c, j) => c.style.width = w[j] + 'px'); if (m) t.style.width = tot + 'px';
-  document.body.classList.add('rzing');
+  document.body.classList.add('rzing'); h.classList.add('on');
   try { h.setPointerCapture(e.pointerId); } catch (_) { }
-  const mv = ev => {
-    const dx = ev.clientX - x0; if (Math.abs(dx) > 2) moved = true;
-    if (m) { const nw = Math.max(50, w[i] + dx); cols[i].style.width = nw + 'px'; t.style.width = (tot - w[i] + nw) + 'px'; }
-    else { const d = Math.max(50 - w[i], Math.min(w[i + 1] - 50, dx)); cols[i].style.width = (w[i] + d) + 'px'; cols[i + 1].style.width = (w[i + 1] - d) + 'px'; }
-    RT.bar();
-  };
+  const mv = ev => { const dx = ev.clientX - x0; if (Math.abs(dx) > 2) moved = true; w[i] = Math.round(Math.min(mx, 900, Math.max(48, w0 + dx))); RT.apply(id); };
   const up = () => {
     removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
-    document.body.classList.remove('rzing'); window._rzEnd = Date.now();
-    if (!moved) { const n = Date.now(); if (RT.tap.id === id && RT.tap.i === i && n - RT.tap.t < 400) { RT.tap.t = 0; RT.reset(id); return; } RT.tap = { t: n, id, i }; }
-    LS.set(RT.key(id), cols.map(c => Math.round(parseFloat(c.style.width)))); RT.bar();
+    document.body.classList.remove('rzing'); h.classList.remove('on'); window._rzEnd = Date.now();
+    if (!moved) { const n = Date.now(); if (RT.tap.id === id && RT.tap.i === i && n - RT.tap.t < 400) { RT.tap.t = 0; w[i] = RT.def(id)[i]; RT.apply(id); LS.set(RT.key(id), w); return; } RT.tap = { t: n, id, i }; return; }
+    LS.set(RT.key(id), w); RT.bar();
   };
   addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
 });
@@ -1450,7 +1477,7 @@ document.addEventListener('pointerdown', e => {
   addEventListener('scroll', e => {
     const w = e.target; if (w && w.classList && w.classList.contains('rtw')) { const t = w.querySelector('table.rt'); if (t) RT.sl[t.id] = w.scrollLeft; }
     if (!q) q = requestAnimationFrame(() => { q = 0; RT.bar(); }); }, { passive: true, capture: true });
-  addEventListener('resize', () => { const x = RT.mob(); if (x !== m) { m = x; const V = VW[ST.view]; if (V && V.body && ST.loaded) V.body(); } RT.bar(); });
+  addEventListener('resize', () => { const x = RT.mob(); if (x !== m) { m = x; RT.A = {}; const V = VW[ST.view]; if (V && V.body && ST.loaded) V.body(); } RT.bar(); });
   addEventListener('orientationchange', () => setTimeout(RT.bar, 200));
 })();
 
@@ -2442,7 +2469,8 @@ const ACT = {
   lamapick: () => pilihExcel('lama', $('#lToko')?.value),
   iincl: b => { b.checked ? IMP.incl.add(b.dataset.p) : IMP.incl.delete(b.dataset.p); renderImp(); },
   impsave: () => simpanImport(),
-  rtsort: (b, e) => { if (e.target.closest('.rz') || Date.now() - (window._rzEnd || 0) < 250) return; RT.sort(b.dataset.t, b.dataset.k); },
+  rtsort: (b, e) => { if (e.target.closest('.rzh') || Date.now() - (window._rzEnd || 0) < 250) return; RT.sort(b.dataset.t, b.dataset.k); },
+  rtreset: b => RT.reset(b.dataset.t),
   edit: b => { const k = b.dataset.k; OPEN.has(k) ? OPEN.delete(k) : OPEN.add(k); const c = $$('#mdc .icard').find(e => e.dataset.k === k); if (c) $('.iedit', c).hidden = !OPEN.has(k); const o = ST.orders[DET]; if (o) $('#dJenis').innerHTML = jenisHTML(o); },
   cfgsave: () => simpanCfg(),
   apisave: () => { const u = $('#cApi').value.trim(); if (!u) return toast('URL kosong', 1); CONF.api = u; CONF.demo = false; LS.set('api', u); LS.set('demo', false); LS.del('ses'); location.reload(); },
