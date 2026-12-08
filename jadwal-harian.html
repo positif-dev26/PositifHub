@@ -59,6 +59,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 6px;
 .toast span{color:#6fcf97;font-weight:700}.toast.bad span{color:#ff8a80}.toast.out{opacity:0}
 .ldv{position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.5);z-index:80}.ldv.on{display:grid}.ldv div{background:rgba(24,24,24,.92);color:#fff;padding:14px 22px;border-radius:14px}
 .ponly{display:none}
+.os.off{opacity:.55;border-style:dashed}
 .boot{position:fixed;inset:0;z-index:95;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:42px;transition:opacity .45s}
 .boot.on{display:flex}.boot.out{opacity:0}.boot img{width:min(220px,52vw);height:auto;filter:brightness(1.05)}
 .boot .bar{width:min(220px,52vw);height:5px;border-radius:3px;background:rgba(255,255,255,.22);overflow:hidden}
@@ -119,6 +120,11 @@ const WS_BAHAN='1';
 const SPESIAL_JAHIT={nikmah:{kat:['jersey'],ket:'khusus jersey'},ropik:{kat:['kaos'],ket:'khusus kaos polos'},
  mudah:{kat:['jersey','kaos'],bantu:1,ket:'membantu jersey / kaos yang paling banyak'},
  coir:{kat:['kolor','satin'],ket:'khusus kolor, satin & bendera'},alfi:{kat:['kolor','satin'],ket:'khusus kolor, satin & bendera'}};
+/* packing per jenis produk (QC & packing order custom, packing marketplace) */
+const SPESIAL_PACK={im:{kat:['jersey'],ket:'packing & QC jersey'},angga:{kat:['kaos','kolor','satin'],ket:'packing & QC kaos polos / sablon DTF'}};
+/* cadangan bila tidak masuk (urutan dicoba dari depan) */
+const CADANGAN={angga:['iam','jaka','aris'],im:['angga','iam'],ipul:['jaka'],jaka:['ipul'],iam:['angga','jaka']};
+const MIN_SUSUL=6;/* order di bawah ini: tahap berikutnya tidak ikut dijadwalkan */
 const KAT_NAMA={jersey:'jersey',kaos:'kaos polos',kolor:'kolor',satin:'satin/bendera'};
 /* jenis jahitan dari nama barang */
 const katJahit=s=>{s=String(s||'').toLowerCase();return /kolor|celana/.test(s)?'kolor':/satin|bendera|umbul/.test(s)?'satin':/jersey|milano|embos|topo|drill|setelan/.test(s)?'jersey':'kaos'};                       /* Workshop Wonodadi di Stok Bahan Baku */
@@ -143,16 +149,18 @@ const TIM_CADANGAN=[['Desi','Supervisor workshop'],['Arif','Serabutan'],['Ipul',
 const RUTIN={
  spv:[[JAM_MULAI,'Briefing 10 menit: bacakan pekerjaan TELAT dan deadline HARI INI','awal'],['08.35','Cek hasil rekap order otomatis di Rekap Order','awal','rekap-order-custom.html'],
       ['','Buat / cek rencana potong dari Kritis tanpa restok (Produksi Kaos & Jersey)','akhir','produksi.html#produksiK'],
-      ['13.00','Cek pekerjaan Arif: permintaan & belanja bahan, unboxing, stok masuk rak, retur','akhir','stok-bahan-baku-v9.html'],
+      ['','Catat stok masuk (penambahan stok) lewat kasir','akhir','kasir.html'],
+      ['13.00','Cek pekerjaan Arif: paket datang, unboxing, stok masuk rak, retur','akhir','stok-bahan-baku-v9.html'],
       ['13.30','Tutup hari: pastikan semua tahap di aplikasi sudah dipindah, setujui setoran jahit, cek Riwayat','akhir']],
- serab:[[JAM_MULAI,'Unboxing paket yang datang: paket retur (rekam video, catat di Retur > Terima) dan paket belanja bahan baku','awal','retur.html'],
+ serab:[[JAM_MULAI,'Paket retur: cek & scan paket yang datang, unboxing (rekam video), lalu masukkan ke daftar Retur','awal','retur.html'],
+        ['08.45','Paket belanja bahan baku yang datang: cek, unboxing, masukkan rak','awal','stok-bahan-baku-v9.html'],
         ['10.00','Cek Stok Bahan Baku: bahan habis/menipis, order belanja yang berjalan, cocokkan stok fisik bila ada selisih','awal','stok-bahan-baku-v9.html'],
         ['','Bila senggang: bantu packing pesanan marketplace','akhir']],
  stiker:[],
  press:[],
  potong:[['','Sisa waktu: kerjakan Lembar Cutting (urut stok POS)','akhir','produksi.html#lk=bahan']],
  jahit:[['','Sisa waktu: kerjakan Lembar Jahit dari urutan teratas','akhir','produksi.html#lk=cutting'],['13.45','Isi setoran jahit','akhir']],
- packing:[['','Sisa waktu: QC & lipat hasil finishing stok','akhir']],
+ packing:[['','Sisa waktu: QC & lipat hasil finishing stok sesuai produkmu','akhir']],
  lain:[]};
 const RUTIN_SEMUA=[['13.50','Rapikan tempat kerja & catat hasil kerja hari ini','akhir']];
 
@@ -223,16 +231,31 @@ const menit=j=>{const[a,b]=j.split('.').map(Number);return a*60+b};
 function hitungResi(rows,tgl){if(!rows)return null;const g=[{cetak:0,pack:0},{cetak:0,pack:0}],B=menit(BATAS_GEL);
  rows.forEach(r=>{const a=kode(r.colA);if(!a)return;const w=waktuResi(r.timeA);if(!w||w.tgl!==tgl)return;const i=w.m<B?0:1;g[i].cetak++;if(String(r.colB||'').trim())g[i].pack++});
  return{g,cetak:g[0].cetak+g[1].cetak,pack:g[0].pack+g[1].pack}}
-function rutinOrang(k,X){const nm=String(k.nama||'').toLowerCase(),sp=SPESIAL_JAHIT[nm];
+/* tugas pribadi per nama (bukan per posisi) — dialihkan ke cadangan bila orangnya tidak masuk */
+function tugasPribadi(nm,X){const L=[],r=X.resi,tot=i=>{if(!r)return' — jumlah muncul setelah resi discan';const g=r.g[i];return g.cetak?': '+g.cetak+' paket'+(g.pack?', sudah dipacking '+g.pack:''):' — belum ada resi tercetak'};
+ if(TIM_RESI.includes(nm)){L.push([JAM_RESI[0],'Proses pesanan 5 akun & cetak resi gelombang 1 (pengiriman massal tiap seller center), serahkan ke '+X.scanNama+' untuk discan','awal','resi_print.html']);
+  L.push([JAM_RESI[1],'Proses pesanan & cetak resi gelombang 2, serahkan ke '+X.scanNama+' untuk discan','akhir','resi_print.html'])}
+ if(nm==='angga'){L.push([JAM_MULAI,'Siapkan bahan packing','awal']);
+  L.push(['09.00','Scan semua resi gelombang 1 yang sudah dicetak di Resi Print (data jumlah paket hari ini)'+tot(0),'awal','resi_print.html']);
+  L.push(['09.15','Packing kaos polos & sablon DTF gelombang 1: scan & rekam video packing','awal','resi_video_packing.html']);
+  L.push(['12.30','Scan resi gelombang 2 di Resi Print'+tot(1),'akhir','resi_print.html']);
+  L.push(['12.45','Packing kaos polos & sablon DTF gelombang 2: scan & rekam video packing','akhir','resi_video_packing.html'])}
+ if(nm==='im'){L.push([JAM_MULAI,'Siapkan bahan packing','awal']);
+  L.push(['09.15','Packing jersey gelombang 1: scan & rekam video packing','awal','resi_video_packing.html']);
+  L.push(['12.45','Packing jersey gelombang 2: scan & rekam video packing','akhir','resi_video_packing.html'])}
+ if(nm==='angga'||nm==='im')L.push(['13.45','Semua paket di titik serah (kurir mengambil sendiri '+JAM_KURIR+')','akhir']);
+ if(['iam','jaka','angga'].includes(nm))L.push(['','Bergantian (akun Supervisor di komputer): siapa yang pegang kasir, tulis namamu di catatan transaksi','awal','kasir.html','kasir']);
+ if(nm==='iam')L.push(['09.30','Ambil stok kolor untuk pesanan marketplace hari ini, lalu keluarkan stoknya lewat kasir (pengurangan stok). Selesai bila sudah tercatat di kasir','awal','kasir.html']);
+ return L}
+function cadanganDari(nm,tim){const ada=n=>tim.find(k=>String(k.nama).toLowerCase()===n&&!k.libur);for(const c of CADANGAN[nm]||[]){const k=ada(c);if(k)return k}return tim.find(k=>k.peran==='spv'&&!k.libur)||null}
+function rutinOrang(k,X){const nm=String(k.nama||'').toLowerCase(),sp=SPESIAL_JAHIT[nm];if(k.libur)return[];
  const L=(RUTIN[k.peran]||[]).map(r=>sp&&/Lembar Jahit/.test(r[1])?[r[0],'Sisa waktu: Lembar Jahit, '+(sp.bantu?'bantu '+sp.kat.map(x=>KAT_NAMA[x]).join(' / ')+' yang antreannya paling banyak':'ambil '+sp.kat.map(x=>KAT_NAMA[x]).join(' & ')+' dulu'),r[2],r[3]]:r);
- if(TIM_RESI.includes(nm)){L.push([JAM_RESI[0],'Proses pesanan 5 akun & cetak resi gelombang 1 (pengiriman massal tiap seller center), lalu scan semua resi di Resi Print','awal','resi_print.html']);
-  L.push([JAM_RESI[1],'Proses pesanan & cetak resi gelombang 2, lalu scan di Resi Print','akhir','resi_print.html'])}
- if(k.peran==='packing'){const n=X.nPack||1,info=i=>{const r=X.resi;if(!r)return' — jumlah muncul setelah resi discan di Resi Print';const g=r.g[i];if(!g.cetak)return' — belum ada resi tercetak';const sisa=g.cetak-g.pack;
-   return': '+g.cetak+' paket'+(n>1?' (±'+Math.ceil(g.cetak/n)+' per orang)':'')+(g.pack?', sudah '+g.pack+', sisa '+sisa:'')};
-  L.push([JAM_MULAI,'Siapkan bahan packing; mulai packing begitu resi gelombang 1 keluar','awal']);
-  L.push(['09.00','Packing gelombang 1'+info(0)+' · scan di Video Packing','awal','resi_video_packing.html']);
-  L.push(['12.45','Packing gelombang 2'+info(1)+' · scan di Video Packing','akhir','resi_video_packing.html']);
-  L.push(['13.45','Semua paket di titik serah (kurir mengambil sendiri '+JAM_KURIR+')','akhir'])}
+ if(k.peran==='spv'&&X.poWono&&X.poWono.length){const ls=X.poWono.slice(0,8).join(', ')+(X.poWono.length>8?', …':'');
+  L.push(['11.00','Update tahap produksi order custom Wonodadi di Kaos Custom ('+X.poWono.length+' PO): '+ls,'akhir','pesanan-custom.html']);
+  L.push(['13.20','Update lagi tahap order custom Wonodadi sebelum tutup hari','akhir','pesanan-custom.html'])}
+ L.push(...tugasPribadi(nm,X));
+ /* tugas pribadi rekan yang tidak masuk, bila aku cadangannya */
+ X.tim.filter(x=>x.libur).forEach(x=>{const xn=String(x.nama).toLowerCase(),c=cadanganDari(xn,X.tim);if(c===k)tugasPribadi(xn,X).forEach(r=>{if(r[4]==='kasir'&&L.some(q=>q[4]==='kasir'))return;L.push([r[0],'Gantikan '+x.nama+': '+r[1],r[2],r[3],r[4]])})});
  L.push(...RUTIN_SEMUA);
  const ur=r=>r[0]?menit(r[0]):-1;
  return L.filter(r=>r[2]==='awal').sort((a,b)=>ur(a)-ur(b)).concat(L.filter(r=>r[2]==='akhir').sort((a,b)=>ur(a)-ur(b)))}
@@ -246,11 +269,11 @@ function tugasLain(D,tgl,hariIni){const T=[];
    'Sampai gudang':['Unboxing paket belanja','rekam video, cek jumlah & kondisi, lalu ubah ke Unboxing',1],'Unboxing':['Masukkan ke rak & catat masuk stok','ubah status ke Masuk rak supaya stok bertambah',1]};
   const lama=o=>{const t=String(o.log||'').split('\n').pop()||'';const m=t.match(/\|([^|]*)$/);const d=new Date(m?m[1]:o.tgl);return isNaN(d)?0:Math.floor((Date.now()-d)/864e5)};
   (B.Order||[]).forEach(o=>{if(!open(o))return;const b=by[o.bahanId];if(!b||ws(b)!==WS_BAHAN)return;const a=AP[o.status];if(!a)return;const mend=/mendesak|segera/i.test(o.urgensi||''),hr=lama(o);
-   T.push({src:'Bahan',peran:'serab',apa:a[0],no:nb(b),nama:nf(o.qty)+' '+(b.satuan||''),pri:mend?0:a[2],lbl:mend?'MENDESAK':a[2]===1?'HARI INI':'CEK',qty:1,
+   T.push({src:'Bahan',peran:o.status==='Diminta'?'own':'serab',apa:a[0],no:nb(b),nama:nf(o.qty)+' '+(b.satuan||''),pri:mend?0:a[2],lbl:mend?'MENDESAK':a[2]===1?'HARI INI':'CEK',qty:1,
     det:[a[1],o.status+(hr?' sejak '+hr+' hari':''),o.pemohon?'diminta '+o.pemohon:'',o.catatan||''].filter(Boolean).join(' · '),link:'stok-bahan-baku-v9.html'})});
   const kids={};B.Bahan.forEach(b=>{if(b.parent&&!b.arsip)kids[b.parent]=1});
   const kr=B.Bahan.filter(b=>!b.arsip&&!kids[b.id]&&ws(b)===WS_BAHAN&&+b.stok<=+b.min&&!buka[b.id]).sort((a,b)=>+a.stok-+b.stok);
-  if(kr.length)T.push({src:'Bahan',peran:'serab',apa:'Buat permintaan belanja bahan (dicek Desi)',no:kr.length+' bahan',nama:'habis/menipis tanpa order',pri:1,lbl:'HARI INI',qty:1,
+  if(kr.length)T.push({src:'Bahan',peran:'own',apa:'Bahan habis/menipis, belum ada permintaan belanja',no:kr.length+' bahan',nama:'habis/menipis tanpa order',pri:1,lbl:'HARI INI',qty:1,
    det:kr.slice(0,8).map(b=>nb(b)+' ('+nf(b.stok)+'/'+nf(b.min)+' '+(b.satuan||'')+')').join(', ')+(kr.length>8?', …':''),link:'stok-bahan-baku-v9.html'})}
  const Rt=D.retur;if(Rt&&Array.isArray(Rt.retur)){
   Rt.retur.filter(r=>r.status!=='batal'&&r.banding==='Perlu banding').slice(0,8).forEach(r=>T.push({src:'Retur',peran:'serab',apa:'Ajukan banding retur di seller center',no:r.no||r.resi||'',nama:r.toko||'',pri:1,lbl:'HARI INI',qty:1,det:r.resi&&r.no?'resi '+r.resi:'',link:'retur.html#daftar'}));
@@ -280,6 +303,8 @@ function susun(D,tgl){
  const tim=(D.tim&&D.tim.list||TIM_CADANGAN.map(([nama,posisi])=>({nama,posisi}))).map(k=>({...k,spesial:SPESIAL_JAHIT[String(k.nama||'').toLowerCase()],peran:PERAN_NAMA[String(k.nama||'').toLowerCase()]||peranOf(k.posisi),tugas:[],beban:(SPESIAL_JAHIT[String(k.nama||'').toLowerCase()]||{}).bantu?8:0}))
   .map(k=>({...k,posisi:PERAN_NAMA[String(k.nama||'').toLowerCase()]&&PERAN_NAMA[String(k.nama||'').toLowerCase()]!==peranOf(k.posisi)?((PERAN.find(p=>p[0]===k.peran)||[])[1]||k.posisi):k.posisi,beban:k.beban+(TIM_RESI.includes(String(k.nama||'').toLowerCase())&&peranOf(k.posisi)!=='stiker'?20:0)}));/* yang ikut cetak resi diberi beban awal, supaya tugas lain condong ke rekannya */
  const kdw={nama:'Admin Kedawung',posisi:'Desain & cetak DTF (Workshop Kedawung)',peran:'kdw',tugas:[],beban:0};
+ const own={nama:'Owner',posisi:'Pengingat belanja bahan baku (hanya terlihat Owner & Admin)',peran:'own',tugas:[],beban:0,rutin:[]};
+ const LIB=liburOf(tgl);tim.forEach(k=>{k.libur=LIB.includes(String(k.nama).toLowerCase());if(!k.spesial&&SPESIAL_PACK[String(k.nama).toLowerCase()])k.spesial=SPESIAL_PACK[String(k.nama).toLowerCase()]});
  const ked={nama:'Workshop Kedawung',posisi:'Produksi order Kaos Custom yang dikerjakan di Workshop 2',peran:'ked',tugas:[],beban:0};
  const tugas=[];
  /* Rekap Order */
@@ -307,8 +332,8 @@ function susun(D,tgl){
   base.kat=alurOf(o)==='jersey'?'jersey':katJahit((o.items||[]).map(it=>[it.produkId,it.desain,it.bahan].join(' ')).join(' '));
   tugas.push({...base,peran:m[0],apa:m[1],det:[base.det,ext.join(', ')].filter(Boolean).join(' · ')});
   /* order telat / deadline hari itu: tahap berikutnya ikut dijadwalkan supaya petugasnya siap menyambung */
-  if(base.pri<=1){const st=ALUR_KAOS[alurOf(o)],i=st.indexOf(th);let prev=th;
-   if(i>-1)st.slice(i+1).filter(s=>s!=='kirim').forEach(s=>{const n=TAHAP_KAOS[s];if(!n)return;tugas.push({...base,peran:ked&&n[0]!=='kdw'?'ked':n[0],apa:'Menyusul: '+n[1]+' — setelah '+(SELESAI_T[prev]||prev),nyusul:1});prev=s})}});
+  if(base.pri<=1&&base.qty>=MIN_SUSUL){const st=ALUR_KAOS[alurOf(o)],i=st.indexOf(th);let prev=th;
+   if(i>-1)st.slice(i+1,i+2).filter(s=>s!=='kirim').forEach(s=>{const n=TAHAP_KAOS[s];if(!n)return;tugas.push({...base,peran:ked&&n[0]!=='kdw'?'ked':n[0],apa:'Menyusul: '+n[1]+' — setelah '+(SELESAI_T[prev]||prev),nyusul:1});prev=s})}});
  [false,true].forEach(kd=>{const L=ambil.filter(a=>!!a.ked===kd);if(!L.length)return;
   tugas.push({src:'Ambil',peran:kd?'ked':'spv',apa:'Hubungi pelanggan: order sudah jadi, menunggu diambil',no:L.length+' order',nama:'',pri:2,lbl:'MENUNGGU DIAMBIL',qty:1,ambil:1,
    det:L.map(a=>a.no+(a.nama&&a.nama!==a.no?' '+a.nama:'')+(a.sisa?' (tagih Rp'+nf(a.sisa)+')':'')).join(', '),link:L.every(a=>a.src==='Rekap')?'rekap-order-custom.html':'pesanan-custom.html'})});
@@ -317,16 +342,21 @@ function susun(D,tgl){
  tugas.sort((a,b)=>a.pri-b.pri||String(a.dl||'9').localeCompare(String(b.dl||'9'))||b.qty-a.qty);
  /* bagi ke orang: yang bebannya paling ringan di peran itu */
  const tanpa=[];
- tugas.forEach(t=>{if(t.peran==='kdw'){kdw.tugas.push(t);return}if(t.peran==='ked'){ked.tugas.push(t);return}
-  let c=tim.filter(k=>k.peran===t.peran);
-  if(t.peran==='jahit'&&t.kat){const sp=c.filter(k=>{const x=SPESIAL_JAHIT[String(k.nama).toLowerCase()];return x&&x.kat.includes(t.kat)});if(sp.length)c=sp}
-  if(!c.length){c=tim.filter(k=>k.peran==='spv');t.catatan='belum ada petugas '+((PERAN.find(p=>p[0]===t.peran)||[])[1]||t.peran)}
+ tugas.forEach(t=>{if(t.peran==='kdw'){kdw.tugas.push(t);return}if(t.peran==='ked'){ked.tugas.push(t);return}if(t.peran==='own'){own.tugas.push(t);return}
+  const semua=tim.filter(k=>k.peran===t.peran);let c=semua.filter(k=>!k.libur);
+  const SPX=t.peran==='jahit'?SPESIAL_JAHIT:t.peran==='packing'?SPESIAL_PACK:null;
+  if(SPX&&t.kat){const sp=c.filter(k=>{const x=SPX[String(k.nama).toLowerCase()];return x&&x.kat.includes(t.kat)});if(sp.length)c=sp}
+  /* semua pemegang peran ini tidak masuk: ke cadangan orang tersebut */
+  if(!c.length&&semua.length){const cd=semua.map(k=>cadanganDari(String(k.nama).toLowerCase(),tim)).filter(Boolean);if(cd.length){c=[cd[0]];t.catatan='menggantikan '+semua.map(k=>k.nama).join(', ')}}
+  if(!c.length){c=tim.filter(k=>k.peran==='spv'&&!k.libur);t.catatan='belum ada petugas '+((PERAN.find(p=>p[0]===t.peran)||[])[1]||t.peran)}
   if(!c.length){tanpa.push(t);return}
   const k=c.reduce((a,b)=>b.beban<a.beban?b:a);k.tugas.push(t);if(t.pri<4)k.beban+=t.qty});
  const ord=t=>(t.src==='Rekap'||t.src==='Kaos')&&!t.nyusul,n=p=>tugas.filter(t=>t.pri===p&&ord(t)).length;
- const X={resi:hariIni?hitungResi(D.resi,tgl):null,nPack:tim.filter(k=>k.peran==='packing').length};
+ const X={resi:hariIni?hitungResi(D.resi,tgl):null,nPack:tim.filter(k=>k.peran==='packing').length,tim,
+  poWono:(D.kaos||[]).filter(o=>o&&o.status!=='Selesai'&&o.status!=='Batal'&&o.ws!=='kedawung'&&o.tahap&&!['desain','kirim','selesai'].includes(o.tahap)).map(o=>o.no+' '+((o.pelanggan||{}).nama||'')+' ('+o.tahap+')')};
+ {const ag=tim.find(k=>String(k.nama).toLowerCase()==='angga');X.scanNama=ag&&!ag.libur?ag.nama:((cadanganDari('angga',tim)||{}).nama||'Angga')}
  tim.forEach(k=>k.rutin=rutinOrang(k,X));tempelTambahan(tim,D.tim&&D.tim.akt,tgl);kdw.rutin=[];ked.rutin=[];
- return{tgl,resi:X.resi,ked,tim:tim.sort((a,b)=>URUT_PERAN.indexOf(a.peran)-URUT_PERAN.indexOf(b.peran)),kdw,tugas,tanpa,
+ return{tgl,resi:X.resi,ked,own,tim:tim.sort((a,b)=>URUT_PERAN.indexOf(a.peran)-URUT_PERAN.indexOf(b.peran)),kdw,tugas,tanpa,
   hit:{ambil:ambil.length,telat:n(0),hariIni:n(1),besok:n(2),total:tugas.length,
    po:(D.kaos||[]).filter(o=>o&&o.status!=='Selesai'&&o.status!=='Batal').length,ro:(D.rekap&&D.rekap.orders||[]).filter(o=>o&&!['KIRIM','BATAL'].includes(o.status)).length}}}
 
@@ -384,6 +414,11 @@ async function kirimJalan(b){const S=[...$('dlg').querySelectorAll('.ckl input:c
   try{const r=await beriKe([k.id],itemOf(t),J.tgl);ok+=r.length}catch(e){gagal++;pesan=e.message}}
  busy(0);J=susun(D,TGL);render();toast(gagal?ok+' terkirim, '+gagal+' gagal: '+pesan:ok+' tugas terkirim ke Kinerja',!!gagal)}
 
+/* tidak masuk: ditandai di perangkat ini per tanggal */
+function liburOf(tgl){try{return (JSON.parse(localStorage.getItem('jh_libur')||'{}')[tgl])||[]}catch(e){return[]}}
+function liburToggle(ki){const k=J.tim[ki],n=String(k.nama).toLowerCase();let o={};try{o=JSON.parse(localStorage.getItem('jh_libur')||'{}')}catch(e){}
+ const L=new Set(o[J.tgl]||[]);if(L.has(n))L.delete(n);else L.add(n);o[J.tgl]=[...L];Object.keys(o).forEach(t=>{if(t<addD(ymd(new Date()),-7))delete o[t]});
+ try{localStorage.setItem('jh_libur',JSON.stringify(o))}catch(e){}J=susun(D,TGL);render();toast(L.has(n)?k.nama+' ditandai tidak masuk, tugasnya dialihkan':k.nama+' masuk kembali')}
 /* ---------- tampilan ---------- */
 let D={},TGL='',J=null,VW='orang',ERR={};
 function rutinOf(k){return k.rutin||[]}
@@ -393,11 +428,14 @@ function tkH(t,nomor,ki,ti){const ln=t.link||(t.src==='Rekap'?'rekap-order-custo
  const aksi=!bisa?'':t.tambahan?'<button class="mini noprint" title="Batalkan tugas tambahan" onclick="tambahBatal(\''+esc(t.kinId)+'\')">×</button>':'<button class="mini noprint" title="Tambah rekan untuk tugas ini" onclick="tambahBuka('+ki+','+ti+')">+ Rekan</button>';
  return '<div class="tk'+(t.nyusul?' ny':'')+'"><div class="w n">'+nomor+'</div><div><div class="tkr"><div><span class="pl p'+t.pri+'">'+esc(lblOf(t))+'</span><b>'+esc(t.apa)+'</b>'+(t.tambahan?'':' — <a href="'+ln+'">'+esc(t.no)+'</a> '+esc(t.nama))+'</div>'+aksi+'</div>'
   +'<div class="d">'+(t.kin?'<span class="pl '+KIN[t.kin][1]+'">'+esc(KIN[t.kin][0])+'</span>':'')+(t.bersama?'<b>bersama '+esc(t.bersama)+'</b> · ':'')+esc(SRCN[t.src]||t.src)+(t.dl?' · deadline '+esc(fDl(t.dl)):'')+(t.det?' · '+esc(t.det):'')+(t.catatan?' · <b>'+esc(t.catatan)+'</b>':'')+'</div></div></div>'}
-function rtH(r){return '<div class="tk rt"><div class="w">'+esc(r[0]||'·')+'</div><div><b>'+(r[3]?'<a href="'+r[3]+'">'+esc(r[1])+'</a>':esc(r[1]))+'</b></div></div>'}
-function orangH(k,ki){if(ki==null)ki=-1;const R=rutinOf(k),aw=R.filter(r=>r[2]==='awal'),ak=R.filter(r=>r[2]==='akhir');
+function rtH(r){return '<div class="tk rt"><div class="w">'+esc(r[0]||'·')+'</div><div><b>'+(r[4]==='kasir'?'<span class="pl p3">KASIR</span>':'')+(r[3]?'<a href="'+r[3]+'">'+esc(r[1])+'</a>':esc(r[1]))+'</b></div></div>'}
+function orangH(k,ki){if(ki==null)ki=-1;
+ if(k.libur){const ke=[...new Set(J.tim.filter(x=>!x.libur&&(x.rutin||[]).some(r=>String(r[1]).indexOf('Gantikan '+k.nama+':')===0)).map(x=>x.nama))];
+  return '<section class="os off"><div class="osh"><div><h2>'+esc(k.nama)+'</h2><div class="pr">'+esc(k.posisi||'')+'</div></div><div class="ld"><span class="pl p0">TIDAK MASUK</span>'+(!STAF?'<br><button class="mini noprint" onclick="liburToggle('+ki+')">Masuk lagi</button>':'')+'</div></div><p class="empty">Tugas hari ini dialihkan'+(ke.length?' ke '+esc(ke.join(', ')):' ke rekan seperan')+'.</p></section>'}
+ const R=rutinOf(k),aw=R.filter(r=>r[2]==='awal'),ak=R.filter(r=>r[2]==='akhir');
  const utama=k.tugas.filter(t=>t.pri<4),nanti=k.tugas.filter(t=>t.pri===4);
  const pcs=utama.reduce((s,t)=>s+(t.src==='Kaos'?t.qty:0),0);
- return '<section class="os'+(k.peran==='kdw'||k.peran==='ked'?' kdw':'')+'"><div class="osh"><div><h2>'+esc(k.nama)+'</h2><div class="pr">'+esc(k.posisi||'')+(k.spesial?' · '+esc(k.spesial.ket):'')+'</div></div><div class="ld">'+(utama.length?utama.length+' tugas'+(pcs?'<br>'+nf(pcs)+' pcs':''):'')+(ki>-1&&k.id&&BOLEH()?'<br><button class="mini noprint" onclick="tambahBuka('+ki+')">+ Pekerjaan</button>':'')+'</div></div>'
+ return '<section class="os'+(k.peran==='kdw'||k.peran==='ked'||k.peran==='own'?' kdw':'')+(k.peran==='own'?' noprint':'')+'"><div class="osh"><div><h2>'+esc(k.nama)+'</h2><div class="pr">'+esc(k.posisi||'')+(k.spesial?' · '+esc(k.spesial.ket):'')+'</div></div><div class="ld">'+(utama.length?utama.length+' tugas'+(pcs?'<br>'+nf(pcs)+' pcs':''):'')+(ki>-1&&k.id&&BOLEH()?'<br><button class="mini noprint" onclick="tambahBuka('+ki+')">+ Pekerjaan</button>':'')+(ki>-1&&!STAF&&k.peran!=='own'?' <button class="mini noprint" onclick="liburToggle('+ki+')">Tidak masuk</button>':'')+'</div></div>'
   +aw.map(rtH).join('')+(utama.length?utama.map((t,i)=>tkH(t,i+1,ki>-1?ki:null,k.tugas.indexOf(t))).join(''):(k.peran==='kdw'?'<p class="empty">Tidak ada desain / cetak DTF yang mendesak.</p>':k.peran==='ked'?'<p class="empty">Tidak ada order kaos yang dikerjakan di Kedawung.</p>':''))+ak.map(rtH).join('')
   +(nanti.length?'<details class="lt"><summary>Kalau senggang: '+nanti.length+' order deadline lebih jauh</summary>'+nanti.map((t,i)=>tkH(t,utama.length+i+1,ki>-1?ki:null,k.tugas.indexOf(t))).join('')+'</details>':'')+'</section>'}
 function ordH(){const L=J.tugas.filter(t=>t.pri<=2&&!t.nyusul&&(t.src==='Rekap'||t.src==='Kaos'));if(!L.length)return '<p class="empty">Tidak ada order telat, hari ini, atau besok.</p>';
@@ -425,12 +463,12 @@ function render(){if(!J)return;const h=J.hit,b=tglBerikut(tglAwal()),a=tglAwal()
   +(!P||umurP>18?'<div class="warn noprint"><b>Urutan potong & jahit stok '+(P?'sudah lama ('+esc(new Date(P.at).toLocaleString('id-ID',{weekday:'short',hour:'2-digit',minute:'2-digit'}))+')':'belum ada di perangkat ini')+'.</b> Buka <a href="index.html">Beranda</a> sekali (urutan disimpan otomatis), lalu kembali ke sini.</div>':'')
   +'<div class="stats noprint"><div class="stat t"><div class="num">'+h.telat+'</div><span>order telat</span></div><div class="stat h"><div class="num">'+h.hariIni+'</div><span>deadline hari itu</span></div><div class="stat b"><div class="num">'+h.besok+'</div><span>deadline besoknya</span></div><div class="stat"><div class="num">'+h.ambil+'</div><span>sudah jadi, menunggu diambil</span></div><div class="stat"><div class="num">'+nf(h.po)+'</div><span>lembar PO kaos/jersey berjalan · '+nf(h.ro)+' order stiker/satin</span></div>'+(rs?'<div class="stat"><div class="num">'+nf(rs.cetak)+'</div><span>paket marketplace hari ini · '+nf(rs.cetak-rs.pack)+' belum dipacking</span></div>':'')+'</div>'
   +'<div class="chs noprint" style="margin-bottom:12px"><button class="chp'+(VW==='orang'?' on':'')+'" onclick="VW=\'orang\';render()">Per orang</button><button class="chp'+(VW==='order'?' on':'')+'" onclick="VW=\'order\';render()">Order mendesak</button></div>'
-  +(VW==='order'?'<div class="card ord">'+ordH()+'</div>':'<div class="grid">'+J.tim.map((k,i)=>orangH(k,i)).join('')+orangH(J.kdw)+orangH(J.ked)+'</div>')
+  +(VW==='order'?'<div class="card ord">'+ordH()+'</div>':'<div class="grid">'+J.tim.map((k,i)=>orangH(k,i)).join('')+orangH(J.kdw)+orangH(J.ked)+(ME&&(ME.role==='owner'||ME.role==='admin')&&J.own.tugas.length?orangH(J.own):'')+'</div>')
   +'<p class="muted sm">Tampil dulu dari data yang tersimpan di perangkat ini, lalu diperbarui otomatis (hanya bagian yang berubah). Urutan: telat → hari itu → besoknya → lusa. Pembagian ke orang dengan peran sama dibuat merata, silakan diubah saat briefing.</p>'}
 function pilihTgl(t){TGL=t;J=susun(D,TGL);render()}
 
 function teksWA(){const L=['*JADWAL HARIAN — '+fTgl(J.tgl)+'*','Workshop Wonodadi · '+JAM_MULAI+'–'+JAM_SELESAI,''];
- J.tim.concat([J.kdw,J.ked]).forEach(k=>{const U=k.tugas.filter(t=>t.pri<4),R=rutinOf(k);L.push('*'+k.nama+'* ('+k.posisi+')');
+ J.tim.concat([J.kdw,J.ked]).forEach(k=>{if(k.libur){L.push('*'+k.nama+'* — TIDAK MASUK (tugas dialihkan)','');return}const U=k.tugas.filter(t=>t.pri<4),R=rutinOf(k);L.push('*'+k.nama+'* ('+k.posisi+')');
   R.filter(r=>r[2]==='awal').forEach(r=>L.push('- '+(r[0]?r[0]+' ':'')+r[1]));
   U.forEach((t,i)=>L.push((i+1)+'. ['+lblOf(t)+'] '+t.apa+(t.tambahan?'':' — '+t.no+(t.nama?' '+t.nama:''))+(t.dl?' (dl '+fDl(t.dl)+')':'')+(t.ambil&&t.det?': '+t.det:'')+(t.bersama?' — bersama '+t.bersama:'')));
   R.filter(r=>r[2]==='akhir').forEach(r=>L.push('- '+(r[0]?r[0]+' ':'')+r[1]));L.push('')});
