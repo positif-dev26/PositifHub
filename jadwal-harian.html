@@ -47,6 +47,12 @@ main{max-width:1320px;margin:0 auto;padding:16px clamp(10px,2vw,28px) 40px}
 .tk b{font-weight:600}.tk .d{color:var(--muted);font-size:13px;margin-top:2px;overflow-wrap:anywhere}
 .tk.rt b{font-weight:500;color:var(--muted)}
 .tk.ny b{font-weight:500}.tk.ny{opacity:.85}
+.jds{border-top:1px solid var(--line);padding:4px 0 6px}.jds summary{cursor:pointer;font:600 14px Barlow,sans-serif;color:var(--muted);padding:6px 0}.jds summary b{color:var(--text)}
+.jd{display:flex;gap:10px;align-items:flex-start;padding:5px 0 5px 2px}.jd .d{color:var(--muted);font-size:12px;margin-top:1px}
+.jc{flex:none;width:26px;height:26px;border-radius:8px;border:1.5px solid var(--muted);background:transparent;color:var(--acc-t);font:700 15px/1 Barlow,sans-serif;display:grid;place-items:center;cursor:pointer;padding:0}
+.jc.on{background:var(--acc);border-color:var(--acc)}span.jc{cursor:default;opacity:.7}span.jc.on{opacity:1}
+.jd.done .jt{text-decoration:line-through;opacity:.6}.jw{color:var(--muted);font:700 14px "Barlow Condensed",sans-serif;margin-right:6px}.jd a{color:inherit}
+ol.sop{padding-left:22px;line-height:1.55;margin:8px 0}
 .tk.done .ap{text-decoration:line-through;opacity:.6}.tk.done .pl{opacity:.5}.tk .d b.ok{color:var(--ok)}.tk .d b.tl{color:var(--bad)}
 .pl{display:inline-block;font:700 11px/1 Barlow,sans-serif;padding:3px 7px;border-radius:999px;margin-right:6px;vertical-align:1px;border:1px solid currentColor;white-space:nowrap}
 .p0{color:var(--bad)}.p1{color:var(--mid)}.p2{color:var(--acc)}.p3{color:var(--info)}.p4{color:var(--muted)}
@@ -216,7 +222,8 @@ async function ambilTim(c){const from=new Date();from.setDate(from.getDate()-8);
  if(!j.ok&&/tidak dikenal/i.test(j.error||''))return ambilTimLama(c);
  if(!j.ok)throw new Error(/AKUN_BELUM/.test(j.error||'')?'akun belum ditautkan ke karyawan':(j.error||'gagal'));
  const d=j.data||{},kar=(d.kar||[]).filter(k=>k&&k.nama);if(!kar.length)throw new Error('daftar karyawan kosong');
- return{list:kar.map(k=>({id:k.id,nama:String(k.nama).trim(),posisi:String(k.posisi||'').trim()})),akt:Array.isArray(d.akt)?d.akt:[],me:d.me||{},libur:d.libur||{},kirim:d.kirim||{},prod:d.prod||null}}
+ return{list:kar.map(k=>({id:k.id,nama:String(k.nama).trim(),posisi:String(k.posisi||'').trim(),cek:Array.isArray(k.cek)?k.cek:[]})),akt:Array.isArray(d.akt)?d.akt:[],me:d.me||{},libur:d.libur||{},kirim:d.kirim||{},prod:d.prod||null,
+  ...(Array.isArray(d.jobs)?{jobs:d.jobs,tj:d.tj||[],sop:d.sop||[]}:{})}}
 /* server HRD lama (belum v10): daftar karyawan lewat 'load' */
 async function ambilTimLama(c){if(STAF)throw new Error('server HRD belum diperbarui');const from=new Date();from.setDate(from.getDate()-7);
  const j=await postJSON(API_KINERJA,{fn:'kinerja',tok:c.t,a:['load',{from:from.toISOString(),lite:1,ws:WS}]});if(!j.ok)throw new Error(j.error||'gagal');
@@ -264,15 +271,61 @@ function tugasPribadi(nm,X){const L=[],r=X.resi,tot=i=>{if(!r)return' — jumlah
  if(nm==='iam')L.push(['09.30','Ambil stok kolor untuk pesanan marketplace hari ini, lalu keluarkan stoknya lewat kasir (pengurangan stok). Selesai bila sudah tercatat di kasir','awal','kasir.html']);
  return L}
 function cadanganDari(nm,tim){const ada=n=>tim.find(k=>String(k.nama).toLowerCase()===n&&!k.libur);for(const c of CADANGAN[nm]||[]){const k=ada(c);if(k)return k}return tim.find(k=>k.peran==='spv'&&!k.libur)||null}
-function rutinOrang(k,X){const nm=String(k.nama||'').toLowerCase(),sp=SPESIAL_JAHIT[nm];if(k.libur)return[];
- const L=(RUTIN[k.peran]||[]).map(r=>sp&&/Lembar Jahit/.test(r[1])?[r[0],'Sisa waktu: Lembar Jahit, '+(sp.bantu?'bantu '+sp.kat.map(x=>KAT_NAMA[x]).join(' / ')+' yang antreannya paling banyak':'ambil '+sp.kat.map(x=>KAT_NAMA[x]).join(' & ')+' dulu'),r[2],r[3]]:r);
+/* ---------- Jobdesk hari ini: acuan lembar kerja dari Kinerja (Peraturan → Jobdesk per posisi, SOP & Tanggung jawab) ----------
+   Daftar = checklist tugas posisi orang itu (kosong → semua tugas Harian posisinya) + baris berjam dari posisinya + tanggung jawab
+   harian / mingguan yang jatuh hari itu. Rutinitas tetap di kode hanya dipakai bila Jobdesk belum ada (server lama / posisi kosong). */
+const SISTEM_R=r=>/^(Sisa waktu|Bila senggang)/.test(r[1]);
+const nrm=x=>String(x||'').trim().toLowerCase();
+const JD_ADA=()=>!!(D&&D.tim&&Array.isArray(D.tim.jobs));
+const jdBaris=k=>{const pos=nrm(k.posisi);return(D.tim.jobs||[]).filter(r=>r&&(nrm(r[0])===pos||nrm(r[0])==='semua posisi'))};
+/* dipakai bila orang ini punya checklist sendiri atau posisinya punya baris jobdesk (baris "Semua posisi" saja belum cukup) */
+const jdPakai=k=>JD_ADA()&&!!k.id&&((k.cek||[]).length>0||jdBaris(k).some(r=>nrm(r[0])!=='semua posisi'));
+/* rutinitas lama di kode baru diganti setelah Owner memindahkannya ke Jobdesk (ada baris berjam), supaya tidak ada yang hilang sebelum itu */
+const jdGanti=k=>jdPakai(k)&&(D.tim.jobs||[]).some(r=>r&&r[4]);
+const jdLink=t=>/rekap order/i.test(t)?'rekap-order-custom.html':/kasir/i.test(t)?'kasir.html':/retur/i.test(t)?'retur.html':/stok bahan|bahan baku/i.test(t)?'stok-bahan-baku-v9.html':/rencana potong/i.test(t)?'produksi.html#produksiK':'';
+const sab0=day=>{const t=new Date(day+'T00:00:00');t.setDate(t.getDate()-((t.getDay()+1)%7));return ymd(t)};
+function jatuhW(w,day){if(w.kapan==='harian')return true;if(w.kapan!=='mingguan')return false;const i=(new Date(day+'T00:00').getDay()+1)%7,h=((w.hari==null?6:+w.hari)+1)%7;return i>=h}
+function jdDone(k,x,day){const A=(D.tim&&D.tim.akt)||[],dOf=a=>ymd(new Date(a.tgl)),hidup=a=>a.st!=='batal'&&a.st!=='tolak'&&a.d;
+ if(x.jenis==='tugas')return A.filter(a=>a.jenis==='tugas'&&a.kid===k.id&&hidup(a)&&a.d.item===x.item&&dOf(a)===day).pop()||null;
+ return A.filter(a=>a.jenis==='kerja'&&hidup(a)&&a.d.src==='tj'&&a.d.ref===x.ref&&(x.kapan==='harian'?dOf(a)===day:sab0(dOf(a))===sab0(day))).pop()||null}
+function jdOf(k,day){if(!JD_ADA()||!k||!k.id)return[];const B=jdBaris(k),cek=k.cek||[],L=[],seen={};
+ const nama=!jdPakai(k)?[]:cek.length?cek.concat(B.filter(r=>r[4]).map(r=>r[1])):B.filter(r=>/harian/i.test(r[2]||'Harian')).map(r=>r[1]);
+ nama.forEach(t=>{const key=nrm(t);if(!key||seen[key])return;seen[key]=1;const r=B.find(x=>nrm(x[1])===key)||(D.tim.jobs||[]).find(x=>nrm(x[1])===key)||[];
+  L.push({jenis:'tugas',item:String(t).trim(),jam:r[4]||'',baik:r[3]||'',link:jdLink(t)})});
+ (D.tim.tj||[]).filter(t=>(t.orang||[]).includes(k.id)).forEach(t=>(t.kerja||[]).forEach(w=>{if(!jatuhW(w,day)||seen['tj:'+w.id])return;seen['tj:'+w.id]=1;
+  L.push({jenis:'tj',item:w.nama,tj:t.id,ref:w.id,kapan:w.kapan,sop:w.sop||'',baik:w.baik||'',grup:t.nama,jam:'',link:jdLink(w.nama)})}));
+ L.forEach(x=>x.done=jdDone(k,x,day));
+ return L.map((x,i)=>[x,i]).sort((a,b)=>(a[0].jam?menit(a[0].jam):9999)-(b[0].jam?menit(b[0].jam):9999)||a[1]-b[1]).map(a=>a[0])}
+const JDX={};
+function jdH(k){const L=jdOf(k,J.tgl);if(!L.length)return '';JDX[k.id]=L;
+ const hr=J.tgl===ymd(new Date()),n=L.filter(x=>x.done).length,bisa=hr&&SEGAR&&(isSaya(k)||BISA_TOLAK()),q=x=>'\''+esc(x)+'\'';
+ const row=(x,i)=>{const dn=x.done,urung=dn&&dn.d&&dn.d.via==='jadwal'&&dn.kid===k.id&&hr&&SEGAR&&((isSaya(k)&&ymd(new Date(dn.tgl))===ymd(new Date()))||BISA_TOLAK());
+  const cb=dn?(urung?'<button class="jc on noprint" title="Batalkan centang" onclick="jdUrung('+q(dn.id)+')">✓</button>':'<span class="jc on">✓</span>')
+   :(bisa?'<button class="jc" title="Tandai sudah dikerjakan" onclick="jdCentang('+q(k.id)+','+i+')"></button>':'<span class="jc"></span>');
+  const ket=dn?(dn.kid!==k.id?'sudah dikerjakan '+esc(dn.oleh||''):dn.st==='tunggu'?'menunggu diperiksa':'✓ '+esc(hmOf(dn.tgl))+(dn.d.atas?' (ditandai '+esc(dn.d.atas)+')':'')):(x.kapan==='mingguan'?'minggu ini':'');
+  const acuan=x.sop||x.baik?' <button class="mini noprint" onclick="jdAcuan('+q(k.id)+','+i+')">'+(x.sop?'SOP':'Acuan')+'</button>':'';
+  return '<div class="jd'+(dn?' done':'')+'">'+cb+'<div><span class="jt">'+(x.jam?'<span class="jw">'+esc(x.jam)+'</span>':'')+(x.link?'<a href="'+x.link+'">'+esc(x.item)+'</a>':esc(x.item))+'</span>'+acuan+(ket?'<div class="d">'+ket+'</div>':'')+'</div></div>'};
+ return '<details class="jds"'+(n<L.length?' open':'')+'><summary>Jobdesk hari ini <b>'+n+'/'+L.length+'</b>'+(n===L.length?' · semua beres':'')+'</summary>'+L.map(row).join('')+'</details>'}
+async function jdCentang(kid,i){const x=(JDX[kid]||[])[i];if(!x)return;busy(1,'Menyimpan...');
+ try{const r=await kjPost('centang',x.jenis==='tugas'?{kid,jenis:'tugas',item:x.item}:{kid,jenis:'tj',tj:x.tj,ref:x.ref});if(r.a)updAkt(r.a);simpanLokal();J=susun(D,TGL);render();
+  toast(r.dup?(r.oleh?'Sudah dikerjakan '+r.oleh:'Sudah tercentang'):'Tercatat di Jobdesk Kinerja')}
+ catch(e){toast(/tidak dikenal/i.test(e.message)?'Server HRD belum diperbarui ke v12':e.message,1)}finally{busy(0)}}
+async function jdUrung(id){busy(1,'Menyimpan...');try{await kjPost('urung',{id});const a=D.tim.akt.find(x=>x.id===id);if(a)a.st='batal';simpanLokal();J=susun(D,TGL);render();toast('Centang dibatalkan')}
+ catch(e){toast(e.message,1)}finally{busy(0)}}
+function jdAcuan(kid,i){const x=(JDX[kid]||[])[i];if(!x)return;const s=x.sop?(D.tim.sop||[]).find(y=>y.kode===x.sop):null,bk=x.baik||(s&&s.baik)||'';
+ dlgBuka('<h3>'+esc(x.item)+'</h3>'+(x.grup?'<p class="muted sm">Tanggung jawab: '+esc(x.grup)+'</p>':'')
+  +(s?'<p class="muted sm">'+esc(s.kode)+' · '+esc(s.judul)+'</p><ol class="sop">'+(s.langkah||[]).map(l=>'<li>'+esc(l)+'</li>').join('')+'</ol>':'')
+  +(bk?'<p><b>Baik bila:</b> '+esc(bk)+'</p>':'')
+  +'<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn sec" onclick="dlgTutup()">Tutup</button></div>')}
+function rutinOrang(k,X){const nm=String(k.nama||'').toLowerCase(),sp=SPESIAL_JAHIT[nm];if(k.libur)return[];const jd=jdGanti(k);
+ const L=(RUTIN[k.peran]||[]).filter(r=>!jd||SISTEM_R(r)).map(r=>sp&&/Lembar Jahit/.test(r[1])?[r[0],'Sisa waktu: Lembar Jahit, '+(sp.bantu?'bantu '+sp.kat.map(x=>KAT_NAMA[x]).join(' / ')+' yang antreannya paling banyak':'ambil '+sp.kat.map(x=>KAT_NAMA[x]).join(' & ')+' dulu'),r[2],r[3]]:r);
  if(k.peran==='spv'&&X.poWono&&X.poWono.length){const ls=X.poWono.slice(0,8).join(', ')+(X.poWono.length>8?', …':'');
   L.push(['11.00','Update tahap produksi order custom Wonodadi di Kaos Custom ('+X.poWono.length+' PO): '+ls,'akhir','pesanan-custom.html']);
   L.push(['13.20','Update lagi tahap order custom Wonodadi sebelum tutup hari','akhir','pesanan-custom.html'])}
  L.push(...tugasPribadi(nm,X));
  /* tugas pribadi rekan yang tidak masuk, bila aku cadangannya */
  X.tim.filter(x=>x.libur).forEach(x=>{const xn=String(x.nama).toLowerCase(),c=cadanganDari(xn,X.tim);if(c===k)tugasPribadi(xn,X).forEach(r=>{if(r[4]==='kasir'&&L.some(q=>q[4]==='kasir'))return;L.push([r[0],'Gantikan '+x.nama+': '+r[1],r[2],r[3],r[4]])})});
- L.push(...RUTIN_SEMUA);
+ if(!jd)L.push(...RUTIN_SEMUA);
  const ur=r=>r[0]?menit(r[0]):-1;
  return L.filter(r=>r[2]==='awal').sort((a,b)=>ur(a)-ur(b)).concat(L.filter(r=>r[2]==='akhir').sort((a,b)=>ur(a)-ur(b)))}
 /* tugas dari Stok Bahan Baku, Retur, dan urutan potong/jahit stok */
@@ -521,10 +574,10 @@ function infoKirimStaf(k){if(!k||!D.tim||!D.tim.kirim)return '';const hr=ymd(new
  return T.length?'<p class="muted noprint" style="margin:-4px 0 10px"><b>'+ok+' dari '+T.length+'</b> tugas sudah selesai.</p>':''}
 /* daftar laporan selesai hari ini untuk Supervisor/Owner: langsung dikonfirmasi, tolak yang salah */
 function selesaiH(){if(STAF||!D.tim||!D.tim.akt)return '';const hr=ymd(new Date()),K={};J.tim.forEach(k=>{if(k.id)K[k.id]=k.nama});
- const L=D.tim.akt.filter(a=>a.jenis==='kerja'&&a.st!=='batal'&&a.d&&K[a.kid]&&ymd(new Date(a.tgl))===hr).sort((x,y)=>x.tgl<y.tgl?1:-1);
+ const L=D.tim.akt.filter(a=>(a.jenis==='kerja'||a.jenis==='tugas')&&a.st!=='batal'&&a.d&&K[a.kid]&&ymd(new Date(a.tgl))===hr).sort((x,y)=>x.tgl<y.tgl?1:-1);
  const nOk=L.filter(a=>a.st==='ok').length,nT=L.filter(a=>a.st==='tolak').length,tol=BISA_TOLAK();
  return '<details class="card noprint sel"><summary><b>Selesai hari ini: '+nOk+'</b>'+(nT?' · <span class="pl p0">'+nT+' ditolak</span>':'')+' <span class="muted sm">— langsung dikonfirmasi, tolak yang belum benar</span></summary>'
-  +(L.length?L.map(a=>'<div class="tk"><div class="w">'+esc(hmOf(a.tgl))+'</div><div><div class="tkr"><div><b>'+esc(K[a.kid])+'</b> · '+esc(a.d.item||'')+'</div>'
+  +(L.length?L.map(a=>'<div class="tk"><div class="w">'+esc(hmOf(a.tgl))+'</div><div><div class="tkr"><div><b>'+esc(K[a.kid])+'</b> · '+(a.jenis==='tugas'||a.d.src==='tj'?'<span class="muted">Jobdesk:</span> ':'')+esc(a.d.item||'')+'</div>'
     +(a.st==='ok'&&tol&&a.d.via==='jadwal'&&bolehTolak(a)?'<div class="tka"><button class="mini" onclick="tolakBuka(\''+esc(a.id)+'\')">Tolak</button></div>':'')+'</div>'
     +'<div class="d">'+(a.st==='tolak'?'<span class="pl p0">ditolak</span>'+esc(a.d.tolak||''):a.st==='tunggu'?'<span class="pl p1">menunggu diperiksa</span>dilapor lewat Kinerja':'<span class="pl p2">selesai</span>')+(a.d.atas?' · ditandai '+esc(a.d.atas):'')+'</div></div></div>').join('')
    :'<p class="empty">Belum ada tugas yang ditandai selesai hari ini.</p>')+'</details>'}
@@ -558,7 +611,7 @@ function orangH(k,ki){if(ki==null)ki=-1;
  const utama=k.tugas.filter(t=>t.pri<4),nanti=k.tugas.filter(t=>t.pri===4);
  const pcs=utama.reduce((s,t)=>s+(t.src==='Kaos'?t.qty:0),0);
  return '<section class="os'+(k.peran==='kdw'||k.peran==='ked'||k.peran==='own'?' kdw':'')+(k.peran==='own'?' noprint':'')+'"><div class="osh"><div><h2>'+esc(k.nama)+'</h2><div class="pr">'+esc(k.posisi||'')+(k.spesial?' · '+esc(k.spesial.ket):'')+'</div></div><div class="ld">'+(utama.length?utama.length+' tugas':'')+(ki>-1&&k.id&&BOLEH()?'<br><button class="mini noprint" onclick="tambahBuka('+ki+')">+ Pekerjaan</button>':'')+(ki>-1&&!STAF&&k.peran!=='own'?' <button class="mini noprint" onclick="liburToggle('+ki+')">Tidak masuk</button>':'')+'</div></div>'
-  +aw.map(rtH).join('')+(utama.length?utama.map((t,i)=>tkH(t,i+1,ki>-1?ki:null,k.tugas.indexOf(t),k)).join(''):(k.peran==='kdw'?'<p class="empty">Tidak ada desain / cetak DTF yang mendesak.</p>':k.peran==='ked'?'<p class="empty">Tidak ada order kaos yang dikerjakan di Kedawung.</p>':''))+ak.map(rtH).join('')
+  +aw.map(rtH).join('')+(utama.length?utama.map((t,i)=>tkH(t,i+1,ki>-1?ki:null,k.tugas.indexOf(t),k)).join(''):(k.peran==='kdw'?'<p class="empty">Tidak ada desain / cetak DTF yang mendesak.</p>':k.peran==='ked'?'<p class="empty">Tidak ada order kaos yang dikerjakan di Kedawung.</p>':''))+(k.id?jdH(k):'')+ak.map(rtH).join('')
   +(nanti.length?'<details class="lt"><summary>Kalau senggang: '+nanti.length+' order deadline lebih jauh</summary>'+nanti.map((t,i)=>tkH(t,utama.length+i+1,ki>-1?ki:null,k.tugas.indexOf(t),k)).join('')+'</details>':'')+'</section>'}
 function ordH(){const L=J.tugas.filter(t=>t.pri<=2&&!t.nyusul&&(t.src==='Rekap'||t.src==='Kaos'));if(!L.length)return '<p class="empty">Tidak ada order telat, hari ini, atau besok.</p>';
  const siapa=t=>t.peran==='kdw'?'Admin Kedawung':t.peran==='ked'?'Workshop Kedawung':(J.tim.find(k=>k.tugas.includes(t))||{}).nama||'-';
@@ -598,6 +651,7 @@ function teksWA(){const L=['*JADWAL HARIAN — '+fTgl(J.tgl)+'*','Workshop Wonod
  J.tim.concat([J.kdw,J.ked]).forEach(k=>{if(k.libur){L.push('*'+k.nama+'* — TIDAK MASUK (tugas dialihkan)','');return}const U=k.tugas.filter(t=>t.pri<4),R=rutinOf(k);L.push('*'+k.nama+'* ('+k.posisi+')');
   R.filter(r=>r[2]==='awal').forEach(r=>L.push('- '+(r[0]?r[0]+' ':'')+r[1]));
   U.forEach((t,i)=>L.push((i+1)+'. ['+lblOf(t)+'] '+t.apa+(t.tambahan?'':' — '+t.no+(t.nama?' '+t.nama:''))+(t.dl?' (dl '+fDl(t.dl)+')':'')+(t.ambil&&t.det?': '+t.det:'')+(t.bersama?' — bersama '+t.bersama:'')));
+  {const JD=k.id?jdOf(k,J.tgl):[];if(JD.length)L.push('Jobdesk: '+JD.map(x=>(x.jam?x.jam+' ':'')+x.item).join('; '))}
   R.filter(r=>r[2]==='akhir').forEach(r=>L.push('- '+(r[0]?r[0]+' ':'')+r[1]));L.push('')});
  return L.join('\n').trim()}
 async function salinWA(){const t=teksWA();try{await navigator.clipboard.writeText(t);toast('Jadwal tersalin. Tempel di grup WA.')}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Jadwal tersalin. Tempel di grup WA.')}catch(x){toast('Gagal menyalin',1)}a.remove()}}
