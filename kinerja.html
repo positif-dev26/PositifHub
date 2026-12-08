@@ -325,13 +325,14 @@ async function load(){
 var IC={unit:'groups',setor:'assignment_turned_in',hari:'assignment_turned_in',cek:'task_alt',rekap:'payments',peraturan:'menu_book',atur:'tune',ulang:'refresh'};
 (function(){if(!document.querySelector('link[data-ms]')){var l=document.createElement('link');l.rel='stylesheet';l.setAttribute('data-ms','1');l.href='https://fonts.googleapis.com/css2?family=Material+Symbols+Sharp:opsz,wght,FILL,GRAD@20..48,300..500,0..1,-25..0&display=block';document.head.appendChild(l)}if(!document.getElementById('mscss')){var s=document.createElement('style');s.id='mscss';s.textContent='.ms{font-family:"Material Symbols Sharp";font-weight:400;font-style:normal;letter-spacing:normal;text-transform:none;white-space:nowrap;direction:ltr;-webkit-font-smoothing:antialiased;font-feature-settings:"liga";-webkit-font-feature-settings:"liga";font-variation-settings:"FILL" var(--ms-f,0),"wght" var(--ms-w,300),"GRAD" var(--ms-g,0);transition:font-variation-settings .15s;user-select:none;overflow:hidden;line-height:1;flex:none;width:1em;height:1em}.ms{display:block;font-size:22px}#tabs .ti.on .ms{--ms-f:1;--ms-w:400}';document.head.appendChild(s)}})();
 function MSI(n){return'<span class="ms" aria-hidden="true">'+(IC[n]||'')+'</span>'}
-IC.jobdesk='user_attributes';IC.hasil='id_card_2';IC.unit='rule';IC.peraturan='gpp_maybe';
+IC.tugas='checklist';IC.jobdesk='user_attributes';IC.hasil='id_card_2';IC.unit='rule';IC.peraturan='gpp_maybe';
 function tabs(){var m=D.me,t=[];
   if(!WS&&(m.peran==='owner'||m.peran==='admin'))return t;
   /* v10: workshop lain yang diizinkan Owner -> hanya persetujuan setoran */
   if(m.lintas)return [['hasil','Setoran',sTg().length]];
   if(m.input)t.push(['jobdesk','Jobdesk']);
   if(m.cek||m.gaji)t.push(['hasil','Hasil kerja',nPeriksa()]);
+  if(m.cek||m.gaji)t.push(['tugas','Rekap tugas']);
   if(SKOR&&(m.cek||m.gaji))t.push(['unit','Rekap unit']);
   if(m.gaji)t.push(['rekap','Gaji &amp; Tunjangan']);
   t.push(['peraturan','Peraturan']);
@@ -348,7 +349,7 @@ function render(){
    +(!D.me.lintas?(D.me.lintasWs||[]).filter(function(w){return w!==WS}).map(function(w){return '<a href="kinerja.html?ws='+encodeURIComponent(w)+'" class="wsx" title="Setujui setoran '+esc(gN(w))+'">setoran '+esc(gN(w).replace(/^Workshop\s+/,''))+'</a>'}).join(''):'')+'</div>'+tabs().map(function(t){var ic=MSI(t[0]);
     return '<button class="ti'+(t[0]===TAB?' on':'')+'" onclick="go(\''+t[0]+'\')"'+(t[0]===TAB?' aria-current="page"':'')+'>'+ic+t[1]+(t[2]?'<span class="bd">'+t[2]+'</span>':'')+'</button>'}).join('')
    +'<hr><button class="ti rf" onclick="load()" title="Muat ulang">'+MSI('ulang')+'Muat ulang</button>';
-  var f={jobdesk:vSetor,hasil:vHasil,unit:vUnit,rekap:vRekap,peraturan:vPer,atur:vAtur}[TAB];
+  var f={jobdesk:vSetor,hasil:vHasil,tugas:vTugas,unit:vUnit,rekap:vRekap,peraturan:vPer,atur:vAtur}[TAB];
   var wb=$('tabs').querySelector('.wsb');
   $('v').innerHTML=(wb?'<div class="wsm">'+wb.innerHTML+'</div>':'')+(f?f():'<div class="card">Akun ini belum punya izin Kinerja.</div>')}
 function go(t){TAB=t;if(t!=='jobdesk')keluar(true);render();scrollTo(0,0);if(perluJobs()&&(!D.jobsOk||Date.now()-JOBS_AT>60000))loadJobs()}
@@ -998,6 +999,35 @@ function cmpTempel(){var tx=$('cmpTx').value,G=RG.data,isi=[],gagal=[];G.cmp=G.c
 async function cmpPakai(dari,bulat){if(!(await yakin('Pakai aturan ini?','Jam kerja '+gN(WS)+' dihitung '+cmpLbl([dari,bulat])+'. Berlaku untuk minggu yang belum dikunci; gaji yang sudah disetujui tidak berubah.','Ya, pakai')))return;
   var r=await run('cfgSave',{jamDari:dari,bulat:bulat},'Aturan hitung jam diganti');if(r&&r.cfg){D.cfg=r.cfg;simpanCache();if(RG&&RG.status!=='final')RG.dirty=1;render()}}
 
+/* =================== Tahap 2: REKAP TUGAS (Jadwal Harian → Kinerja) ===================
+   Tugas = tugas tambahan (beri), termasuk tugas order yang dikirim otomatis dari Jadwal Harian.
+   Selesai = ada laporan kerja yang tidak ditolak/dibatalkan. Tepat hari = selesai paling lambat di tanggal tugasnya. */
+var TW='',TDK='';
+function tugasKerja(b){return D.akt.filter(function(a){return a.jenis==='kerja'&&a.d&&a.d.ref===b.id&&a.st!=='batal'}).sort(function(x,y){return x.tgl<y.tgl?1:-1})}
+function tugasRekap(w){var end=addD(w,6),o={};
+  D.akt.filter(function(a){return a.jenis==='beri'&&a.st!=='batal'&&a.d&&a.d.tgl>=w&&a.d.tgl<=end&&D.K[a.kid]}).forEach(function(b){
+    var r=o[b.kid]||(o[b.kid]={kid:b.kid,n:0,ok:0,tepat:0,telat:0,tunggu:0,tolak:0,belum:0,atas:0,L:[]}),K=tugasKerja(b),kj=K.filter(function(a){return a.st!=='tolak'})[0],tl=K.filter(function(a){return a.st==='tolak'}).length;
+    r.n++;r.tolak+=tl;var st='belum';
+    if(kj&&kj.st==='ok'){r.ok++;st='ok';if(dayOf(kj.tgl)<=b.d.tgl)r.tepat++;else{r.telat++;st='telat'}if(kj.d.atas)r.atas++}
+    else if(kj){r.tunggu++;st='tunggu'}else r.belum++;
+    r.L.push({b:b,kj:kj||null,tl:tl,st:st})});
+  return o}
+function vTugas(){var w0=ymd(satOf(new Date()));if(!TW)TW=w0;var W=[w0,addD(w0,-7),addD(w0,-14)],R=tugasRekap(TW),K=D.kar.filter(function(k){return R[k.id]}),S={n:0,ok:0,tepat:0,telat:0,tolak:0,belum:0};
+  K.forEach(function(k){var r=R[k.id];['n','ok','tepat','telat','tolak','belum'].forEach(function(f){S[f]+=r[f]})});
+  var pct=function(a,b){return b?Math.round(a/b*100)+'%':'-'};
+  var h='<div class="row" style="margin-bottom:12px"><h1 style="font-size:34px">Rekap tugas</h1><select style="width:auto" aria-label="Minggu" onchange="TW=this.value;TDK=\'\';render()">'+W.map(function(w){return '<option value="'+w+'"'+(w===TW?' selected':'')+'>'+fdl(w)+' – '+fdl(addD(w,6))+'</option>'}).join('')+'</select></div>'
+   +'<div class="card" style="margin-bottom:12px;font-size:14px;line-height:1.5">Tugas dari <b>Jadwal Harian</b> (tugas order dikirim otomatis mulai 08.00) dan tugas tambahan. Karyawan menekan <b>Selesai</b> di HP sendiri, langsung dihitung selesai; Supervisor bisa menolak sampai akhir hari kerja berikutnya. <span class="mu">Belum dipakai untuk gaji — ini bahan skor di Tahap 3.</span></div>'
+   +'<div class="g2" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin-bottom:12px"><div class="stat"><small>TUGAS</small><b>'+S.n+'</b></div><div class="stat"><small>SELESAI</small><b style="color:var(--ac)">'+S.ok+' <span style="font-size:16px">('+pct(S.ok,S.n)+')</span></b></div><div class="stat"><small>TEPAT HARI</small><b>'+S.tepat+'</b></div><div class="stat"><small>TELAT</small><b class="'+(S.telat?'warn':'')+'">'+S.telat+'</b></div><div class="stat"><small>DITOLAK</small><b class="'+(S.tolak?'bad':'')+'">'+S.tolak+'</b></div><div class="stat"><small>BELUM SELESAI</small><b>'+S.belum+'</b></div></div>';
+  if(!K.length)return h+'<div class="card mu">Belum ada tugas di minggu ini. Tugas muncul setelah Jadwal Harian dibuka Supervisor/Admin/Owner mulai jam 08.00, atau diberi lewat "+ Pekerjaan".</div>';
+  h+='<div class="rkw"><div class="scroll" style="flex:999 1 560px;min-width:0"><table style="min-width:720px"><tr><th>KARYAWAN</th><th class="num">TUGAS</th><th class="num">SELESAI</th><th class="num">%</th><th class="num">TEPAT HARI</th><th class="num">TELAT</th><th class="num">DITOLAK</th><th class="num">BELUM</th><th>CATATAN</th></tr>'
+   +K.map(function(k){var r=R[k.id];return '<tr class="rk'+(TDK===k.id?' on':'')+'" onclick="TDK=\''+k.id+'\';render()"><td><b>'+esc(k.nama)+'</b><div class="mu" style="font-size:12px">'+esc(k.posisi||k.bagian||'')+'</div></td><td class="num">'+r.n+'</td><td class="num">'+r.ok+'</td><td class="num"><b>'+pct(r.ok,r.n)+'</b></td><td class="num">'+r.tepat+'</td><td class="num'+(r.telat?' warn':'')+'">'+r.telat+'</td><td class="num'+(r.tolak?' bad':'')+'">'+r.tolak+'</td><td class="num">'+r.belum+'</td>'
+     +'<td style="font-size:12px">'+(r.atas?'<span class="flag">'+r.atas+'× ditandai supervisor</span> ':'')+(r.tunggu?'<span class="flag">'+r.tunggu+' menunggu diperiksa</span>':'')+'</td></tr>'}).join('')+'</table></div>'+tugasDetail(R)+'</div>';
+  return h}
+function tugasDetail(R){var k=D.K[TDK],r=k&&R[k.id];if(!r)return '<aside class="card rkd"><div class="mu">Klik nama karyawan untuk melihat daftar tugasnya.</div></aside>';
+  var P={ok:'<span class="pill ok">selesai</span>',telat:'<span class="pill warn">selesai telat</span>',tunggu:'<span class="pill warn">menunggu diperiksa</span>',belum:'<span class="pill mu">belum</span>'};
+  return '<aside class="card rkd"><small class="mu" style="letter-spacing:.08em">DAFTAR TUGAS</small><h2 style="font-size:28px;margin:4px 0 10px">'+esc(k.nama)+'</h2><ol style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.4">'
+   +r.L.sort(function(a,b){return a.b.d.tgl<b.b.d.tgl?-1:1}).map(function(x){var kj=x.kj;return '<li>'+P[x.st]+' '+esc(x.b.d.item)+'<div class="mu" style="font-size:12px">tugas '+fdl(x.b.d.tgl)+(x.b.d.auto?' · otomatis':' · dari '+esc(x.b.oleh||''))+(kj?' · selesai '+fdl(dayOf(kj.tgl))+' '+hm(kj.tgl)+(kj.d.atas?' (ditandai '+esc(kj.d.atas)+')':''):'')+(x.tl?' · <span class="bad">ditolak '+x.tl+'×</span>':'')+'</div></li>'}).join('')+'</ol></aside>'}
+
 /* panel rincian hitungan satu karyawan */
 function rincian(K){var k=D.K[RD];if(!k||K.indexOf(k)<0)return '<aside class="card rkd"><div class="mu">Klik nama karyawan di tabel untuk melihat rincian hitungannya.</div></aside>';
   var G=RG.data,ck=G.ck||{},x=ck[k.id],o=(G.ov||{})[k.id]||{},n=nilai(k.id,RW,x,o,ck),S=RG.status==='final'&&G.nilai?G.nilai[k.id]:null,b=bayar(kBayar(k,S&&S.v===4?S:null),x,n,o),a=aturan(),sat=n.poin?'poin':esc(k.satuan||'pcs'),c=D.cfg;
@@ -1268,8 +1298,8 @@ function aturKar(){var own=!!D.me.gaji,h='';
   if(own&&D.pindah)h+='<div class="card" style="margin-bottom:12px;border-color:var(--ac)"><b>Server HRD baru.</b> <span class="mu">Pindahkan data karyawan dan pengaturan dari server POS sekali saja. PIN karyawan harus dibuat ulang (kunci PIN milik server POS).</span><div style="margin-top:10px"><button class="btn pri" onclick="migrasi()">Pindahkan data dari POS</button></div></div>';
   if(own&&akunBelum().length)h+='<div class="card warn" style="margin-bottom:12px;font-size:14px"><span class=mi>warning</span> '+akunBelum().length+' akun POS belum diberi workshop. Akun supervisor/staf seperti itu tidak bisa membuka menu Kinerja. <a href="#" onclick="AT=\'akun\';render();return false">Atur sekarang</a></div>';
   if(!D.kar.length)return h+'<div class="card mu">Belum ada karyawan di '+esc(gN(WS))+'. Tekan <b>+ Karyawan</b>.</div>';
-  return h+'<div class="scroll"><table style="min-width:820px"><tr><th>ID CEKLOK</th><th>NAMA</th><th>POSISI</th><th>SETORAN</th><th>UNIT</th>'+(own?'<th class="num">UPAH/JAM</th>':'')+'<th class="num">TARGET/MINGGU</th><th>CHECKLIST</th><th>PIN</th><th></th></tr>'
-   +D.kar.map(function(k){return '<tr><td class="mu">'+esc(k.cid||'-')+'</td><td><b>'+esc(k.nama)+'</b></td><td'+(k.posisi?'':' class="warn"')+'>'+esc(k.posisi||'belum dipilih')+'</td><td style="font-size:13px">'+(k.kerja.map(function(x){return SETOR_L[x]||x}).join(', ')||'<span class="mu">—</span>')+'</td><td>'+esc(k.unit||'-')+'</td>'
+  return h+'<div class="scroll"><table style="min-width:820px"><tr><th>ID CEKLOK</th><th>NAMA</th><th>AKUN POS</th><th>POSISI</th><th>SETORAN</th><th>UNIT</th>'+(own?'<th class="num">UPAH/JAM</th>':'')+'<th class="num">TARGET/MINGGU</th><th>CHECKLIST</th><th>PIN</th><th></th></tr>'
+   +D.kar.map(function(k){return '<tr><td class="mu">'+esc(k.cid||'-')+'</td><td><b>'+esc(k.nama)+'</b></td><td class="'+(k.akun?'':'mu')+'" style="font-size:13px">'+(k.akun?'@'+esc(k.akun):'—')+'</td><td'+(k.posisi?'':' class="warn"')+'>'+esc(k.posisi||'belum dipilih')+'</td><td style="font-size:13px">'+(k.kerja.map(function(x){return SETOR_L[x]||x}).join(', ')||'<span class="mu">—</span>')+'</td><td>'+esc(k.unit||'-')+'</td>'
      +(own?'<td class="num'+(k.upah||sistemOf(k)==='borongan'?'':' warn')+'">'+(sistemOf(k)==='borongan'?'<span class="pill">borongan</span>':k.upah?rp(k.upah):'isi')+'</td>':'')+'<td class="num'+(k.target?'':' mu')+'">'+(k.target?nf(k.target)+' '+((k.kerja.indexOf('jahit')>=0||k.kerja.indexOf('potong')>=0)?'poin':esc(k.satuan)):'uji coba')+'</td><td class="mu">'+(k.cek||[]).length+'</td><td>'+(k.pin?'<span class="ok"><span class=mi>check</span></span>':'<span class="warn">belum</span>')+'</td><td><button class="btn" onclick="karEdit(\''+k.id+'\')">Ubah</button></td></tr>'}).join('')+'</table></div>'}
 function aturGaji(){var c=D.cfg,a=aturan(),pt=Object.keys(c.poin||{}),hk=HKD(),HR=['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
   var tx=function(id,v,ph){var n=String(v||'').split('\n').length;return '<textarea id="'+id+'" rows="'+Math.max(3,n+1)+'" oninput="this.rows=Math.max(3,this.value.split(\'\\n\').length+1)" style="resize:vertical"'+(ph?' placeholder="'+esc(ph)+'"':'')+'>'+esc(v)+'</textarea>'};
@@ -1385,10 +1415,14 @@ function karEdit(id){KE_ID=id||'';if(!DOCF)docPrefetch();
    +'<label class="f">Unit setoran (mis. Tim Jahit Rejosari)<input id="e_unit" value="'+esc(k.unit||'')+'" list="units" placeholder="kosong = atas nama sendiri"></label>'
    +(D.me.gaji?'<label class="f">Sistem upah<select id="e_sis"><option value="">Ikut workshop ('+(D.cfg.sistemUpah==='borongan'?'borongan':'per jam')+')</option><option value="jam"'+(k&&k.sistem==='jam'?' selected':'')+'>Per jam</option><option value="borongan"'+(k&&k.sistem==='borongan'?' selected':'')+'>Borongan jahit</option></select></label><label class="f">Upah per jam (Rp)<input id="e_upah" type="number" min="0" value="'+(id?(k.upah||''):(D.cfg.upahDef||''))+'"></label>':'')
    +'<label class="f">Target per minggu (poin / jumlah)<input id="e_tgt" type="number" min="0" value="'+(k.target||'')+'" placeholder="kosong = uji coba"></label>'
-   +'<label class="f">PIN baru (4 angka)<input id="e_pin" inputmode="numeric" maxlength="4" placeholder="'+(id&&k.pin?'kosong = tidak diubah':'wajib dibuat')+'"></label></div>'
+   +'<label class="f">PIN baru (4 angka)<input id="e_pin" inputmode="numeric" maxlength="4" placeholder="'+(id&&k.pin?'kosong = tidak diubah':'wajib dibuat')+'"></label>'+akunPilih(k)+'</div>'
    +'<datalist id="units">'+[...new Set(D.kar.map(function(x){return x.unit}).filter(Boolean))].map(function(a){return '<option value="'+esc(a)+'">'}).join('')+'</datalist>'
    +'<div class="dfoot row">'+(id?'<button class="btn dg" onclick="karNon(\''+id+'\')">Nonaktifkan</button>':'')+'<span class="sp"></span><button class="btn" onclick="$(\'dlg\').close()">Batal</button><button class="btn pri" onclick="karSave(\''+(id||'')+'\',this)">Simpan</button></div>';
   TPD=0;tpInit(k.posisi||'',k.jobdesk,k.cek);d.showModal();tpDraw()}
+/* v10: akun Positif POS milik karyawan → Jadwal Harian di HP sendiri (tombol Selesai) */
+function akunPilih(k){var v=String(k.akun||'').toLowerCase(),pakai={};D.kar.forEach(function(x){if(x.akun&&x.id!==k.id)pakai[String(x.akun).toLowerCase()]=x.nama});
+  if(!D.akun||!D.akun.length)return '<label class="f">Akun Positif POS (username)<input id="e_akun" value="'+esc(v)+'" placeholder="kosong = belum ditautkan"></label>';
+  return '<label class="f">Akun Positif POS <span class="mu" style="font-size:12px">(Jadwal Harian &amp; tombol Selesai di HP sendiri)</span><select id="e_akun"><option value="">— belum ditautkan —</option>'+D.akun.map(function(a){var u=String(a.user).toLowerCase();return '<option value="'+esc(u)+'"'+(u===v?' selected':'')+(pakai[u]?' disabled':'')+'>'+esc(a.name||a.user)+' (@'+esc(a.user)+')'+(pakai[u]?' — dipakai '+esc(pakai[u]):'')+'</option>'}).join('')+'</select></label>'}
 function posOpt(ps,v){return '<option value="">— pilih posisi —</option>'+ps.map(function(p){return '<option'+(p===v?' selected':'')+'>'+esc(p)+'</option>'}).join('')}
 /* jobdesk selesai dimuat saat form sudah terbuka: lengkapi pilihan posisi & tugasnya tanpa menghapus isian */
 function karDocSiap(){if(!$('dlg').open||!$('e_tp'))return;var v=$('e_pos').value,ps=posisiList();if(v&&ps.indexOf(v)<0)ps.push(v);$('e_pos').innerHTML=posOpt(ps,v);
@@ -1402,7 +1436,7 @@ var KE_ID='';
 function karForm(id){var k=id?D.K[id]:{},p=$('e_pos').value,sp=p?setorPos(p):'';
   return{id:id,nama:$('e_nama').value,cid:$('e_cid').value,posisi:p,bagian:$('e_bag').value,
     kerja:p?(sp?[sp]:[]):(k.kerja||[]),hasil:sp==='hasil'?p:(p?'':k.hasil||''),satuan:/stiker|cetak/i.test(p)?'lembar':(p?'pcs':k.satuan||'pcs'),
-    area:k.area||'',gud:$('e_gud').value,unit:$('e_unit').value.trim(),upah:$('e_upah')?(+$('e_upah').value||0):(k.upah||0),sistem:$('e_sis')?$('e_sis').value:(k.sistem||''),target:+$('e_tgt').value||0,pin:$('e_pin').value.trim(),
+    area:k.area||'',gud:$('e_gud').value,unit:$('e_unit').value.trim(),upah:$('e_upah')?(+$('e_upah').value||0):(k.upah||0),sistem:$('e_sis')?$('e_sis').value:(k.sistem||''),target:+$('e_tgt').value||0,pin:$('e_pin').value.trim(),akun:$('e_akun')?$('e_akun').value.trim().toLowerCase():undefined,
     jobdesk:tpJd(),cek:tpCek(),urut:k.urut}}
 async function karSave(id,btn){var p=karForm(id);if(!p.nama.trim())return toast('Nama wajib diisi',1);if(p.pin&&!/^\d{4}$/.test(p.pin))return toast('PIN harus 4 angka',1);
   var r=await run('karSave',p,'',btn);if(!r)return;$('dlg').close();toast('✓ Data '+(p.nama||'karyawan')+' tersimpan');
