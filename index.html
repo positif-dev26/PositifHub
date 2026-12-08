@@ -188,7 +188,13 @@ function kPop(){const a=KA.find(x=>x.id===kCur);if(!a)return;let m=$('kam');if(!
  m.classList.add('on')}
 function kClose(){const m=$('kam');if(m)m.classList.remove('on')}
 /* urutan potong & jahit stok untuk halaman Jadwal Harian (disimpan di perangkat ini) */
-function kSimpanProd(P){if(!P)return;const k=r=>({name:r.name,qty:r.qty,st:r.st,tg:r.tg,lv:r.lv,age:r.age});try{localStorage.setItem('jh_prod',JSON.stringify({at:new Date().toISOString(),C:P.C.slice(0,12).map(k),H:P.H.slice(0,12).map(k),R:(P.R||[]).slice(0,12).map(k)}))}catch(e){}}
+const PROD_HRD_API='https://script.google.com/macros/s/AKfycbxmcTx5di5toLD-244l40UoLyQQ7mzXXCPD5T2wjXVxnpKZWmFdd8adx1_VekVF4oK5/exec';
+/* v: ringkasan stok produksi juga dikirim ke server (selain disimpan lokal), supaya HP Staf di Jadwal Harian (yang berandanya bukan Kantor AI) ikut melihat data yang sama, bukan hanya perangkat yang sempat membuka Beranda */
+function kSimpanProd(P){if(!P)return;const k=r=>({name:r.name,qty:r.qty,st:r.st,tg:r.tg,lv:r.lv,age:r.age}),at=new Date().toISOString(),
+ C=P.C.slice(0,12).map(k),H=P.H.slice(0,12).map(k),R=(P.R||[]).slice(0,12).map(k);
+ try{localStorage.setItem('jh_prod',JSON.stringify({at,C,H,R}))}catch(e){}
+ try{const c=getCred();if(c&&c.t)fetch(PROD_HRD_API,{method:'POST',body:JSON.stringify({fn:'kinerja',tok:c.t,a:['prodSet',{ws:'g2',at,C,H,R}]})}).catch(()=>{})}catch(e){}
+}
 /* ringkasan terakhir dari halaman Jadwal Harian (tersimpan di perangkat ini) */
 function kJad(){try{const j=JSON.parse(localStorage.getItem('jh_ringkas')||'null');return j&&j.tgl?j:null}catch(e){return null}}
 const kStat=L=>'<div class="kst">'+L.map(([n,l,c])=>'<div><b'+(c?' style="color:'+c+'"':'')+'>'+n+'</b><small>'+l+'</small></div>').join('')+'</div>';
