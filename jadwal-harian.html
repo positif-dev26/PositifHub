@@ -59,6 +59,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 6px;
 .toast span{color:#6fcf97;font-weight:700}.toast.bad span{color:#ff8a80}.toast.out{opacity:0}
 .ldv{position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.5);z-index:80}.ldv.on{display:grid}.ldv div{background:rgba(24,24,24,.92);color:#fff;padding:14px 22px;border-radius:14px}
 .ponly{display:none}
+.src{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:-2px 0 12px;align-items:baseline}.src .ok{color:var(--ok)}.src .bad{color:var(--bad)}.src small{color:var(--muted)}
 .tkr{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
 .mini{border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:999px;padding:3px 10px;font:600 12px Barlow,sans-serif;cursor:pointer;white-space:nowrap;flex:none}
 @media(hover:hover){.mini:hover{border-color:var(--acc)}}
@@ -123,6 +124,8 @@ const PERAN=[
  ['potong','Pemotong',/pemotong|potong|cutting/i],
  ['jahit','Penjahit',/penjahit|jahit/i],
  ['packing','Packing & QC',/packing|qc/i]];
+/* peran yang ditetapkan per nama (menimpa posisi di Kinerja) */
+const PERAN_NAMA={arif:'serab'};
 const URUT_PERAN=['spv','serab','stiker','press','potong','jahit','packing','lain'];
 /* dipakai bila daftar karyawan dari Kinerja tidak bisa dibuka akun ini */
 const TIM_CADANGAN=[['Desi','Supervisor workshop'],['Arif','Serabutan'],['Ipul','Cetak & packing stiker'],['Iam','Press sablon DTF'],['Aris','Pemotong'],['Jaka','Pemotong'],
@@ -266,8 +269,8 @@ const qtyKaos=o=>(o.items||[]).reduce((s,it)=>s+(it.rows||[]).reduce((a,r)=>a+(+
 
 function susun(D,tgl){
  /* tim */
- const tim=(D.tim&&D.tim.list||TIM_CADANGAN.map(([nama,posisi])=>({nama,posisi}))).map(k=>({...k,spesial:SPESIAL_JAHIT[String(k.nama||'').toLowerCase()],peran:peranOf(k.posisi),tugas:[],beban:(SPESIAL_JAHIT[String(k.nama||'').toLowerCase()]||{}).bantu?8:0}))
-  .map(k=>({...k,beban:k.beban+(TIM_RESI.includes(String(k.nama||'').toLowerCase())&&peranOf(k.posisi)!=='stiker'?20:0)}));/* yang ikut cetak resi diberi beban awal, supaya tugas lain condong ke rekannya */
+ const tim=(D.tim&&D.tim.list||TIM_CADANGAN.map(([nama,posisi])=>({nama,posisi}))).map(k=>({...k,spesial:SPESIAL_JAHIT[String(k.nama||'').toLowerCase()],peran:PERAN_NAMA[String(k.nama||'').toLowerCase()]||peranOf(k.posisi),tugas:[],beban:(SPESIAL_JAHIT[String(k.nama||'').toLowerCase()]||{}).bantu?8:0}))
+  .map(k=>({...k,posisi:PERAN_NAMA[String(k.nama||'').toLowerCase()]&&PERAN_NAMA[String(k.nama||'').toLowerCase()]!==peranOf(k.posisi)?((PERAN.find(p=>p[0]===k.peran)||[])[1]||k.posisi):k.posisi,beban:k.beban+(TIM_RESI.includes(String(k.nama||'').toLowerCase())&&peranOf(k.posisi)!=='stiker'?20:0)}));/* yang ikut cetak resi diberi beban awal, supaya tugas lain condong ke rekannya */
  const kdw={nama:'Admin Kedawung',posisi:'Desain & cetak DTF (Workshop Kedawung)',peran:'kdw',tugas:[],beban:0};
  const ked={nama:'Workshop Kedawung',posisi:'Produksi order Kaos Custom yang dikerjakan di Workshop 2',peran:'ked',tugas:[],beban:0};
  const tugas=[];
@@ -332,7 +335,7 @@ function tempelTambahan(tim,akt,tgl){const B=(akt||[]).filter(a=>a&&a.jenis==='b
   k.tugas.forEach(t=>{const b=mine.find(b=>!pakai.has(b.id)&&bersih(b.d.item)===itemOf(t));if(b){pakai.add(b.id);t.kin=stKin(b,akt);t.kinId=b.id;t.bersama=bersamaOf(b.d.item)}});
   mine.filter(b=>!pakai.has(b.id)).reverse().forEach(b=>k.tugas.unshift({src:'Tambahan',peran:k.peran,tambahan:1,apa:bersih(b.d.item),no:'',nama:'',pri:1,lbl:'TAMBAHAN',qty:1,
    det:'dari '+(b.oleh||'-')+(b.d.sop?' · SOP '+b.d.sop:'')+(String(b.d.tgl)<tgl?' · sejak '+fDl(b.d.tgl):''),kin:stKin(b,akt),kinId:b.id,bersama:bersamaOf(b.d.item)}))})}
-const BOLEH=()=>!!(D.tim&&D.tim.me&&(D.tim.me.beri||D.tim.me.gaji));
+const BOLEH=()=>SEGAR&&!STAF&&!!(D.tim&&D.tim.me&&(D.tim.me.beri||D.tim.me.gaji));
 async function kjPost(act,p){const c=POSBAR.cred();if(!c)throw new Error('Belum masuk');
  const j=await postJSON(API_KINERJA,{fn:'kinerja',tok:c.t,a:[act,Object.assign({ws:WS},p)]});if(!j.ok)throw new Error(j.error||'gagal');return j.data||{}}
 /* beri 1 tugas ke beberapa orang: masing-masing mendapat salinan "(bersama …)" dan dihitung 1 tugas */
@@ -392,18 +395,30 @@ function orangH(k,ki){if(ki==null)ki=-1;const R=rutinOf(k),aw=R.filter(r=>r[2]==
 function ordH(){const L=J.tugas.filter(t=>t.pri<=2&&!t.nyusul&&(t.src==='Rekap'||t.src==='Kaos'));if(!L.length)return '<p class="empty">Tidak ada order telat, hari ini, atau besok.</p>';
  const siapa=t=>t.peran==='kdw'?'Admin Kedawung':t.peran==='ked'?'Workshop Kedawung':(J.tim.find(k=>k.tugas.includes(t))||{}).nama||'-';
  return '<div class="scroll"><table><tr><th>Prioritas</th><th>Order</th><th>Pekerjaan</th><th>Dikerjakan</th><th>Deadline</th></tr>'+L.map(t=>'<tr><td><span class="pl p'+t.pri+'">'+PRI[t.pri]+'</span></td><td><b>'+esc(t.no)+'</b><div class="sm muted">'+esc(t.nama)+' · '+esc(t.src)+'</div></td><td>'+esc(t.apa)+'<div class="sm muted">'+esc(t.det)+'</div></td><td>'+esc(siapa(t))+'</td><td>'+esc(fDl(t.dl))+'</td></tr>').join('')+'</table></div>'}
+const SUMBER=[['rekap','Rekap Order'],['kaos','Kaos Custom'],['tim','Karyawan (Kinerja)'],['resi','Resi Print'],['bahan','Stok Bahan Baku'],['retur','Retur']];
+const nmKey=s=>String(s||'').trim().toLowerCase().split(/\s+/)[0];
+/* kartu milik akun staf: dicocokkan dari nama akun dengan nama karyawan */
+function milikSaya(){if(!ME)return null;const a=[nmKey(ME.name),nmKey(ME.u)].filter(Boolean);return J.tim.find(k=>a.includes(nmKey(k.nama)))||null}
+function statusH(){const at=CACHE&&CACHE.at?new Date(CACHE.at).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):'';
+ return '<div class="src noprint">'+SUMBER.filter(x=>!(STAF&&(x[0]==='tim'||x[0]==='retur'))).map(([k,n])=>ERR[k]?'<span class="bad" title="'+esc(ERR[k])+'">✗ '+esc(n)+' <small>('+esc(ERR[k])+')</small></span>':'<span class="ok">✓ '+esc(n)+'</span>').join('')
+  +'<span class="muted">'+(at?'data '+esc(at):'')+' <b id="jsync">'+(SEGAR?'':'memperbarui…')+'</b></span></div>'}
 function render(){if(!J)return;const h=J.hit,b=tglBerikut(tglAwal()),a=tglAwal();
- const sumber=[['rekap','Rekap Order (stiker/satin/banner)'],['kaos','Kaos Custom'],['tim','Daftar karyawan Kinerja'],['resi','Resi Print'],['bahan','Stok Bahan Baku'],['retur','Retur']].filter(s=>ERR[s[0]]);
  const P=D.prod,umurP=P?(Date.now()-new Date(P.at))/36e5:null,rs=J.resi;
+ const tglChip='<div class="chs">'+[a,b].map(t=>'<button class="chp'+(t===TGL?' on':'')+'" onclick="pilihTgl(\''+t+'\')">'+esc(fTgl(t,{weekday:'long',day:'numeric',month:'short'}))+'</button>').join('')+'</div>';
+ if(STAF){const k=milikSaya(),ki=k?J.tim.indexOf(k):-1;
+  $('view').innerHTML='<div class="ph"><div><h1>Jadwal saya</h1><p class="muted">'+esc(fTgl(J.tgl))+' · jam kerja '+JAM_MULAI+'–'+JAM_SELESAI+'</p></div><div class="row noprint">'+tglChip
+   +'<button class="btn sec" onclick="muat(1)">'+IC('refresh')+'Muat ulang</button><button class="btn" onclick="print()">'+IC('print')+'Cetak</button></div></div>'+statusH()
+   +(k?'<div class="grid">'+orangH(k,-1)+'</div>':'<div class="card"><h2>Nama akun belum cocok</h2><p class="muted">Akun <b>'+esc(ME&&ME.name||'')+'</b> belum ditemukan di daftar karyawan Wonodadi. Minta Owner menyamakan nama akun dengan nama karyawan di menu Kinerja.</p></div>')
+   +'<p class="muted sm">Tugas tambahan dari Owner/Supervisor ada di Jobdesk menu Kinerja.</p>';return}
  $('view').innerHTML='<div class="ph"><div><h1>Jadwal Harian</h1><p class="muted">'+esc(fTgl(J.tgl))+' · Workshop Wonodadi · jam kerja '+JAM_MULAI+'–'+JAM_SELESAI+'</p></div>'
-  +'<div class="row noprint"><div class="chs">'+[a,b].map(t=>'<button class="chp'+(t===TGL?' on':'')+'" onclick="pilihTgl(\''+t+'\')">'+esc(fTgl(t,{weekday:'long',day:'numeric',month:'short'}))+'</button>').join('')+'</div>'
-  +'<button class="btn sec" onclick="muat(1)">'+IC('refresh')+'Muat ulang</button>'+(BOLEH()?'<button class="btn sec" onclick="kirimBuka()">'+IC('send')+'Kirim ke Kinerja</button>':'')+'<button class="btn sec" onclick="salinWA()">'+IC('copy')+'Salin untuk WA</button><button class="btn" onclick="print()">'+IC('print')+'Cetak</button></div></div>'
-  +(sumber.length?'<div class="warn noprint"><b>Sebagian data tidak terbaca:</b> '+sumber.map(s=>esc(s[1])+' ('+esc(ERR[s[0]])+')').join('; ')+'.'+(ERR.tim?' Daftar karyawan memakai daftar cadangan.':'')+'</div>':'')
-  +(!P||umurP>18?'<div class="warn noprint"><b>Urutan potong & jahit stok '+(P?'sudah lama ('+esc(new Date(P.at).toLocaleString('id-ID',{weekday:'short',hour:'2-digit',minute:'2-digit'}))+')':'belum ada di perangkat ini')+'.</b> Buka <a href="index.html">Beranda</a> sebentar, lalu kembali dan tekan Muat ulang.</div>':'')
+  +'<div class="row noprint">'+tglChip
+  +'<button class="btn sec" onclick="muat(1)">'+IC('refresh')+'Muat ulang</button>'+(BOLEH()?'<button class="btn sec" onclick="kirimBuka()">'+IC('send')+'Kirim ke Kinerja</button>':'')+'<button class="btn sec" onclick="salinWA()">'+IC('copy')+'Salin untuk WA</button><button class="btn" onclick="print()">'+IC('print')+'Cetak</button><a class="btn sec" href="index.html">Kantor AI</a></div></div>'
+  +statusH()
+  +(!P||umurP>18?'<div class="warn noprint"><b>Urutan potong & jahit stok '+(P?'sudah lama ('+esc(new Date(P.at).toLocaleString('id-ID',{weekday:'short',hour:'2-digit',minute:'2-digit'}))+')':'belum ada di perangkat ini')+'.</b> Buka <a href="index.html">Kantor AI</a> sebentar, lalu kembali dan tekan Muat ulang.</div>':'')
   +'<div class="stats noprint"><div class="stat t"><div class="num">'+h.telat+'</div><span>order telat</span></div><div class="stat h"><div class="num">'+h.hariIni+'</div><span>deadline hari itu</span></div><div class="stat b"><div class="num">'+h.besok+'</div><span>deadline besoknya</span></div><div class="stat"><div class="num">'+h.ambil+'</div><span>sudah jadi, menunggu diambil</span></div><div class="stat"><div class="num">'+nf(h.po)+'</div><span>lembar PO kaos/jersey berjalan · '+nf(h.ro)+' order stiker/satin</span></div>'+(rs?'<div class="stat"><div class="num">'+nf(rs.cetak)+'</div><span>paket marketplace hari ini · '+nf(rs.cetak-rs.pack)+' belum dipacking</span></div>':'')+'</div>'
   +'<div class="chs noprint" style="margin-bottom:12px"><button class="chp'+(VW==='orang'?' on':'')+'" onclick="VW=\'orang\';render()">Per orang</button><button class="chp'+(VW==='order'?' on':'')+'" onclick="VW=\'order\';render()">Order mendesak</button></div>'
   +(VW==='order'?'<div class="card ord">'+ordH()+'</div>':'<div class="grid">'+J.tim.map((k,i)=>orangH(k,i)).join('')+orangH(J.kdw)+orangH(J.ked)+'</div>')
-  +'<p class="muted sm">Disusun otomatis saat halaman dibuka dari Rekap Order, Kaos Custom, Resi Print, Stok Bahan Baku, Retur, urutan Produksi, dan Kinerja. Urutan: telat → hari itu → besoknya → lusa. Pembagian ke orang dengan peran sama dibuat merata sesuai jumlah pcs, silakan diubah saat briefing.</p>'}
+  +'<p class="muted sm">Tampil dulu dari data yang tersimpan di perangkat ini, lalu diperbarui otomatis (hanya bagian yang berubah). Urutan: telat → hari itu → besoknya → lusa. Pembagian ke orang dengan peran sama dibuat merata, silakan diubah saat briefing.</p>'}
 function pilihTgl(t){TGL=t;J=susun(D,TGL);render()}
 
 function teksWA(){const L=['*JADWAL HARIAN — '+fTgl(J.tgl)+'*','Workshop Wonodadi · '+JAM_MULAI+'–'+JAM_SELESAI,''];
@@ -414,20 +429,49 @@ function teksWA(){const L=['*JADWAL HARIAN — '+fTgl(J.tgl)+'*','Workshop Wonod
  return L.join('\n').trim()}
 async function salinWA(){const t=teksWA();try{await navigator.clipboard.writeText(t);toast('Jadwal tersalin. Tempel di grup WA.')}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Jadwal tersalin. Tempel di grup WA.')}catch(x){toast('Gagal menyalin',1)}a.remove()}}
 
-async function muat(ulang){const c=window.POSBAR&&POSBAR.cred();if(!c){if(window.POSBAR)POSBAR.block();return}
- busy(1,ulang?'Memuat ulang data...':'Mengambil data order, paket, bahan & karyawan...');ERR={};
- const SRC=[['rekap',ambilRekap(c)],['kaos',ambilKaos(c)],['tim',ambilTim(c)],['resi',ambilResi()],['bahan',ambilBahan(c)],['retur',ambilRetur(c)]];
- const H=await Promise.allSettled(SRC.map(x=>x[1]));D={prod:ambilProd()};
- SRC.forEach(([k],i)=>{if(H[i].status==='fulfilled')D[k]=H[i].value;else{D[k]=k==='kaos'?[]:null;ERR[k]=H[i].reason.message}});
- busy(0);if(ERR.rekap&&ERR.kaos){$('view').innerHTML='<div class="card"><h2>Data order tidak bisa dibuka</h2><p class="muted">Rekap Order: '+esc(ERR.rekap)+'<br>Kaos Custom: '+esc(ERR.kaos)+'</p><button class="btn" onclick="muat(1)">Coba lagi</button></div>';return}
- J=susun(D,TGL);render();
- /* ringkasan kecil untuk meja Penjadwal di Beranda */
- try{const s=susun(D,tglAwal()).hit;localStorage.setItem('jh_ringkas',JSON.stringify({at:new Date().toISOString(),tgl:tglAwal(),...s}))}catch(e){}
+/* ---------- simpanan di perangkat (IndexedDB): tampil instan, lalu hanya ambil yang berubah ---------- */
+const IDB={db:null,open(){return this.db||(this.db=new Promise((ok,no)=>{try{const r=indexedDB.open('positif-jadwal',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}}))},
+ async get(k){try{const d=await this.open();return await new Promise(ok=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result||null);q.onerror=()=>ok(null)})}catch(e){return null}},
+ async set(k,v){try{const d=await this.open();await new Promise(ok=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=ok;t.onerror=ok})}catch(e){}}};
+const CK=()=>'jh:'+((window.POSBAR&&POSBAR.cred()||{}).u||'');
+let CACHE=null;/* {at, rekap:{orders,items,since}, kaos:{orders,ver,token}, bahan:{data,ver}, tim, retur, resi:{tgl,rows}} */
+function dariCache(C){return{rekap:C.rekap?{orders:C.rekap.orders,items:C.rekap.items}:null,kaos:C.kaos?C.kaos.orders:[],bahan:C.bahan?C.bahan.data:null,tim:C.tim||null,retur:C.retur||null,resi:C.resi?C.resi.rows:null,prod:ambilProd()}}
+/* Rekap Order: hanya order/item yang berubah sejak tarikan terakhir */
+async function segarRekap(c,C){const old=C&&C.rekap,j=await postJSON(API_REKAP,{action:'pull',since:old&&old.since||'',auth:{user:c.u,tok:c.t}});if(!j.ok)throw new Error(j.error||'gagal');
+ if(!old||!old.since)return{orders:j.orders||[],items:j.items||[],since:j.since||''};
+ const O={},I={};old.orders.forEach(o=>O[o.no]=o);old.items.forEach(i=>I[i.kunci]=i);(j.orders||[]).forEach(o=>O[o.no]={...O[o.no],...o});(j.items||[]).forEach(i=>I[i.kunci]={...I[i.kunci],...i});
+ return{orders:Object.values(O),items:Object.values(I),since:j.since||old.since}}
+/* Kaos Custom: cek nomor versi dulu, data penuh hanya diambil kalau ada perubahan */
+async function segarKaos(c,C){const old=C&&C.kaos;let tok=old&&old.token;
+ const login=async()=>{const a=await postJSON(API_KAOS,{action:'posLogin',data:{user:c.u,tok:c.t}});if(!a.ok)throw new Error(a.error||'gagal masuk');return a.token};
+ if(!tok)tok=await login();
+ if(old&&old.ver!=null){let v=await postJSON(API_KAOS,{action:'getVer',token:tok,data:{}});if(!v.ok&&/SESI/i.test(v.error||'')){tok=await login();v=await postJSON(API_KAOS,{action:'getVer',token:tok,data:{}})}
+  if(v.ok&&v.ver===old.ver)return{...old,token:tok}}
+ let j=await postJSON(API_KAOS,{action:'bootstrap',token:tok,data:{}});if(!j.ok&&/SESI/i.test(j.error||'')){tok=await login();j=await postJSON(API_KAOS,{action:'bootstrap',token:tok,data:{}})}
+ if(!j.ok)throw new Error(j.error||'gagal');return{orders:j.orders||[],ver:j.ver,token:tok}}
+/* Stok Bahan Baku: server hanya mengirim data kalau versinya berubah */
+async function segarBahan(c,C){const old=C&&C.bahan,j=await postJSON(API_BAHAN,{op:'load',auth:{user:c.u,tok:c.t},ver:old&&old.ver!=null?old.ver:-1});
+ if(!j.ok)throw new Error(/AUTH/.test(j.err||'')?'sesi berakhir':(j.err||'gagal'));return j.data?{data:j.data,ver:j.ver}:old}
+/* Resi Print: simpan hanya baris 2 hari terakhir */
+async function segarResi(){const rows=await ambilResi(),t=ymd(new Date()),k=addD(t,-1);return{rows:rows.filter(r=>{const w=waktuResi(r.timeA);return w&&w.tgl>=k})}}
+let SEGAR=false,MEMUAT=false;
+async function muat(ulang){const c=window.POSBAR&&POSBAR.cred();if(!c){if(window.POSBAR)POSBAR.block();return}if(MEMUAT)return;MEMUAT=true;
+ if(!CACHE){CACHE=await IDB.get(CK());if(CACHE){D=dariCache(CACHE);ERR={};J=susun(D,TGL);render()}}
+ const awal=!CACHE;if(awal)busy(1,'Mengambil data pertama kali (sekali saja)...');else{SEGAR=false;setSync('memperbarui…')}
+ const C=CACHE||{},E={};
+ const SRC=[['rekap',segarRekap(c,C)],['kaos',segarKaos(c,C)],['tim',STAF?Promise.reject(new Error('akun staf')):ambilTim(c)],['resi',segarResi()],['bahan',segarBahan(c,C)],['retur',STAF?Promise.reject(new Error('akun staf')):ambilRetur(c)]];
+ const H=await Promise.allSettled(SRC.map(x=>x[1]));const N={...C};
+ SRC.forEach(([k],i)=>{if(H[i].status==='fulfilled')N[k]=H[i].value;else E[k]=H[i].reason.message});
+ N.at=new Date().toISOString();CACHE=N;IDB.set(CK(),N);
+ ERR=E;D=dariCache(N);SEGAR=true;MEMUAT=false;busy(0);setSync('');J=susun(D,TGL);render();
+ try{if(!STAF){const s=susun(D,tglAwal()).hit;localStorage.setItem('jh_ringkas',JSON.stringify({at:new Date().toISOString(),tgl:tglAwal(),...s}))}}catch(e){}
  if(ulang)toast('Jadwal diperbarui')}
+function setSync(t){const e=$('jsync');if(e)e.textContent=t}
 
+let STAF=false,ME=null;
 function boot(){if(window.POSBAR)POSBAR.mount({active:'',replace:'#hd',id:'hd',onRefresh:()=>muat(1)});
  const m=window.POSBAR&&POSBAR.me();if(!m||!POSBAR.cred()){if(window.POSBAR)POSBAR.block();return}
- if(!['owner','admin','supervisor'].includes(m.role)){$('view').innerHTML='<div class="card"><h2>Khusus Owner, Admin, dan Supervisor</h2><p class="muted">Tugas harian Anda ada di Lembar Kerja menu Produksi.</p><a class="btn" href="index.html">Kembali</a></div>';return}
+ ME=m;STAF=!['owner','admin','supervisor'].includes(m.role);/* staf: hanya kartu miliknya ("Jadwal saya") */
  TGL=tglAwal();muat()}
 if(typeof window!=='undefined'&&!window.__JH_TEST__)boot();
 </script>
