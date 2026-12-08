@@ -84,7 +84,7 @@
       ['produksi', 'factory', 'Produksi', 'produksi.html', prd.length > 0, prd],
       ['pesanan', 'kaoscustom', 'Kaos Custom', 'pesanan-custom.html', can('pesanan')],
       ['rekap', 'rekap', 'Rekap order', 'rekap-order-custom.html', any(['rekap_kedawung', 'rekap_wonodadi'])],
-      ['retur', 'retur', 'Retur', 'retur.html', any(['retur', 'retur_kelola'])],
+      ['retur', 'retur', 'Retur', 'retur.html', any(['retur', 'retur_kelola']), [['Retur', 'retur.html', 'Retur', ''], ['Reject', 'retur.html?m=reject', 'Reject', '']]], /* dropdown: Retur & Reject */
       ['kinerja', 'users', 'Kinerja', 'kinerja.html', kin.length > 0, kin],
       ['makloon', 'payments', !!me() && me().role === 'owner' ? 'Bayar Makloon' : 'Ambil Bahan Makloon', 'makloon.html', !!me() && (me().role === 'owner' || can('makloon_ambil'))] /* staf: hanya catat ambil bahan */
     ];
