@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#060606">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="posbar.js?v=20261208r"></script>
 <style>
@@ -108,6 +109,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 6px;
 #toasts{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:90;pointer-events:none;width:max-content;max-width:92vw}
 .toast{background:rgba(24,24,24,.88);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);color:#fff;padding:10px 16px;border-radius:12px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.3);transition:opacity .4s}
 .toast span{color:#6fcf97;font-weight:700}.toast.bad span{color:#ff8a80}.toast.out{opacity:0}
+.upd{position:fixed;top:calc(var(--pbh,60px) + 8px);right:12px;z-index:65;background:rgba(24,24,24,.9);color:#ddd;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:12px;pointer-events:none}.upd i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--acc);margin-right:6px;animation:bl 1s infinite}
 .ld{position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.5);z-index:80}.ld.on{display:grid}.ld div{background:rgba(24,24,24,.92);color:#fff;padding:14px 22px;border-radius:14px}
 @media(max-width:700px){.lay{gap:8px;padding:10px 8px}.rail{padding:6px 4px;border-radius:16px}.rail button{width:40px;height:40px;border-radius:12px}.card{padding:12px}input,select,textarea{font-size:16px}.pt{font-size:26px}.seg button{font-size:13px}.it{grid-template-columns:40px minmax(0,1fr);gap:8px}.it .th{width:40px;height:40px}.it .qty{grid-column:1/-1;justify-content:flex-end}.rr .ac .btn{flex:1}}
 </style></head>
@@ -116,7 +118,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 6px;
 <div class="lay"><nav id="nav" class="rail" aria-label="Menu Retur"></nav><main id="view"><p class="muted">Memuat...</p></main></div>
 <div id="md" class="modal" onclick="if(event.target===this)mClose()"><div class="card" id="mdc"></div></div>
 <div id="ld" class="ld"><div id="ldt">Memuat...</div></div>
-<div id="toasts"></div>
+<div id="toasts"></div><div id="upd" class="upd" hidden><i></i>Memperbarui data...</div>
 <script>
 /* Alamat server Positif POS (sama dengan posbar.js). */
 const API_URL='https://script.google.com/macros/s/AKfycbwUEqf4lS9mn3Gdyo3vpDmTl3u9gxQzIEIf83dJMeopMDDQpHu_-pcG9puoPFHfMOOBkA/exec';
@@ -163,22 +165,42 @@ function beep(ok){try{const a=new (window.AudioContext||window.webkitAudioContex
 function gate(msg){camStop();$('nav').innerHTML='';$('view').innerHTML='';if(window.POSBAR)POSBAR.block(msg);else $('view').innerHTML='<div class="card"><p>'+esc(msg||'Masuk dulu ke Positif POS.')+'</p><a class="btn" href="index.html">Buka Positif POS</a></div>'}
 function authErr(e){if(/AUTH/.test(e.message)){gate(e.message.replace(/^AUTH\s*/,'').replace(/^sesi berakhir$/,''));return true}return false}
 function fail(e){busy(0);if(!authErr(e))toast(e.message,1)}
+/* ---------- CEPAT: data terakhir disimpan di perangkat ----------
+   Saat dibuka, halaman langsung tampil dari salinan terakhir (tanpa menunggu server),
+   lalu data terbaru diambil di belakang layar dan tampilan diperbarui. */
+let CK='',UPD=false;
+function cacheGet(){try{const o=JSON.parse(localStorage.getItem(CK)||'null');return o&&o.d&&o.d.vars?o.d:null}catch(e){return null}}
+function cachePut(){try{let o=D,t=JSON.stringify(o);
+ if(t.length>1500000){o=Object.assign({},D,{retur:D.retur.map(r=>Object.assign({},r,{foto:(r.foto||[]).filter(u=>!/^data:/.test(u))}))});t=JSON.stringify(o)}
+ if(t.length>3500000){localStorage.removeItem(CK);return}localStorage.setItem(CK,JSON.stringify({t:Date.now(),d:o}))}catch(e){try{localStorage.removeItem(CK)}catch(x){}}}
+function updOn(on){UPD=!!on;$('upd').hidden=!on}
+/* perbarui tampilan tanpa mengganggu yang sedang diisi di Terima retur (kamera, rekaman, isian tetap) */
+function soft(){prep();if(tab!=='terima'){const y=scrollY;render();scrollTo(0,y);return}
+ const n=$('nav').innerHTML;render.nav();const dl=$('vl');if(dl)dl.innerHTML=D.vars.map(v=>'<option value="'+esc(v.name)+'">').join('');const tk=$('f_toko');if(tk)tk.innerHTML=tokoChips()}
+async function fetchInit(){updOn(1);try{const d=await R('init');D=d;cachePut();updOn(0);return true}catch(e){updOn(0);throw e}}
 async function boot(){
  if(window.POSBAR)POSBAR.mount({active:'retur',replace:'#hd',id:'hd',onRefresh:()=>{if(D)reload('Data diperbarui');else location.reload()}});
- const c=window.POSBAR&&POSBAR.cred();if(!c){gate('');return}TOK=c.t;busy(1,'Menghubungkan...');
- try{D=await R('init');busy(0);start()}
+ const c=window.POSBAR&&POSBAR.cred();if(!c){gate('');return}TOK=c.t;CK='retur_cache_v1_'+c.u;
+ const old=cacheGet();
+ if(old){D=old;start();try{await fetchInit();soft()}catch(e){if(authErr(e))return;if(/Akses ditolak/.test(e.message)){gate('Akun '+((POSBAR.me()||{}).name||c.u)+' belum punya izin Retur.');return}toast('Data belum terbaru (server lambat / offline). Ketuk tombol muat ulang di atas.',1)}return}
+ busy(1,'Menghubungkan...');
+ try{await fetchInit();busy(0);start()}
  catch(e){busy(0);if(authErr(e))return;
   gate(/Akses ditolak/.test(e.message)?'Akun '+((POSBAR.me()||{}).name||c.u)+' belum punya izin Retur. Minta Owner mengaturnya di Positif POS > Pengaturan > Pengguna.':'Gagal memuat Retur: '+e.message)}}
-async function reload(msg){busy(1,'Memuat ulang...');try{D=await R('init');prep();render();busy(0);if(msg)toast(msg)}catch(e){fail(e)}}
+/* setelah menyimpan: pesan langsung tampil, data terbaru diambil di belakang layar */
+async function reload(msg){busy(0);if(msg)toast(msg);try{await fetchInit();soft()}catch(e){if(!authErr(e))toast('Data belum terbaru: '+e.message,1)}}
+const waitUpd=()=>{if(UPD){toast('Tunggu sebentar, data sedang diperbarui.',1);return true}return false};
 
 /* ---------- menu kiri ---------- */
 const TABS=MODE==='reject'?[['reject','Stok reject','ban']]:[['terima','Terima retur','inbox'],['daftar','Daftar retur','list'],['rak','Stok retur','shelf'],['laporan','Laporan','chart']];
 function prep(){VM={};D.vars.forEach(v=>VM[v.id]=v)}
 function start(){prep();const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h))tab=h;render()}
 function go(t){camStop();tab=t;render();scrollTo(0,0)}
-function render(){
+render.nav=function(){
  const nb=D.retur.filter(r=>r.status!=='batal'&&r.banding==='Perlu banding').length,nr=D.rak.filter(x=>days(x.since)>7).length;
- $('nav').hidden=TABS.length<2;$('nav').innerHTML=TABS.map(([k,l,i])=>{const n=k==='daftar'?nb:k==='rak'?nr:0;return '<button class="'+(k===tab?'on':'')+'" title="'+l+'" aria-label="'+l+'" onclick="go(\''+k+'\')">'+IC(i)+(n?'<span class="bgn">'+n+'</span>':'')+'</button>'}).join('');
+$('nav').hidden=TABS.length<2;$('nav').innerHTML=TABS.map(([k,l,i])=>{const n=k==='daftar'?nb:k==='rak'?nr:0;return '<button class="'+(k===tab?'on':'')+'" title="'+l+'" aria-label="'+l+'" onclick="go(\''+k+'\')">'+IC(i)+(n?'<span class="bgn">'+n+'</span>':'')+'</button>'}).join('');};
+function render(){
+ render.nav();
  try{history.replaceState(null,'','#'+tab)}catch(e){}
  ({terima:vTerima,daftar:vDaftar,rak:vRak,reject:vReject,laporan:vLaporan})[tab]()}
 
@@ -221,7 +243,7 @@ function vTerima(){if(!F)fNew(D.toko.length===1?D.toko[0]:lastToko());
  /* paket */
  +'<div class="card"><div class="ct">Paket</div>'
  +'<button class="btn big" type="button" onclick="scanResi()">'+IC('cam')+' Scan resi</button><div id="cam_resi"></div>'
- +'<div class="row" style="margin-top:8px"><input id="f_resi" value="'+esc(F.resi)+'" autocomplete="off" placeholder="Atau ketik no. resi" oninput="F.resi=this.value.trim();F.kirim=null;riShow()" onchange="cekResi()" onkeydown="if(event.key===\'Enter\'){event.preventDefault();cekResi()}"></div>'
+ +'<div class="row" style="margin-top:8px"><input id="f_resi" value="'+esc(F.resi)+'" autocomplete="off" placeholder="Atau ketik no. resi" oninput="F.resi=this.value.trim();F.kirim=null;riShow();clearTimeout(RT);RT=setTimeout(cekResi,700)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();cekResi()}"></div>'
  +'<div id="ri"></div>'
  +'<div class="row" style="margin-top:8px"><input id="f_no" value="'+esc(F.no)+'" autocomplete="off" placeholder="No. pesanan (opsional)" oninput="F.no=this.value.trim()" onkeydown="if(event.key===\'Enter\'){event.preventDefault();cari()}"><button class="ib" type="button" title="Ambil isi pesanan dari data penjualan POS" aria-label="Cari pesanan" onclick="cari()">'+IC('search')+'</button></div>'
  +'<div class="muted sm" style="margin:12px 0 6px">Toko</div><div class="chs" id="f_toko">'+tokoChips()+'</div>'
@@ -255,8 +277,8 @@ const BLN={january:0,february:1,march:2,april:3,may:4,june:5,july:6,august:7,sep
 function tKirim(s){const m=/^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})\s*-\s*(\d{1,2})[:.](\d{2})/.exec(String(s||'').trim());if(!m)return null;const b=BLN[m[2].toLowerCase()];return b==null?null:new Date(+m[3],b,+m[1],+m[4],+m[5])}
 const tTxt=s=>{if(!s)return'';const d=tKirim(s);return d?fmt(d):(s==='ada'?'tercatat (jam tidak ada)':s)};
 const clean=v=>String(v||'').replace(/[^a-zA-Z0-9]/g,'').toUpperCase();
-let RQ=0;
-async function cekResi(){const r=(F.resi||'').trim();if(clean(r).length<6){F.kirim=null;riShow();return}if(F.kirim&&F.kirim.resi===r&&F.kirim.st!=='err')return;
+let RQ=0,RT=null;
+async function cekResi(){clearTimeout(RT);const r=(F.resi||'').trim();if(clean(r).length<6){F.kirim=null;riShow();return}if(F.kirim&&F.kirim.resi===r&&F.kirim.st!=='err')return;
  const my=++RQ;F.kirim={resi:r,st:'load'};riShow();
  try{const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),15000);
   const res=await fetch(RESI_URL+'?resi='+encodeURIComponent(r),{signal:ctl.signal,redirect:'follow'});clearTimeout(to);const j=await res.json();if(my!==RQ)return;
@@ -343,7 +365,7 @@ async function simpan(force){
  camStop();const p={toko:F.toko,no:F.no,resi:F.resi,jenis:F.jenis,alasan:F.alasan,sumber:F.sumber,penjahit:F.penjahit,ongkir:F.ongkir||0,note:[String(F.note||'').trim(),kirimNote(),F.video.length?'Video: '+F.video.join(', '):''].filter(Boolean).join('\n'),banding:F.perlu?'Perlu banding':'',foto:F.foto,items:F.items.map(i=>({vid:i.vid,name:i.name,qty:i.qty,price:i.price,dec:i.dec})),force:!!force};
  const b=$('f_go');if(b)b.disabled=true;busy(1,'Menyimpan retur...');
  try{await R('simpan',p);const s=k=>F.items.filter(i=>i.dec===k).reduce((a,i)=>a+i.qty,0),rk=s('rak'),jl=s('jual'),rj=s('reject');
-  fNew(F.toko);await reload('Tersimpan'+(rk?' · '+rk+' pcs ke rak retur':'')+(jl?' · '+jl+' pcs ke stok POS':'')+(rj?' · '+rj+' pcs reject':''))}
+  fNew(F.toko);render();scrollTo(0,0);reload('Tersimpan'+(rk?' · '+rk+' pcs ke rak retur':'')+(jl?' · '+jl+' pcs ke stok POS':'')+(rj?' · '+rj+' pcs reject':''))}
  catch(e){busy(0);if(b)b.disabled=false;if(authErr(e))return;
   if(/^DUP/.test(e.message)){if(await ask(e.message.replace(/^DUP\s*/,'')+' Tetap simpan sebagai retur baru?','Tetap simpan'))simpan(true);return}toast(e.message,1)}}
 
@@ -377,7 +399,7 @@ function dFill(){const q=dq.trim().toLowerCase(),L=D.retur.filter(fx(df)).filter
  :'<p class="empty">Tidak ada retur.</p>'}
 async function setB(id,el){const v=el.value,r=D.retur.find(x=>x.id===id),old=r.banding||'';busy(1,'Menyimpan...');
  try{await R('banding',{id,banding:v});r.banding=v;busy(0);toast('Status banding diperbarui');render()}catch(e){el.value=old;fail(e)}}
-async function batal(id){const r=D.retur.find(x=>x.id===id);if(!r)return;
+async function batal(id){if(waitUpd())return;const r=D.retur.find(x=>x.id===id);if(!r)return;
  if(!(await ask('Batalkan retur '+(r.resi||r.no)+'? Stok yang sudah masuk (rak retur / POS / reject) dikurangi lagi.','Batalkan retur')))return;
  busy(1,'Membatalkan...');try{await R('batal',{id});await reload('Retur dibatalkan')}catch(e){fail(e)}}
 
@@ -399,7 +421,7 @@ function rakFill(){const q=rq.trim().toLowerCase(),L=D.rak.filter(x=>(rj==='Semu
    return '<div class="rr">'+TH(im)+'<div style="min-width:0"><div>'+esc(x.name)+'</div><div class="sm">'+(x.since?'<span class="chip '+(d>7?'vold':d>3?'old':'')+'">'+(d?d+' hari di rak':'hari ini')+'</span>':'')+'</div></div><div class="q">'+nf(x.stock)+'</div>'
    +'<div class="ac"><button class="btn sm" onclick="rakAct(\''+x.vid+'\',\'pos\')">'+IC('pos')+' Ke stok POS</button><button class="btn sec sm" onclick="rakAct(\''+x.vid+'\',\'reject\')">Reject</button>'+(D.kel?'<select aria-label="Jenis" style="width:auto;padding:5px 8px;font-size:13px" onchange="rakJenis(\''+x.vid+'\',this.value)">'+[...new Set([...D.jenisList,'Lainnya',x.jenis])].map(o=>'<option'+(o===x.jenis?' selected':'')+'>'+esc(o)+'</option>').join('')+'</select>':'')+'</div></div>'}).join('')+'</section>'}).join('')+'</div>'
  :'<div class="card"><p class="empty">Rak retur kosong.</p></div>'}
-function rakAct(vid,t){const x=D.rak.find(r=>r.vid===vid);if(!x)return;
+function rakAct(vid,t){if(waitUpd())return;const x=D.rak.find(r=>r.vid===vid);if(!x)return;
  mOpen('<h2>'+(t==='pos'?'Pindah ke stok POS':'Pindah ke reject')+'</h2><p style="margin:0 0 4px"><b>'+esc(x.name)+'</b></p><p class="muted" style="margin:0 0 12px">'+(t==='pos'?'Barang sudah di rak barang dan siap dijual. Stok POS bertambah.':'Barang ternyata cacat. Pindah ke stok reject.')+' Di rak retur: '+x.stock+' pcs.</p>'
  +'<label class="f">Jumlah (pcs)<input id="rq_" inputmode="numeric" value="'+x.stock+'"></label><label class="f" style="margin-top:8px">Catatan<input id="rn_" placeholder="Opsional"></label>'
  +'<div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn sec" onclick="mClose()">Batal</button><button class="btn" id="rgo" onclick="rakGo(\''+vid+'\',\''+t+'\')">'+(t==='pos'?'Masukkan ke stok POS':'Pindah ke reject')+'</button></div>')}
@@ -436,7 +458,7 @@ async function rjTambahGo(){const v=$('tp_').value.trim(),x=D.vars.find(a=>a.nam
  try{await R('rak',{vid:x.id,type:'reject',qty:q,note:'Reject manual: '+n});mClose();await reload(q+' pcs ditambahkan ke reject')}
  catch(e){mClose();await reload();if(!authErr(e))toast('Barang sudah masuk Stok retur, tapi gagal dipindah ke reject. Pindahkan dari Retur > Stok retur.',1)}}
 const RJL={perbaiki:['Perbaiki barang reject','Barang yang sudah diperbaiki kembali ke stok Positif POS.','Kembalikan ke stok POS'],obral:['Jual obral','Barang keluar dari stok reject.','Catat penjualan obral'],buang:['Buang barang reject','Barang keluar dan dihitung sebagai kerugian.','Buang']};
-function rjAct(vid,t){const x=D.reject.find(r=>r.vid===vid);if(!x)return;const L=RJL[t];
+function rjAct(vid,t){if(waitUpd())return;const x=D.reject.find(r=>r.vid===vid);if(!x)return;const L=RJL[t];
  mOpen('<h2>'+L[0]+'</h2><p style="margin:0 0 4px"><b>'+esc(x.name)+'</b></p><p class="muted" style="margin:0 0 12px">'+L[1]+' Stok reject: '+x.stock+' pcs.</p><label class="f">Jumlah (pcs)<input id="rq_" inputmode="numeric" value="'+x.stock+'"></label>'
  +(t==='obral'?'<label class="f" style="margin-top:8px">Harga obral per pcs (Rp)<input id="rpz" inputmode="numeric" placeholder="0" oninput="const n=num(this.value);this.value=n?nf(n):\'\'"></label>':'')
  +'<label class="f" style="margin-top:8px">Catatan<input id="rn_" placeholder="Opsional"></label><div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn sec" onclick="mClose()">Batal</button><button class="btn'+(t==='buang'?' dg':'')+'" id="rgo" onclick="rjGo(\''+vid+'\',\''+t+'\')">'+L[2]+'</button></div>')}
