@@ -12,7 +12,7 @@
  * lalu Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone).
  * Setiap kode diubah: Deploy > Manage deployments > Edit > Version: New.
  */
-const HRD_V = 11;
+const HRD_V = 12;
 const KJ_V = 3; /* versi kontrak dengan kinerja.html */
 const POS_API = 'https://script.google.com/macros/s/AKfycbwUEqf4lS9mn3Gdyo3vpDmTl3u9gxQzIEIf83dJMeopMDDQpHu_-pcG9puoPFHfMOOBkA/exec';
 
@@ -173,6 +173,8 @@ function kinerja_(a, u) {
   if (act === 'urung') return kjUrung_(p, u);
   /* v11: ringkasan stok produksi (rak bahan/cutting) dari Beranda Owner/Admin, dibagikan ke semua perangkat termasuk HP Staf di Jadwal Harian */
   if (act === 'prodSet') return kjProdSet_(p, u);
+  /* v12: centang Jobdesk hari ini (tugas posisi / tanggung jawab) dari Jadwal Harian, tanpa PIN */
+  if (act === 'centang') return kjCentang_(p, u);
   const anyK = ['kinerja_input', 'kinerja_cek', 'kinerja_gaji'].some(function (k) { return has_(u, k); }) || peran_(u) === 'supervisor';
   if (!anyK) throw new Error('Akses ditolak: akun Anda tidak punya izin Gaji & Kinerja.');
   switch (act) {
@@ -655,7 +657,7 @@ function kjCek_(p, u) {
       if (PERIKSA.indexOf(o.jenis) < 0) return false;
       if (gud && kjKarGud_(KM[String(o.kid)] || {}, cfg) !== gud) throw new Error('Laporan ini bukan dari workshop Anda.');
       /* v10: tugas yang ditandai selesai dari Jadwal Harian bisa ditolak sampai akhir hari kerja berikutnya (Owner bebas) */
-      if (o.jenis === 'kerja' && o.data.via === 'jadwal' && !owner && kjDay_(now) > kjHkNext_(kjDay_(o.tgl), cfg)) throw new Error('Batas menolak "' + o.data.item + '" sudah lewat (sampai akhir hari kerja berikutnya). Hubungi Owner.');
+      if ((o.jenis === 'kerja' || o.jenis === 'tugas') && o.data.via === 'jadwal' && !owner && kjDay_(now) > kjHkNext_(kjDay_(o.tgl), cfg)) throw new Error('Batas menolak "' + o.data.item + '" sudah lewat (sampai akhir hari kerja berikutnya). Hubungi Owner.');
       o.status = ok ? 'ok' : 'tolak'; o.cekBy = u.name; o.cekAt = now;
       if (!ok) o.data.tolak = note || 'ditolak pemeriksa';
       if (!ok && o.jenis === 'kerja' && o.data.src === 'beri') balik.push(o.data.ref);
@@ -856,11 +858,20 @@ function kjJadwal_(p, u) {
   const akt = kjRows_('akt', 8000).filter(function (x) {
     if (!ks[String(x.kid)]) return false;
     if (x.jenis === 'beri') return x.status === 'aktif' || String(x.tgl) >= from;
-    if (x.jenis === 'kerja') return String(x.tgl) >= from && kjJ_(x.data, {}).src === 'beri';
+    if (x.jenis === 'kerja') { const sr = kjJ_(x.data, {}).src; return String(x.tgl) >= from && (sr === 'beri' || sr === 'tj'); }
+    if (x.jenis === 'tugas') return String(x.tgl) >= from;
     return false;
   }).map(kjAktOut_);
   const jh = kjJhGet_(ws), mapped = own || R === 'admin' || (function () { try { return kjGud_(u, cfg) === ws; } catch (e) { return false; } })();
-  return {v: KJ_V, hrd: HRD_V, kar: kar.map(function (k) { return {id: String(k.id), nama: String(k.nama).trim(), posisi: String(k.posisi || k.bagian || '').trim(), akun: String(k.akun || '')}; }),
+  /* v12: jobdesk sebagai acuan lembar kerja */
+  const doc = kjDocGet_(), so = kjSopGet_(), kode = {};
+  const tj = (so.tj || []).filter(function (t) { return (t.orang || []).some(function (o) { return ks[String(o)]; }); }).map(function (t) {
+    return {id: t.id, nama: t.nama, orang: (t.orang || []).map(String), kerja: (t.kerja || []).filter(function (w) { return w.kapan === 'harian' || w.kapan === 'mingguan'; }).map(function (w) {
+      if (w.sop) kode[w.sop] = 1; return {id: w.id, nama: w.nama, kapan: w.kapan, hari: w.hari, sop: w.sop || '', baik: w.baik || ''}; })};
+  });
+  const sop = (so.sop || []).filter(function (x) { return kode[x.kode]; }).map(function (x) { return {kode: x.kode, judul: x.judul, langkah: x.langkah || [], baik: x.baik || ''}; });
+  return {v: KJ_V, hrd: HRD_V, kar: kar.map(function (k) { return {id: String(k.id), nama: String(k.nama).trim(), posisi: String(k.posisi || k.bagian || '').trim(), akun: String(k.akun || ''), cek: kjJ_(k.cek, [])}; }),
+    jobs: doc.jobs || [], tj: tj, sop: sop,
     akt: akt, libur: jh.libur || {}, kirim: jh.kirim || {}, hk: cfg.hariKerja || [1, 2, 3, 4, 5, 6],
     me: {kid: saya ? String(saya.id) : '', nama: saya ? saya.nama : '', beri: mapped && boleh_(u, 'beri', cfg), cek: mapped && boleh_(u, 'periksa', cfg), gaji: own, peran: own ? 'owner' : R},
     prod: kjProdGet_(ws)};
@@ -937,7 +948,7 @@ function kjSelesai_(p, u) {
 }
 function kjUrung_(p, u) {
   const id = String(p.id || ''), now = new Date().toISOString(), KL = kjRows_('kar'), saya = kjSaya_(u, KL);
-  const x = kjRows_('akt', 8000).filter(function (r) { return String(r.id) === id && r.jenis === 'kerja'; })[0];
+  const x = kjRows_('akt', 8000).filter(function (r) { return String(r.id) === id && (r.jenis === 'kerja' || r.jenis === 'tugas'); })[0];
   if (!x) throw new Error('Data tidak ditemukan. Muat ulang jadwal.');
   const d = kjJ_(x.data, {});
   if (d.via !== 'jadwal' || x.status !== 'ok') throw new Error('Tanda selesai ini tidak bisa diurungkan.');
@@ -947,6 +958,38 @@ function kjUrung_(p, u) {
   kjUpdAkt_([id], function (o) { o.status = 'batal'; o.cekBy = u.name; o.cekAt = now; o.data.urung = 1; });
   try { kjUpdAkt_([d.ref], function (o) { if (o.jenis !== 'beri' || o.status === 'batal') return false; o.status = 'aktif'; }); } catch (e) { }
   return {ok: 1};
+}
+/* v12: centang Jobdesk hari ini dari Jadwal Harian. Dikerjakan sendiri (akun tertaut) atau ditandai Supervisor (izin periksa).
+   Langsung diterima (ok); Supervisor tetap bisa menolak di Kinerja. */
+function kjCentang_(p, u) {
+  const now = new Date().toISOString(), day = kjDay_(now), cfg = kjCfg_(), KL = kjRows_('kar');
+  const k = KL.filter(function (x) { return String(x.id) === String(p.kid) && String(x.on) !== '0'; })[0];
+  if (!k) throw new Error('Karyawan tidak ditemukan. Muat ulang jadwal.');
+  const saya = kjSaya_(u, KL);
+  let atas = '';
+  if (!saya || String(saya.id) !== String(k.id)) {
+    butuh_(u, 'periksa');
+    const gud = kjGud_(u, cfg);
+    if (gud && kjKarGud_(k, cfg) !== gud) throw new Error(k.nama + ' bukan karyawan workshop Anda.');
+    if (!owner_(u) && /supervisor/i.test(String(k.posisi || ''))) throw new Error('Jobdesk supervisor hanya ditandai Owner.');
+    atas = u.name;
+  }
+  let jenis, d;
+  if (p.jenis === 'tugas') {
+    const it = String(p.item || '').trim().slice(0, 160); if (!it) throw new Error('Tugas kosong.');
+    const ada = kjRows_('akt', 4000).filter(function (x) { return String(x.kid) === String(k.id) && x.jenis === 'tugas' && x.status !== 'tolak' && x.status !== 'batal' && kjJ_(x.data, {}).item === it && kjDay_(x.tgl) === day; })[0];
+    if (ada) return {ok: 1, dup: 1, a: kjAktOut_(ada)};
+    jenis = 'tugas'; d = {item: it};
+  } else if (p.jenis === 'tj') {
+    d = kjKerjaCek_({src: 'tj', tj: p.tj, ref: p.ref}, {id: String(k.id), nama: k.nama}, now);
+    if (d.dup) return {ok: 1, dup: 1, oleh: d.oleh};
+    jenis = 'kerja';
+  } else throw new Error('Jenis centang tidak dikenal.');
+  d.via = 'jadwal';
+  if (atas) d.atas = atas;
+  const o = {id: kjId_(), tgl: now, kid: String(k.id), jenis: jenis, data: d, status: 'ok', oleh: k.nama, dev: u.user, cekBy: 'otomatis', cekAt: now};
+  kjLock_(function () { kjAppend_('akt', [o]); });
+  return {ok: 1, a: kjAktOut_(o)};
 }
 function kjLibur_(p, u) {
   butuh_(u, 'beri');
@@ -1073,7 +1116,9 @@ function kjDocSave_(p, u) {
   if (!md.trim()) throw new Error('Isi peraturan kosong.');
   if (md.length > 45000) throw new Error('Isi peraturan terlalu panjang (maks. 45.000 huruf).');
   const jobs = (Array.isArray(p.jobs) ? p.jobs : []).slice(0, 200).map(function (r) {
-    return [String(r[0] || '').trim().slice(0, 60), String(r[1] || '').trim().slice(0, 160), String(r[2] || 'Harian').trim().slice(0, 30), String(r[3] || '').trim().slice(0, 160)];
+    /* v12: kolom ke-5 = jam (HH.MM, boleh kosong) untuk urutan di Jadwal Harian */
+    const jm = String(r[4] || '').trim().replace(':', '.'), j2 = /^\d{1,2}\.\d{2}$/.test(jm) ? (jm.length === 4 ? '0' + jm : jm) : '';
+    return [String(r[0] || '').trim().slice(0, 60), String(r[1] || '').trim().slice(0, 160), String(r[2] || 'Harian').trim().slice(0, 30), String(r[3] || '').trim().slice(0, 160), j2];
   }).filter(function (r) { return r[0] && r[1]; });
   if (JSON.stringify(jobs).length > 45000) throw new Error('Daftar jobdesk terlalu panjang.');
   const m = p.meta || {};
