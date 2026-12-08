@@ -47,6 +47,7 @@ main{max-width:1320px;margin:0 auto;padding:16px clamp(10px,2vw,28px) 40px}
 .tk b{font-weight:600}.tk .d{color:var(--muted);font-size:13px;margin-top:2px;overflow-wrap:anywhere}
 .tk.rt b{font-weight:500;color:var(--muted)}
 .tk.ny b{font-weight:500}.tk.ny{opacity:.85}
+.tb{margin-bottom:12px;font-size:14px;padding:10px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .jds{border-top:1px solid var(--line);padding:4px 0 6px}.jds summary{cursor:pointer;font:600 14px Barlow,sans-serif;color:var(--muted);padding:6px 0}.jds summary b{color:var(--text)}
 .jd{display:flex;gap:10px;align-items:flex-start;padding:5px 0 5px 2px}.jd .d{color:var(--muted);font-size:12px;margin-top:1px}
 .jc{flex:none;width:26px;height:26px;border-radius:8px;border:1.5px solid var(--muted);background:transparent;color:var(--acc-t);font:700 15px/1 Barlow,sans-serif;display:grid;place-items:center;cursor:pointer;padding:0}
@@ -123,7 +124,8 @@ const API_POS='https://script.google.com/macros/s/AKfycbwUEqf4lS9mn3Gdyo3vpDmTl3
 const API_BAHAN='https://script.google.com/macros/s/AKfycbxIEy8C4YY0H_DJJHRWjAA38YvpD2M01Kb7H-zcvaXqnFWJk0HWnIgg2Vtj0MMivl41/exec';
 const WS='g2';               /* workshop Wonodadi (Rejosari) di server Kinerja */
 const JAM_MULAI='08.30',JAM_SELESAI='14.00';
-const JAM_KIRIM='08.00';    /* tugas order hari itu dikirim otomatis ke Kinerja mulai jam ini */
+const JAM_KIRIM='08.00';
+const JH_VERSI='13';/* naik tiap pembaruan, untuk mengecek HP yang masih memakai versi lama */    /* tugas order hari itu dikirim otomatis ke Kinerja mulai jam ini */
 const HARI_LIBUR=[0];       /* 0 = Minggu */
 /* order marketplace (5 akun): resi dicetak lewat pengiriman massal di tiap seller center, lalu discan di Resi Print */
 const TIM_RESI=['ipul','jaka'];           /* nama (huruf kecil) yang memproses pesanan & cetak resi */
@@ -223,7 +225,7 @@ async function ambilTim(c){const from=new Date();from.setDate(from.getDate()-8);
  if(!j.ok)throw new Error(/AKUN_BELUM/.test(j.error||'')?'akun belum ditautkan ke karyawan':(j.error||'gagal'));
  const d=j.data||{},kar=(d.kar||[]).filter(k=>k&&k.nama);if(!kar.length)throw new Error('daftar karyawan kosong');
  return{list:kar.map(k=>({id:k.id,nama:String(k.nama).trim(),posisi:String(k.posisi||'').trim(),cek:Array.isArray(k.cek)?k.cek:[]})),akt:Array.isArray(d.akt)?d.akt:[],me:d.me||{},libur:d.libur||{},kirim:d.kirim||{},prod:d.prod||null,
-  ...(Array.isArray(d.jobs)?{jobs:d.jobs,tj:d.tj||[],sop:d.sop||[]}:{})}}
+  ...(Array.isArray(d.jobs)?{jobs:d.jobs,tj:d.tj||[],sop:d.sop||[]}:{}),...(d.terbit?{terbit:d.terbit}:{})}}
 /* server HRD lama (belum v10): daftar karyawan lewat 'load' */
 async function ambilTimLama(c){if(STAF)throw new Error('server HRD belum diperbarui');const from=new Date();from.setDate(from.getDate()-7);
  const j=await postJSON(API_KINERJA,{fn:'kinerja',tok:c.t,a:['load',{from:from.toISOString(),lite:1,ws:WS}]});if(!j.ok)throw new Error(j.error||'gagal');
@@ -379,7 +381,36 @@ function alurOf(o){if(o.alur&&ALUR_KAOS[o.alur])return o.alur;const s=((o.items|
  return /jersey|milano|embos|topo/.test(s)?'jersey':/dtf|sablon/.test(s)||(o.items||[]).some(it=>it.sablon&&Object.keys(it.sablon).some(k=>it.sablon[k]&&it.sablon[k].d))?'dtf':'kaos'}
 const qtyKaos=o=>(o.items||[]).reduce((s,it)=>s+(it.rows||[]).reduce((a,r)=>a+(+r.qty||0),0),0);
 
+/* ---------- jadwal terbit ---------- */
+const terbitOf=tgl=>{const t=D&&D.tim&&D.tim.terbit&&D.tim.terbit[tgl];return t&&t.isi&&Array.isArray(t.isi.tim)?t:null};
+const TB_F=['src','peran','apa','no','nama','pri','lbl','qty','dl','link','nyusul','kat','catatan','ambil'];
+function snapJadwal(JJ){return{v:1,tgl:JJ.tgl,tim:JJ.tim.filter(k=>k.id).map(k=>({id:k.id,nama:k.nama,posisi:k.posisi,peran:k.peran,spesial:k.spesial||null,libur:!!k.libur,
+ tugas:k.tugas.filter(t=>!t.tambahan).slice(0,30).map(t=>{const o={};TB_F.forEach(f=>{if(t[f]!=null&&t[f]!=='')o[f]=t[f]});if(t.det)o.det=pendek(t.det,160);return o}),
+ rutin:(k.rutin||[]).map(r=>[r[0]||'',r[1]||'',r[2]||'',r[3]||'',r[4]||''])}))}}
+function dariTerbit(D,tgl,T){const live={};((D.tim&&D.tim.list)||[]).forEach(k=>live[k.id]=k);
+ const tim=T.isi.tim.map(k=>({...k,cek:(live[k.id]||{}).cek||[],posisi:k.posisi||(live[k.id]||{}).posisi||'',tugas:(k.tugas||[]).map(t=>({...t})),rutin:k.rutin||[]}));
+ tempelTambahan(tim,D.tim&&D.tim.akt,tgl);
+ const kosong=(n,p,r)=>({nama:n,posisi:p,peran:r,tugas:[],beban:0,rutin:[]});
+ return{tgl,terbit:T,resi:null,tim,kdw:kosong('Admin Kedawung','','kdw'),ked:kosong('Workshop Kedawung','','ked'),own:kosong('Owner','','own'),tugas:[].concat(...tim.map(k=>k.tugas)),tanpa:[],hit:{ambil:0,telat:0,hariIni:0,besok:0,total:0,po:0,ro:0}}}
+const hmTgl=iso=>{const d=new Date(iso);return esc(fTgl(ymd(d),{weekday:'short'}))+' '+hmOf(iso)};
+/* Owner/Admin/Supervisor: terbitkan jadwal tanggal yang sedang dilihat */
+const BISA_TERBIT=()=>BOLEH()&&!!(D.tim&&D.tim.terbit);
+const lengkap=()=>!['rekap','kaos','tim','resi','bahan','retur'].some(k=>ERR[k]);
+function terbitH(){if(STAF||!D.tim||!D.tim.terbit)return '';const t=D.tim.terbit[J.tgl],hb=fTgl(J.tgl,{weekday:'long',day:'numeric',month:'short'});
+ const beda=t&&JSON.stringify(t.isi)!==JSON.stringify(snapJadwal(J));
+ return '<div class="'+(t?'card':'warn')+' noprint tb">'+(t?'<b>Jadwal '+esc(hb)+' sudah diterbitkan</b> '+hmTgl(t.at)+' oleh '+esc(t.by||'-')+(beda?' · <span class="pl p1">ada perubahan sejak diterbitkan</span>':' · HP karyawan sama dengan layar ini')
+   :'<b>Jadwal '+esc(hb)+' belum diterbitkan.</b> HP karyawan masih menghitung sendiri dan bisa berbeda dengan layar ini.')
+  +(BISA_TERBIT()?' <button class="btn'+(t&&!beda?' sec':'')+'" style="margin-left:8px" onclick="terbitkan(this)">'+(t?'Terbitkan ulang':'Terbitkan jadwal')+'</button>':'')+'</div>'}
+async function terbitkan(b,diam){if(!BISA_TERBIT())return;if(!diam&&!lengkap()&&!confirm('Ada sumber data yang gagal dimuat (tanda ✗). Tetap terbitkan? Jadwal karyawan bisa kurang lengkap.'))return;
+ if(b)b.disabled=true;if(!diam)busy(1,'Menerbitkan jadwal...');
+ try{const isi=snapJadwal(J),r=await kjPost('terbit',{tgl:J.tgl,isi});D.tim.terbit[J.tgl]={isi,by:r.by,at:r.at};simpanLokal();render();if(!diam)toast('Jadwal '+fTgl(J.tgl,{weekday:'long'})+' diterbitkan ke HP karyawan')}
+ catch(e){if(!diam)toast(/tidak dikenal/i.test(e.message)?'Server HRD belum diperbarui ke v13':e.message,1)}finally{if(!diam)busy(0);if(b)b.disabled=false}}
+/* sudah pernah diterbitkan: tiap kali Owner/Supervisor membuka dengan data lengkap, versi terbit ikut diperbarui otomatis */
+async function terbitUlangOtomatis(){if(!BISA_TERBIT()||!SEGAR||!lengkap())return;const t=D.tim.terbit[J.tgl];if(!t)return;
+ if(JSON.stringify(t.isi)===JSON.stringify(snapJadwal(J)))return;await terbitkan(null,1)}
 function susun(D,tgl){YATIM=[];
+ /* HP staf: pakai jadwal yang diterbitkan Owner/Supervisor (dihitung dengan data lengkap), supaya isinya sama persis */
+ if(STAF){const S=terbitOf(tgl);if(S)return dariTerbit(D,tgl,S)}
  /* tim */
  const tim=(D.tim&&D.tim.list||TIM_CADANGAN.map(([nama,posisi])=>({nama,posisi}))).map(k=>({...k,spesial:SPESIAL_JAHIT[String(k.nama||'').toLowerCase()],peran:PERAN_NAMA[String(k.nama||'').toLowerCase()]||peranOf(k.posisi),tugas:[],beban:(SPESIAL_JAHIT[String(k.nama||'').toLowerCase()]||{}).bantu?8:0}))
   .map(k=>({...k,posisi:PERAN_NAMA[String(k.nama||'').toLowerCase()]&&PERAN_NAMA[String(k.nama||'').toLowerCase()]!==peranOf(k.posisi)?((PERAN.find(p=>p[0]===k.peran)||[])[1]||k.posisi):k.posisi,beban:k.beban+(TIM_RESI.includes(String(k.nama||'').toLowerCase())&&peranOf(k.posisi)!=='stiker'?20:0)}));/* yang ikut cetak resi diberi beban awal, supaya tugas lain condong ke rekannya */
@@ -620,7 +651,7 @@ const SUMBER=[['rekap','Rekap Order'],['kaos','Kaos Custom'],['tim','Karyawan (K
 const nmKey=s=>String(s||'').trim().toLowerCase().split(/\s+/)[0];
 /* kartu milik akun staf: dicocokkan dari nama akun dengan nama karyawan */
 function milikSaya(){const kid=D.tim&&D.tim.me&&D.tim.me.kid;if(kid){const k=J.tim.find(x=>x.id===kid);if(k)return k}if(!ME)return null;const a=[nmKey(ME.name),nmKey(ME.u)].filter(Boolean);return J.tim.find(k=>a.includes(nmKey(k.nama)))||null}
-function statusH(){if(STAF){const L=SUMBER.filter(x=>x[0]!=='tim'&&x[0]!=='retur'&&ERR[x[0]]);
+function statusH(){if(STAF){if(J&&J.terbit)return '';/* jadwal terbit sudah dihitung dengan data lengkap */const L=SUMBER.filter(x=>x[0]!=='tim'&&x[0]!=='retur'&&ERR[x[0]]);
   return L.length?'<div class="warn noprint">Sebagian tugas belum termuat: '+L.map(([k,n])=>esc(n)+' ('+(/izin|AKSES/i.test(ERR[k])?'akun belum diberi izin, minta Owner mengatur':'gagal dimuat, tekan Muat ulang')+')').join(', ')+'</div>':''}
  const at=CACHE&&CACHE.at?new Date(CACHE.at).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):'';
  return '<div class="src noprint">'+SUMBER.filter(x=>!(STAF&&(x[0]==='tim'||x[0]==='retur'))).map(([k,n])=>ERR[k]?'<span class="bad" title="'+esc(ERR[k])+'">✗ '+esc(n)+' <small>('+esc(ERR[k])+')</small></span>':'<span class="ok">✓ '+esc(n)+'</span>').join('')
@@ -631,17 +662,18 @@ function render(){if(!J)return;const h=J.hit,b=tglBerikut(tglAwal()),a=tglAwal()
  if(STAF){const k=milikSaya(),ki=k?J.tim.indexOf(k):-1;
   $('view').innerHTML='<div class="ph"><div><h1>Jadwal saya</h1><p class="muted">'+esc(fTgl(J.tgl))+' · jam kerja '+JAM_MULAI+'–'+JAM_SELESAI+'</p></div><div class="row noprint">'+tglChip
    +'<button class="btn sec" onclick="muat(1)">'+IC('refresh')+'Muat ulang</button><button class="btn" onclick="print()">'+IC('print')+'Cetak</button></div></div>'+statusH()
-   +(!P||umurP>18?'<div class="warn noprint">Urutan potong & jahit stok di Kinerja '+(P?'sudah lama ('+esc(new Date(P.at).toLocaleString('id-ID',{weekday:'short',hour:'2-digit',minute:'2-digit'}))+')':'belum ada')+'. Minta Owner/Admin membuka Beranda sekali untuk menyegarkannya.</div>':'')
+   +(J.terbit?'<p class="muted sm noprint">Jadwal diterbitkan '+hmTgl(J.terbit.at)+' oleh '+esc(J.terbit.by||'-')+'</p>':D.tim&&D.tim.terbit?'<div class="warn noprint"><b>Jadwal '+esc(fTgl(J.tgl,{weekday:'long'}))+' belum diterbitkan</b> Owner/Supervisor. Yang tampil masih perkiraan dan bisa berubah.</div>':'')
+   +(!J.terbit&&(!P||umurP>18)?'<div class="warn noprint">Urutan potong & jahit stok di Kinerja '+(P?'sudah lama ('+esc(new Date(P.at).toLocaleString('id-ID',{weekday:'short',hour:'2-digit',minute:'2-digit'}))+')':'belum ada')+'. Minta Owner/Admin membuka Beranda sekali untuk menyegarkannya.</div>':'')
    +infoKirimStaf(k)
    +(k?'<div class="grid">'+orangH(k,-1)+'</div>':'<div class="card"><h2>Akun belum ditautkan</h2><p class="muted">Akun <b>'+esc(ME&&ME.name||'')+'</b> belum ditautkan ke data karyawan Wonodadi. Minta Owner mengisi kolom <b>Akun POS</b> di Kinerja → Atur → Karyawan.</p></div>')
-   +'<p class="muted sm">Tekan <b>Selesai</b> setelah tugas dikerjakan. Langsung tercatat di Kinerja; Supervisor bisa menolak bila belum benar.</p>';return}
+   +'<p class="muted sm">Tekan <b>Selesai</b> setelah tugas dikerjakan. Langsung tercatat di Kinerja; Supervisor bisa menolak bila belum benar. <span style="opacity:.5">· versi '+JH_VERSI+'</span></p>';return}
  $('view').innerHTML='<div class="ph"><div><h1>Jadwal Harian</h1><p class="muted">'+esc(fTgl(J.tgl))+' · Workshop Wonodadi · jam kerja '+JAM_MULAI+'–'+JAM_SELESAI+'</p></div>'
   +'<div class="row noprint">'+tglChip
   +'<button class="btn sec" onclick="muat(1)">'+IC('refresh')+'Muat ulang</button>'+(BOLEH()?'<button class="btn sec" onclick="kirimBuka()">'+IC('send')+'Kirim tugas lain</button>':'')+'<button class="btn sec" onclick="salinWA()">'+IC('copy')+'Salin untuk WA</button><button class="btn" onclick="print()">'+IC('print')+'Cetak</button>'+(ME&&(ME.role==='owner'||ME.role==='admin')?'<a class="btn sec" href="index.html">Kantor AI</a>':'')+'</div></div>'
   +statusH()
   +(!P||umurP>18?'<div class="warn noprint"><b>Urutan potong & jahit stok '+(P?'sudah lama ('+esc(new Date(P.at).toLocaleString('id-ID',{weekday:'short',hour:'2-digit',minute:'2-digit'}))+')':'belum ada di perangkat ini')+'.</b> Buka <a href="index.html">Beranda</a> sekali (urutan disimpan otomatis), lalu kembali ke sini.</div>':'')
   +'<div class="stats noprint"><div class="stat t"><div class="num">'+h.telat+'</div><span>order telat</span></div><div class="stat h"><div class="num">'+h.hariIni+'</div><span>deadline hari itu</span></div><div class="stat b"><div class="num">'+h.besok+'</div><span>deadline besoknya</span></div><div class="stat"><div class="num">'+h.ambil+'</div><span>sudah jadi, menunggu diambil</span></div><div class="stat"><div class="num">'+nf(h.po)+'</div><span>lembar PO kaos/jersey berjalan · '+nf(h.ro)+' order stiker/satin</span></div>'+(rs?'<div class="stat"><div class="num">'+nf(rs.cetak)+'</div><span>paket marketplace hari ini · '+nf(rs.cetak-rs.pack)+' belum dipacking</span></div>':'')+'</div>'
-  +infoKirim()+selesaiH()
+  +terbitH()+infoKirim()+selesaiH()
   +'<div class="chs noprint" style="margin-bottom:12px"><button class="chp'+(VW==='orang'?' on':'')+'" onclick="VW=\'orang\';render()">Per orang</button><button class="chp'+(VW==='order'?' on':'')+'" onclick="VW=\'order\';render()">Order mendesak</button></div>'
   +(VW==='order'?'<div class="card ord">'+ordH()+'</div>':'<div class="grid">'+J.tim.map((k,i)=>orangH(k,i)).join('')+orangH(J.kdw)+orangH(J.ked)+(ME&&(ME.role==='owner'||ME.role==='admin')&&J.own.tugas.length?orangH(J.own):'')+'</div>')
   +'<p class="muted sm">Tampil dulu dari data yang tersimpan di perangkat ini, lalu diperbarui otomatis (hanya bagian yang berubah). Urutan: telat → hari itu → besoknya → lusa. Pembagian ke orang dengan peran sama dibuat merata, silakan diubah saat briefing.</p>'}
@@ -692,7 +724,7 @@ async function muat(ulang){const c=window.POSBAR&&POSBAR.cred();if(!c){if(window
  SRC.forEach(([k],i)=>{if(H[i].status==='fulfilled')N[k]=H[i].value;else E[k]=H[i].reason.message});
  N.at=new Date().toISOString();CACHE=N;IDB.set(CK(),N);
  ERR=E;D=dariCache(N);SEGAR=true;MEMUAT=false;setSync('');J=susun(D,TGL);const Y0=YATIM.slice();render();progres(awal,1);
- autoKirim();tutupYatim(Y0);
+ autoKirim();tutupYatim(Y0);terbitUlangOtomatis();
  try{if(!STAF){const s=susun(D,tglAwal()).hit;localStorage.setItem('jh_ringkas',JSON.stringify({at:new Date().toISOString(),tgl:tglAwal(),...s}))}}catch(e){}
  if(ulang)toast('Jadwal diperbarui')}
 /* layar mulai ala Mac (pertama kali) atau garis tipis di atas (pembaruan) */
