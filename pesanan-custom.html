@@ -3076,10 +3076,16 @@ function plProduk(p, sel, agen, M) {
   }
   return '';
 }
+/* Des 2026: 1 lembar = 1 produk (PDF berisi beberapa halaman, gambar diunduh satu per produk) */
+function plProdukDipilih() { const M = S.master, c = plCfg(); return M.produk.filter(p => p.tipe !== 'bebas' && !p.arsip && (c.pilih[p.id] || {}).on); }
 function plPage() {
+  const ps = plProdukDipilih();
+  return ps.length ? ps.map(p => plLembar(p)).join('') : plLembar(null);
+}
+function plLembar(p) {
   const M = S.master, c = plCfg(), agen = c.versi === 'agen', k = NC();
-  const body = M.produk.filter(p => p.tipe !== 'bebas' && !p.arsip && (c.pilih[p.id] || {}).on).map(p => plProduk(p, c.pilih[p.id], agen, M)).join('');
-  return `<div class="page ia pl">${aHead('PRICELIST' + (agen ? ' AGEN' : ''), 'Berlaku mulai ' + esc(fmtPendek(c.tgl)), '<div class="aTh">Harga per pcs / stel, dalam Rupiah</div>')}
+  const body = p ? plProduk(p, c.pilih[p.id], agen, M) : '';
+  return `<div class="page ia pl" data-pn="${esc(p ? p.nama : '')}">${aHead('PRICELIST' + (agen ? ' AGEN' : ''), (p ? '<b>' + esc(p.nama) + '</b> · ' : '') + 'Berlaku mulai ' + esc(fmtPendek(c.tgl)), '<div class="aTh">Harga per pcs / stel, dalam Rupiah</div>')}
     <div class="plg">${body || '<div class="muted">Pilih produk dulu.</div>'}</div>
     ${c.cat ? `<div class="aNote">${esc(c.cat)}</div>` : ''}
     <div class="aF"><div class="aFl">${k.wa ? `<b>Pesan lewat WA ${esc(k.wa)}</b>` : ''}${k.sy.filter(x => x.rk || x.inv).length ? `<ol class="aSy">${k.sy.filter(x => x.inv).map(x => `<li>${esc(x.t)}</li>`).join('')}</ol>` : ''}</div></div>
@@ -3088,7 +3094,7 @@ function plPage() {
 function pricelistView() {
   const M = S.master, c = plCfg();
   const prods = M.produk.filter(p => p.tipe !== 'bebas' && !p.arsip);
-  return `${pfh('Pricelist', 'Pilih produk dan versi harga, lalu unduh sebagai PDF atau gambar untuk WA.', ibc('plBack', 'back', 'Kembali') + ibc('plPdf', 'print', 'Unduh PDF') + ibc('plPng', 'img', 'Unduh gambar', '', 'pri'))}
+  return `${pfh('Pricelist', 'Pilih produk dan versi harga. Setiap produk jadi 1 lembar: PDF berisi beberapa halaman, gambar diunduh satu per produk.', ibc('plBack', 'back', 'Kembali') + ibc('plPdf', 'print', 'Unduh PDF') + ibc('plPng', 'img', 'Unduh gambar', '', 'pri'))}
   <div class="ngrid"><div class="grid">
     <div class="card"><h3>Pengaturan</h3>
       <div class="seg" style="margin-bottom:10px">${[['umum', 'Umum'], ['agen', 'Agen']].map(([v, t]) => `<button class="btn ${c.versi === v ? 'on' : ''}" data-act="plVersi" data-v="${v}">${t}</button>`).join('')}</div>
@@ -3111,9 +3117,15 @@ async function plPng() {
   loading(true);
   const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-10000px;top:0;background:#fff'; box.innerHTML = plPage(); document.body.appendChild(box);
   try {
-    const pg = box.querySelector('.page'); pg.style.minHeight = '0';
-    const cv = await window.html2canvas(pg, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
-    const a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = 'Pricelist-Positif' + (S.ui.pl.versi === 'agen' ? '-Agen' : '') + '-' + S.ui.pl.tgl + '.png'; a.click();
+    const pgs = [...box.querySelectorAll('.page')];
+    for (const pg of pgs) {
+      pg.style.minHeight = '0';
+      const cv = await window.html2canvas(pg, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
+      const nm = String(pg.dataset.pn || '').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-');
+      const a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = 'Pricelist-Positif' + (S.ui.pl.versi === 'agen' ? '-Agen' : '') + (nm ? '-' + nm : '') + '-' + S.ui.pl.tgl + '.png'; a.click();
+      await new Promise(r => setTimeout(r, 400)); // jeda supaya browser mengizinkan beberapa unduhan
+    }
+    if (pgs.length > 1) toast(pgs.length + ' gambar diunduh, 1 per produk');
   } catch (e) { toast('Gagal membuat gambar: ' + e.message, true); }
   finally { box.remove(); loading(false); }
 }
