@@ -18,7 +18,7 @@ window.MENUIKON = {
   rekap:     'assignment_turned_in',  /* Rekap order */
   retur:     'assignment_return',     /* Retur */
   kinerja:   'badge',                 /* Kinerja */
-  makloon:   'moped_package',         /* Makloon (Bayar / Ambil Bahan) */
+  makloon:   'moped_package',         /* Makloon */
   hub:       'qr_code_scanner',       /* Positif Hub (aplikasi lain) */
   stiker:    'auto_awesome_mosaic'    /* Layout Stiker */
 };

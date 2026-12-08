@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#060606">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Bayar Makloon — Positif</title>
+<title>Makloon — Positif</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
-<script src="posbar.js?v=20261204a"></script>
+<script src="posbar.js?v=20261208mk"></script>
 <script src="popback.js?v=20261203b"></script>
 <style>
 :root{--bg:#070707;--card:#0f0f0f;--line:#232323;--tx:#ececec;--mu:#8f8f8a;--ac:#d4ff3f;--ok:#4ddf9a;--bl:#4da3ff;--or:#ffb020;--rd:#ff6b6b}
@@ -174,7 +174,10 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
 <div id="toast"></div>
 <div id="nota"></div>
 <script>
-/* =================== BAYAR MAKLOON (Owner) ===================
+/* =================== MAKLOON ===================
+   Owner: semua sub menu (Tagihan, Barang di Makloon, Riwayat bayar, Kasbon, Bahan Baku, master, atur).
+   Admin / Supervisor / Staf: hanya sub menu yang diizinkan di Pengaturan → Peran
+     makloon_posisi = Barang di Makloon (tanpa nilai uang), makloon_ambil = Bahan Baku (catat ambil bahan).
    Data barang: buku makloon di server POS (dicatat saat kirim / terima / reject di menu Produksi).
    Upah dibayar per pcs yang diterima kembali (reject tidak dibayar) × tarif produk (Anak / Dewasa). */
 var API='https://script.google.com/macros/s/AKfycbwUEqf4lS9mn3Gdyo3vpDmTl3u9gxQzIEIf83dJMeopMDDQpHu_-pcG9puoPFHfMOOBkA/exec';
@@ -194,7 +197,7 @@ function toast(m,err){var t=$('toast'),dl=$('dlg');if(dl.open&&t.parentNode!==dl
   var tx=String(m==null?'':m),ok=/^✓\s?/.test(tx);t.textContent=tx.replace(/^✓\s?/,'');if(ok)t.insertAdjacentHTML('afterbegin','<span class=mi>check_circle</span> ');t.className=err?'err':'';t.style.display='block';clearTimeout(t._t);t._t=setTimeout(function(){t.style.display='none'},err?6000:3000)}
 async function api(p){var c=POSBAR.cred();if(!c){POSBAR.block();throw new Error('Belum masuk')}
   var r=await fetch(API,{method:'POST',body:JSON.stringify({fn:'jobAdvance',tok:c.t,a:['__mk__','','','','',p]})});var j=await r.json();
-  if(!j.ok){var m=j.error||'Gagal';if(/AUTH|sesi/i.test(m))POSBAR.block('Sesi Positif POS berakhir. Masuk lagi dulu.');if(/Order tidak ditemukan/.test(m))m='Server Positif POS belum diperbarui untuk menu Bayar Makloon.';if(/Aksi makloon tidak dikenal/.test(m))m='Server Positif POS belum diperbarui ke Bayar Makloon v17. Pasang dulu Makloon.gs.';throw new Error(m)}return j.data}
+  if(!j.ok){var m=j.error||'Gagal';if(/AUTH|sesi/i.test(m))POSBAR.block('Sesi Positif POS berakhir. Masuk lagi dulu.');if(/Order tidak ditemukan/.test(m))m='Server Positif POS belum diperbarui untuk menu Makloon.';if(/Aksi makloon tidak dikenal/.test(m))m='Server Positif POS belum diperbarui ke Makloon v18. Pasang dulu Makloon.gs.';throw new Error(m)}return j.data}
 async function run(p,okMsg,btn){var l=btn?btn.innerHTML:'';if(btn){btn.disabled=true;btn.innerHTML='Menyimpan…'}
   try{var r=await api(p);if(okMsg)toast('✓ '+okMsg);return r}catch(e){toast(e.message,1);return null}finally{if(btn&&btn.isConnected){btn.disabled=false;btn.innerHTML=l}}}
 
@@ -256,9 +259,9 @@ async function load(){
   else{SYNC=1;try{POSBAR.setSyncing(1)}catch(e){}render()}
   try{var d=await api({act:'load'});simpanCache(JSON.parse(JSON.stringify(d)));D=prep(d);SYNC=0;try{POSBAR.setSyncing(0)}catch(e){}pilihAwal();render()}
   catch(e){SYNC=0;try{POSBAR.setSyncing(0)}catch(e){}if(D&&!D.staf){render();toast('Gagal memperbarui: '+e.message,1)}
-    else $('app').innerHTML='<div class="card" style="margin-top:20px"><h2>Bayar Makloon</h2><p class="bad">'+esc(e.message)+'</p>'+(/Owner/.test(e.message)?'<p class="mu">Menu ini khusus akun Owner dan staf cutting.</p>':'')+'<button class="btn" onclick="load()">Coba lagi</button></div>'}}
-var MENU=[['tagihan','receipt_long','Tagihan'],['posisi','local_shipping','Di makloon'],['riwayat','history','Riwayat bayar'],['kasbon','account_balance_wallet','Kasbon'],['bahan','inventory_2','Bahan'],'-',['produk','category','Master produk'],['harga','sell','Master harga'],['atur','tune','Atur makloon']];
-function render(){if(!D)return;if(D.staf){$('app').innerHTML=vStaf();return}var L=mkList(),kos=0,nb=0;L.forEach(function(m){var r=ringkas(m.id);kos+=r.kosong;if(r.n)nb++});
+    else $('app').innerHTML='<div class="card" style="margin-top:20px"><h2>Makloon</h2><p class="bad">'+esc(e.message)+'</p>'+(/Owner|izin/.test(e.message)?'<p class="mu">Akses menu Makloon diatur Owner di Pengaturan → Peran (grup Makloon).</p>':'')+'<button class="btn" onclick="load()">Coba lagi</button></div>'}}
+var MENU=[['tagihan','receipt_long','Tagihan'],['posisi','local_shipping','Barang di Makloon'],['riwayat','history','Riwayat bayar'],['kasbon','account_balance_wallet','Kasbon'],['bahan','inventory_2','Bahan Baku'],'-',['produk','category','Master produk'],['harga','sell','Master harga'],['atur','tune','Atur makloon']];
+function render(){if(!D)return;if(D.staf){renderStaf();return}var L=mkList(),kos=0,nb=0;L.forEach(function(m){var r=ringkas(m.id);kos+=r.kosong;if(r.n)nb++});
   var bg={tagihan:nb,produk:belumJenis(),harga:kos},T=MENU.filter(function(t){return t[0]===TAB})[0]||MENU[0];
   var rail='<aside class="rail">'+MENU.map(function(t){return t==='-'?'<hr>':'<button class="'+(TAB===t[0]?'on':'')+'" title="'+t[2]+'" aria-label="'+t[2]+'" onclick="TAB=\''+t[0]+'\';render()"><span class=mi>'+t[1]+'</span>'+(bg[t[0]]?'<i class="bg">'+bg[t[0]]+'</i>':'')+'</button>'}).join('')+'</aside>';
   var h='<div class="row hd2"><h1>'+T[2]+'</h1><span class="sp"></span>'+(SYNC?'<span class="sync"><i></i>memperbarui…</span>':'<span class="mu" style="font-size:12px">'+esc(new Date(D.now).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}))+'</span>')
@@ -343,7 +346,7 @@ async function simpanBayar(b){var H=hitBayar(),k=+$('bk').value||0,e=bayarCek(H,
   var d=$('dlg');d.innerHTML='<h2 style="font-size:26px">Tersimpan · '+esc(r.no)+'</h2><p>'+esc(mkN(SEL))+' dibayar <b class="ac">'+rp(r.data.total)+'</b>.'+(r.data.bhnKs?'<br><span class="warn">Sisa bahan '+rp(r.data.bhnKs)+' dicatat sebagai kasbon.</span>':'')+'</p><div class="row"><span class="sp"></span><button class="btn" onclick="waNota(\''+r.id+'\')">Kirim WA</button><button class="btn pri" onclick="cetakNota(\''+r.id+'\')">Cetak nota</button></div>';d.showModal()}
 /* catat ambil bahan langsung dari Tagihan */
 function ambilBuka(){var A=bSet().L.filter(function(x){return !x.ar}),d=$('dlg');d.style.width='';
-  d.innerHTML='<h2 style="font-size:26px">Ambil bahan · '+esc(mkN(SEL))+'</h2>'+(A.length?'':'<p class="warn">Master bahan masih kosong. Isi dulu di tab Bahan.</p>')
+  d.innerHTML='<h2 style="font-size:26px">Ambil bahan · '+esc(mkN(SEL))+'</h2>'+(A.length?'':'<p class="warn">Master bahan masih kosong. Isi dulu di tab Bahan Baku.</p>')
    +'<div class="g2" style="margin-top:8px"><label class="f">Tanggal<input id="aq_t" type="date" value="'+TODAY+'" max="'+TODAY+'"></label><label class="f">Bahan<select id="aq_b" onchange="aqHit(1)"><option value="">— pilih —</option>'+A.map(function(x){return '<option value="'+esc(x.id)+'">'+esc(x.n)+' ('+esc(x.sat)+')</option>'}).join('')+'</select></label>'
    +'<label class="f">Jumlah<input id="aq_q" type="number" min="0" step="0.5" inputmode="decimal" oninput="aqHit()"></label><label class="f">Harga / satuan<input id="aq_h" type="number" min="0" oninput="aqHit()"></label></div>'
    +'<label class="f" style="margin-top:10px">Keterangan<input id="aq_k" maxlength="160" placeholder="opsional"></label><div id="aq_x" class="note">Harga otomatis dari Master bahan, bisa diubah.</div>'
@@ -435,7 +438,7 @@ async function setorSimpan(b){var A=setorList(),K=Object.keys(ST.sel),BK=Object.
     for(var i=0;i<BK.length;i++){var x=bSet().L.filter(function(y){return y.id===BK[i]})[0];try{await api({act:'bahan',mk:SEL,tgl:ST.tgl,bid:BK[i],q:ST.bh[BK[i]].q,ket:ST.note||''})}catch(e){gagal.push((x?x.n:BK[i])+': '+e.message)}}
   }catch(e){b.disabled=false;b.innerHTML=l;return toast(e.message,1)}
   b.disabled=false;b.innerHTML=l;$('dlg').close();$('dlg').style.width='';
-  if(gagal.length)toast('Setoran tersimpan, tapi bahan gagal: '+gagal.join('; ')+'. Catat ulang lewat tab Bahan.',1);else toast('✓ Tersimpan: '+items.length+' produk'+(BK.length?', '+BK.length+' bahan':''));
+  if(gagal.length)toast('Setoran tersimpan, tapi bahan gagal: '+gagal.join('; ')+'. Catat ulang lewat tab Bahan Baku.',1);else toast('✓ Tersimpan: '+items.length+' produk'+(BK.length?', '+BK.length+' bahan':''));
   await muatUlang();if(ST.tgl<DARI)DARI=ST.tgl;if(ST.tgl>SAMPAI)SAMPAI=ST.tgl;CHK={};CHBK='';render()}
 
 /* ---------------- nota & WA ---------------- */
@@ -474,16 +477,24 @@ function waNota(id){var b=D.byr.filter(function(x){return x.id===id})[0];if(!b)r
 /* ---------------- peringatan: catatan dari Produksi yang gagal tersimpan ---------------- */
 function errBanner(){var E=D.err||[];if(!E.length)return '';
   return '<div class="card errb"><div class="row"><b class="bad"><span class=mi>warning</span> '+E.length+' catatan makloon dari menu Produksi gagal tersimpan</b><span class="sp"></span><button class="btn sm" onclick="errHapus(this)">Sudah dicek</button></div>'
-   +'<div class="note" style="margin-top:2px">Barang ini mungkin tidak muncul di Tagihan / Di makloon. Cek lalu catat lewat + Setoran bila perlu.</div><div class="scroll"><table style="margin-top:6px">'
+   +'<div class="note" style="margin-top:2px">Barang ini mungkin tidak muncul di Tagihan / Barang di Makloon. Cek lalu catat lewat + Setoran bila perlu.</div><div class="scroll"><table style="margin-top:6px">'
    +E.slice().reverse().map(function(e){return '<tr><td>'+fd(e.at)+'</td><td>'+esc(mkN(e.mk))+'</td><td>'+esc(e.jenis)+' · '+esc(e.no)+'</td><td>'+esc(e.items)+'</td><td class="mu">'+esc(e.by)+'</td></tr>'}).join('')+'</table></div></div>'}
 async function errHapus(b){if(!confirm('Tandai semua catatan gagal sudah dicek?'))return;var r=await run({act:'errHapus'},'Peringatan dihapus',b);if(r){D.err=[];render()}}
 
-/* ---------------- STAF CUTTING: catat ambil bahan saja (tanpa nilai uang) ---------------- */
-var SF={mk:'',b:''};
+/* ---------------- NON-OWNER: sub menu sesuai izin, tanpa nilai uang ---------------- */
+var SF={mk:'',b:''},STAB='';
+var SMENU=[['posisi','local_shipping','Barang di Makloon'],['bahan','inventory_2','Bahan Baku']];
+function renderStaf(){var A=D.akses||{posisi:1,ambil:1},M=SMENU.filter(function(t){return t[0]==='posisi'?A.posisi:A.ambil});
+  if(!M.length){$('app').innerHTML='<div class="card" style="margin-top:20px"><h2>Makloon</h2><p class="mu">Akun Anda belum diberi izin sub menu Makloon. Minta Owner mengaturnya di Pengaturan → Peran (grup Makloon).</p></div>';return}
+  var T=M.filter(function(t){return t[0]===STAB})[0]||M[0];STAB=T[0];
+  var rail='<aside class="rail">'+M.map(function(t){return '<button class="'+(STAB===t[0]?'on':'')+'" title="'+t[2]+'" aria-label="'+t[2]+'" onclick="STAB=\''+t[0]+'\';render()"><span class=mi>'+t[1]+'</span></button>'}).join('')+'</aside>';
+  var h='<div class="row hd2"><h1>'+T[2]+'</h1><span class="pill ac">'+esc(D.me||'')+'</span><span class="sp"></span>'+(SYNC?'<span class="sync"><i></i>memperbarui…</span>':'')
+   +'<button class="ib" title="Muat ulang"'+(SYNC?' disabled':'')+' onclick="load()"><span class=mi>refresh</span></button></div>';
+  h+=STAB==='posisi'?(D.akses?vPosisi(mkList()):'<div class="card mu">Server Positif POS belum diperbarui untuk Barang di Makloon. Minta Owner memasang Makloon.gs v18.</div>'):vStaf();
+  $('app').innerHTML='<div class="shell">'+rail+'<div class="content">'+h+'</div></div>'}
 function vStaf(){var M=D.mk||[],A=D.bahan||[];if(!SF.mk&&M.length)SF.mk=M[0].id;var x=A.filter(function(y){return y.id===SF.b})[0];
   var R=(D.bhn||[]).slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:(a.id<b.id?1:-1)}),kmr=addD(TODAY,-1);
-  return '<div class="row"><h1 style="font-size:34px">Ambil Bahan Makloon</h1><span class="pill ac">'+esc(D.me||'')+'</span><span class="sp"></span><button class="btn sm" onclick="load()">Muat ulang</button></div>'
-   +'<div class="card" style="max-width:640px;margin-top:12px"><div class="g2"><label class="f">Makloon<select id="sf_m" onchange="SF.mk=this.value">'+M.map(function(m){return '<option value="'+esc(m.id)+'"'+(m.id===SF.mk?' selected':'')+'>'+esc(m.name)+'</option>'}).join('')+'</select></label>'
+  return '<div class="card" style="max-width:640px"><div class="g2"><label class="f">Makloon<select id="sf_m" onchange="SF.mk=this.value">'+M.map(function(m){return '<option value="'+esc(m.id)+'"'+(m.id===SF.mk?' selected':'')+'>'+esc(m.name)+'</option>'}).join('')+'</select></label>'
    +'<label class="f">Tanggal<input id="sf_t" type="date" value="'+TODAY+'" max="'+TODAY+'"></label>'
    +'<label class="f">Bahan<select id="sf_b" onchange="SF.b=this.value;render()"><option value="">— pilih bahan —</option>'+A.map(function(y){return '<option value="'+esc(y.id)+'"'+(y.id===SF.b?' selected':'')+'>'+esc(y.n)+'</option>'}).join('')+'</select></label>'
    +'<label class="f">Jumlah'+(x?' ('+esc(x.sat)+')':'')+'<input id="sf_q" type="number" min="0" step="0.5" inputmode="decimal"></label></div>'
@@ -499,7 +510,7 @@ async function sfSimpan(b){var mk=$('sf_m').value,bid=$('sf_b').value,q=+$('sf_q
   D.bhn.push({id:r.id,date:r.date,mk:r.mk,nama:r.nama,sat:r.sat,q:+r.q,ket:r.ket,by:r.by,lunas:0});SF.mk=mk;render()}
 async function sfHapus(id,b){if(!confirm('Hapus catatan ini?'))return;var r=await run({act:'bahanHapus',id:id},'Catatan dihapus',b);if(r){D.bhn=D.bhn.filter(function(x){return x.id!==id});render()}}
 
-/* ---------------- DI MAKLOON ---------------- */
+/* ---------------- BARANG DI MAKLOON (Owner dan non-Owner berizin; tanpa nilai uang) ---------------- */
 function vPosisi(L){var h='';L.forEach(function(m){var P=posisi(m.id).filter(function(g){return g.sisa>0}).sort(function(a,b){return a.d0<b.d0?-1:1});if(!P.length)return;
   h+='<div class="card" style="margin-bottom:12px"><div class="row"><h2 style="font-size:24px">'+esc(m.name)+'</h2><span class="mu">'+nf(P.reduce(function(a,g){return a+g.sisa},0))+' pcs masih di makloon</span></div><div class="scroll"><table><tr><th>ORDER</th><th>PRODUK / VARIASI</th><th>DIKIRIM</th><th class="num">KIRIM</th><th class="num">DITERIMA</th><th class="num">REJECT</th><th class="num">DITARIK</th><th class="num">DI MAKLOON</th><th class="num">LAMA</th></tr>'
    +P.map(function(g){var p=prodOf(g.vid),u=Math.round((new Date(TODAY)-new Date(dayOf(g.d0)))/864e5);return '<tr><td><b>'+esc(g.no)+'</b></td><td>'+esc(p.name||g.name)+(p.size?' <span class="mu">('+esc(p.size)+')</span>':'')+'</td><td>'+fd(g.d0)+'</td><td class="num">'+nf(g.kirim)+'</td><td class="num">'+nf(g.terima)+'</td><td class="num bad">'+(g.reject||'')+'</td><td class="num">'+(g.tarik||'')+'</td><td class="num warn"><b>'+nf(g.sisa)+'</b></td><td class="num'+(u>14?' bad':'')+'">'+u+' hari</td></tr>'}).join('')+'</table></div></div>'});
@@ -582,7 +593,7 @@ function vBahan(L){if(!BM||!L.some(function(m){return m.id===BM}))BM=SEL||(L[0]|
      +R.map(function(r){var c=r.lunas?'ok':'warn',l=r.lunas?'dipotong '+r.lunas.no:'belum dipotong';
        return '<tr class="'+(r.st2==='lunas'?'paid':'')+'"><td>'+fd(r.date)+' '+dayOf(r.date).slice(0,4)+'<div class="mu" style="font-size:11px">'+esc(r.by)+'</div></td><td><b>'+esc(r.nama)+'</b>'+(r.ket?'<div class="mu" style="font-size:12px">'+esc(r.ket)+'</div>':'')+'</td><td class="num">'+(+r.q).toLocaleString('id-ID',{maximumFractionDigits:2})+' '+esc(r.sat)+'</td><td class="num">'+rp(r.hrg)+'</td><td class="num"><b>'+rp(r.jml)+'</b></td><td><span class="pill '+c+'">'+l+'</span></td><td>'+(r.st2==='belum'?'<button class="btn sm dg" onclick="bqHapus(\''+r.id+'\',this)">Hapus</button>':'')+'</td></tr>'}).join('')
      +(R.length?'':'<tr><td colspan="7" class="mu">Belum ada bahan yang diminta makloon ini.</td></tr>')+'</table></div>'
-     +'<div class="note">Ambil bahan muncul di bawah rincian Tagihan dan dipotong per catatan saat ditandai sudah dibayar. Kalau melebihi upah, sisanya otomatis jadi kasbon. Staf cutting juga bisa mencatat dari menu ini.</div>'}
+     +'<div class="note">Ambil bahan muncul di bawah rincian Tagihan dan dipotong per catatan saat ditandai sudah dibayar. Kalau melebihi upah, sisanya otomatis jadi kasbon. Akun dengan izin Makloon: Bahan Baku (mis. staf cutting) juga bisa mencatat dari menu ini, tanpa melihat nilai uang.</div>'}
   return h+'</div></div>'+vMasterBahan()}
 function pilihBm(id){BM=id;render()}
 function bqHarga(){var x=bSet().L.filter(function(y){return y.id===$('bq_b').value})[0];$('bq_h').value=x?bHarga(x,bSet().p)||'':'';bqHit()}

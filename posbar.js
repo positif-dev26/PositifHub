@@ -25,7 +25,7 @@
     rekap: 'assignment_turned_in',     /* Rekap order */
     retur: 'assignment_return',        /* Retur */
     users: 'badge',                    /* Kinerja */
-    payments: 'moped_package',          /* Makloon (Bayar / Ambil Bahan) */
+    payments: 'moped_package',          /* Makloon */
     grid: 'qr_code_scanner',           /* Aplikasi lain */
     sticker: 'auto_awesome_mosaic',       /* Layout stiker */
     key: 'key',                        /* Ganti PIN */
@@ -86,7 +86,7 @@
       ['rekap', 'rekap', 'Rekap order', 'rekap-order-custom.html', any(['rekap_kedawung', 'rekap_wonodadi'])],
       ['retur', 'retur', 'Retur', 'retur.html', any(['retur', 'retur_kelola']), [['Retur', 'retur.html', 'Retur', ''], ['Reject', 'retur.html?m=reject', 'Reject', '']]], /* dropdown: Retur & Reject */
       ['kinerja', 'users', 'Kinerja', 'kinerja.html', kin.length > 0, kin],
-      ['makloon', 'payments', !!me() && me().role === 'owner' ? 'Bayar Makloon' : 'Ambil Bahan Makloon', 'makloon.html', !!me() && (me().role === 'owner' || can('makloon_ambil'))] /* staf: hanya catat ambil bahan */
+      ['makloon', 'payments', 'Makloon', 'makloon.html', !!me() && (me().role === 'owner' || can('makloon_posisi') || can('makloon_ambil'))] /* non-Owner: sub menu sesuai izin */
     ];
   }
   var HUB = [['Resi Print', 'resi_print.html', 'app_resi_print'], ['Resi Video Packing', 'resi_video_packing.html', 'app_resi_video'], ['Resi Pickup Kurir', 'resi_pickup-kurir.html', 'app_resi_pickup']];
