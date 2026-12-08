@@ -483,7 +483,7 @@ nav.mn .grp{gap:4px}nav.mn .grp .grc{font-size:10px;opacity:.75}
 .kds{background:var(--bg);border:1.5px solid var(--line);color:var(--muted);border-radius:99px;padding:3px 10px;font:600 12px/1.3 inherit;cursor:default;display:inline-flex;align-items:center;gap:3px}
 .kds .mi{font-size:14px}.kds.done{background:var(--acc);border-color:var(--acc);color:var(--acc-t)}
 .kds.on{border-color:var(--acc);color:var(--acc-x,var(--acc))}.kds.go{cursor:pointer;border-style:dashed;border-color:var(--acc)}
-.kdar{color:var(--muted)}
+.kdar{color:var(--muted)}.dfile .fdl{width:28px;height:28px;min-height:0;padding:0;margin-left:4px;background:var(--acc);color:var(--acc-t,#111);border-color:var(--acc)}
 th small.dws{display:block;font-size:9.5px;font-weight:500;opacity:.7;line-height:1.1}
 .wsg{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:8px;font-size:13px}.wst{display:flex;flex-direction:column;gap:3px}
 .wsg .chips{margin:0;flex-wrap:nowrap}
@@ -714,8 +714,8 @@ header.top nav.mn{padding-top:12px;margin-top:-6px}
 .pfh h1 .hsz{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center;vertical-align:middle;margin-left:12px;font-family:Barlow,sans-serif;letter-spacing:0}
 .pfh h1 .hsz:empty{display:none}
 .hsz .kszc{padding:3px 12px;margin:0;font:700 26px/1.1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.2px}.hsz .kszc b{font-weight:800}
-.hsz .ktot{font:800 30px/1 "Barlow Condensed",Impact,sans-serif;margin-left:8px}
-@media (max-width:720px){.hsz .kszc{font-size:19px;padding:2px 9px}.hsz .ktot{font-size:22px}}
+.hsz .ktot{font:700 26px/1 "Barlow Condensed",Impact,sans-serif;margin-left:4px;color:var(--acc-x,var(--acc))}
+@media (max-width:720px){.hsz .ktot{font-size:22px}}
 .item .ih{align-items:start}
 .item .ih label.f{font-size:14px}.item .ih label.f>span{height:20px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item .ih input,.item .ih select{height:48px;font-size:17px}
@@ -740,7 +740,7 @@ header.top nav.mn{padding-top:12px;margin-top:-6px}
 .jdw2{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 .custh{margin-bottom:12px}.custrow{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-start}.custrow>*{min-width:0}
 .custrow .cfn{flex:2 1 260px}.custrow .cft{flex:1 1 200px}.custrow .cfd{flex:0 0 auto;min-width:300px}.custrow .cfd .dlrow{flex-wrap:nowrap}.custrow .cfw.lebar{flex:1 1 100%}.custrow .cfw{flex:1 1 220px;margin:0}
-.custrow .jdw2{display:contents}.custrow .jdi{flex:1 1 100%;margin-top:-4px}.custrow .custj{margin:8px 0 0}.jdw2 .chips{margin-top:6px}.jdw2 .jdi{margin-top:8px}
+.custrow .jdw2{display:contents}.custrow .jdi{margin-top:8px}.custrow .custj{margin:8px 0 0}.jdw2 .chips{margin-top:6px}.jdw2 .jdi{margin-top:8px}
 @media (max-width:860px){
   .oc{grid-template-columns:44px minmax(0,1fr)}.oc .occ{display:flex;flex-wrap:wrap;gap:8px}.occ .chip.tah{min-width:0}
   .pfh h1 .hsz{display:flex;margin:6px 0 0}
@@ -2048,7 +2048,7 @@ function editorView() {
       <div class="custrow">
         <div class="cfn"><label class="f fbig"><span>Nama customer</span><input data-b="pelanggan.nama" list="dl-cust" value="${esc(o.pelanggan.nama)}" placeholder="Ketik atau pilih" autocomplete="off"></label>
           <div class="seg custj">${[['umum', 'Umum'], ['agen', 'Agen'], ['langganan', 'Langganan']].map(([v, t]) => `<button class="btn ${o.pelanggan.jenis === v ? 'on' : ''}" data-act="jenisPel" data-v="${v}">${t}</button>`).join('')}</div></div>
-        <div class="cft"><label class="f fbig"><span>No. telepon / WA</span><input data-b="pelanggan.telp" value="${esc(o.pelanggan.telp)}" inputmode="tel" placeholder="08xx xxxx xxxx"></label></div>
+        <div class="cft"><label class="f fbig"><span>No. telepon / WA</span><input data-b="pelanggan.telp" value="${esc(o.pelanggan.telp)}" inputmode="tel" placeholder="08xx xxxx xxxx"></label>${jadwalInfo(o)}</div>
         ${jadwalBlock(o)}
       </div>
       <datalist id="dl-cust">${S.customers.map(x => `<option value="${esc(x.nama)}">${esc(x.jenis)}</option>`).join('')}</datalist>
@@ -2430,6 +2430,7 @@ function fmtJam(iso) { const d = new Date(iso); if (isNaN(d)) return ''; return 
 function szChips(o) {
   const sz = sizeTotals(o), tot = sz.reduce((s, x) => s + x[1], 0);
   if (!tot) return '';
+  return `<b class="ktot">${tot} pcs</b>`; // Des 2026: judul cukup total, rincian ukuran ada di Rincian order
   return sz.map(([u, q]) => `<span class="kszc"><b>${esc(szLbl(u).replace(/ · /g, '·'))}</b> ${q}</span>`).join('') + `<b class="ktot">${tot} pcs</b>`;
 }
 function prodCard(o) {
@@ -2576,7 +2577,7 @@ function fmtSize(b) { b = num(b); return !b ? '' : b > 1048576 ? (b / 1048576).t
 function fileDesainBox(o) {
   const fs = o.fileDesain || [], cf = canFile();
   return `<div class="kfile"><span class="kdl">${ic('attach_file')} File desain <span class="muted small">${fs.length}</span></span>
-    <div class="dfiles">${fs.map((f, i) => `<span class="dfile"><a href="${esc(fileUrl(f))}" target="_blank" rel="noopener" title="Unduh">${ic(f.url ? 'link' : 'description')} ${esc(f.name)}${f.size ? ` <span class="muted">${fmtSize(f.size)}</span>` : ''}</a>${cf ? `<button class="btn icon sm ghost" data-act="fDel" data-i="${i}" title="Hapus">${ic('x')}</button>` : ''}</span>`).join('')}
+    <div class="dfiles">${fs.map((f, i) => `<span class="dfile"><a href="${esc(fileUrl(f))}" target="_blank" rel="noopener" title="Unduh">${ic(f.url ? 'link' : 'description')} ${esc(f.name)}${f.size ? ` <span class="muted">${fmtSize(f.size)}</span>` : ''}</a><a class="btn icon sm fdl" href="${esc(fileUrl(f))}" target="_blank" rel="noopener" download title="Unduh ${esc(f.name)}">${ic('down')}</a>${cf ? `<button class="btn icon sm ghost" data-act="fDel" data-i="${i}" title="Hapus">${ic('x')}</button>` : ''}</span>`).join('')}
       ${cf ? `<button class="btn sm" data-act="fUpload">${ic('upload')} Unggah file</button><button class="btn sm ghost" data-act="fLink">${ic('link')} Tempel link</button><input type="file" id="fdIn" multiple hidden data-act-change="fdIn">` : ''}
       ${!fs.length && !cf ? '<span class="muted small">Belum ada file desain.</span>' : ''}</div></div>`;
 }
@@ -3156,6 +3157,7 @@ function wsTahapBlock(o) {
   return `<div class="wsg">${st.map(k => `<div class="wst"><span>${esc(TAHAP[k])}</span><div class="chips">${WS_PROD.map(([w, n]) => `<button class="btn sm ${wsTahapOf(o, k) === w ? 'on' : ''}" data-act="wsTSet" data-k="${k}" data-v="${w}">${n}</button>`).join('')}</div></div>`).join('')}</div>`;
 }
 /* di kartu Customer: keterangan tanggal DP + deadline (bisa diatur walau belum DP) */
+function jadwalInfo(o) { const tgl = o.tglDP || o.tglOrder, r = dpRow(o); return `<div class="muted small jdi">${r && num(r.nominal) ? 'DP masuk ' + esc(fmtHari(tgl)) : 'Order ' + esc(fmtHari(tgl)) + ' · belum DP'}${o.deadlineManual ? ' · deadline diatur manual' : ''}</div>`; }
 function jadwalBlock(o) {
   const tgl = o.tglDP || o.tglOrder, base = tgl || todayISO(), r = dpRow(o);
   return `<div class="jdw jdw2">
@@ -3164,7 +3166,6 @@ function jadwalBlock(o) {
     <div class="chips">${[7, 14, 21, 30].map(n => `<button class="btn sm ${o.deadline === isoAdd(base, n) ? 'on' : ''}" data-act="dlH" data-v="${n}">H+${n}</button>`).join('')}</div></div>
     <div class="f cfw ${wsPerTahap(o) ? 'lebar' : ''}"><span>Dikerjakan di</span>
       <div class="chips">${WS_PROD.map(([k, n]) => `<button class="btn sm ${!wsPerTahap(o) && wsOf(o) === k ? 'on' : ''}" data-act="wsSet" data-v="${k}">${n}</button>`).join('')}<button class="btn sm ${wsPerTahap(o) ? 'on' : ''}" data-act="wsSet" data-v="tahap" title="Tiap tahap bisa dikerjakan di workshop berbeda">Per tahap</button></div>${wsTahapBlock(o)}</div>
-    <div class="muted small jdi">${r && num(r.nominal) ? 'DP masuk ' + esc(fmtHari(tgl)) : 'Order ' + esc(fmtHari(tgl)) + ' · belum DP'}${o.deadlineManual ? ' · deadline diatur manual' : ''}</div>
   </div>`;
 }
 function dpBlock(o) {
