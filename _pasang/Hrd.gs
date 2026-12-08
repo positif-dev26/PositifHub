@@ -12,7 +12,7 @@
  * lalu Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone).
  * Setiap kode diubah: Deploy > Manage deployments > Edit > Version: New.
  */
-const HRD_V = 10;
+const HRD_V = 11;
 const KJ_V = 3; /* versi kontrak dengan kinerja.html */
 const POS_API = 'https://script.google.com/macros/s/AKfycbwUEqf4lS9mn3Gdyo3vpDmTl3u9gxQzIEIf83dJMeopMDDQpHu_-pcG9puoPFHfMOOBkA/exec';
 
@@ -171,6 +171,8 @@ function kinerja_(a, u) {
   if (act === 'jadwal') return kjJadwal_(p, u);
   if (act === 'selesai') return kjSelesai_(p, u);
   if (act === 'urung') return kjUrung_(p, u);
+  /* v11: ringkasan stok produksi (rak bahan/cutting) dari Beranda Owner/Admin, dibagikan ke semua perangkat termasuk HP Staf di Jadwal Harian */
+  if (act === 'prodSet') return kjProdSet_(p, u);
   const anyK = ['kinerja_input', 'kinerja_cek', 'kinerja_gaji'].some(function (k) { return has_(u, k); }) || peran_(u) === 'supervisor';
   if (!anyK) throw new Error('Akses ditolak: akun Anda tidak punya izin Gaji & Kinerja.');
   switch (act) {
@@ -813,6 +815,19 @@ function kjSaya_(u, L) {
 function kjAktOut_(x) { return {id: x.id, tgl: x.tgl, kid: String(x.kid), jenis: x.jenis, d: kjJ_(x.data, {}), st: x.status, oleh: x.oleh, cekBy: x.cekBy, cekAt: x.cekAt}; }
 /* penyimpanan kecil per workshop: {libur:{tgl:[nama]}, kirim:{tgl:{at,by,n}}}; tanggal > 14 hari dibuang */
 function kjJhGet_(ws) { return kjJ_(PropertiesService.getScriptProperties().getProperty('JH_' + ws), {}) || {}; }
+/* ringkasan stok produksi (rak bahan -> Cutting, rak cutting -> Jahit), dikirim Beranda Owner/Admin, dibaca semua perangkat lewat 'jadwal' */
+function kjProdGet_(ws) { return kjJ_(PropertiesService.getScriptProperties().getProperty('PROD_' + ws), null); }
+function kjProdSet_(p, u) {
+  const ws = REQ.ws; if (!ws) throw new Error('Workshop belum diatur.');
+  if (!(owner_(u) || peran_(u) === 'admin')) throw new Error('Tidak diizinkan.');
+  const at = /^\d{4}-\d{2}-\d{2}T/.test(String(p.at || '')) ? String(p.at) : new Date().toISOString();
+  const cap = function (L) { return (Array.isArray(L) ? L : []).slice(0, 12).map(function (r) {
+    return {name: String(r.name || '').slice(0, 80), qty: +r.qty || 0, st: +r.st || 0, tg: +r.tg || 0, lv: +r.lv || 0, age: +r.age || 0};
+  }); };
+  PropertiesService.getScriptProperties().setProperty('PROD_' + ws, JSON.stringify({at: at, C: cap(p.C), H: cap(p.H), R: cap(p.R)}));
+  return {ok: 1};
+}
+
 function kjJhSet_(ws, o) {
   const batas = kjDay_(new Date(Date.now() - 14 * 864e5).toISOString());
   ['libur', 'kirim'].forEach(function (k) { o[k] = o[k] || {}; Object.keys(o[k]).forEach(function (t) { if (t < batas) delete o[k][t]; }); });
@@ -847,7 +862,8 @@ function kjJadwal_(p, u) {
   const jh = kjJhGet_(ws), mapped = own || R === 'admin' || (function () { try { return kjGud_(u, cfg) === ws; } catch (e) { return false; } })();
   return {v: KJ_V, hrd: HRD_V, kar: kar.map(function (k) { return {id: String(k.id), nama: String(k.nama).trim(), posisi: String(k.posisi || k.bagian || '').trim(), akun: String(k.akun || '')}; }),
     akt: akt, libur: jh.libur || {}, kirim: jh.kirim || {}, hk: cfg.hariKerja || [1, 2, 3, 4, 5, 6],
-    me: {kid: saya ? String(saya.id) : '', nama: saya ? saya.nama : '', beri: mapped && boleh_(u, 'beri', cfg), cek: mapped && boleh_(u, 'periksa', cfg), gaji: own, peran: own ? 'owner' : R}};
+    me: {kid: saya ? String(saya.id) : '', nama: saya ? saya.nama : '', beri: mapped && boleh_(u, 'beri', cfg), cek: mapped && boleh_(u, 'periksa', cfg), gaji: own, peran: own ? 'owner' : R},
+    prod: kjProdGet_(ws)};
 }
 function kjBeriMassal_(p, u) {
   butuh_(u, 'beri');
