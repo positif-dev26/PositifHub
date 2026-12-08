@@ -147,6 +147,33 @@ body.rzing{cursor:col-resize;-webkit-user-select:none;user-select:none}
  .rlrow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;box-sizing:border-box;align-self:stretch}
  .rlr-m{margin-left:auto;flex:none}
 }
+
+/* ===== PC: Stok — hanya baris judul kolom yang terkunci; kolom bisa diurut & lebarnya digeser (gaya Penjualan > Riwayat) ===== */
+@media(min-width:861px){
+ #pbody .sk2{position:static;margin:0 0 6px;padding:0 0 4px;box-shadow:none}
+ .sk4h{position:static;background:transparent;border-bottom:0;box-shadow:none;padding:4px 0 6px;margin-bottom:0}
+ .hd4{position:sticky;top:var(--hh,52px);z-index:5;height:34px;padding:0 18px;margin:0 0 8px;border:1px solid color-mix(in srgb,var(--text) 18%,var(--card));border-radius:10px;background:color-mix(in srgb,var(--text) 8%,var(--bg));box-shadow:0 8px 12px -10px rgba(0,0,0,.8);font-size:13px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--muted);align-items:stretch;user-select:none;-webkit-user-select:none}
+ .hd4 .hc{position:relative;display:flex;align-items:center;gap:2px;min-width:0}
+ .hd4 .hc.r{justify-content:flex-end}
+ .hd4 .hc>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .hd4 .hc.sh{cursor:pointer}
+ .hd4 .hc.sh:hover,.hd4 .hc.on{color:var(--text)}
+ .hd4 .hc .sa{font-size:18px;line-height:1;flex:none;color:var(--acc,#d4ff3f)}
+ .hd4 .hrz{position:absolute;top:0;bottom:0;right:-13px;width:14px;cursor:col-resize;touch-action:none;z-index:2}
+ .hd4 .hrz::after{content:"";position:absolute;left:6px;top:24%;bottom:24%;width:1px;background:color-mix(in srgb,var(--text) 22%,transparent)}
+ .hd4 .hrz:hover::after,.hd4 .hrz.on::after{left:5.5px;width:2px;top:0;bottom:0;background:var(--acc,#d4ff3f)}
+ .vw4 b,.vw4 span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+html[data-theme="light"] .hd4{background:#d5d5cb!important;color:#1a1a17!important;font-weight:700!important;border-color:rgba(0,0,0,.22)!important}
+html[data-theme="light"] .hd4 .hc.sh:hover{color:#000}
+html[data-theme="light"] .hd4 .hrz::after{background:rgba(0,0,0,.3)}
+html[data-theme="light"] .hd4 .hrz:hover::after{background:#6b7a00}
+/* ===== PC: Katalog > Details — baris judul kolom terkunci saat daftar digulir ===== */
+@media(min-width:861px){
+ #view.fit #pgrid{overflow:auto;min-height:0}
+ #pgrid[data-v=d] .kd-h{position:sticky;top:0;z-index:3;background:var(--bg)}
+}
+html[data-theme="light"] #pgrid[data-v=d] .kd-h{background-color:#d5d5cb}
 </style>
 <style id="pv-css">
 /* ===== Katalog: opsi view (ukuran thumbnail + Details). Dibatasi ke #pgrid supaya tidak terpengaruh pilihan view Kasir ===== */
@@ -367,16 +394,43 @@ function stokNow(){
  $('pbody').innerHTML=`<div class="sk2"><div class="pfh"><h1 class="pt">Stok produk</h1><input id="sq" class="srch" placeholder="Cari produk atau varian" value="${esc(sq)}" oninput="sq=this.value;stokFill()" autocomplete="off"></div>
  <div class="bar chr">${chip('all','Semua',tr.length)}${chip('low','Menipis',lo)}${chip('out','Habis',ou)}${chip('ok','Aman',ok)}${cp?'<span class="chsep"></span>'+chip('prod','Sedang diproduksi',np,'cprod')+chip('krit','Kritis tanpa restok',nk,'ckrit'):''}</div>
  <div class="bar chr">${cchip('Semua',-1,'Semua jenis',tr.reduce((a,x)=>a+x.v.stock,0))}${SCN.map((n,i)=>cchip(n,i,n,cm[n])).join('')}</div></div>
- <div class="sk4" id="sk4"><div class="sk4h"><div class="rh"><h2>Stok per varian</h2><span class="muted" id="skn"></span></div>${cp?'<div class="lg4" aria-label="Warna tahapan produksi">'+PST.map(([k,l,c])=>'<span><i style="background:'+c+'"></i>'+l+'</span>').join('')+'</div>':''}<div class="hd4" id="hd4"></div></div><div class="sk4b" id="sbs"></div></div>`;
+ <div class="sk4" id="sk4"><div class="sk4h"><div class="rh"><h2>Stok per varian</h2><span class="muted" id="skn"></span></div>${cp?'<div class="lg4" aria-label="Warna tahapan produksi">'+PST.map(([k,l,c])=>'<span><i style="background:'+c+'"></i>'+l+'</span>').join('')+'</div>':''}</div><div class="hd4" id="hd4"></div><div class="sk4b" id="sbs"></div></div>`;
  stokFill()}
+/* ---------- Stok (PC): lebar kolom bisa digeser, judul kolom bisa diurut (urut berlaku di dalam tiap kartu produk) ---------- */
+const SKMIN={size:48,color:70,stk:90,prd:140};let SKW={size:64,color:110,stk:150,prd:400},SK={k:'',d:1};
+try{const w=JSON.parse(localStorage.getItem('positif_skw')||'null');if(w&&typeof w==='object')for(const k in SKMIN)if(+w[k]>=SKMIN[k]&&+w[k]<=1200)SKW[k]=+w[k]}catch(e){}
+const skCols=(cp,ed)=>{const c=[['size','Ukuran'],['color','Warna'],['stk','Stok']];if(cp)c.push(['prd','Produksi']);if(ed)c.push(['','Ubah stok']);return c};
+const skGc=(cp,ed)=>{const c=skCols(cp,ed);return c.map(([k],i)=>i<c.length-1?SKW[k]+'px':(k===''?'minmax(190px,1fr)':'minmax(0,1fr)')).join(' ')};
+const skSave=()=>{try{localStorage.setItem('positif_skw',JSON.stringify(SKW))}catch(e){}};
+function skSort(k){if(Date.now()-(window._rzEnd||0)<200)return;const d0=(k==='stk'||k==='prd')?-1:1;
+ if(SK.k!==k)SK={k,d:d0};else if(SK.d===d0)SK.d=-d0;else SK={k:'',d:1};stokFill()}
+function skReset(){SKW={size:64,color:110,stk:150,prd:400};skSave();const b=$('sk4');if(b)b.style.setProperty('--gc',skGc(canProd(),can('stok_ubah')))}
+function skRz(e,k){if(e.button>0)return;e.preventDefault();e.stopPropagation();
+ const h=e.currentTarget,x0=e.clientX,w0=SKW[k],hd=$('hd4'),box=$('sk4'),cp=canProd(),ed=can('stok_ubah'),last=hd.lastElementChild,
+  slack=Math.max(0,last.getBoundingClientRect().width-(ed?190:0));
+ try{h.setPointerCapture(e.pointerId)}catch(_){}h.classList.add('on');document.body.classList.add('rzing');
+ const mv=ev=>{SKW[k]=Math.round(Math.max(SKMIN[k],Math.min(w0+slack,w0+ev.clientX-x0)));box.style.setProperty('--gc',skGc(cp,ed))},
+  up=()=>{h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);h.classList.remove('on');document.body.classList.remove('rzing');window._rzEnd=Date.now();skSave()};
+ h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up)}
+const SZO=['xxs','xs','s','m','l','xl','2xl','xxl','3xl','xxxl','4xl','5xl'];
+function skCmp(a,b,k,PM){
+ if(k==='stk')return a.stock-b.stock;
+ if(k==='prd')return((PM[a.id]||{}).tot||0)-((PM[b.id]||{}).tot||0);
+ const x=String(k==='size'?(a.size||''):(a.color||'')).trim(),y=String(k==='size'?(b.size||''):(b.color||'')).trim();
+ if(k==='size'){const i=SZO.indexOf(x.toLowerCase()),j=SZO.indexOf(y.toLowerCase());if(i>=0&&j>=0)return i-j;if(i>=0)return -1;if(j>=0)return 1}
+ return x.localeCompare(y,'id',{numeric:true})}
+function skHead(cp,ed){return skCols(cp,ed).map(([k,t],i,A)=>{const on=SK.k===k&&k,last=i===A.length-1;
+ return '<div class="hc'+(k?' sh':'')+(k==='' ?' r':'')+(on?' on':'')+'" role="columnheader"'+(k?' aria-sort="'+(on?(SK.d>0?'ascending':'descending'):'none')+'" title="Klik untuk mengurutkan" onclick="skSort(\''+k+'\')"':'')+'><span>'+t+'</span>'+(on?'<span class="mi sa">'+(SK.d>0?'arrow_drop_up':'arrow_drop_down')+'</span>':'')
+ +(last?'':'<i class="hrz" title="Geser untuk ubah lebar · klik 2x untuk reset" onpointerdown="skRz(event,\''+k+'\')" ondblclick="skReset()" onclick="event.stopPropagation()"></i>')+'</div>'}).join('')}
 function stokFill(){
  const cp=canProd(),ed=can('stok_ubah'),PM=prodMap(),ql=sq.trim().toLowerCase(),pq=v=>(PM[v.id]||{}).tot||0;
  const fo=v=>sf==='all'||(sf==='low'&&v.stock>0&&v.stock<=S.low)||(sf==='out'&&v.stock<1)||(sf==='ok'&&v.stock>S.low)||(sf==='prod'&&pq(v)>0)||(sf==='krit'&&v.stock<=S.low&&!pq(v));
  const L=[];S.products.forEach(p=>{if(sc!=='Semua'&&pcat(p)!==sc)return;const vs=p.variants.filter(v=>!isJ(v)&&(!ql||(p.name+' '+vl(v)+' '+bcv(v)).toLowerCase().includes(ql))&&fo(v));if(vs.length)L.push({p,vs})});
  L.sort((a,b)=>{const x=pcat(a.p),y=pcat(b.p);return x===y?a.p.name.localeCompare(b.p.name,'id'):x==='Lainnya'?1:y==='Lainnya'?-1:x.localeCompare(y,'id')});
- const gc='64px 110px 150px'+(cp?' minmax(0,1fr)':'')+(ed?' auto':'');
+ const gc=skGc(cp,ed);
  const w=$('sbs'),box=$('sk4');if(!w||!box)return;box.style.setProperty('--gc',gc);
- $('hd4').innerHTML='<span>Ukuran</span><span>Warna</span><span>Stok</span>'+(cp?'<span>Produksi</span>':'')+(ed?'<span class="r">Ubah stok</span>':'');
+ $('hd4').innerHTML=skHead(cp,ed);
+ if(SK.k)L.forEach(g=>{g.vs=g.vs.slice().sort((a,b)=>skCmp(a,b,SK.k,PM)*SK.d)});
  const row=(p,v)=>{const m=PM[v.id],kr=cp&&v.stock<=S.low&&!(m&&m.tot),va=v.size||(v.color?'–':'Standar');
   return '<div class="vr4'+(kr?' kr':'')+'"><span class="vw4"><b>'+esc(va)+'</b><span>'+esc(v.color||'–')+'</span></span>'+stok4(v)
   +(cp?'<span class="pd4">'+(kr?'<span class="nk4"><span class=mi>warning</span> Belum ada order produksi</span>':tahap4(m))+'</span>':'')
