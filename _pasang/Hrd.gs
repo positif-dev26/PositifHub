@@ -12,7 +12,7 @@
  * lalu Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone).
  * Setiap kode diubah: Deploy > Manage deployments > Edit > Version: New.
  */
-const HRD_V = 12;
+const HRD_V = 13;
 const KJ_V = 3; /* versi kontrak dengan kinerja.html */
 const POS_API = 'https://script.google.com/macros/s/AKfycbwUEqf4lS9mn3Gdyo3vpDmTl3u9gxQzIEIf83dJMeopMDDQpHu_-pcG9puoPFHfMOOBkA/exec';
 
@@ -136,7 +136,9 @@ const KJ_SH = {
   ck: ['KJ Ceklok', ['id', 'raw', 'kor', 'file', 'periode', 'by', 'at']],
   akt: ['KJ Aktivitas', ['id', 'tgl', 'kid', 'jenis', 'data', 'status', 'oleh', 'dev', 'cekBy', 'cekAt']],
   gaji: ['KJ Gaji', ['id', 'status', 'data', 'by', 'at', 'okBy', 'okAt']],
-  doc: ['KJ Dokumen', ['id', 'isi', 'jobs', 'meta', 'by', 'at']]
+  doc: ['KJ Dokumen', ['id', 'isi', 'jobs', 'meta', 'by', 'at']],
+  /* v13: jadwal harian yang diterbitkan Owner/Supervisor, dibaca HP staf supaya isinya sama persis */
+  jh: ['KJ Jadwal Terbit', ['id', 'tgl', 'ws', 'isi', 'by', 'at']]
 };
 const KJ_CFG_DEF = {
   loc: '',
@@ -175,6 +177,8 @@ function kinerja_(a, u) {
   if (act === 'prodSet') return kjProdSet_(p, u);
   /* v12: centang Jobdesk hari ini (tugas posisi / tanggung jawab) dari Jadwal Harian, tanpa PIN */
   if (act === 'centang') return kjCentang_(p, u);
+  /* v13: terbitkan jadwal harian (Owner, Admin, atau yang boleh memberi tugas di workshop ini) */
+  if (act === 'terbit') return kjTerbit_(p, u);
   const anyK = ['kinerja_input', 'kinerja_cek', 'kinerja_gaji'].some(function (k) { return has_(u, k); }) || peran_(u) === 'supervisor';
   if (!anyK) throw new Error('Akses ditolak: akun Anda tidak punya izin Gaji & Kinerja.');
   switch (act) {
@@ -871,7 +875,7 @@ function kjJadwal_(p, u) {
   });
   const sop = (so.sop || []).filter(function (x) { return kode[x.kode]; }).map(function (x) { return {kode: x.kode, judul: x.judul, langkah: x.langkah || [], baik: x.baik || ''}; });
   return {v: KJ_V, hrd: HRD_V, kar: kar.map(function (k) { return {id: String(k.id), nama: String(k.nama).trim(), posisi: String(k.posisi || k.bagian || '').trim(), akun: String(k.akun || ''), cek: kjJ_(k.cek, [])}; }),
-    jobs: doc.jobs || [], tj: tj, sop: sop,
+    jobs: doc.jobs || [], tj: tj, sop: sop, terbit: kjTerbitGet_(ws),
     akt: akt, libur: jh.libur || {}, kirim: jh.kirim || {}, hk: cfg.hariKerja || [1, 2, 3, 4, 5, 6],
     me: {kid: saya ? String(saya.id) : '', nama: saya ? saya.nama : '', beri: mapped && boleh_(u, 'beri', cfg), cek: mapped && boleh_(u, 'periksa', cfg), gaji: own, peran: own ? 'owner' : R},
     prod: kjProdGet_(ws)};
@@ -990,6 +994,36 @@ function kjCentang_(p, u) {
   const o = {id: kjId_(), tgl: now, kid: String(k.id), jenis: jenis, data: d, status: 'ok', oleh: k.nama, dev: u.user, cekBy: 'otomatis', cekAt: now};
   kjLock_(function () { kjAppend_('akt', [o]); });
   return {ok: 1, a: kjAktOut_(o)};
+}
+/* v13: jadwal terbit — satu baris per workshop per tanggal; yang dikirim ke HP hanya kemarin s.d. ke depan */
+function kjTerbitGet_(ws) {
+  const dari = kjDay_(new Date(Date.now() - 864e5).toISOString()), o = {};
+  kjRows_('jh', 60).forEach(function (r) {
+    if (String(r.ws) !== ws || String(r.tgl) < dari) return;
+    const isi = kjJ_(r.isi, null); if (isi) o[String(r.tgl)] = {isi: isi, by: r.by, at: r.at};
+  });
+  return o;
+}
+function kjTerbit_(p, u) {
+  const ws = REQ.ws; if (!ws) throw new Error('Workshop jadwal belum diatur.');
+  const cfg = kjCfg_();
+  let boleh = owner_(u) || peran_(u) === 'admin';
+  if (!boleh) { try { boleh = kjGud_(u, cfg) === ws && boleh_(u, 'beri', cfg); } catch (e) { boleh = false; } }
+  if (!boleh) throw new Error('Akun ini tidak boleh menerbitkan jadwal.');
+  const tgl = String(p.tgl || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(tgl)) throw new Error('Tanggal jadwal tidak valid.');
+  if (!p.isi || !Array.isArray(p.isi.tim)) throw new Error('Isi jadwal kosong.');
+  const isi = JSON.stringify(p.isi);
+  if (isi.length > 48000) throw new Error('Jadwal terlalu besar untuk diterbitkan (' + isi.length + ' huruf).');
+  const now = new Date().toISOString(), id = ws + '|' + tgl;
+  kjLock_(function () {
+    kjPut_('jh', {id: id, tgl: tgl, ws: ws, isi: isi, by: u.name, at: now});
+    /* jadwal lebih dari 30 hari dibuang supaya lembarnya tetap ringan */
+    const batas = kjDay_(new Date(Date.now() - 30 * 864e5).toISOString()), sh = kjSheet_('jh');
+    kjRows_('jh').filter(function (r) { return String(r.tgl) < batas; }).map(function (r) { return r._r; }).sort(function (a, b) { return b - a; })
+      .forEach(function (r) { sh.deleteRow(r); });
+  });
+  return {ok: 1, tgl: tgl, by: u.name, at: now};
 }
 function kjLibur_(p, u) {
   butuh_(u, 'beri');
