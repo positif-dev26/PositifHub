@@ -1795,6 +1795,8 @@ function wsFilter() {
 /* ---------- akses harga: izin per akun di Pengaturan Positif POS (Pengguna → izin "Kaos Custom: lihat harga & total" / "cetak faktur") ---------- */
 function aksesKu() {
   if (S.user && S.user.role === 'pemilik') return { lihat: true, faktur: true };
+  // sesi dari server Kaos Custom terbaru membawa tanda harga/faktur (dari izin akun POS saat login)
+  if (S.user && S.user.harga != null) return { lihat: !!S.user.harga, faktur: !!S.user.faktur };
   const m = posMe(); if (!m) return { lihat: false, faktur: false };
   if (m.role === 'owner') return { lihat: true, faktur: true };
   const p = m.perm || [], f = p.indexOf('kc_faktur') > -1;
