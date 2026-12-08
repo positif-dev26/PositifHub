@@ -175,6 +175,34 @@ td .sch{font-size:12px;padding:1px 8px}
  .kdots button:active::before{opacity:1}
 }
 .kbar{display:none}
+/* dropdown pilih workshop (PC) */
+.kbm{position:fixed;z-index:40;min-width:220px;max-width:min(380px,92vw);max-height:60vh;overflow:auto;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 34px -8px rgba(0,0,0,.6)}
+.kbmi{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;padding:8px 10px;border-radius:8px;font:500 14px/1.2 Barlow,sans-serif;color:var(--text);cursor:pointer}
+.kbmi:hover,.kbmi:focus-visible{background:color-mix(in srgb,var(--text) 9%,transparent)}
+.kbmi.on{font-weight:700}
+.kbmi .kbn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kbmi i{flex:none;width:9px;height:9px;border-radius:50%}
+.kbmi .ms{flex:none;width:20px;font-family:'Material Symbols Sharp'!important;font-weight:400;font-size:18px;line-height:1;letter-spacing:normal;text-transform:none;white-space:nowrap;overflow:hidden;font-feature-settings:'liga';-webkit-font-feature-settings:'liga'}
+/* ===== PC: Riwayat > Aktivitas — bar tipis nempel di bawah nav: nama workshop (teks), lalu semua nama kartu dengan garis indikator; posisi & lebar mengikuti kolom isi ===== */
+@media(min-width:761px){
+ .kbar.on{display:flex;position:fixed;height:34px;gap:6px;padding:0 16px;z-index:6;box-sizing:border-box;background:color-mix(in srgb,var(--sc) 10%,var(--card));border:1px solid color-mix(in srgb,var(--sc) 45%,transparent);border-top:0;border-radius:0 0 12px 12px;box-shadow:0 8px 12px -10px rgba(0,0,0,.8)}
+ .kbar button{all:unset;box-sizing:border-box;position:relative;flex:1 1 0;min-width:0;height:34px;display:flex;align-items:center;justify-content:center;padding:0 8px;cursor:pointer;color:var(--sc);transition:flex-grow .22s ease}
+ .kbar button::before{content:"";position:absolute;left:4px;right:4px;bottom:0;height:2px;border-radius:2px 2px 0 0;background:var(--sc);opacity:.3;transition:opacity .2s}
+ .kbar button:hover::before{opacity:.7}
+ .kbar button span{font:600 14px/1 Barlow,sans-serif;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.7;transition:opacity .2s}
+ .kbar button:hover span{opacity:1}
+ .kbar button.on{flex-grow:2}
+ .kbar button.on::before{opacity:1}
+ .kbar button.on span{opacity:1}
+ .kbar button:focus-visible{outline:2px solid var(--sc);outline-offset:-2px;border-radius:6px}
+ .kbar button.kbw{flex:0 1 auto;max-width:34%;width:auto;margin-right:8px;padding:0 4px 0 0;gap:2px;color:var(--text)}
+ .kbar button.kbw::before{display:none}
+ .kbar button.kbw::after{content:"";position:absolute;right:-8px;top:50%;height:18px;width:1px;margin-top:-9px;background:color-mix(in srgb,var(--sc) 55%,transparent)}
+ .kbar button.kbw.f{color:var(--wc,var(--text))}
+ .kbar button.kbw:hover{color:var(--wc,var(--acc,#d4ff3f))}
+ .kbar button.kbw .kbwt{opacity:1}
+ .kbar button.kbw .ms{font-family:'Material Symbols Sharp'!important;font-weight:400;font-size:22px;line-height:1;letter-spacing:normal;text-transform:none;white-space:nowrap;overflow:visible;text-overflow:clip;opacity:1;flex:none;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;font-feature-settings:'liga';-webkit-font-feature-settings:'liga'}
+}
 /* ===== HP: kartu tahap lega (tinggi mengikuti isi, tanpa snap & tanpa scroll di dalam kartu). Desktop tidak tersentuh ===== */
 @media(max-width:760px){
  html:has(#pbody .sbs.kb){scroll-snap-type:none!important}
@@ -754,14 +782,14 @@ function kdInit(){kdPos();let d=document.querySelector('.kdots');const cs=docume
 let kbOn=false,kbR=0,kbCur='';const kbH=30;
 const kbCards=()=>{const v=[...document.querySelectorAll('#pbody .vkcard')];return v.length?v:[...document.querySelectorAll('#pbody .sbs.kb>.sb')]};
 function kbTop(){let h=0,y=4;for(let k=0;k<4;k++){let e=document.elementFromPoint(innerWidth/2,y),m=0;while(e&&e!==document.body&&e!==document.documentElement){if(!e.closest('.kbar,.ctbar,.thf')){const p=getComputedStyle(e).position;if(p==='fixed'||p==='sticky')m=Math.max(m,e.getBoundingClientRect().bottom)}e=e.parentElement}if(m<=h)break;h=m;y=h+3}return h||parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hh'))||52}
-function kbBar(cs){let b=document.querySelector('.kbar');if(!b){b=document.createElement('div');b.className='kbar';b.setAttribute('role','navigation');b.setAttribute('aria-label','Pindah kartu tahap');b.onclick=ev=>{const x=ev.target.closest('button');if(!x)return;if(x.classList.contains('kbw'))gwOpen();else kbGo(+x.dataset.i)};document.body.appendChild(b)}
+function kbBar(cs){let b=document.querySelector('.kbar');if(!b){b=document.createElement('div');b.className='kbar';b.setAttribute('role','navigation');b.setAttribute('aria-label','Pindah kartu tahap');b.onclick=ev=>{const x=ev.target.closest('button');if(!x)return;if(x.classList.contains('kbw'))kbwGo(x);else kbGo(+x.dataset.i)};document.body.appendChild(b)}
  const sig=cs.map(c=>c.dataset.st||c.dataset.kn).join('|');
  if(b.dataset.sig!==sig){b.dataset.sig=sig;b.innerHTML=cs.map((c,i)=>{const t=c.querySelector('.sbt b'),n=c.dataset.kn||(t&&t.lastChild?t.lastChild.textContent:'Kartu '+(i+1));return '<button type="button" data-i="'+i+'" aria-label="'+n.replace(/"/g,'')+'" style="'+(c.dataset.kn?'--sc:'+c.style.getPropertyValue('--sc'):(c.getAttribute('style')||''))+'"><span>'+esc(n)+'</span></button>'}).join('')}
  /* tombol ganti workshop: tetap ada di bar ini, jadi tidak perlu scroll ke atas */
  const L=pgList();let w=b.querySelector('.kbw');
- if(L.length>2&&pst==='alur'){const cur=(L.find(x=>x[0]===pg)||L[0])[1];
+ if(L.length>2&&(pst==='alur'||(pst==='selesai'&&rwT==='akt'))){const cur=(L.find(x=>x[0]===pg)||L[0])[1];
   if(!w){w=document.createElement('button');w.type='button';w.className='kbw';b.insertBefore(w,b.firstChild)}
-  if(!w.dataset.h){w.dataset.h=1;w.innerHTML=MS('warehouse')}
+  const pcw=!matchMedia('(max-width:760px)').matches,hk=(pcw?'p|'+cur:'m');if(w.dataset.h!==hk){w.dataset.h=hk;w.innerHTML=pcw?'<span class="kbwt">'+esc(cur)+'</span>'+MS('expand_more'):MS('warehouse')}
   w.classList.toggle('f',pg!=='Semua');w.style.setProperty('--wc',wcol(pg)||'');w.title='Workshop: '+cur;w.setAttribute('aria-label','Ganti workshop. Sekarang: '+cur)}else if(w)w.remove();
  return b}
 /* warna workshop/makloon: palet sendiri (beda dari warna tahap di SC), urut sesuai daftar; bisa di-override lewat field "col" di data workshop */
@@ -770,18 +798,37 @@ const wcol=id=>{if(!id||id==='Semua')return '';const g=GL().find(x=>x.id===id);i
 const pgList=()=>[['Semua',LN()==='kaos'?'Semua workshop & makloon':'Semua workshop']].concat(GL().concat(mkList().map(m=>({id:m.id,name:'Makloon '+m.name}))).map(g=>[String(g.id),g.name]));
 function gwOpen(){if(wsLock())return toast('Workshop dikunci sesuai akun Anda: '+gname(pg)+'.',1);let m=$('gw');if(!m){m=document.createElement('div');m.id='gw';m.className='modal';m.onclick=ev=>{if(ev.target===m){gwClose();return}const b=ev.target.closest('.gwb');if(b)gwPick(b.dataset.id)};m.innerHTML='<div class="card gwc" role="dialog" aria-modal="true" aria-label="Pilih workshop"></div>';document.body.appendChild(m)}
  m.firstChild.innerHTML='<h2 style="margin:0 0 8px;font-size:22px">Pilih workshop</h2>'+pgList().map(([id,n])=>'<button type="button" class="gwb'+(id===pg?' on':'')+'" data-id="'+esc(id)+'">'+(id===pg?MS('check'):'<span class="ms"></span>')+'<span>'+esc(n)+'</span>'+(wcol(id)?'<i class="gwd" style="background:'+wcol(id)+'"></i>':'')+'</button>').join('');m.classList.add('on')}
+/* PC: workshop dipilih lewat dropdown langsung di bawah tombol (HP tetap popup) */
+function kbmClose(){const m=document.querySelector('.kbm');if(m)m.remove();const w=document.querySelector('.kbar .kbw');if(w)w.setAttribute('aria-expanded','false')}
+function kbwGo(w){if(matchMedia('(max-width:760px)').matches)return gwOpen();
+ if(wsLock())return toast('Workshop dikunci sesuai akun Anda: '+gname(pg)+'.',1);
+ if(document.querySelector('.kbm')){kbmClose();return}
+ const bar=w.closest('.kbar'),r=w.getBoundingClientRect(),m=document.createElement('div');
+ m.className='kbm';m.setAttribute('role','menu');
+ m.innerHTML=pgList().map(([id,n])=>'<button type="button" role="menuitem" class="kbmi'+(id===pg?' on':'')+'" data-id="'+esc(id)+'">'+(id===pg?MS('check'):'<span class="ms"></span>')+'<span class="kbn">'+esc(n)+'</span>'+(wcol(id)?'<i style="background:'+wcol(id)+'"></i>':'')+'</button>').join('');
+ m.onclick=ev=>{const b=ev.target.closest('.kbmi');if(!b)return;kbmClose();gwPick(b.dataset.id)};
+ document.body.appendChild(m);m.style.top=Math.round(bar.getBoundingClientRect().bottom+4)+'px';m.style.left=Math.round(r.left-4)+'px';w.setAttribute('aria-expanded','true')}
+document.addEventListener('mousedown',e=>{if(document.querySelector('.kbm')&&!(e.target.closest&&e.target.closest('.kbm,.kbw')))kbmClose()});
+addEventListener('scroll',()=>{if(document.querySelector('.kbm'))kbmClose()},{passive:true});
+addEventListener('resize',kbmClose);
+addEventListener('keydown',e=>{if(e.key==='Escape')kbmClose()});
 function gwClose(){const m=$('gw');if(m)m.classList.remove('on')}
-function gwPick(id){const st=kbCur;gwClose();if(id===pg)return;pg=id;flowView();const i=[...document.querySelectorAll('#pbody .sbs.kb>.sb')].findIndex(c=>c.dataset.st===st);if(i>=0)requestAnimationFrame(()=>kbGo(i))}
+function gwPick(id){const st=kbCur;gwClose();if(id===pg)return;pg=id;
+ if(pst==='selesai'){const n=(document.querySelector('.kbar button.on span')||{}).textContent;rwFill();const i=kbCards().findIndex(c=>c.dataset.kn===n);if(i>=0)requestAnimationFrame(()=>kbGo(i));else kbUpd();return}
+ flowView();const i=[...document.querySelectorAll('#pbody .sbs.kb>.sb')].findIndex(c=>c.dataset.st===st);if(i>=0)requestAnimationFrame(()=>kbGo(i))}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&$('gw')&&$('gw').classList.contains('on'))gwClose()});
 function kbUpd(){kbR=0;const cs=kbCards();let b=document.querySelector('.kbar');
- if(!cs.length||!matchMedia('(max-width:760px)').matches||document.querySelector('.modal.on')){if(b)b.classList.remove('on');return}
+ const kbPC=!matchMedia('(max-width:760px)').matches;
+ if(!cs.length||(kbPC&&pst!=='selesai')||document.querySelector('.modal.on')){if(b)b.classList.remove('on');return}
  const T=Math.round(kbTop());document.documentElement.style.setProperty('--kbT',T+'px');
  b=kbBar(cs);
  const f0=cs[0].getBoundingClientRect().top,noHead=!cs[0].matches('.sb')&&!document.querySelector('#pbody .pfh');
  /* halaman tanpa judul besar (Selesai, Reject): bar baru boleh muncul setelah benar-benar digulung, bukan saat di posisi paling atas */
  if(f0>T+kbH+18||(noHead&&(scrollY<=2||f0>T+2))||cs[cs.length-1].getBoundingClientRect().bottom<T+kbH){b.classList.remove('on');return}
  let a=0;cs.forEach((c,i)=>{if(c.getBoundingClientRect().top<=T+kbH+18)a=i});kbCur=cs[a].dataset.st;
- b.style.top=T+'px';b.style.setProperty('--sc',getComputedStyle(cs[a]).getPropertyValue('--sc'));
+ b.style.top=T+'px';
+ if(kbPC){const r=$('pbody').getBoundingClientRect();b.style.left=Math.round(r.left)+'px';b.style.right=Math.round(document.documentElement.clientWidth-r.right)+'px'}else{b.style.left='';b.style.right=''}
+ b.style.setProperty('--sc',getComputedStyle(cs[a]).getPropertyValue('--sc'));
  [...b.querySelectorAll('button[data-i]')].forEach((x,i)=>{x.classList.toggle('on',i===a);if(i===a)x.setAttribute('aria-current','true');else x.removeAttribute('aria-current')});
  b.classList.add('on')}
 function kbGo(i){const c=kbCards()[i];if(!c)return;const T=Math.round(kbTop()),y=c.getBoundingClientRect().top+scrollY-T-kbH-8;scrollTo({top:Math.max(0,y),behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
@@ -1486,7 +1533,7 @@ function rwFillL(){const B=$('rwl');if(!B)return;const L=window.RWL||[];
  const multi=window.RWM,G={},ord=[];L.forEach(e=>{const k=rwG==='orang'?(e.by||'(tanpa nama)'):rwG==='tahap'?RWK[e.k][0]:(multi?new Date(e.d).toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long'}):'Semua aktivitas');if(!G[k]){G[k]=[];ord.push(k)}G[k].push(e)});
  if(rwG==='orang')ord.sort((x,y)=>G[y].length-G[x].length||x.localeCompare(y,'id'));
  const row=e=>{const K=RWK[e.k];return '<div class="rwr'+(RWX[e.k]?' rwx':'')+'"><span class="rwt">'+rwTm(e.d,multi)+'</span><span class="rwk" style="--c:'+K[2]+'">'+MS(K[1])+K[0]+'</span><span class="rwp"><b>'+esc(e.nm)+'</b><small>'+esc(e.no)+' · '+esc(e.ws)+'</small></span><span class="rwq">'+(e.q?dzf(e.q):'-')+'</span><span class="rwa">'+esc(rwAr(e))+'</span><span class="rwby">'+MS('person')+esc(e.by||'-')+'</span><span class="rwn">'+esc(e.note||'')+'</span><button type="button" class="jh" onclick="showHist(\''+esc(e.j.id)+'\')" title="Riwayat order ini" aria-label="Riwayat order ini">'+HIC+'</button></div>'};
- B.innerHTML=ord.map(k=>{const A=G[k],tq2=A.reduce((s,e)=>s+(e.k==='reject'?0:e.q),0),nx=A.filter(e=>RWX[e.k]).length;return '<div class="card rwg"><div class="rwgh"><b>'+esc(k)+'</b><span class="muted">'+A.length+' aktivitas'+(tq2?' · '+dzf(tq2):'')+(nx?' · <span class="rwxt">'+nx+' perlu dicek</span>':'')+'</span></div>'+A.slice(0,300).map(row).join('')+(A.length>300?'<p class="muted">Menampilkan 300 terbaru. Persempit tanggal atau pencarian.</p>':'')+'</div>'}).join('')}
+ B.innerHTML=ord.map(k=>{const A=G[k],tq2=A.reduce((s,e)=>s+(e.k==='reject'?0:e.q),0),nx=A.filter(e=>RWX[e.k]).length;return '<div class="card rwg vkcard" data-kn="'+esc(k)+'" style="'+(rwG==='tahap'?'--sc:'+RWK[A[0].k][2]:scv('selesai'))+'"><div class="rwgh"><b>'+esc(k)+'</b><span class="muted">'+A.length+' aktivitas'+(tq2?' · '+dzf(tq2):'')+(nx?' · <span class="rwxt">'+nx+' perlu dicek</span>':'')+'</span></div>'+A.slice(0,300).map(row).join('')+(A.length>300?'<p class="muted">Menampilkan 300 terbaru. Persempit tanggal atau pencarian.</p>':'')+'</div>'}).join('');kbInit()}
 
 boot();
 /* ikon silang (×) di pojok kanan atas setiap popup menu Produksi yang belum punya tombol tutup.
