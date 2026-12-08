@@ -253,6 +253,8 @@ var kG=function(k){return k.gud||D.cfg.loc||''};
 var sTg=function(){return D.akt.filter(function(a){return a.jenis==='setor'&&(a.st==='tunggu'||a.st==='proses')})};
 /* v7: semua isian (setor, hasil, tugas, kegiatan) menunggu diperiksa; laporan supervisor diperiksa Owner */
 var PERIKSA=['setor','hasil','tugas','kegiatan','kerja'];
+/* v11: SKOR=false → mode sederhana: gaji dari ceklok saja (nilai A–D, Rekap unit, SOP/tanggung jawab disembunyikan). Ubah ke true untuk menyalakan lagi. */
+var SKOR=false;
 function isSpv(k){return /supervisor/i.test(String((k||{}).posisi||''))}
 function bisaPeriksa(a){return !!D.me.gaji||!isSpv(D.K[a.kid])}
 function nPeriksa(){return D.akt.filter(function(a){return a.st==='tunggu'&&PERIKSA.indexOf(a.jenis)>=0&&D.K[a.kid]&&bisaPeriksa(a)}).length}
@@ -330,7 +332,7 @@ function tabs(){var m=D.me,t=[];
   if(m.lintas)return [['hasil','Setoran',sTg().length]];
   if(m.input)t.push(['jobdesk','Jobdesk']);
   if(m.cek||m.gaji)t.push(['hasil','Hasil kerja',nPeriksa()]);
-  if(m.cek||m.gaji)t.push(['unit','Rekap unit']);
+  if(SKOR&&(m.cek||m.gaji))t.push(['unit','Rekap unit']);
   if(m.gaji)t.push(['rekap','Gaji &amp; Tunjangan']);
   t.push(['peraturan','Peraturan']);
   if(m.gaji||m.karyawan)t.push(['atur','Atur']);
@@ -399,12 +401,13 @@ function nilai(kid,w,ck,ovr,ckAll){
   return{H:H,M:Mt,J:J,g:g,s:s,fl:fl,U:U,T:T,r:r,bag:bag,rj:rj,pct:pct,nm:nm,uji:masaUji(w),man:man,why:ovr.why||'',unit:k.unit||'',poin:poin}}
 /* rincian uang satu karyawan */
 function bayar(k,x,n,o){var c=D.cfg,u=+k.upah||0,tepat=x?Math.max(0,(+x.hadir||0)-(+x.telat||0)):0,sis=k._sis||sistemOf(k),bor=null;
-  var jamU=x?x.jam*u:0,mk=x?x.makan:0,th=x&&(+x.telat||0)<=(+c.telatMaks||0)?(+c.hadir[Math.min(6,tepat)]||0):0;
+  var hd=x?(+x.hadir||0):0,jamU=x?Math.round((x.jamPas!=null?x.jamPas:x.jam)*u):0,mk=x?x.makan:0,th=x?(SKOR?((+x.telat||0)<=(+c.telatMaks||0)?(+c.hadir[Math.min(6,tepat)]||0):0):(+c.hadir[Math.min(6,hd)]||0)):0;
   var tkAsli=x?(+c.kerja[n.g]||0):0,tk=x?(n.uji?(+c.kerja.A||0):tkAsli):0,bn=+((o||{}).bonus)||0;
   /* borongan: upah dari jahitan disetujui × tarif kategori; tim dibayar sekali (di anggota pertama) */
   if(sis==='borongan'){bor=k._bor||borongan(k,RW);jamU=bor.kepala?bor.total:0}
+  if(!SKOR){tk=0;tkAsli=0}
   if(c.tunjOn===false){th=0;tk=0;tkAsli=0}
-  return{u:u,sis:sis,bor:bor,tepat:tepat,jamU:jamU,mk:mk,th:th,tk:tk,tkAsli:tkAsli,bn:bn,t:jamU+mk+th+tk+bn}}
+  return{u:u,sis:sis,bor:bor,tepat:tepat,hd:hd,jamU:jamU,mk:mk,th:th,tk:tk,tkAsli:tkAsli,bn:bn,t:jamU+mk+th+tk+bn}}
 function kBayar(k,sv){return sv?Object.assign({},k,{upah:sv.upah,_sis:sv.sis||'jam',_bor:sv.bor||null}):k}
 var gH=function(g){return '<span class="grade g'+g+'">'+g+'</span>'};
 var bH=function(v){return '<span class="bck b'+v+'">'+LBK[v]+'</span>'};
@@ -437,8 +440,8 @@ function vOrang(){aktif();
     +'<label class="f">Reject / rusak (pcs)</label>'+stepH('hr',0)+'<input id="hk" placeholder="Keterangan (opsional)"><button class="btn pri big" onclick="simpanHasil()">Simpan hasil</button><div class="mu" style="font-size:12px">Hasil diperiksa '+(isSpv(k)?'Owner':'supervisor')+' sebelum masuk nilai.</div></div></div>';
   if(k.kerja.indexOf('qc')>=0)h+='<div class="sec"><button class="btn big" onclick="rejOpen()">+ Catat reject (QC)</button></div>';
   h+='<div id="secTugas">'+tugasH(k)+'</div>';
-  h+='<div id="secTerjadi">'+terjadiH(k)+'</div>';
-  h+=lainH();
+  if(SKOR){h+='<div id="secTerjadi">'+terjadiH(k)+'</div>';
+  h+=lainH()}
   if(k.jobdesk)h+='<div class="sec"><h2>Jobdesk</h2><div class="card mu" style="white-space:pre-line">'+esc(k.jobdesk)+'</div></div>';
   h+='<div class="sec"><h2>Catatan hari ini</h2><div class="card tl" id="secCat">'+catH(k)+'</div></div>';
   return h}
@@ -689,7 +692,7 @@ function hLembar(){var k=D.K[HK];if(!k){HS='laporan';return hLaporan()}if(!HW)HW
 
 /* ---- menu Peraturan → SOP & Tanggung jawab ---- */
 var PT='doc';
-function perTab(){return '<div class="seg">'+[['doc','Peraturan & Jobdesk'],['sop','SOP & Tanggung jawab']].map(function(b){return '<button class="'+(PT===b[0]?'on':'')+'" onclick="PT=\''+b[0]+'\';render()">'+b[1]+'</button>'}).join('')+'</div>'}
+function perTab(){if(!SKOR){PT='doc';return ''}return '<div class="seg">'+[['doc','Peraturan & Jobdesk'],['sop','SOP & Tanggung jawab']].map(function(b){return '<button class="'+(PT===b[0]?'on':'')+'" onclick="PT=\''+b[0]+'\';render()">'+b[1]+'</button>'}).join('')+'</div>'}
 function kNama(id){return (D.K[id]||{}).nama||'(lain workshop)'}
 function vSop(){var S=SOPD(),own=!!D.me.gaji,dv=[...new Set((S.divisi||[]).concat((S.tj||[]).map(function(t){return t.divisi})))].filter(Boolean);
   var h=perTab()+'<div class="row" style="margin-bottom:12px"><h1 style="font-size:32px">SOP &amp; Tanggung jawab</h1><span class="mu" style="font-size:13px">'+(S.tj||[]).length+' tanggung jawab · '+(S.sop||[]).length+' SOP'+(S.by?' · diubah '+esc(S.by):S.bawaan?' · draf awal':'')+'</span><span class="sp"></span>'
@@ -903,17 +906,17 @@ function vRekap(){if(!RW)RW=mingguBawaan();
   if(RG.loading)return '<div class="load">Memuat rekap…</div>';
   if(!ckMuat(RW))return '<div class="load">Memuat ceklok…</div>';
   if(RG.status!=='final'&&CKD.raw&&Object.keys(CKD.raw).length)RG.data.ck=ckSemua(RW);
-  var G=RG.data,ck=G.ck||{},ov=G.ov||{},fin=RG.status==='final',S=fin&&G.nilai?G.nilai:null,uji=D.cfg.tunjOn===false?0:masaUji(RW),a=aturan(),adaCk=!!(G.file||CKD.file),TJ=D.cfg.tunjOn!==false;
+  var G=RG.data,ck=G.ck||{},ov=G.ov||{},fin=RG.status==='final',S=fin&&G.nilai?G.nilai:null,uji=!SKOR||D.cfg.tunjOn===false?0:masaUji(RW),a=aturan(),adaCk=!!(G.file||CKD.file),TJ=D.cfg.tunjOn!==false;
   var gs=[...new Set(D.kar.map(kG))].filter(Boolean),K=D.kar.filter(function(k){return !RF||kG(k)===RF});
   var sum={t:0,pok:0,th:0,tk:0,mk:0,fl:0},cnt={A:0,B:0,C:0,D:0},rows='';
   K.forEach(function(k){var x=ck[k.id],o=ov[k.id]||{},n=nilai(k.id,RW,x,o,ck),sv=S&&S[k.id]&&S[k.id].v===4?S[k.id]:null;if(sv)n=Object.assign(n,sv);
-    var b=bayar(kBayar(k,sv),x,n,o),fl=n.fl.slice();if(b.sis!=='borongan'&&!b.u)fl.push('upah/jam kosong');if(b.bor&&b.bor.kepala&&b.bor.tanpa.length)fl.push('tarif kosong: '+b.bor.tanpa.join(', '));if(G.file&&!x)fl.push('tidak ada di ceklok');if(x&&x.kurang)fl.push(x.kurang+' hari ceklok kurang');if(x&&x.ajuan)fl.push('ajuan koreksi');
+    var b=bayar(kBayar(k,sv),x,n,o),fl=SKOR?n.fl.slice():[];if(b.sis!=='borongan'&&!b.u)fl.push('upah/jam kosong');if(b.bor&&b.bor.kepala&&b.bor.tanpa.length)fl.push('tarif kosong: '+b.bor.tanpa.join(', '));if(G.file&&!x)fl.push('tidak ada di ceklok');if(x&&x.kurang)fl.push(x.kurang+' hari ceklok kurang');if(x&&x.ajuan)fl.push('ajuan koreksi');
     sum.t+=b.t;sum.pok+=b.jamU;sum.th+=b.th;sum.tk+=b.tk;sum.mk+=b.mk;cnt[n.g]++;if(fl.length)sum.fl++;
     var sel=function(f,v){return fin?bH(v):'<select class="bsel b'+v+'" onclick="event.stopPropagation()" onchange="ovr(\''+k.id+'\',\''+f+'\',this.value)" aria-label="'+f+' '+esc(k.nama)+'">'+['B','C','K'].map(function(z){return '<option value="'+z+'"'+(z===v?' selected':'')+'>'+LBK[z]+'</option>'}).join('')+'</select>'+(n.man.indexOf(f)>=0?'<span class="mu" title="diubah manual"> <span class=mi>edit</span></span>':'')};
     rows+='<tr class="rk'+(RD===k.id?' on':'')+'" onclick="RD=\''+k.id+'\';render()"><td><b>'+esc(k.nama)+'</b><div class="mu" style="font-size:12px">'+esc(k.unit||k.bagian||'')+(RF?'':' · '+esc(gN(kG(k)).replace('Workshop ','')))+'</div></td>'
-     +'<td class="num">'+(x?x.hadir:'-')+'</td><td class="num">'+(x?nf(x.jam):'-')+'</td><td class="num'+(x&&x.telat>D.cfg.telatMaks?' warn':'')+'">'+(x?x.telat:'-')+'</td>'
-     +'<td>'+sel('H',n.H)+(n.r!=null?'<div class="mu" style="font-size:11px">'+Math.round(n.r)+'%</div>':'')+'</td><td>'+sel('M',n.M)+'<div class="mu" style="font-size:11px">reject '+n.rj+'</div></td><td>'+sel('J',n.J)+'</td><td>'+gH(n.g)+'</td>'
-     +'<td class="num">'+(b.sis==='borongan'?(b.bor.kepala?rp(b.jamU)+'<div class="mu" style="font-size:11px">borongan '+nf(b.bor.pcs)+' pcs'+(b.bor.M.length>1?' · tim':'')+'</div>':'<span class="mu" style="font-size:12px">ikut tim<br>'+esc(b.bor.M[0].nama)+'</span>'):b.u?rp(b.jamU):'<span class="warn">—</span>')+'</td><td class="num">'+rp(b.mk)+'</td>'+(TJ?'<td class="num">'+rp(b.th)+'</td><td class="num">'+rp(b.tk)+(n.uji&&b.tk!==b.tkAsli?'<div class="mu" style="font-size:11px">biasa '+rp(b.tkAsli)+'</div>':'')+'</td>':'')
+     +'<td class="num">'+(x?x.hadir:'-')+'</td><td class="num">'+(x?nf(x.jam):'-')+'</td><td class="num'+(SKOR&&x&&x.telat>D.cfg.telatMaks?' warn':'')+'">'+(x?x.telat:'-')+'</td>'
+     +(!SKOR?'':'<td>'+sel('H',n.H)+(n.r!=null?'<div class="mu" style="font-size:11px">'+Math.round(n.r)+'%</div>':'')+'</td><td>'+sel('M',n.M)+'<div class="mu" style="font-size:11px">reject '+n.rj+'</div></td><td>'+sel('J',n.J)+'</td><td>'+gH(n.g)+'</td>')
+     +'<td class="num">'+(b.sis==='borongan'?(b.bor.kepala?rp(b.jamU)+'<div class="mu" style="font-size:11px">borongan '+nf(b.bor.pcs)+' pcs'+(b.bor.M.length>1?' · tim':'')+'</div>':'<span class="mu" style="font-size:12px">ikut tim<br>'+esc(b.bor.M[0].nama)+'</span>'):b.u?rp(b.jamU):'<span class="warn">—</span>')+'</td><td class="num">'+rp(b.mk)+'</td>'+(TJ?'<td class="num">'+rp(b.th)+'</td>'+(SKOR?'<td class="num">'+rp(b.tk)+(n.uji&&b.tk!==b.tkAsli?'<div class="mu" style="font-size:11px">biasa '+rp(b.tkAsli)+'</div>':'')+'</td>':''):'')
      +'<td onclick="event.stopPropagation()">'+(fin?rp(b.bn):'<input class="sm" style="width:90px" type="number" min="0" step="1000" value="'+(o.bonus||'')+'" onchange="ovr(\''+k.id+'\',\'bonus\',this.value)" aria-label="Bonus '+esc(k.nama)+'">')+'</td>'
      +'<td class="num"><b style="font:700 17px Barlow Condensed">'+rp(b.t)+'</b></td><td>'+fl.map(function(f){return '<span class="flag"><span class=mi>warning</span> '+esc(f)+'</span>'}).join(' ')+'</td></tr>'});
   var ms=ckMasalah(RW),tahan=!fin&&(ms.merah||ms.ajuan);
@@ -925,10 +928,10 @@ function vRekap(){if(!RW)RW=mingguBawaan();
    +(RS==='ceklok'?vCkTabel(RW,'owner'):'')+'@@REKAP@@'
    +(uji?'<div class="card" style="margin-bottom:12px;border-color:#3d4d12;background:#11160a"><b style="color:var(--ac)">Masa uji minggu '+uji+' dari '+a.uN+'.</b> <span style="color:#dfe9b8">Nilai dihitung dan ditunjukkan, tapi tunjangan kinerja dibayar seperti nilai A (Peraturan Bab 4).</span></div>':'')
    +(adaCk?'<div class="mu" style="font-size:13px;margin-bottom:8px">Ceklok: '+esc(CKD.file||G.file)+' · '+esc(CKD.periode||G.periode||'')+'</div>':'<div class="card warn" style="margin-bottom:12px">Unggah file ceklok mesin (bisa file bulanan) untuk menghitung jam dan uang makan minggu ini (Sabtu–Jumat).</div>')
-   +totalWsH(sum.t,K.length)+'<div class="g2" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:12px"><div class="stat"><small>TOTAL GAJI</small><b style="color:var(--ac)">'+rp(sum.t)+'</b></div><div class="stat"><small>'+(D.cfg.sistemUpah==='borongan'?'UPAH POKOK / BORONGAN':'UPAH POKOK')+'</small><b>'+rp(sum.pok)+'</b></div>'+(TJ?'<div class="stat"><small>TUNJ. KEHADIRAN</small><b>'+rp(sum.th)+'</b></div><div class="stat"><small>TUNJ. KINERJA</small><b>'+rp(sum.tk)+'</b></div>':'')+'<div class="stat"><small>UANG MAKAN</small><b>'+rp(sum.mk)+'</b></div><div class="stat"><small>NILAI A / B / C / D</small><b>'+cnt.A+' / '+cnt.B+' / '+cnt.C+' / '+cnt.D+'</b></div><div class="stat"><small>PERLU DICEK</small><b class="warn">'+sum.fl+'</b></div></div>'
-   +'<div class="rkw"><div class="scroll" style="flex:999 1 640px;min-width:0"><table style="min-width:1320px"><tr><th>KARYAWAN</th><th class="num">HADIR</th><th class="num">JAM</th><th class="num">TELAT</th><th>HASIL</th><th>MUTU</th><th>JOBDESK</th><th>NILAI</th><th class="num">POKOK</th><th class="num">MAKAN</th>'+(TJ?'<th class="num">T. HADIR</th><th class="num">T. KINERJA</th>':'')+'<th>BONUS</th><th class="num">TOTAL</th><th>PERLU DICEK</th></tr>'+rows+'</table></div>'
+   +totalWsH(sum.t,K.length)+'<div class="g2" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:12px"><div class="stat"><small>TOTAL GAJI</small><b style="color:var(--ac)">'+rp(sum.t)+'</b></div><div class="stat"><small>'+(D.cfg.sistemUpah==='borongan'?'UPAH POKOK / BORONGAN':'UPAH POKOK')+'</small><b>'+rp(sum.pok)+'</b></div>'+(TJ?'<div class="stat"><small>TUNJ. KEHADIRAN</small><b>'+rp(sum.th)+'</b></div>'+(SKOR?'<div class="stat"><small>TUNJ. KINERJA</small><b>'+rp(sum.tk)+'</b></div>':''):'')+'<div class="stat"><small>UANG MAKAN</small><b>'+rp(sum.mk)+'</b></div>'+(SKOR?'<div class="stat"><small>NILAI A / B / C / D</small><b>'+cnt.A+' / '+cnt.B+' / '+cnt.C+' / '+cnt.D+'</b></div>':'')+'<div class="stat"><small>PERLU DICEK</small><b class="warn">'+sum.fl+'</b></div></div>'
+   +'<div class="rkw"><div class="scroll" style="flex:999 1 640px;min-width:0"><table style="min-width:'+(SKOR?1320:860)+'px"><tr><th>KARYAWAN</th><th class="num">HADIR</th><th class="num">JAM</th><th class="num">TELAT</th>'+(SKOR?'<th>HASIL</th><th>MUTU</th><th>JOBDESK</th><th>NILAI</th>':'')+'<th class="num">POKOK</th><th class="num">MAKAN</th>'+(TJ?'<th class="num">T. HADIR</th>'+(SKOR?'<th class="num">T. KINERJA</th>':''):'')+'<th>BONUS</th><th class="num">TOTAL</th><th>PERLU DICEK</th></tr>'+rows+'</table></div>'
    +rincian(K)+'</div>'
-   +'<div class="mu" style="font-size:12px;margin-top:6px">Hasil, Mutu, dan Jobdesk dihitung otomatis sesuai Peraturan Kerja. Ubah pilihannya bila perlu; setiap ubahan wajib diberi alasan. Klik baris untuk melihat rincian.</div>'
+   +'<div class="mu" style="font-size:12px;margin-top:6px">'+(SKOR?'Hasil, Mutu, dan Jobdesk dihitung otomatis sesuai Peraturan Kerja. Ubah pilihannya bila perlu; setiap ubahan wajib diberi alasan. ':'')+'Klik baris untuk melihat rincian.</div>'
    +'<div class="row" style="margin-top:12px;justify-content:flex-end">'+(fin?'<button class="btn" onclick="simpanGaji(\'buka\')">Buka kunci</button>':'<button class="btn" onclick="simpanGaji(\'draf\')">Simpan draf</button><button class="btn pri" '+(adaCk&&!tahan?'':'disabled')+' onclick="simpanGaji(\'final\')"><span class=mi>check</span> Setujui &amp; kunci gaji minggu ini</button>')+'</div>'
    +(tahan?'<div class="warn" style="font-size:13px;text-align:right;margin-top:6px">Belum bisa dikunci: '+(ms.merah?ms.merah+' hari ceklok kurang':'')+(ms.merah&&ms.ajuan?' dan ':'')+(ms.ajuan?ms.ajuan+' ajuan koreksi menunggu':'')+'. Selesaikan di tab Detail ceklok.</div>':'');
   if(RS==='ceklok')h=h.split('@@REKAP@@')[0];else h=h.replace('@@REKAP@@','');
@@ -940,15 +943,16 @@ function rincian(K){var k=D.K[RD];if(!k||K.indexOf(k)<0)return '<aside class="ca
   if(b.sis==='borongan'){var B=b.bor;li.push('<b>Upah borongan'+(B.M.length>1?' tim '+esc(B.M.map(function(m){return m.nama}).join(' & ')):'')+'</b> — '+(B.kepala?(B.items.length?B.items.map(function(i){return esc(i.nama)+' <span class="mu">('+esc(i.cat||'tanpa kategori')+')</span> '+nf(i.q)+' × '+rp(i.tarif)}).join('; ')+' = <b>'+rp(B.total)+'</b>':'belum ada jahitan disetujui minggu ini')+(B.M.length>1?'<div class="mu" style="font-size:12px">Satu upah untuk tim, dibagi sendiri oleh anggota.</div>':'')+(B.tanpa.length?'<div class="warn" style="font-size:12px">Tarif belum diisi: '+esc(B.tanpa.join(', '))+'</div>':''):'dibayar satu kali di '+esc(B.M[0].nama)+'.'))}
   else li.push('<b>Upah pokok</b> — '+(x?nf(x.jam):0)+' jam × '+rp(b.u)+' = <b>'+rp(b.jamU)+'</b>');
   if(x&&x.log&&x.log.length&&x.log[0].d)li.push('<b>Ceklok per hari</b><table style="width:100%;min-width:0;margin-top:4px;font-size:12px"><tr><th>HARI</th><th>SCAN</th><th class="num">JAM</th><th class="num">MAKAN</th></tr>'+x.log.map(function(l){return '<tr'+(l.tanda==='kurang'?' class="bad"':'')+'><td>'+HRP[new Date(l.d+'T00:00').getDay()].slice(0,3)+' '+(+l.d.slice(8))+'</td><td>'+(l.tanda==='status'?esc(l.status):l.scan&&l.scan.length?'<span style="white-space:normal">'+l.scan.join(' ')+'</span>':'<span class="mu">'+(l.tanda==='libur'?'libur':'—')+'</span>')+(l.tanda==='tanpaIst'?' <span class=mi>contrast</span>':'')+(l.src==='koreksi'?' <span class=mi>edit</span>':'')+(l.telat?' <span class="warn">telat</span>':'')+'</td><td class="num">'+(l.jam?nf(l.jam):'')+'</td><td class="num">'+(l.um?'<span class=mi>check</span>':'')+'</td></tr>'}).join('')+'</table>');
-  if(c.tunjOn!==false)li.push('<b>Kehadiran</b> — '+(x?x.hadir+' hari, telat '+x.telat+'× (tepat waktu '+b.tepat+' hari)':'ceklok belum ada')+(x&&x.telat>D.cfg.telatMaks?' · telat lebih dari '+D.cfg.telatMaks+'×, tunjangan hangus':'')+' → <b>'+rp(b.th)+'</b>');
-  li.push('<b>Hasil · '+LBK[n.H]+'</b> — '+(n.unit?'unit '+esc(n.unit)+' ':'')+nf(n.U)+' '+sat+(n.T?' dari target '+nf(n.T)+' = '+Math.round(n.r)+'% (Baik ≥ '+a.hB+'%, Cukup ≥ '+a.hC+'%)':' · target belum diatur')+(n.unit?'. Bagian '+esc(k.nama)+': <b>'+nf(Math.round(n.bag*10)/10)+' '+sat+'</b> (dibagi sesuai jam kerja)':''));
+  if(c.tunjOn!==false&&!SKOR)li.push('<b>Tunjangan kehadiran</b> — '+(x?x.hadir+' hari masuk'+(x.telat?' (telat '+x.telat+'×)':''):'ceklok belum ada')+' → <b>'+rp(b.th)+'</b>');
+  if(c.tunjOn!==false&&SKOR)li.push('<b>Kehadiran</b> — '+(x?x.hadir+' hari, telat '+x.telat+'× (tepat waktu '+b.tepat+' hari)':'ceklok belum ada')+(x&&x.telat>D.cfg.telatMaks?' · telat lebih dari '+D.cfg.telatMaks+'×, tunjangan hangus':'')+' → <b>'+rp(b.th)+'</b>');
+  if(SKOR){li.push('<b>Hasil · '+LBK[n.H]+'</b> — '+(n.unit?'unit '+esc(n.unit)+' ':'')+nf(n.U)+' '+sat+(n.T?' dari target '+nf(n.T)+' = '+Math.round(n.r)+'% (Baik ≥ '+a.hB+'%, Cukup ≥ '+a.hC+'%)':' · target belum diatur')+(n.unit?'. Bagian '+esc(k.nama)+': <b>'+nf(Math.round(n.bag*10)/10)+' '+sat+'</b> (dibagi sesuai jam kerja)':''));
   li.push('<b>Mutu · '+LBK[n.M]+'</b> — reject '+(n.unit?'dari unit ':'')+n.rj+' pcs (Baik ≤ '+a.mB+', Cukup ≤ '+a.mC+')');
   li.push('<b>Jobdesk · '+LBK[n.J]+'</b> — '+(n.pct!=null?'checklist '+Math.round(n.pct)+'% dicentang':'belum ada checklist')+(n.nm?' · '+n.nm+' catatan disiplin':'')+' (Baik ≥ '+a.jB+'%, Cukup ≥ '+a.jC+'%)');
   if(n.man.length)li.push('<span class="warn">Diubah manual: '+n.man.map(function(f){return {H:'Hasil',M:'Mutu',J:'Jobdesk'}[f]}).join(', ')+(n.why?' — '+esc(n.why):'')+'</span>');
-  li.push('<b>Nilai '+n.g+'</b> → '+(c.tunjOn===false?'<span class="mu">tunjangan tidak berlaku di workshop ini (nilai tetap dicatat)</span>':'tunjangan kinerja <b>'+rp(b.tk)+'</b>'+(n.uji&&b.tk!==b.tkAsli?' (masa uji; biasanya '+rp(b.tkAsli)+')':'')));
+  li.push('<b>Nilai '+n.g+'</b> → '+(c.tunjOn===false?'<span class="mu">tunjangan tidak berlaku di workshop ini (nilai tetap dicatat)</span>':'tunjangan kinerja <b>'+rp(b.tk)+'</b>'+(n.uji&&b.tk!==b.tkAsli?' (masa uji; biasanya '+rp(b.tkAsli)+')':'')))}
   li.push('<b>Uang makan</b> — '+(c.makanMode==='jam'&&x&&x.log?x.log.filter(function(l){return l.um}).length+' hari ≥ '+nf(c.makanJam)+' jam × '+rp(c.makanRp)+' = ':'')+'<b>'+rp(b.mk)+'</b>'+(b.bn?' · <b>Bonus</b> '+rp(b.bn):''));
   var kl=ckKorList(k.id);if(kl.length)li.push('<span class="warn"><b>Ceklok dikoreksi</b></span><div style="font-size:12px">'+kl.map(esc).join('<br>')+'</div>');
-  return '<aside class="card rkd"><small class="mu" style="letter-spacing:.08em">RINCIAN HITUNGAN</small><div class="row" style="margin:4px 0 10px"><h2 style="font-size:28px">'+esc(k.nama)+'</h2>'+gH(n.g)+'<span class="mu" style="font-size:13px">'+esc(k.unit||k.bagian||'')+'</span></div>'
+  return '<aside class="card rkd"><small class="mu" style="letter-spacing:.08em">RINCIAN HITUNGAN</small><div class="row" style="margin:4px 0 10px"><h2 style="font-size:28px">'+esc(k.nama)+'</h2>'+(SKOR?gH(n.g):'')+'<span class="mu" style="font-size:13px">'+esc(k.unit||k.bagian||'')+'</span></div>'
    +'<ol style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:10px;font-size:14px;line-height:1.45">'+li.map(function(t){return '<li>'+t+'</li>'}).join('')+'</ol>'
    +'<div class="row" style="border-top:1px solid var(--line);margin-top:12px;padding-top:10px"><span class="mu">Total minggu ini</span><span class="sp"></span><b style="font:700 30px Barlow Condensed;color:var(--ac)">'+rp(b.t)+'</b></div></aside>'}
 async function ovr(kid,f,v){var G=RG.data;G.ov=G.ov||{};G.ov[kid]=G.ov[kid]||{};var o=G.ov[kid];
@@ -981,15 +985,15 @@ function ckHari(kid,day){var raw=((CKD&&CKD.raw[kid])||{})[day]||[],kr=((CKD&&CK
   o.hadir=true;var fri=new Date(day+'T00:00').getDay()===5,batas=mnt(fri?c.jumBatas:c.batas);o.masuk=t[0];o.telat=mnt(t[0])>batas;
   if(t.length===1||t.length===3){o.tanda='kurang';return o}
   var menit=mnt(t[t.length-1])-mnt(t[0]);if(t.length>=4)menit-=Math.max(0,mnt(t[2])-mnt(t[1]));else o.tanda='tanpaIst';
-  o.pulang=t[t.length-1];o.jam=Math.max(0,Math.round(menit/60*100)/100);
+  o.pulang=t[t.length-1];o.mn=Math.max(0,menit);o.jam=Math.round(o.mn/60*100)/100;
   if(c.makanMode==='jam'){o.dapat=o.jam>=(+c.makanJam||6.5);o.um=o.dapat?(+c.makanRp||0):0}
   else{var pen=fri?c.jumPenuh:c.penuh,set=fri?c.jumSetengah:c.setengah,penuh=mnt(t[0])<=batas&&o.jam>=pen;o.dapat=penuh||o.jam>=set;o.um=penuh?(+c.makan||0):o.dapat?(+c.makan||0)/2:0}
   return o}
 /* satu minggu satu karyawan → bentuk lama {hadir, jam, makan, telat, log} supaya hitungan nilai & gaji tetap sama */
-function ckOrang(kid,w){var o={hadir:0,jam:0,makan:0,telat:0,log:[],kurang:0,ajuan:0,kor:0};
-  for(var i=0;i<7;i++){var day=addD(w,i),h=ckHari(kid,day);o.log.push(h);if(h.hadir)o.hadir++;o.jam+=h.jam;o.makan+=h.um;if(h.telat)o.telat++;
+function ckOrang(kid,w){var o={hadir:0,jam:0,makan:0,telat:0,log:[],kurang:0,ajuan:0,kor:0},mn=0;
+  for(var i=0;i<7;i++){var day=addD(w,i),h=ckHari(kid,day);o.log.push(h);if(h.hadir)o.hadir++;mn+=h.mn||0;o.makan+=h.um;if(h.telat)o.telat++;
     if(h.tanda==='kurang')o.kurang++;if(h.kor&&h.kor.st==='ajuan')o.ajuan++;if(h.src==='koreksi')o.kor++}
-  o.jam=Math.round(o.jam*100)/100;return o}
+  o.jamPas=mn/60;o.jam=Math.round(mn/60*100)/100;return o}
 function ckAda(kid){return !!(CKD&&CKD.raw&&CKD.raw[kid])}
 function ckSemua(w){var o={};D.kar.forEach(function(k){if(ckAda(k.id)||(CKD&&CKD.kor&&CKD.kor[k.id]))o[k.id]=ckOrang(k.id,w)});return o}
 function ckMasalah(w){var m=0,a=0;D.kar.forEach(function(k){if(!ckAda(k.id))return;var x=ckOrang(k.id,w);m+=x.kurang;a+=x.ajuan});return{merah:m,ajuan:a}}
@@ -1104,18 +1108,18 @@ function cetak(){var G=RG&&RG.data||{},S=RG&&RG.status==='final'&&G.nilai?G.nila
   $('slips').innerHTML=D.kar.filter(function(k){return !RF||kG(k)===RF}).map(function(k){var x=(G.ck||{})[k.id],o=(G.ov||{})[k.id]||{},sv=S&&S[k.id]&&S[k.id].v===4?S[k.id]:null,n=sv?Object.assign(nilai(k.id,RW,x,o,G.ck||{}),sv):nilai(k.id,RW,x,o,G.ck||{});
     var b=bayar(kBayar(k,sv),x,n,o),sat=n.poin?'poin':(k.satuan||'pcs'),c=D.cfg,kl=ckKorList(k.id),B=b.bor;
     return '<div class="slip"><div style="font-size:10pt">SLIP GAJI · POSITIF CLOTHING · '+esc(gN(kG(k))).toUpperCase()+'</div><h2>'+esc(k.nama)+'</h2><div>'+esc(k.unit||k.bagian||'')+' · '+fdl(RW)+' – '+fdl(addD(RW,6))+'</div>'
-     +'<h3 style="margin-top:10px">Nilai minggu ini: '+n.g+(n.uji&&c.tunjOn!==false?' (masa uji minggu '+n.uji+')':'')+'</h3><table>'
+     +(!SKOR?'':'<h3 style="margin-top:10px">Nilai minggu ini: '+n.g+(n.uji&&c.tunjOn!==false?' (masa uji minggu '+n.uji+')':'')+'</h3><table>'
      +'<tr><td>Hasil</td><td>'+LBK[n.H]+'</td><td>'+(n.unit?'Unit '+esc(n.unit)+' ':'')+nf(n.U)+' '+sat+(n.T?' dari target '+nf(n.T)+' ('+Math.round(n.r)+'%)':'')+(n.unit?' · bagian Anda '+nf(Math.round(n.bag*10)/10)+' '+sat:'')+'</td></tr>'
      +'<tr><td>Mutu</td><td>'+LBK[n.M]+'</td><td>reject '+n.rj+' pcs</td></tr>'
-     +'<tr><td>Jobdesk</td><td>'+LBK[n.J]+'</td><td>'+(n.pct!=null?'checklist '+Math.round(n.pct)+'%':'')+(n.nm?' · '+n.nm+' catatan disiplin':'')+'</td></tr></table>'
+     +'<tr><td>Jobdesk</td><td>'+LBK[n.J]+'</td><td>'+(n.pct!=null?'checklist '+Math.round(n.pct)+'%':'')+(n.nm?' · '+n.nm+' catatan disiplin':'')+'</td></tr></table>')
      +'<h3 style="margin-top:10px">Rincian gaji</h3><table>'
      +(B?(B.kepala?'<tr><td colspan="2"><b>Upah borongan'+(B.M.length>1?' tim '+esc(B.M.map(function(m){return m.nama}).join(' & '))+' (satu upah, dibagi sendiri)':'')+'</b></td></tr>'+B.items.map(function(i){return '<tr><td>'+esc(i.nama)+' ('+esc(i.cat||'-')+') '+nf(i.q)+' × '+rp(i.tarif)+'</td><td style="text-align:right">'+rp(i.jml)+'</td></tr>'}).join('')+'<tr><td>Jumlah borongan</td><td style="text-align:right">'+rp(b.jamU)+'</td></tr>':'<tr><td>Upah borongan</td><td style="text-align:right">dibayar di slip '+esc(B.M[0].nama)+'</td></tr>')
        :'<tr><td>Upah pokok ('+(x?nf(x.jam):0)+' jam × '+rp(b.u)+')</td><td style="text-align:right">'+rp(b.jamU)+'</td></tr>')
      +'<tr><td>Uang makan'+(c.makanMode==='jam'&&x&&x.log?' ('+x.log.filter(function(l){return l.um}).length+' hari ≥ '+nf(c.makanJam)+' jam)':'')+'</td><td style="text-align:right">'+rp(b.mk)+'</td></tr>'
-     +(c.tunjOn===false?'':'<tr><td>Tunjangan kehadiran ('+b.tepat+' hari tepat waktu)</td><td style="text-align:right">'+rp(b.th)+'</td></tr><tr><td>Tunjangan kinerja (nilai '+n.g+(n.uji&&b.tk!==b.tkAsli?', masa uji dibayar penuh':'')+')</td><td style="text-align:right">'+rp(b.tk)+'</td></tr>')+(b.bn?'<tr><td>Bonus</td><td style="text-align:right">'+rp(b.bn)+'</td></tr>':'')+'<tr><th>Total diterima</th><th style="text-align:right">'+rp(b.t)+'</th></tr></table>'
+     +(c.tunjOn===false?'':!SKOR?'<tr><td>Tunjangan kehadiran ('+b.hd+' hari masuk)</td><td style="text-align:right">'+rp(b.th)+'</td></tr>':'<tr><td>Tunjangan kehadiran ('+b.tepat+' hari tepat waktu)</td><td style="text-align:right">'+rp(b.th)+'</td></tr><tr><td>Tunjangan kinerja (nilai '+n.g+(n.uji&&b.tk!==b.tkAsli?', masa uji dibayar penuh':'')+')</td><td style="text-align:right">'+rp(b.tk)+'</td></tr>')+(b.bn?'<tr><td>Bonus</td><td style="text-align:right">'+rp(b.bn)+'</td></tr>':'')+'<tr><th>Total diterima</th><th style="text-align:right">'+rp(b.t)+'</th></tr></table>'
      +(x&&x.log&&x.log[0]&&x.log[0].d?'<h3 style="margin-top:10px">Ceklok</h3><table><tr>'+x.log.map(function(l){return '<td style="font-size:9pt;text-align:center">'+HRP[new Date(l.d+'T00:00').getDay()].slice(0,3)+'<br>'+(l.tanda==='status'?esc(l.status):l.jam?nf(l.jam)+' j':'-')+(l.src==='koreksi'?' ✎':'')+'</td>'}).join('')+'</tr></table>':'')
      +(kl.length?'<div style="margin-top:6px;font-size:9.5pt"><b>✎ Ceklok dikoreksi:</b><br>'+kl.map(esc).join('<br>')+'</div>':'')
-     +'<div style="margin-top:10px;font-size:10pt">'+(fin?'Disetujui '+esc(RG.okBy||'')+(RG.okAt?' · '+new Date(RG.okAt).toLocaleDateString('id-ID'):''):'DRAF, belum disetujui')+' · Cara hitung: Peraturan Kerja Bab 3 &amp; 4</div></div>'}).join('');
+     +'<div style="margin-top:10px;font-size:10pt">'+(fin?'Disetujui '+esc(RG.okBy||'')+(RG.okAt?' · '+new Date(RG.okAt).toLocaleDateString('id-ID'):''):'DRAF, belum disetujui')+' · Cara hitung: Peraturan Kerja Bab 3'+(SKOR?' &amp; 4':'')+'</div></div>'}).join('');
   setTimeout(function(){window.print()},100)}
 
 /* markdown sederhana → HTML (judul ##/###, paragraf, daftar, tabel, **tebal**, *miring*, [teks](https://…), [isi …]) */
