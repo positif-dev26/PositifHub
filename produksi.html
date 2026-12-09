@@ -671,13 +671,13 @@ function sesMap(ci,id){if(!isAdm)return;const c=lineCats()[ci];if(!c)return;cons
 /* ---------- menu samping ---------- */
 let pst='alur',pq='',pOnly=true,pKrit=false,tgt=0,draft=[],pday='',pdue='';
 const PTS={alur:'Alur',cetak:'Cetak',sesi:'Sesi',vendor:'Vendor',selesai:'Riwayat',reject:'Reject',krj:'Rak reject',gudang:'Workshop',petugas:'Petugas',atur:'Atur'};
-const PTI={alur:'workflow',cetak:'conveyor_belt',sesi:'scissors',vendor:'home_work',selesai:'history',reject:'event_busy',krj:'inventory_2',gudang:'warehouse',petugas:'users',atur:'sliders'};
+const PTI={alur:'workflow',cetak:'conveyor_belt',sesi:'pie_chart',vendor:'home_work',selesai:'history',reject:'event_busy',krj:'inventory_2',gudang:'warehouse',petugas:'users',atur:'sliders'};
 const PT2=[['alur','Alur produksi'],['cetak','Buat order cetak'],['sesi','Sesi potong: jumlah potong per ukuran'],['vendor','Konfirmasi cetak vendor'],['selesai','Riwayat aktivitas & order selesai'],['reject','Reject'],['gudang','Data workshop'],['atur','Pengaturan, vendor & petugas']];
 /* Workshop & Atur: hanya Admin/Owner. Konfirmasi cetak vendor: disembunyikan untuk Staf. */
 const rnLihat=()=>LN()==='kaos'&&!can('prod_buat')&&can(permSt('rencana'));
 const ptOk=k=>k==='krj'?LN()!=='kaos'&&pTabOk('reject'):(k==='cetak'&&rnLihat()?true:k==='sesi'?LN()==='kaos'&&ROLE!=='staf'&&pTabOk(k):k==='gudang'||k==='atur'?isAdm:k==='vendor'?pTabOk(k)&&ROLE!=='staf':pTabOk(k))&&!(LN()==='kaos'&&k==='vendor');
 function vProd(){if(pst==='petugas')pst='atur';ppClose();if(!ptOk(pst))pst=(PT2.map(t=>t[0]).find(ptOk)||'alur');if(!pday)pday=ymd(new Date());$('view').classList.toggle('fit',pst==='cetak');
- $('view').innerHTML='<div class="prod"><div class="ptabs rl">'+PT2.filter(t=>ptOk(t[0])).map(([k,l])=>{const kk=LN()==='kaos'&&k==='cetak';l=kk?'Buat rencana potong':l;return '<button class="'+(k===pst?'on':'')+'" title="'+l+'" aria-label="'+l+'" onclick="pst=\''+k+'\';vProd();scrollTo(0,0)">'+MS(PTI[k])+'<span>'+(kk?'Rencana':PTS[k])+'</span></button>'}).join('')+'</div><div id="pbody"></div></div>';
+ $('view').innerHTML='<div class="prod"><div class="ptabs rl">'+PT2.filter(t=>ptOk(t[0])).map(([k,l])=>{const kk=LN()==='kaos'&&k==='cetak';l=kk?'Buat rencana potong':l;return '<button class="'+(k===pst?'on':'')+'" title="'+l+'" aria-label="'+l+'" onclick="pst=\''+k+'\';vProd();scrollTo(0,0)">'+MS(kk?'pallet':PTI[k])+'<span>'+(kk?'Rencana':PTS[k])+'</span></button>'}).join('')+'</div><div id="pbody"></div></div>';
  ({alur:flowView,cetak:cetakView,sesi:sesView,vendor:vendorView,selesai:rwView,reject:rejectView,krj:krjView,petugas:petugasView,atur:aturView,gudang:gudangView})[pst]();stk()}
 
 /* =====================================================================
