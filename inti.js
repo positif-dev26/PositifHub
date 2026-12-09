@@ -413,7 +413,9 @@ function startPoll(){
  if(POLL)return;POLL=true;
  const chk=()=>{if(document.hidden||!ready)return;syncCheck(false)};
  setInterval(chk,10000);document.addEventListener('visibilitychange',chk);addEventListener('pageshow',e=>{if(e.persisted)chk()});addEventListener('focus',chk)}
-function isBusy(){const a=document.activeElement;return !!a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)}
+/* sedang mengetik, atau (menu Produksi) popup proses sedang terbuka: tunda gambar ulang supaya popup tidak tertutup sendiri */
+function isBusy(){const a=document.activeElement;if(!!a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))return true;return /^produksi/.test(String(tab))&&!!document.querySelector('#pp.on')}
+setInterval(()=>{if(dirty&&ready&&!isBusy()){dirty=false;render()}},800);
 function onData(){
  if(!ready)return;
  if(tab==='beranda'&&$('wp'))return;
