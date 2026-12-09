@@ -206,6 +206,20 @@ html[data-theme="light"] #tabs .ti.on{background:transparent;color:#4d5a00}
  .slip{display:block;break-after:page;font:12pt/1.4 Barlow,Arial,sans-serif;color:#000;padding:10mm}
  .slip h2{font-size:20pt}.slip table td,.slip table th{border-top:1px solid #999;color:#000;padding:4px 6px}
 }
+.phd{display:flex;align-items:center;gap:10px;margin:0 0 12px}.phd h1{font-size:26px;margin:0}.phd .sp{flex:1}
+.pib{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:12px;border:1px solid #2c2c2c;background:#141414;color:var(--tx);text-decoration:none;cursor:pointer}.pib:hover{border-color:var(--ac);color:var(--ac)}
+.bbl{display:flex;flex-direction:column;gap:8px}
+.bab{border:1px solid #262626;border-radius:14px;background:var(--card);overflow:hidden}
+.bab summary{list-style:none;display:flex;align-items:center;gap:10px;padding:14px 16px;font-weight:700;font-size:17px;cursor:pointer;min-height:52px}.bab summary::-webkit-details-marker{display:none}
+.bab summary span:first-child{flex:1}.bab summary .mi{transition:transform .15s;color:var(--mu)}.bab[open] summary .mi{transform:rotate(180deg);color:var(--ac)}
+.bab[open] summary{border-bottom:1px solid #262626}.bab .doc{padding:14px 16px;font-size:15px}.bab .doc h3{font-size:16px;margin:14px 0 6px;color:var(--ac)}.bab .doc h3:first-child{margin-top:0}
+.doc.pin{padding:0 2px 10px;font-size:15px}.pft{font-size:12px;margin:14px 2px 0}
+.jch{margin:0 0 12px}.jgr{margin:0 0 16px}.jgr h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mu);margin:0 2px 8px}
+.jb{display:flex;align-items:flex-start;gap:12px;padding:11px 14px;border-bottom:1px solid #1f1f1f}.jgr .jb:last-child{border-bottom:0}
+.jgr{border:1px solid #262626;border-radius:14px;background:var(--card);padding:4px 0}.jgr h2{padding:10px 14px 2px;margin:0}
+.jt{flex:1;display:flex;flex-direction:column;gap:2px}.jt b{font-weight:600;font-size:15px}.jt small{color:var(--mu);font-size:13px}.jt small p{margin:0}
+.jk{flex:none;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;border:1px solid #333;color:var(--mu);white-space:nowrap}.jk.hr{color:var(--ac);border-color:rgba(212,255,63,.4)}
+html[data-theme="light"] .bab,html[data-theme="light"] .jgr,html[data-theme="light"] .pib{background:#fff;border-color:rgba(0,0,0,.15)}html[data-theme="light"] .bab[open] summary,html[data-theme="light"] .jb{border-color:rgba(0,0,0,.1)}html[data-theme="light"] .bab .doc h3,html[data-theme="light"] .jk.hr{color:#6b7a00;border-color:rgba(107,122,0,.4)}
 </style>
 <link rel="stylesheet" href="ikon.css?v=20261130b">
 <style id="th-terang-semua">
@@ -1281,17 +1295,27 @@ async function docLoad(){sync(1);try{DOCF=0;await docPrefetch();if(!DOC)throw ne
 function vPer(){var h=vPer0();if(PT==='doc'&&!PE&&D.me.gaji&&WS&&DOC)h+=lampC();return h}
 function vPer0(){if(PT==='sop'&&!PE)return vSop();if(!DOC||!DOCF){if(!DOCP)docLoad();if(!DOC)return perTab()+'<div class="load">Memuat peraturan…</div>'}
   if(PE)return vPerEdit();
+  /* v13 (9 Des 2026): tampilan simpel — 2 tab (Peraturan · Jobdesk), bab dilipat, jobdesk dikelompokkan per posisi */
   var m=DOC.meta||{},J=DOC.jobs||[],P=['Semua'].concat(J.map(function(r){return r[0]}).filter(function(v,i,a){return a.indexOf(v)===i}));
   if(P.indexOf(PF)<0)PF='Semua';
-  var h=perTab()+'<div class="row" style="margin-bottom:12px"><h1 style="font-size:34px">Peraturan Kerja &amp; Jobdesk</h1>'
-   +(m.status==='berlaku'?'<span class="pill ok">BERLAKU'+(m.berlaku?' SEJAK '+fdl(m.berlaku).toUpperCase():'')+'</span>':'<span class="pill warn">DRAF · BELUM DITANDATANGANI</span>')
-   +'<span class="mu" style="font-size:13px">'+esc(m.nomor||'')+(m.versi?' · versi '+fdl(m.versi):'')+(DOC.by?' · diubah '+esc(DOC.by):'')+'</span><span class="sp"></span>'
-   +'<a class="btn" href="peraturan-kerja.html" target="_blank" rel="noopener">Halaman cetak</a>'+(D.me.gaji?'<button class="btn pri" onclick="perUbah()">Ubah peraturan &amp; jobdesk</button>':'')+'</div>'
-   +'<div class="card doc">'+mdH(DOC.md)+'</div>'
-   +'<div class="card doc" style="margin-top:14px"><h2 id="jobdesk">Lampiran — Jobdesk per posisi</h2><p class="mu">Tidak memenuhi sebagian = Cukup; tidak dikerjakan atau berulang salah = Kurang.</p>'
-   +'<div class="chips" style="margin:10px 0">'+P.map(function(p){return '<button class="chip'+(p===PF?' on':'')+'" onclick="PF=this.dataset.p;render()" data-p="'+esc(p)+'">'+esc(p)+'</button>'}).join('')+'</div>'
-   +'<div style="display:flex;flex-direction:column;gap:8px">'+J.filter(function(r){return PF==='Semua'||r[0]===PF}).map(function(r){return '<div class="it" style="flex-direction:row;align-items:flex-start;gap:12px"><div style="flex:1"><div class="mu" style="font-size:11px;letter-spacing:.08em;text-transform:uppercase">'+esc(r[0])+'</div><b>'+esc(r[1])+'</b><div class="mu" style="font-size:13px"><b style="color:var(--tx)">Baik bila:</b> '+mdH(r[3]).replace(/^<p>|<\/p>$/g,'')+'</div></div><span class="pill'+(r[2]==='Harian'?' ok':'')+'">'+esc(r[2])+(r[4]?' · '+esc(r[4]):'')+'</span></div>'}).join('')+'</div></div>';
+  var h=perTab()+'<div class="phd"><h1>Peraturan &amp; Jobdesk</h1>'
+   +(m.status==='berlaku'?'<span class="pill" style="color:var(--ok)">Berlaku'+(m.berlaku?' sejak '+fdl(m.berlaku):'')+'</span>':'<span class="pill" style="color:var(--or)">Draf</span>')
+   +'<span class="sp"></span><a class="pib" href="peraturan-kerja.html" target="_blank" rel="noopener" title="Halaman cetak" aria-label="Halaman cetak"><span class="mi">print</span></a>'
+   +(D.me.gaji?'<button class="pib" onclick="perUbah()" title="Ubah peraturan &amp; jobdesk" aria-label="Ubah peraturan &amp; jobdesk"><span class="mi">edit</span></button>':'')+'</div>'
+   +'<div class="seg">'+[['per','Peraturan'],['job','Jobdesk']].map(function(b){return '<button class="'+(PK===b[0]?'on':'')+'" onclick="PK=\''+b[0]+'\';render()">'+b[1]+(b[0]==='job'?' <small style="opacity:.7">'+J.length+'</small>':'')+'</button>'}).join('')+'</div>';
+  if(PK==='per'){var B=babOf(DOC.md);
+    h+=(B.pre.trim()?'<div class="doc pin">'+mdH(B.pre)+'</div>':'')
+     +'<div class="bbl">'+B.bab.map(function(x,i){return '<details class="bab"'+(POPEN[i]?' open':'')+' ontoggle="POPEN['+i+']=this.open"><summary><span>'+esc(x.t)+'</span><span class="mi">expand_more</span></summary><div class="doc">'+mdH(x.b)+'</div></details>'}).join('')+'</div>'
+     +'<div class="mu pft">'+esc(m.nomor||'')+(m.versi?' · versi '+fdl(m.versi):'')+(DOC.by?' · diubah '+esc(DOC.by):'')+'</div>';
+    return h}
+  var L=J.filter(function(r){return PF==='Semua'||r[0]===PF}),G={};L.forEach(function(r){(G[r[0]]=G[r[0]]||[]).push(r)});
+  h+='<div class="chips jch">'+P.map(function(p){return '<button class="chip'+(p===PF?' on':'')+'" onclick="PF=this.dataset.p;render()" data-p="'+esc(p)+'">'+esc(p)+'</button>'}).join('')+'</div>'
+   +Object.keys(G).map(function(g){return '<section class="jgr">'+(PF==='Semua'?'<h2>'+esc(g)+'</h2>':'')+G[g].map(function(r){return '<div class="jb"><div class="jt"><b>'+esc(r[1])+'</b>'+(r[3]?'<small>'+mdH(r[3]).replace(/^<p>|<\/p>$/g,'')+'</small>':'')+'</div><span class="jk'+(r[2]==='Harian'?' hr':'')+'">'+(r[4]?esc(r[4]):esc(r[2]))+'</span></div>'}).join('')+'</section>'}).join('')
+   +'<div class="mu pft">Tidak memenuhi sebagian = Cukup · tidak dikerjakan atau berulang salah = Kurang.</div>';
   return h}
+var PK='per',POPEN={};
+/* pecah isi peraturan per bab (## judul) supaya bisa dilipat */
+function babOf(md){var o={pre:'',bab:[]},cur=null;String(md||'').split('\n').forEach(function(l){var t=/^##\s+(.*)$/.exec(l);if(t&&!/^###/.test(l)){cur={t:t[1].trim(),b:''};o.bab.push(cur);return}if(cur)cur.b+=l+'\n';else o.pre+=l+'\n'});return o}
 var PSET={};
 function perUbah(){PE=true;DOC._md=null;PPV=false;PJ=(DOC.jobs||[]).map(function(r){return r.slice()});PSET=Object.assign({},(DOC.meta||{}).setor||{});render()}
 function vPerEdit(){var m=DOC.meta||{},pos=[...new Set(PJ.map(function(r){return r[0]}).filter(Boolean))];
