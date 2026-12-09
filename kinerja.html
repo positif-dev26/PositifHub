@@ -225,12 +225,12 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
 <dialog id="dlg" aria-modal="true"></dialog>
 <script>
 /* =====================================================================
-   GAJI & KINERJA — Workshop Rejosari & Kedawung (Positif)
+   GAJI & KINERJA — Workshop Wonodadi & Kedawung (Positif)
    Data di server Positif HRD (spreadsheet Positif HRD, Hrd.gs). Login ikut akun Positif POS.
    Produksi tetap di server POS: dipindahkan lewat jembatan Kinerja.gs v3.
    Izin: kinerja_input (HP area) · kinerja_cek (supervisor workshop) · kinerja_gaji (Owner)
    v2: setor jahit menunggu persetujuan supervisor; karyawan, barang dan setoran dibatasi per workshop akun;
-       karyawan punya Workshop dan Unit (mis. Tim Jahit Rejosari). v3: server HRD terpisah.
+       karyawan punya Workshop dan Unit (mis. Tim Jahit Wonodadi). v3: server HRD terpisah.
    v6: Owner mengubah Peraturan Kerja & Jobdesk dari menu Peraturan; tanda "Menyimpan…" + notifikasi berhasil; simpan karyawan lebih cepat.
    v5: buka cepat (data terakhir disimpan di perangkat, barang produksi diambil terpisah), layar penuh, nama menu "Kinerja".
    v4: menu samping; Gaji & Tunjangan memakai nilai Baik/Cukup/Kurang → A–D (Peraturan Kerja Bab 3–4),
@@ -255,7 +255,7 @@ var GRUP={tugas:'hasil',unit:'hasil',rekap:'atur'};
 function grupOf(t){return GRUP[t]||(t==='peraturan'&&D&&(D.me.cek||D.me.gaji)?'hasil':t)}
 var HKD=function(){var h=(D&&D.cfg&&D.cfg.hariKerja)||[1,2,3,4,5,6];return h.length?h:[1,2,3,4,5,6]};
 var isHK=function(day){return HKD().indexOf(new Date(day+'T00:00').getDay())>=0};
-var wsN=function(n){n=String(n||'');return /pusat|wonodadi|rejosari/i.test(n)?'Workshop Rejosari':n.replace(/^gudang\s+/i,'Workshop ')};
+var wsN=function(n){n=String(n||'');return /pusat|wonodadi|rejosari/i.test(n)?'Workshop Wonodadi':n.replace(/^gudang\s+/i,'Workshop ')};
 var gN=function(id){var g=(D.gudang||[]).filter(function(x){return String(x.id)===String(id)})[0];return g?wsN(g.name):(id?id:'Tanpa workshop')};
 var kG=function(k){return k.gud||D.cfg.loc||''};
 var sTg=function(){return D.akt.filter(function(a){return a.jenis==='setor'&&(a.st==='tunggu'||a.st==='proses')})};
@@ -1134,7 +1134,7 @@ function ckMasalah(w){var m=0,a=0;D.kar.forEach(function(k){if(!ckAda(k.id))retu
 /* ---- baca file ceklok: dua format mesin ---- */
 var jamStr=function(v){if(typeof v==='number'){var m=Math.round((v%1)*1440);return pad2(Math.floor(m/60))+':'+pad2(m%60)}return String(v||'')};
 var scanDari=function(v){return (jamStr(v).match(/\d{1,2}:\d{2}/g)||[]).map(function(t){return t.length===4?'0'+t:t})};
-/* format mesin Workshop Rejosari/Wonodadi: lembar "Lap. Log Absen", per orang baris ID/Nama lalu 7 kolom hari (Sabtu–Jumat) */
+/* format mesin Workshop Wonodadi: lembar "Lap. Log Absen", per orang baris ID/Nama lalu 7 kolom hari (Sabtu–Jumat) */
 function bacaWonodadi(rows){var out={start:'',periode:'',org:[]};
   for(var i=0;i<Math.min(rows.length,6);i++)for(var j=0;j<rows[i].length;j++){var s=String(rows[i][j]),m=s.match(/(\d{4}-\d{2}-\d{2})/);if(m&&!out.start){out.start=m[1];out.periode=s}}
   for(i=0;i<rows.length;i++){var rs=rows[i].join(' ');if(rs.indexOf('ID:')<0||rs.indexOf('Nama:')<0)continue;
@@ -1160,7 +1160,7 @@ async function unggah(f){if(!f)return;try{await xlsxLib();var buf=await f.arrayB
   var sc=wb.SheetNames.find(function(n){return /catatan/i.test(n)});
   if(sc){r=bacaKedawung(XLSX.utils.sheet_to_json(wb.Sheets[sc],{header:1,defval:''}));fmt='Kedawung'}
   if(!r||!r.org.length){var sn=wb.SheetNames.find(function(n){return n.indexOf('Lap. Log Absen')>=0||n.indexOf('Detail')>=0})||wb.SheetNames[2]||wb.SheetNames[0];
-    r=bacaWonodadi(XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:''}));fmt='Rejosari';if(r.start)r.end=addD(r.start,6)}
+    r=bacaWonodadi(XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:''}));fmt='Wonodadi';if(r.start)r.end=addD(r.start,6)}
   if(!r.org.length)throw new Error('Data absen tidak ditemukan di file ini. Format mesin tidak dikenali.');
   /* minggu gaji: file bulanan → ambil tanggal minggu yang dipilih saja */
   var w=RW;if(r.start&&(addD(w,6)<r.start||w>r.end)){var nw=ymd(satOf(new Date(r.end+'T00:00')));if(addD(nw,6)>r.end&&addD(nw,-7)>=ymd(satOf(new Date(r.start+'T00:00'))))nw=addD(nw,-7);
@@ -1379,7 +1379,7 @@ function aturGaji(){var c=D.cfg,a=aturan(),pt=Object.keys(c.poin||{}),hk=HKD(),H
    +'<div class="card"><h2 style="font-size:22px">Aturan nilai &amp; masa uji</h2><div class="mu" style="font-size:12px;margin-bottom:8px">Sesuai Peraturan Kerja Bab 4. A = semua Baik · B = 1 Cukup · C = 2 Cukup atau 1 Kurang · D = selebihnya.</div><div class="g2">'
    +'<label class="f">Hasil Baik ≥ (% target)<input id="a_hB" type="number" value="'+a.hB+'"></label><label class="f">Hasil Cukup ≥ (% target)<input id="a_hC" type="number" value="'+a.hC+'"></label><label class="f">Mutu Baik ≤ (reject/minggu)<input id="a_mB" type="number" value="'+a.mB+'"></label><label class="f">Mutu Cukup ≤ (reject/minggu)<input id="a_mC" type="number" value="'+a.mC+'"></label><label class="f">Jobdesk Baik ≥ (% dicentang)<input id="a_jB" type="number" value="'+a.jB+'"></label><label class="f">Jobdesk Cukup ≥ (% dicentang)<input id="a_jC" type="number" value="'+a.jC+'"></label>'
    +'<label class="f">Masa uji mulai<input id="a_uM" type="date" value="'+esc(a.uM)+'"></label><label class="f">Lama masa uji (minggu)<input id="a_uN" type="number" min="0" value="'+a.uN+'"></label></div>'
-   +'<label class="f" style="margin-top:10px">Target mingguan per unit (satu baris: unit = target poin)</label>'+tx('a_tu',Object.keys(a.tu).map(function(u){return u+' = '+a.tu[u]}).join('\n'),'Tim Jahit Rejosari = 1200')
+   +'<label class="f" style="margin-top:10px">Target mingguan per unit (satu baris: unit = target poin)</label>'+tx('a_tu',Object.keys(a.tu).map(function(u){return u+' = '+a.tu[u]}).join('\n'),'Tim Jahit Wonodadi = 1200')
    +'<div class="mu" style="font-size:12px">Unit tanpa baris di sini memakai jumlah target/minggu anggotanya.</div></div></div>'
    +'<div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn pri" onclick="cfgSave(this)">Simpan aturan gaji '+esc(gN(WS))+'</button></div>'}
 function aturAkun(){var m=D.cfgAkun||{},B=akunBelum(),LT=D.cfgLintas||{};
@@ -1387,7 +1387,7 @@ function aturAkun(){var m=D.cfgAkun||{},B=akunBelum(),LT=D.cfgLintas||{};
    +(B.length?'<div class="warn" style="font-size:13px;margin-bottom:8px"><span class=mi>warning</span> Belum diatur: '+B.map(function(a){return esc(a.name)}).join(', ')+'</div>':'')
    +'<div class="scroll"><table><tr><th>AKUN POS</th><th>WORKSHOP</th><th>BOLEH SETUJUI SETORAN WORKSHOP LAIN</th></tr>'+(D.akun||[]).map(function(a){var un=String(a.user).toLowerCase(),v=m[un]||'',lt=LT[un]||[];if(akunSemua(a))return '<tr><td><b>'+esc(a.name)+'</b> <span class="mu">@'+esc(a.user)+'</span></td><td><span class="pill ok">Semua workshop</span></td><td class="mu">— (Owner/Admin membuka semua workshop)</td></tr>';return '<tr><td><b>'+esc(a.name)+'</b> <span class="mu">@'+esc(a.user)+'</span></td><td><select class="akg" data-u="'+esc(a.user)+'" style="width:auto"><option value="">— belum diatur —</option>'+(D.gudang||[]).map(function(g){return '<option value="'+esc(g.id)+'"'+(String(g.id)===String(v)?' selected':'')+'>'+esc(wsN(g.name))+'</option>'}).join('')+'</select></td>'
      +'<td>'+(D.gudang||[]).map(function(g){return '<label class="lt" style="display:inline-flex;gap:6px;align-items:center;margin-right:12px;white-space:nowrap"><input type="checkbox" class="akl" data-u="'+esc(a.user)+'" value="'+esc(g.id)+'"'+(lt.indexOf(String(g.id))>=0?' checked':'')+'>'+esc(wsN(g.name).replace(/^Workshop\s+/,''))+'</label>'}).join('')+'</td></tr>'}).join('')+'</table></div>'
-   +'<div class="mu" style="font-size:12px;margin-top:6px">Centang workshop lain bila akun ini boleh menyetujui setoran di sana (mis. Supervisor Rejosari untuk setoran Kedawung). Di workshop itu ia hanya melihat dan menyetujui/menolak setoran; menu lain tetap tertutup. Centang workshop akunnya sendiri tidak berpengaruh.</div>'
+   +'<div class="mu" style="font-size:12px;margin-top:6px">Centang workshop lain bila akun ini boleh menyetujui setoran di sana (mis. Supervisor Wonodadi untuk setoran Kedawung). Di workshop itu ia hanya melihat dan menyetujui/menolak setoran; menu lain tetap tertutup. Centang workshop akunnya sendiri tidak berpengaruh.</div>'
    +'<div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn pri" onclick="akunSave(this)">Simpan workshop per akun</button></div></div>'}
 function aturAkses(){var A=D.akses||D.aksesDef||{},L=D.aksesL||{},R=['admin','supervisor','staf'],RL={admin:'Admin',supervisor:'Supervisor',staf:'Staf'};
   var kunci=[['Gaji & Tunjangan: lihat, ubah nilai, final, slip'],['Upah per jam karyawan'],['Atur: aturan gaji workshop'],['Peraturan & SOP: ubah'],['Atur: workshop per akun & hak akses']];
@@ -1427,7 +1427,7 @@ function lampC(){var c=D.cfg,HR=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat
      ['Masa uji',c.ujiMulai?fdl(c.ujiMulai)+', '+c.ujiMinggu+' minggu':'—']].map(function(r){return '<tr><td style="width:200px"><b>'+r[0]+'</b></td><td>'+r[1]+'</td></tr>'}).join('')+'</table></div>'}
 async function migrasi(){if(!(await yakin('Pindahkan data?','Data karyawan dan pengaturan dari server POS disalin ke server HRD. Setoran uji coba tidak ikut. PIN dibuat ulang lewat tombol Ubah.','Ya, pindahkan')))return;var r=await run('migrasi',{},'Data dipindahkan');if(r){toast(r.kar+' karyawan dipindahkan. Buat PIN masing-masing.');await load()}}
 async function isiSeed(){var gW=((D.gudang||[]).filter(function(g){return /wonodadi|rejosari|pusat/i.test(g.name)})[0]||{}).id||'';if(!(await yakin('Isi 13 karyawan?','Data dasar dibuat dari daftar bagian & aplikasi gaji lama. Upah ALFI dan MUDAH masih kosong.','Ya, isi')))return;
-  for(var i=0;i<SEED.length;i++){var s=SEED[i];await kj('karSave',{cid:s[0],nama:s[1],bagian:s[2],kerja:s[3],hasil:s[4],satuan:s[5],area:s[6],upah:s[7],cek:CEKS[s[1]]||[],urut:i+1,gud:gW,unit:s[3].indexOf('jahit')>=0?'Tim Jahit Rejosari':''})}
+  for(var i=0;i<SEED.length;i++){var s=SEED[i];await kj('karSave',{cid:s[0],nama:s[1],bagian:s[2],kerja:s[3],hasil:s[4],satuan:s[5],area:s[6],upah:s[7],cek:CEKS[s[1]]||[],urut:i+1,gud:gW,unit:s[3].indexOf('jahit')>=0?'Tim Jahit Wonodadi':''})}
   toast('13 karyawan dibuat. Buat PIN masing-masing lewat tombol Ubah.');await load()}
 var AREAS=['Jahit','Potong','Sablon','Packing','Stiker'],TP=[],TPD=0;
 /* Peraturan & jobdesk disimpan di perangkat dan diperbarui di belakang, supaya form karyawan langsung terbuka */
@@ -1467,7 +1467,7 @@ function karEdit(id){KE_ID=id||'';if(!DOCF)docPrefetch();
    +'<div class="row" style="margin:14px 0 2px"><b style="font-size:15px">Tugas posisi ini</b><span class="sp"></span><span class="pill" id="e_set"></span></div><div class="mu" style="font-size:12px;margin-bottom:8px">Hilangkan centang untuk tugas yang tidak dikerjakan orang ini. Tugas harian yang dicentang menjadi checklist di HP.</div><div id="e_tp"></div>'
    +(id&&tjSaya(id).length?'<div style="margin-top:10px"><b style="font-size:15px">Tanggung jawab tambahan</b> <span class="mu" style="font-size:12px">— diatur di Peraturan → SOP &amp; Tanggung jawab</span><div class="chips" style="margin-top:6px">'+tjSaya(id).map(function(t){return '<span class="pill'+((t.orang||[])[0]===id?' ok':'')+'">'+((t.orang||[])[0]===id?'<span class=mi-f>star</span> ':'')+esc(t.nama)+'</span>'}).join('')+'</div></div>':'')
    +'<div class="g2" style="margin-top:12px"><label class="f">Workshop<select id="e_gud"><option value="">'+(D.cfg.loc?'Bawaan ('+esc(gN(D.cfg.loc))+')':'Belum diatur')+'</option>'+(D.gudang||[]).map(function(g){return '<option value="'+esc(g.id)+'"'+(String(g.id)===String(k.gud||WS||'')?' selected':'')+'>'+esc(wsN(g.name))+'</option>'}).join('')+'</select></label>'
-   +'<label class="f">Unit setoran (mis. Tim Jahit Rejosari)<input id="e_unit" value="'+esc(k.unit||'')+'" list="units" placeholder="kosong = atas nama sendiri"></label>'
+   +'<label class="f">Unit setoran (mis. Tim Jahit Wonodadi)<input id="e_unit" value="'+esc(k.unit||'')+'" list="units" placeholder="kosong = atas nama sendiri"></label>'
    +(D.me.gaji?'<label class="f">Sistem upah<select id="e_sis"><option value="">Ikut workshop ('+(D.cfg.sistemUpah==='borongan'?'borongan':'per jam')+')</option><option value="jam"'+(k&&k.sistem==='jam'?' selected':'')+'>Per jam</option><option value="borongan"'+(k&&k.sistem==='borongan'?' selected':'')+'>Borongan jahit</option></select></label><label class="f">Upah per jam (Rp)<input id="e_upah" type="number" min="0" value="'+(id?(k.upah||''):(D.cfg.upahDef||''))+'"></label>':'')
    +'<label class="f">Target per minggu (poin / jumlah)<input id="e_tgt" type="number" min="0" value="'+(k.target||'')+'" placeholder="kosong = uji coba"></label>'
    +'<label class="f">PIN baru (4 angka)<input id="e_pin" inputmode="numeric" maxlength="4" placeholder="'+(id&&k.pin?'kosong = tidak diubah':'wajib dibuat')+'"></label>'+akunPilih(k)+'</div>'
