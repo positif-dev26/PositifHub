@@ -298,9 +298,13 @@ document.addEventListener('change',e=>{if(!e.target.closest||!e.target.closest('
 function pkSide(){const m=$('pk'),a=document.querySelector('aside.fl');m.style.right=(a&&innerWidth>=900?Math.max(0,innerWidth-a.getBoundingClientRect().left):0)+'px'}
 function emptyS(){return{jobs:[],gudang:[],v:2,products:[],sales:[],orders:[],log:[],low:10}}
 function invId(){const d=new Date(),p=n=>String(n).padStart(2,'0');return 'INV-'+String(d.getFullYear()).slice(2)+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+'-'+Math.floor(Math.random()*90+10)}
-function setSync(t,bad){const e=$('sync');if(e){if(t==='Tersinkron')t+=' '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}).replace('.',':');e.textContent=t;e.className=bad?'bad':'muted';e._t=t;e._b=bad;syncDot(e)}}
+function setSync(t,bad){const e=$('sync');if(e){if(t==='Tersinkron')t+=' '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}).replace('.',':');e.textContent=t;e.className=bad?'bad':'muted';e._t=t;e._b=bad;e._at=Date.now();syncDot(e)}}
 function syncDot(e){const t=e._t||'';e.dataset.st=!t?'':(e._b||navigator.onLine===false||/offline|belum masuk/i.test(t))?'off':/(\.\.\.|…)\s*$/.test(t)?'syn':'ok'}
 addEventListener('offline',()=>{const e=$('sync');if(e)syncDot(e)});addEventListener('online',()=>{const e=$('sync');if(e)syncDot(e)});
+/* penjaga noktah: status "sedang menyimpan/sinkron" yang macet (proses selesai lewat jalur yang tidak memanggil setSync, mis. load() ditunda karena draf) dikembalikan ke Tersinkron;
+   saat koneksi kembali, langsung cek server tanpa menunggu giliran 10 detik */
+setInterval(()=>{const e=$('sync');if(!e||e.dataset.st!=='syn'||!ready)return;if(Date.now()-(e._at||0)<8000)return;if(flushing||busyW>0||SYNCING||OUT.length)return;setSync('Tersinkron')},2000);
+addEventListener('online',()=>{try{syncCheck(false)}catch(x){}});
 /* >>> Tempel alamat server (URL Apps Script yang berakhiran /exec) di antara tanda kutip di bawah ini. Boleh dikosongkan: aplikasi akan memintanya saat pertama dibuka. <<< */
 const API_URL='https://script.google.com/macros/s/AKfycbwUEqf4lS9mn3Gdyo3vpDmTl3u9gxQzIEIf83dJMeopMDDQpHu_-pcG9puoPFHfMOOBkA/exec';
 let API=/^https:\/\//.test(API_URL)?API_URL:'';try{if(!API)API=localStorage.getItem('positif_api')||''}catch(e){}
