@@ -24,7 +24,7 @@
     clipboard: 'assignment',           /* Pesanan custom */
     rekap: 'assignment_turned_in',     /* Rekap order */
     retur: 'assignment_return',        /* Retur */
-    users: 'badge',                    /* Kinerja */
+    users: 'badge',                    /* Karyawan (dulu Kinerja) */
     payments: 'moped_package',          /* Makloon */
     grid: 'qr_code_scanner',           /* Aplikasi lain */
     sticker: 'auto_awesome_mosaic',       /* Layout stiker */
@@ -75,7 +75,13 @@
     var jual = can('riwayat') ? 'penjualan.html#riwayat' : 'penjualan.html#laporan';
     /* izin buka menu: sub menu hanya yang boleh dibuka */
     var prd = any(['prod_lihat', 'prod_buat']) ? [['Produksi Jersey', 'produksi.html#produksi', 'Jersey', '', 'prod_jersey'], ['Produksi Kaos', 'produksi.html#produksiK', 'Kaos', '', 'prod_kaos']].filter(function (x) { return can(x[4]); }) : [];
-    var kin = any(['kinerja_input', 'kinerja_cek', 'kinerja_gaji']) ? [['Kinerja Rejosari', 'kinerja.html?ws=g2', 'Rejosari', 'g2', 'kinerja_r'], ['Kinerja Kedawung', 'kinerja.html?ws=g1', 'Kedawung', 'g1', 'kinerja_k']].filter(function (x) { return can(x[4]); }) : [];
+    /* Des 2026: menu Kinerja → Karyawan (3 sub-menu). Workshop dipilih di dalam halaman. Staf HP area: Setor hasil + Peraturan. */
+    var kws = any(['kinerja_r', 'kinerja_k']), kcek = any(['kinerja_cek', 'kinerja_gaji']), kin = kws && any(['kinerja_input', 'kinerja_cek', 'kinerja_gaji']) ? [
+      ['Hasil kerja', 'kinerja.html#hasil', 'Hasil kerja', 'hasil', kcek],
+      ['Kehadiran', 'kinerja.html#hadir', 'Kehadiran', 'hadir', kcek],
+      ['Data karyawan', 'kinerja.html#atur', 'Data karyawan', 'atur', kcek],
+      ['Setor hasil', 'kinerja.html#jobdesk', 'Setor hasil', 'jobdesk', !kcek && can('kinerja_input')],
+      ['Peraturan', 'kinerja.html#peraturan', 'Peraturan', 'peraturan', !kcek]].filter(function (x) { return x[4]; }) : [];
     return [
       ['kasir', 'receipt', 'Kasir', 'kasir.html', can('kasir')],
       ['penjualan', 'chart', 'Penjualan', jual, any(['riwayat', 'laporan'])],
@@ -85,7 +91,7 @@
       ['pesanan', 'kaoscustom', 'Kaos Custom', 'pesanan-custom.html', can('pesanan')],
       ['rekap', 'rekap', 'Rekap order', 'rekap-order-custom.html', any(['rekap_kedawung', 'rekap_wonodadi'])],
       ['retur', 'retur', 'Retur', 'retur.html', any(['retur', 'retur_kelola']), [['Retur', 'retur.html', 'Retur', ''], ['Reject', 'retur.html?m=reject', 'Reject', '']]], /* dropdown: Retur & Reject */
-      ['kinerja', 'users', 'Kinerja', 'kinerja.html', kin.length > 0, kin],
+      ['kinerja', 'users', 'Karyawan', 'kinerja.html', kin.length > 0, kin],
       ['makloon', 'payments', 'Makloon', 'makloon.html', !!me() && (me().role === 'owner' || can('makloon_posisi') || can('makloon_ambil'))] /* non-Owner: sub menu sesuai izin */
     ];
   }
@@ -197,7 +203,7 @@
     var ws = (new URLSearchParams(location.search).get('ws') || '');
     var nav = MENU().filter(function (m) { return m[4]; }).map(function (m) {
       if (m[5]) {
-        var on = !!active && active.indexOf(m[0]) === 0, cur = on && m[5].filter(function (x) { return x[3] && x[3] === ws; })[0];
+        var on = !!active && active.indexOf(m[0]) === 0, cur = on && m[5].filter(function (x) { return x[3] && (x[3] === ws || '#' + x[3] === location.hash); })[0];
         return '<button class="pb-nv pb-grp' + (on ? ' on' : '') + '" data-pbm="g:' + m[0] + '" title="' + m[2] + '" aria-label="' + m[2] + '" aria-haspopup="true">' + ic(MIK(m[0], m[1])) + '<span class="pb-nl">' + m[2] + (cur ? ' · ' + cur[2] : '') + '</span><span class="pb-grc mi">arrow_drop_down</span></button>';
       }
       return '<a class="pb-nv' + (m[0] === active ? ' on' : '') + '" href="' + m[3] + '" title="' + m[2] + '" aria-label="' + m[2] + '">' + ic(MIK(m[0], m[1])) + '<span class="pb-nl">' + m[2] + '</span></a>';
@@ -230,7 +236,7 @@
         var tm = e.target.closest('[data-pbt]'); if (tm) { if (o.onTheme) o.onTheme(); else if (window.POSTHEME) window.POSTHEME.toggle(); else hint('Mode terang/gelap belum tersedia di halaman ini'); return; }
         var b = e.target.closest('[data-pbm]'); if (!b) return; e.stopPropagation();
         if (menuEl && menuEl.classList.contains('on') && menuEl.dataset.k === b.dataset.pbm) { closeMenu(); return; }
-        if (b.dataset.pbm.indexOf('g:') === 0) { var G = MENU().filter(function (x) { return x[0] === b.dataset.pbm.slice(2); })[0]; openMenu(b, G[5].map(function (x) { return '<a href="' + x[1] + '"' + (x[3] && x[3] === (new URLSearchParams(location.search).get('ws') || '') ? ' class="cur"' : '') + '>' + x[0] + '</a>'; }).join('')); }
+        if (b.dataset.pbm.indexOf('g:') === 0) { var G = MENU().filter(function (x) { return x[0] === b.dataset.pbm.slice(2); })[0]; openMenu(b, G[5].map(function (x) { var hx = x[1].indexOf('kinerja.html#') === 0 && /kinerja\.html$/.test(location.pathname) ? x[1].slice(12) : x[1]; return '<a href="' + hx + '"' + (x[3] && (x[3] === (new URLSearchParams(location.search).get('ws') || '') || '#' + x[3] === location.hash) ? ' class="cur"' : '') + '>' + x[0] + '</a>'; }).join('')); }
         else if (b.dataset.pbm === 'hub') openMenu(b, HUB.filter(function (h) { return can(h[2]); }).map(function (h) { return '<a href="' + h[1] + '"' + (h[2] === o.active ? ' class="cur"' : '') + '>' + h[0] + '</a>'; }).join(''));
         else {
           var m = me(), RL = { admin: 'Admin', supervisor: 'Supervisor', staf: 'Staf' };
