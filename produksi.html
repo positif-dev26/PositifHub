@@ -852,7 +852,7 @@ function thInit(){if(!thOn){thOn=true;const q=()=>{if(!thR)thR=requestAnimationF
 /* ---------- popup proses: muncul saat jumlah diklik ---------- */
 const XIC='<span class="ms" style="font-size:20px" aria-hidden="true">close</span>';
 function ppOpen(k){const G=groups().find(x=>x.k===k);if(!G)return;if(isV(G))return toast('Masih menyimpan, tunggu sebentar.',1);
- psel=k;ppPj=null;{const L=pjGrp(G),me=L.length===1?L[0]:L.find(x=>x.n&&String(ME||'').toLowerCase()===x.n.toLowerCase());if(me)ppPj=me.n}$('ppc').innerHTML=panel(G,warn(G));$('pp').classList.add('on');if($('sisa'))prc(k);if($('pjh')||$('pth')){pjhFill();ptFill();if(isAdm&&!pjhTried)pjhSync()}
+ psel=k;ppPj=null;pjaV='';{const L=pjGrp(G),me=L.length===1?L[0]:L.find(x=>x.n&&String(ME||'').toLowerCase()===x.n.toLowerCase());if(me)ppPj=me.n}$('ppc').innerHTML=panel(G,warn(G));$('pp').classList.add('on');if($('sisa'))prc(k);if($('pjh')||$('pth')){pjhFill();ptFill();if(isAdm&&!pjhTried)pjhSync()}
  document.querySelectorAll('.vr.on').forEach(b=>b.classList.remove('on'));}
 function ppClose(){const m=$('pp');if(m&&m.classList.contains('on')){m.classList.remove('on');psel='';document.querySelectorAll('.vr.on,.sb.cur').forEach(b=>b.classList.remove('on','cur'))}}
 addEventListener('keydown',e=>{if(e.key==='Escape')ppClose()});
@@ -867,14 +867,14 @@ function panel(G,W){if(G.st==='rencana'&&LN()!=='kaos')return panelR(G,W);
  const rjSel='<div class="r2"><select id="ra" title="Alasan reject"><option value="">Alasan reject…</option>'+RSN.map(x=>'<option>'+esc(x)+'</option>').join('')+'</select><select id="rt" title="Tindak lanjut reject"><option value="buang">Buang / afkir</option>'+(LN()==='kaos'?LSTK.slice(1,Math.max(1,LSTK.indexOf(G.st)+1)):RS.slice(0,ix+1)).map(s=>'<option value="'+s+'">'+(s==='cetak'?'Cetak ulang di vendor':'Perbaiki di '+STL[s])+'</option>').join('')+'</select></div>';
  if(!cet){const one=oth.length===1;
   const d1=pjGrp(G).length&&ppPj===null?0:Math.min(dDef(G),selQty(G)),npj=needPj(G),npt=needPt(G),jk=jhKdw(G);
-  if(jk&&!manOk())return h+'<div class="card" style="margin:10px 0;padding:12px;border-color:var(--lmb)"><b>Pindah ke Finishing lewat setor jahit</b><p class="muted" style="margin:6px 0 0">Di Workshop Kedawung, barang Jahit pindah ke Finishing setelah unit jahit menyetor di menu Kinerja dan disetujui supervisor. Pemindahan manual khusus Owner, Admin, dan akun yang diberi izin "Pindah manual Jahit → Finishing".</p></div>'
+  if(jk&&!manOk())return h+'<div class="card" style="margin:10px 0;padding:12px;border-color:var(--lmb)"><b>Pindah ke Finishing lewat setor jahit</b><p class="muted" style="margin:6px 0 0">Di Workshop '+esc(gname(G.loc))+', barang Jahit pindah ke Finishing setelah penjahit/unit jahit menyetor di menu Kinerja dan disetujui supervisor. Pemindahan manual khusus Owner, Admin, dan akun yang diberi izin "Pindah manual Jahit → Finishing".</p></div>'
    +pjcH(G,k)+'<label class="ppl" for="dl">Jumlah untuk kirim / kembalikan</label>'+qBox('dl','dp',selQty(G))
    +(oth.length>1?'<select id="kt" class="kts" aria-label="Workshop tujuan">'+oth.map(x=>'<option value="'+esc(x.id)+'">Kirim ke '+esc(x.name)+'</option>').join('')+'</select>':'')+'<div class="pp2">'+(oth.length?'<button class="btn sec" onclick="psend(\''+k+'\')">'+MS('truck')+(one?'Kirim ke '+esc(oth[0].name):'Kirim')+'</button>':'')+(pv?'<button class="btn sec bk2" onclick="pback(\''+k+'\')">'+MS('undo')+'Kembali '+STL[pv]+'</button>':'')+'</div><details><summary>Rincian & riwayat</summary>'+gabH(G)+'</details></div>';
   h+=pjcH(G,k)+'<label class="ppl" for="dl">Jumlah</label>'+qBox('dl','dp',d1,'prc(\''+k+'\')',' big')
   +qkH(G,k)
   +'<div id="sisa" class="muted"></div>'+kmPanel(G,k)
   +(npt?'<label class="ppl" for="pth">Pemotong <small class="muted">(wajib)</small></label><div class="pjw"><select id="pth" data-loc="'+esc(G.loc)+'"></select>'+(isAdm?'<button type="button" class="ib pjr" onclick="pjhSync(1)" title="Perbarui daftar dari data karyawan" aria-label="Perbarui daftar pemotong">'+LKI('refresh')+'</button>':'')+'</div>':'')
-  +(npj?'<label class="ppl" for="pjh">Unit jahit <small class="muted">(wajib)</small></label><div class="pjw"><select id="pjh" data-loc="'+esc(G.loc)+'"></select>'+(isAdm?'<button type="button" class="ib pjr" onclick="pjhSync(1)" title="Perbarui daftar dari data karyawan" aria-label="Perbarui daftar unit jahit">'+LKI('refresh')+'</button>':'')+'</div>':'')
+  +(npj&&pjAkun(G)?pjaH(G,k):'')+(npj&&!pjAkun(G)?'<label class="ppl" for="pjh">Unit jahit <small class="muted">(wajib)</small></label><div class="pjw"><select id="pjh" data-loc="'+esc(G.loc)+'"></select>'+(isAdm?'<button type="button" class="ib pjr" onclick="pjhSync(1)" title="Perbarui daftar dari data karyawan" aria-label="Perbarui daftar unit jahit">'+LKI('refresh')+'</button>':'')+'</div>':'')
   +'<label class="ppl" for="rj">Reject</label><div class="rjr"><input '+ni+' id="rj" placeholder="0 pcs" oninput="prc(\''+k+'\')" aria-label="Reject (pcs)"><input id="nt" placeholder="'+(jk?'Alasan pindah manual (wajib)':'Catatan…')+'" aria-label="Catatan"></div><div id="rjx" hidden>'+rjSel+'</div>'
   +(isMk(G.loc)?'<label class="ppl" for="tg2">Diterima dari makloon di workshop</label><select id="tg2">'+GL().map(g=>'<option value="'+esc(g.id)+'">'+esc(g.name)+'</option>').join('')+'</select>':'')
   +'<button class="btn wide go" style="'+scv(nx)+'" onclick="padv(\''+k+'\')">'+(jk?'Pindah manual ke Finishing':nx==='selesai'?'Selesai: masuk stok POS':'Pindahkan ke '+STL[nx])+'</button>'
@@ -950,7 +950,19 @@ const qAdd=(k,d)=>qSet(k,vqty('dl','dp')+d),qAll=k=>{const G=groups().find(x=>x.
    Di order Jahit tersimpan pj = nama unit (sama dengan nama unit saat setor jahit di Kinerja), pjid = id karyawan bila perorangan. */
 const HRD_API='https://script.google.com/macros/s/AKfycbxmcTx5di5toLD-244l40UoLyQQ7mzXXCPD5T2wjXVxnpKZWmFdd8adx1_VekVF4oK5/exec';
 const isKdw=l=>/kedawung/i.test(String(gname(l)||''));
-const needPj=G=>G.st==='cutting'&&nxSt(G.st)==='jahit'&&isKdw(G.loc);
+const isWno=l=>/wonodadi/i.test(String(gname(l)||''));
+/* v15 (9 Des 2026): Workshop Wonodadi, lini Jersey — pindah Cutting → Jahit wajib memilih penjahit.
+   Pilihan berupa tombol, diambil dari AKUN pengguna kelompok Staf Jahit di Workshop Wonodadi (Pengaturan → Pengguna). */
+const pjAkun=G=>!isKdw(G.loc)&&isWno(G.loc)&&LN()!=='kaos';
+const needPj=G=>G.st==='cutting'&&nxSt(G.st)==='jahit'&&(isKdw(G.loc)||pjAkun(G));
+function akunPj(loc){const P=(S.jobs||[]).find(x=>x.id==='pcfg')||{},K=PJ(P.kel),UK=PJ(P.ukel)||{},UW=PJ(P.uws)||{},KL=Array.isArray(K)?K:[];
+ return (USERS||[]).filter(u=>{if(!u||!u.on||u.r!=='staf')return false;const k=KL.find(x=>x&&x.id===UK[u.u]);if(!k||!/jahit/i.test(String(k.n||'')))return false;
+  return String(k.ws||UW[u.u]||'')===String(loc)}).map(u=>({v:'a:'+u.u,pj:String(u.n||u.u).trim(),id:'',lab:String(u.n||u.u).trim(),u:u.u})).sort((a,b)=>a.lab.localeCompare(b.lab,'id'))}
+let pjaV='';
+function pjaH(G,k){const O=akunPj(G.loc);if(!O.length)return '<label class="ppl">Dijahit oleh <small class="muted">(wajib)</small></label><p class="muted" style="margin:4px 0 8px;color:var(--warn,#f5b942)">Belum ada akun penjahit di '+esc(gname(G.loc))+'. Owner/Admin: buat akun di Pengaturan → Pengguna, masukkan ke kelompok <b>Staf Jahit · '+esc(gname(G.loc))+'</b>.</p><input type="hidden" id="pjh" value="">';
+ if(!O.some(o=>o.v===pjaV)){const me=O.find(o=>o.u===USR);pjaV=O.length===1?O[0].v:me?me.v:''}
+ return '<label class="ppl">Dijahit oleh <small class="muted">(wajib pilih)</small></label><div class="pjc" id="pja">'+O.map(o=>'<button type="button" class="btn sec'+(o.v===pjaV?' on':'')+'" data-v="'+esc(o.v)+'" onclick="pjaPick(this)">'+esc(o.lab)+'</button>').join('')+'</div><input type="hidden" id="pjh" data-loc="'+esc(G.loc)+'" value="'+esc(pjaV)+'">'}
+function pjaPick(b){pjaV=b.dataset.v;const h=$('pjh');if(h)h.value=pjaV;document.querySelectorAll('#pja .btn').forEach(x=>x.classList.toggle('on',x===b))}
 const pjhList=()=>{const v=PJ(((S.jobs||[]).find(x=>x.id==='pcfg')||{}).pjh);return v&&Array.isArray(v.l)?v:{l:[],t:0}};
 async function pjhFetch(){const t=(typeof TOK!=='undefined'&&TOK)||(getCred()||{}).t;if(!t)throw new Error('Sesi belum siap. Masuk ulang dulu.');
  const r=await fetch(HRD_API,{method:'POST',body:JSON.stringify({fn:'kinerja',tok:t,a:['load',{lite:1,from:new Date(Date.now()-864e5).toISOString()}]})}),j=await r.json();
@@ -960,7 +972,8 @@ async function pjhFetch(){const t=(typeof TOK!=='undefined'&&TOK)||(getCred()||{
 /* v14: daftar lama (tanpa tanda j/p) dianggap penjahit */
 const kJ=k=>k.j===undefined||!!k.j,kP=k=>!!k.p;
 const needPt=G=>nxSt(G.st)==='cutting'&&G.st!=='cetak'&&isKdw(G.loc);
-const jhKdw=G=>G.st==='jahit'&&nxSt(G.st)==='finishing'&&isKdw(G.loc);
+/* v15: Wonodadi (lini Jersey) ikut aturan Kedawung — Jahit → Finishing lewat setor jahit di menu Kinerja yang disetujui supervisor */
+const jhKdw=G=>G.st==='jahit'&&nxSt(G.st)==='finishing'&&(isKdw(G.loc)||pjAkun(G));
 /* pindah manual Jahit → Finishing di Kedawung: Owner, Admin, atau akun berizin prod_jahit_manual */
 const manOk=()=>isAdm||can('prod_jahit_manual');
 function ptOpts(loc){const L=pjhList().l.filter(kP),w=L.filter(k=>k.gud===String(loc));return (w.length?w:L).map(k=>({v:'k:'+k.id,pj:k.nama,id:k.id,lab:k.nama}))}
@@ -970,11 +983,11 @@ async function pjhSync(manual){if(pjhBusy||!isAdm)return;pjhBusy=true;pjhTried=t
  try{const L=await pjhFetch(),cur=pjhList();if(manual||JSON.stringify(L)!==JSON.stringify(cur.l))setPC({pjh:{t:Date.now(),l:L}});
   if(manual)toast('Daftar diperbarui: '+L.filter(kJ).length+' penjahit, '+L.filter(kP).length+' pemotong.');const b=$('pjhbox');if(b)b.innerHTML=pjhH();pjhFill();ptFill()}
  catch(e){if(manual)toast('Gagal memperbarui daftar unit jahit: '+e.message,1)}finally{pjhBusy=false}}
-function pjhOpts(loc){const L=pjhList().l.filter(kJ),w=L.filter(k=>k.gud===String(loc)),B=w.length?w:L,U={},solo=[];
+function pjhOpts(loc){if(!isKdw(loc)&&isWno(loc))return akunPj(loc);const L=pjhList().l.filter(kJ),w=L.filter(k=>k.gud===String(loc)),B=w.length?w:L,U={},solo=[];
  B.forEach(k=>{if(k.unit)(U[k.unit]=U[k.unit]||[]).push(k.nama);else solo.push(k)});
  return Object.keys(U).sort((a,b)=>a.localeCompare(b,'id',{numeric:true})).map(u=>({v:'u:'+u,pj:u,id:'',lab:u+' ('+U[u].join(', ')+')'})).concat(solo.map(k=>({v:'k:'+k.id,pj:k.nama,id:k.id,lab:k.nama})))}
 function pjhOpt(sel,loc,cur){const O=pjhOpts(loc);sel.innerHTML=O.length?'<option value="">Pilih unit jahit…</option>'+O.map(o=>'<option value="'+esc(o.v)+'"'+(o.v===cur?' selected':'')+'>'+esc(o.lab)+'</option>').join(''):'<option value="">Daftar unit jahit belum ada — minta Owner/Admin memperbarui</option>'}
-function pjhFill(){const s=$('pjh');if(s)pjhOpt(s,s.dataset.loc,s.value||lpj(s.dataset.loc))}
+function pjhFill(){const s=$('pjh');if(s&&s.tagName==='SELECT')pjhOpt(s,s.dataset.loc,s.value||lpj(s.dataset.loc))}
 /* kartu di menu Atur */
 function pjhH(){const P=pjhList(),G={},PT={};P.l.forEach(k=>{const g=gname(k.gud)||k.gud||'Tanpa workshop';if(kJ(k)){const u=k.unit||'(tanpa unit)';const o=G[g]=G[g]||{};(o[u]=o[u]||[]).push(k.nama)}if(kP(k)){G[g]=G[g]||{};(PT[g]=PT[g]||[]).push(k.nama)}});
  return '<div class="card sec" style="margin-top:14px"><h2 style="margin:0 0 6px">Unit jahit &amp; pemotong</h2><p class="muted" style="margin:0 0 10px">Di Workshop Kedawung, unit jahit wajib dipilih saat memindahkan barang dari Cutting ke Jahit, dan pemotong wajib dipilih saat memindahkan ke Cutting. Pemotong = karyawan berposisi Pemotong atau berjenis kerja potong. Diambil dari karyawan berposisi Penjahit di menu Kinerja; unitnya diatur di kolom <b>Unit</b> data karyawan (tulis nama unit yang sama persis untuk anggota satu unit). Diperbarui otomatis saat Owner/Admin membuka menu Produksi.</p>'
@@ -1002,12 +1015,12 @@ async function padv(k){const G=groups().find(x=>x.k===k);if(!G)return;if(isV(G))
  if(d+r<=0)return toast(cet?'Isi jumlah yang diterima atau reject.':'Isi jumlah yang sudah jadi atau reject.',1);if(d+r>SQ)return toast('Jumlah + reject melebihi jumlah'+(spjN?' '+spjN:'')+' ('+dz(SQ)+').',1);
  if(r>0&&!ra){$('ra').focus();return toast('Pilih alasan reject.',1)}
  const nx=nxSt(G.st),fix=r>0&&rt!=='buang'?rt:'';
- let pj=null,pjv='';if(needPj(G)&&d>0){const s=$('pjh');pjv=s?s.value:'';const o=pjv&&pjhOpts(G.loc).find(x=>x.v===pjv);if(!o){if(s)s.focus();return toast(pjhList().l.length?'Pilih unit jahit dulu (wajib untuk Workshop Kedawung).':'Daftar unit jahit belum ada. Minta Owner/Admin membuka menu Produksi atau Atur → Unit jahit.',1)}pj={id:o.id,nama:o.pj}}
+ let pj=null,pjv='';if(needPj(G)&&d>0){const s=$('pjh');pjv=s?s.value:'';const o=pjv&&pjhOpts(G.loc).find(x=>x.v===pjv);if(!o){if(pjAkun(G))return toast(akunPj(G.loc).length?'Pilih dulu siapa yang menjahit.':'Belum ada akun penjahit di '+gname(G.loc)+'. Minta Owner/Admin membuatnya di Pengaturan → Pengguna.',1);if(s)s.focus();return toast(pjhList().l.length?'Pilih unit jahit dulu (wajib untuk Workshop Kedawung).':'Daftar unit jahit belum ada. Minta Owner/Admin membuka menu Produksi atau Atur → Unit jahit.',1)}pj={id:o.id,nama:o.pj}}
  let pt=null,ptv='';if(needPt(G)&&d>0){const s=$('pth');ptv=s?s.value:'';const o=ptv&&ptOpts(G.loc).find(x=>x.v===ptv);if(!o){if(s)s.focus();return toast(pjhList().l.some(kP)?'Pilih pemotong dulu (wajib untuk Workshop Kedawung).':'Daftar pemotong belum ada. Minta Owner/Admin memperbarui di Atur → Unit jahit & pemotong.',1)}pt={id:o.id,nama:o.pj}}
- const jkm=jhKdw(G)&&d>0;if(jkm){if(!manOk())return toast('Di Kedawung, Jahit → Finishing lewat setor jahit di menu Kinerja.',1);if(!nt.trim()){$('nt').focus();return toast('Isi alasan pindah manual di kolom catatan.',1)}}
+ const jkm=jhKdw(G)&&d>0;if(jkm){if(!manOk())return toast('Di '+gname(G.loc)+', Jahit → Finishing lewat setor jahit di menu Kinerja.',1);if(!nt.trim()){$('nt').focus();return toast('Isi alasan pindah manual di kolom catatan.',1)}}
  if(LN()==='kaos'&&G.st==='rencana'&&!SBB){try{await sbbLoad()}catch(e){}}if(kmOn(G)&&d>0&&!$('kmm')){ppOpen(k);return toast('Data kain sudah dimuat. Periksa pemakaian kain, lalu tekan lagi.',1)}
  let KM=null;if(kmOn(G)&&d>0){KM=await kmPrep(G);if(!KM)return}
- const rows=[[cet?'Diterima':'Jadi dipindah',d?dzf(d):'-']];if(spjN)rows.push(['Penjahit',esc(spjN)]);if(pj)rows.push(['Unit jahit',esc(pj.nama)]);if(pt)rows.push(['Pemotong',esc(pt.nama)]);if(jkm)rows.push(['Pindah manual','tanpa setoran (tercatat di rekap unit)']);if(r)rows.push(['Reject',r+' pcs · '+esc(ra)],['Tindak lanjut',fix?(fix==='cetak'?'Cetak ulang di vendor':'Perbaiki di '+STL[fix]):'Buang / afkir']);
+ const rows=[[cet?'Diterima':'Jadi dipindah',d?dzf(d):'-']];if(spjN)rows.push(['Penjahit',esc(spjN)]);if(pj)rows.push([pjAkun(G)?'Dijahit oleh':'Unit jahit',esc(pj.nama)]);if(pt)rows.push(['Pemotong',esc(pt.nama)]);if(jkm)rows.push(['Pindah manual','tanpa setoran (tercatat di rekap unit)']);if(r)rows.push(['Reject',r+' pcs · '+esc(ra)],['Tindak lanjut',fix?(fix==='cetak'?'Cetak ulang di vendor':'Perbaiki di '+STL[fix]):'Buang / afkir']);
  rows.push(['Sisa di '+STL[G.st],dzf(G.qty-d-r)]);if(cet||$('tg2'))rows.push(['Masuk ke workshop',esc(gname(g))]);if(nt)rows.push(['Catatan',esc(nt)]);if(KM&&!KM.skip)rows.push(['Pemakaian kain',KM.tx]);
  if(!(await uiBox({title:cet?'Terima dari vendor?':'Pindahkan produk?',html:mvSum(G,rows,STL[G.st],nx==='selesai'?'Masuk stok POS':STL[nx],G.st,nx,cet?0:d),ok:'Ya, simpan',cancel:'Batal'})))return;
  if(!(await ((pt||jkm)?needV(14):pj?needV(13):(G.st==='rencana'||isMk(G.loc))?needV(12):chkSrv())))return;if(KM&&!KM.skip&&!(await kmAmbil(G,KM,d)))return;if(pj)spj(G.loc,pjv);if(pt)spj('pt_'+G.loc,ptv);if(!cet)sby(G.st,by);const calls=[],ov=[];let rd=d,rr=r;
