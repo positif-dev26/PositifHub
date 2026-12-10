@@ -344,13 +344,18 @@ function toast(m,err){var t=$('toast'),dl=$('dlg');if(dl&&dl.open){if(t.parentNo
 async function kj(act,p){
   var c=POSBAR.cred();if(!c){POSBAR.block();throw new Error('Belum masuk')}
   p=Object.assign({},p||{});if(WS)p.ws=WS;
-  var r,j;try{r=await fetch(API,{method:'POST',body:JSON.stringify({fn:'kinerja',tok:c.t,a:[act,p]})});j=await r.json();POSBAR.setSync(true)}catch(e){POSBAR.setSync(false);throw e}
+  /* 10 Des 2026: batas waktu — server yang tidak menjawab tidak membuat popup loading berputar selamanya */
+  var ac=typeof AbortController!=='undefined'?new AbortController():null,lama=KJ_BATAS[act]||45000,tm=ac?setTimeout(function(){ac.abort()},lama):0;
+  var r,j;try{r=await fetch(API,{method:'POST',body:JSON.stringify({fn:'kinerja',tok:c.t,a:[act,p]}),signal:ac?ac.signal:undefined});j=await r.json();POSBAR.setSync(true)}
+  catch(e){POSBAR.setSync(false);if(e&&e.name==='AbortError'){var x=new Error('Server belum menjawab setelah '+Math.round(lama/1000)+' detik.');x.waktu=1;throw x}throw e}finally{clearTimeout(tm)}
   if(!j.ok){var m=j.error||'Gagal';if(/sesi|tiket|masuk lagi|login/i.test(m))POSBAR.block('Sesi Positif POS berakhir. Masuk lagi dulu.');throw new Error(m)}
   return j.data}
 /* simpan dengan tanda proses: tombol jadi "Menyimpan…", tanda di pojok, lalu notifikasi berhasil/gagal */
+var KJ_BATAS={docSave:60000,sopSave:60000,karSave:45000,cfgSave:45000,load:60000,gajiGet:60000,gajiTotal:60000,ckSave:90000};
 var LDT={karSave:'Menyimpan data karyawan…',docSave:'Menyimpan peraturan & jobdesk…',sopSave:'Menyimpan SOP…',cfgSave:'Menyimpan pengaturan…',beri:'Memberi tugas…',hapusAkt:'Membatalkan tugas…',cek:'Menyimpan pemeriksaan…',ckSave:'Menyimpan ceklok…',gajiSave:'Menyimpan gaji…',catat:'Menyimpan…',setor:'Menyimpan setoran…'};
 var LDN=0;function ldOn(t){LDN++;var e=$('ldp');if(!e){e=document.createElement('div');e.id='ldp';e.className='ldp';e.setAttribute('role','status');e.innerHTML='<div><span class="spn"></span><span id="ldpt"></span></div>'}
   var dl=$('dlg'),par=dl&&dl.open?dl:document.body;if(e.parentNode!==par)par.appendChild(e);$('ldpt').textContent=t||'Menyimpan…';e.classList.add('on')}
+function ldTeks(t){var x=$('ldpt');if(x)x.textContent=t}
 function ldOff(){LDN=Math.max(0,LDN-1);if(!LDN){var e=$('ldp');if(e)e.classList.remove('on')}}
 /* simpan: popup loading di tengah (layar terkunci) + tombol "Menyimpan…", lalu notifikasi berhasil/gagal */
 async function run(act,p,okMsg,btn){if(btn==null){var ae=document.activeElement;if(ae&&ae.tagName==='BUTTON')btn=ae}
@@ -1573,7 +1578,10 @@ function posUrut(){var P=[];(DOC&&DOC.jobs||[]).forEach(function(r){if(P.indexOf
 /* pecah isi peraturan per bab (## judul) supaya bisa dilipat */
 function babOf(md){var o={pre:'',bab:[]},cur=null;String(md||'').split('\n').forEach(function(l){var t=/^##\s+(.*)$/.exec(l);if(t&&!/^###/.test(l)){cur={t:t[1].trim(),b:''};o.bab.push(cur);return}if(cur)cur.b+=l+'\n';else o.pre+=l+'\n'});return o}
 var PSET={};
-function perUbah(){PE=true;DOC._md=null;PPV=false;PJ=(DOC.jobs||[]).map(function(r){return r.slice()});PSET=Object.assign({},(DOC.meta||{}).setor||{});PB=babOf(DOC.md);PB.bab.forEach(function(x){x.bl=blkOf(x.b)});PBO={};PSO=SOPV();PSO0=JSON.stringify(PSO);SEO={};PE0='';render();PE0=peSnap();peUbah();scrollTo(0,0)}
+function perUbah(){PE=true;DOC._md=null;PPV=false;PJ=(DOC.jobs||[]).map(function(r){return r.slice()});PSET=Object.assign({},(DOC.meta||{}).setor||{});PB=babOf(DOC.md);PB.bab.forEach(function(x){x.bl=blkOf(x.b)});PBO={};PSO=SOPV();PSO0=JSON.stringify(PSO);SEO={};PE0='';render();PE0=peSnap();
+  /* draf jobdesk yang belum sempat tersimpan (mis. halaman dimuat ulang saat server lambat) */
+  try{var df=JSON.parse(localStorage.getItem('kj_draf_doc')||'null');if(df&&df.PJ&&df.base===(DOC.at||'')&&Date.now()-df.at<3*864e5&&JSON.stringify(df.PJ)!==JSON.stringify(PJ)){yakin('Pakai draf jobdesk terakhir?','Ada perubahan jobdesk yang belum tersimpan dari '+new Date(df.at).toLocaleString('id-ID',{weekday:'short',hour:'2-digit',minute:'2-digit'})+'.','Pakai draf').then(function(ok){if(ok){PJ=df.PJ;PSET=df.PSET||PSET;render();peUbah()}else try{localStorage.removeItem('kj_draf_doc')}catch(e){}})}}catch(e){}
+  peUbah();scrollTo(0,0)}
 /* v13 (9 Des 2026): halaman Ubah dibuat simpel — tab Peraturan (ubah per bab) & Jobdesk (tabel per posisi), Simpan melayang */
 var PB=null,PBO={},PSO=[],PSO0='',SEO={};
 function vSopEdit(){var P=posUrut();PSO.forEach(function(x){if(P.indexOf(x.divisi)<0)P.push(x.divisi)});
@@ -1644,7 +1652,8 @@ function vPerEdit(){var m=DOC.meta||{},h='';
    +'<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn padd" onclick="pjPosBaru()"><span class="mi">add</span>Tambah posisi</button><button class="btn padd" onclick="pjRutin()" title="Masukkan rutinitas Jadwal Harian sebagai tugas">Ambil rutinitas Jadwal Harian</button><button class="btn padd" onclick="pjSaran()" title="Blok kerja untuk tugas sesuai prioritas, Acuan untuk aturan kerja, hari Sabtu untuk tugas mingguan">Terapkan saran</button></div>'
    +'<div class="mu pft">Jobdesk ini juga tampil sebagai <b>Jobdesk hari ini</b> di Jadwal Harian. Isi <b>Jam</b> (mis. 08.30) supaya tugas tampil urut jam di HP. <b>Blok kerja</b> = rentang jam (mis. 09.00-13.30) untuk tugas produksi hari itu. <b>Acuan</b> = aturan kerja, tampil sebagai catatan dan tidak dilapor. Jam bawaan ini bisa diubah per karyawan di Data karyawan. Pilihan di samping nama posisi = isian setoran di HP karyawan posisi itu.</div>';
   return h}
-async function perBatal(){if(peSnap()===PE0){PE=false;PB=null;render();scrollTo(0,0);return}if(await yakin('Batalkan perubahan?','Perubahan yang belum disimpan akan hilang.','Ya, batalkan')){PE=false;PB=null;render();scrollTo(0,0)}}
+async function perBatal(){if(peSnap()===PE0){PE=false;PB=null;render();scrollTo(0,0);return}if(await yakin('Batalkan perubahan?','Perubahan yang belum disimpan akan hilang.','Ya, batalkan')){try{localStorage.removeItem('kj_draf_doc')}catch(e){}PE=false;PB=null;render();scrollTo(0,0)}}
+async function perBatal_lama(){if(await yakin('Batalkan perubahan?','Perubahan yang belum disimpan akan hilang.','Ya, batalkan')){PE=false;PB=null;render();scrollTo(0,0)}}
 function pbTambah(){PB.bab.push({t:'Bab '+(PB.bab.length+1)+' — ',b:'',bl:[{k:'tx',v:''}]});PBO[PB.bab.length-1]=true;render()}
 async function pbHapus(i){if(!(await yakin('Hapus bab ini?','"'+esc(PB.bab[i].t)+'" dan isinya dihapus dari peraturan.','Hapus')))return;PB.bab.splice(i,1);PBO={};render()}
 function pbGeser(i,d){var j=i+d;if(j<0||j>=PB.bab.length)return;var x=PB.bab[i];PB.bab[i]=PB.bab[j];PB.bab[j]=x;var o=PBO[i];PBO[i]=PBO[j];PBO[j]=o;render()}
@@ -1676,21 +1685,31 @@ function pjSaran(){var n=0,h=0;
   render();toast(n||h?'✓ '+n+' tugas disesuaikan'+(h?', '+h+' tugas usang dihapus':'')+'. Periksa, lalu tekan Simpan.':'Semua tugas sudah sesuai saran')}
 /* tombol Simpan melayang: abu-abu "Tersimpan ✓" bila belum ada perubahan */
 var PE0='';function peSnap(){try{return JSON.stringify([PJ,PB?pbMd():'',PSO,PSET,$('pn')?$('pn').value:'',$('ps')?$('ps').value:'',$('pb')?$('pb').value:''])}catch(e){return ''}}
-function peUbah(){var b=$('pesv');if(!b||!PE)return;var ub=peSnap()!==PE0;b.classList.toggle('pri',ub);b.disabled=!ub;b.innerHTML=ub?'<span class="mi">check</span>Simpan':'Tersimpan ✓'}
+function peUbah(){var b=$('pesv');if(!b||!PE)return;var ub=peSnap()!==PE0;try{if(ub)localStorage.setItem('kj_draf_doc',JSON.stringify({at:Date.now(),base:DOC.at||'',PJ:PJ,PSET:PSET}));else localStorage.removeItem('kj_draf_doc')}catch(e){}b.classList.toggle('pri',ub);b.disabled=!ub;b.innerHTML=ub?'<span class="mi">check</span>Simpan':'Tersimpan ✓'}
 var _peT=null;document.addEventListener('input',function(){if(PE){clearTimeout(_peT);_peT=setTimeout(peUbah,250)}});document.addEventListener('change',function(){if(PE)setTimeout(peUbah,0)});
 function pjTambah(){PJ.push([PF!=='Semua'?PF:'','','Harian','','']);render();var t=document.querySelectorAll('#v table tr');if(t.length)t[t.length-1].scrollIntoView({block:'center'})}
+/* bentuk jobdesk seperti yang disimpan server (untuk membandingkan) */
+function docJobsRapi(J){return J.map(function(r){var jm=jamRapi(r[4]),h=String(r[5]==null?'':r[5]).trim();return [String(r[0]||'').trim().slice(0,60),String(r[1]||'').trim().slice(0,160),String(r[2]||'Harian').trim().slice(0,30),String(r[3]||'').trim().slice(0,160),jm,/^[0-6]$/.test(h)?h:'']})}
 async function perSimpan(btn){var md=PB?pbMd():DOC.md;
   if(!md.trim())return toast('Isi peraturan kosong',1);
   var jobs=PJ.filter(function(r){return String(r[0]).trim()&&String(r[1]).trim()});
   if(jobs.length<PJ.length&&!(await yakin('Ada baris jobdesk yang belum lengkap','Baris tanpa posisi atau tugas tidak ikut disimpan.','Lanjut simpan')))return;
   var st={};[...new Set(jobs.map(function(r){return r[0]}))].forEach(function(p){st[p]=PSET[p]!=null?PSET[p]:((kerjaPos(p).k||[])[0]||'')});
   var sopUbah=JSON.stringify(PSO)!==PSO0;/* 10 Des 2026: SOP hanya dikirim bila diubah (dulu selalu ikut selama masih isi bawaan) → simpan cukup 1 kali kirim */
-  var r=await run('docSave',{md:md,jobs:jobs,meta:{nomor:$('pn').value,status:$('ps').value,berlaku:$('pb').value,setor:st}},sopUbah?'':'Peraturan & jobdesk tersimpan. Halaman karyawan ikut berubah.',btn);
+  var kirim={md:md,jobs:jobs,meta:{nomor:$('pn').value,status:$('ps').value,berlaku:$('pb').value,setor:st}},r=null;
+  /* tidak lewat run() supaya waktu habis bisa dicek: kadang server sudah menyimpan tapi jawabannya terlambat */
+  var lbl=btn?btn.innerHTML:'';if(btn){btn.disabled=true;btn.innerHTML='Menyimpan…'}sync(1);ldOn('Menyimpan peraturan & jobdesk…');
+  try{r=await kj('docSave',kirim);if(!sopUbah)toast('✓ Peraturan & jobdesk tersimpan. Halaman karyawan ikut berubah.')}
+  catch(e){if(e.waktu){ldTeks('Server lambat — mengecek apakah sudah tersimpan…');try{var g=await kj('docGet',{});if(g&&JSON.stringify(g.jobs)===JSON.stringify(docJobsRapi(jobs))&&String(g.md)===md){r={doc:g};toast('✓ Ternyata sudah tersimpan (server menjawab lambat).')}
+      else{ldTeks('Belum masuk — mengirim ulang…');r=await kj('docSave',kirim);toast('✓ Peraturan & jobdesk tersimpan (dikirim ulang).')}}
+     catch(e2){toast('Server tidak menjawab. Perubahan masih aman di perangkat ini — coba Simpan lagi sebentar lagi.',1)}}
+    else toast(e.message,1)}
+  finally{sync(0);ldOff();if(btn&&btn.isConnected){btn.disabled=false;btn.innerHTML=lbl}}
   if(r&&r.doc&&sopUbah){var S=sopCopy(),O={};(S.sop||[]).forEach(function(x){O[x.kode]=JSON.stringify([x.judul,x.divisi,x.langkah,x.baik])});delete S.bawaan;
     S.sop=PSO.filter(function(x){return String(x.judul).trim()}).map(function(x){var o=JSON.parse(JSON.stringify(x));o.langkah=(o.langkah||[]).map(function(l){return String(l).trim()}).filter(Boolean);if(O[o.kode]!==JSON.stringify([o.judul,o.divisi,o.langkah,o.baik])){o.versi=(+o.versi||0)+1;o.tgl=new Date().toISOString().slice(0,10)}return o});
     S.divisi=[...new Set((S.divisi||[]).concat(S.sop.map(function(x){return x.divisi})))];
     var r2=await run('sopSave',S,'Peraturan, jobdesk & SOP tersimpan. Halaman karyawan ikut berubah.',btn);if(r2&&r2.sop){D.sop=r2.sop;simpanCache()}}
-  if(r&&r.doc){DOC=r.doc;DOCF=1;try{localStorage.setItem('kj_doc',JSON.stringify(DOC))}catch(e){};PE=false;PB=null;render();scrollTo(0,0)}}
+  if(r&&r.doc){DOC=r.doc;DOCF=1;try{localStorage.setItem('kj_doc',JSON.stringify(DOC));localStorage.removeItem('kj_draf_doc')}catch(e){};PE=false;PB=null;render();scrollTo(0,0)}}
 
 /* =================== ATUR =================== */
 var SEED=[['18','ALFI','Penjahit',['jahit'],'','pcs','Jahit',0],['16','NIKMAH','Penjahit',['jahit'],'','pcs','Jahit',7000],['5','CHOIR','Penjahit',['jahit'],'','pcs','Jahit',7000],['6','ROPIK','Penjahit',['jahit'],'','pcs','Jahit',7000],['17','MUDAH','Penjahit',['jahit'],'','pcs','Jahit',0],
