@@ -12,7 +12,7 @@
  * lalu Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone).
  * Setiap kode diubah: Deploy > Manage deployments > Edit > Version: New.
  */
-const HRD_V = 14;
+const HRD_V = 15;
 const KJ_V = 3; /* versi kontrak dengan kinerja.html */
 const POS_API = 'https://script.google.com/macros/s/AKfycbwUEqf4lS9mn3Gdyo3vpDmTl3u9gxQzIEIf83dJMeopMDDQpHu_-pcG9puoPFHfMOOBkA/exec';
 
@@ -131,7 +131,7 @@ function hash_(user, pin) {
 }
 
 const KJ_SH = {
-  kar: ['KJ Karyawan', ['id', 'cid', 'nama', 'bagian', 'kerja', 'hasil', 'satuan', 'area', 'upah', 'target', 'jobdesk', 'cek', 'pinh', 'on', 'urut', 'gud', 'unit', 'posisi', 'sistem', 'akun', 'jam']],
+  kar: ['KJ Karyawan', ['id', 'cid', 'nama', 'bagian', 'kerja', 'hasil', 'satuan', 'area', 'upah', 'target', 'jobdesk', 'cek', 'pinh', 'on', 'urut', 'gud', 'unit', 'posisi', 'sistem', 'akun', 'jam', 'jahit']],
   /* v8: scan ceklok asli per minggu per workshop + koreksi */
   ck: ['KJ Ceklok', ['id', 'raw', 'kor', 'file', 'periode', 'by', 'at']],
   akt: ['KJ Aktivitas', ['id', 'tgl', 'kid', 'jenis', 'data', 'status', 'oleh', 'dev', 'cekBy', 'cekAt']],
@@ -317,7 +317,7 @@ function kjKarOut_(k, gaji) {
   return {id: String(k.id), cid: String(k.cid || ''), nama: k.nama, bagian: k.bagian, kerja: String(k.kerja || '').split(',').filter(Boolean),
     hasil: k.hasil || '', satuan: k.satuan || 'pcs', area: k.area || '', upah: gaji ? (+k.upah || 0) : undefined,
     target: +k.target || 0, jobdesk: k.jobdesk || '', cek: kjJ_(k.cek, []), pin: !!k.pinh, urut: +k.urut || 0,
-    gud: String(k.gud || ''), unit: String(k.unit || ''), posisi: String(k.posisi || ''), sistem: String(k.sistem || ''), akun: String(k.akun || ''), on: String(k.on) !== '0', jam: kjJ_(k.jam, {})};
+    gud: String(k.gud || ''), unit: String(k.unit || ''), posisi: String(k.posisi || ''), sistem: String(k.sistem || ''), akun: String(k.akun || ''), on: String(k.on) !== '0', jam: kjJ_(k.jam, {}), jahit: kjJ_(k.jahit, null)};
 }
 function kjLoad_(p, u) {
   const cfg = kjCfg_(), gaji = owner_(u), cek = boleh_(u, 'periksa', cfg);
@@ -737,7 +737,9 @@ function kjKarSave_(p, u) {
       sistem: own ? (['jam', 'borongan'].indexOf(String(p.sistem || '')) >= 0 ? String(p.sistem) : '') : String(old.sistem || ''),
       akun: p.on === false ? '' : akun,
       /* v14: jam & hari tugas jobdesk khusus orang ini (menimpa jam bawaan posisi) */
-      jam: p.jam !== undefined ? kjJamMap_(p.jam) : kjJ_(old.jam, {})};
+      jam: p.jam !== undefined ? kjJamMap_(p.jam) : kjJ_(old.jam, {}),
+      /* v15: jenis jahitan penjahit {j:[jersey,pe,katun,kolor,satin,custom,lain], lain:'', bantu:1, rekan:[id karyawan]} */
+      jahit: p.jahit !== undefined ? kjJahit_(p.jahit) : kjJ_(old.jahit, null)};
     kjPut_('kar', row);
     return {ok: 1, id: id, kar: kjKarOut_(row, own)};
   });
@@ -829,10 +831,11 @@ function kjProdSet_(p, u) {
   const ws = REQ.ws; if (!ws) throw new Error('Workshop belum diatur.');
   if (!(owner_(u) || peran_(u) === 'admin')) throw new Error('Tidak diizinkan.');
   const at = /^\d{4}-\d{2}-\d{2}T/.test(String(p.at || '')) ? String(p.at) : new Date().toISOString();
-  const cap = function (L) { return (Array.isArray(L) ? L : []).slice(0, 12).map(function (r) {
-    return {name: String(r.name || '').slice(0, 80), qty: +r.qty || 0, st: +r.st || 0, tg: +r.tg || 0, lv: +r.lv || 0, age: +r.age || 0};
+  /* v15: rak cutting (H) boleh 36 baris (6 per jenis jahitan); properti skrip maks. ±9 KB, jadi nama dipotong 70 huruf */
+  const cap = function (L, n) { return (Array.isArray(L) ? L : []).slice(0, n || 12).map(function (r) {
+    return {name: String(r.name || '').slice(0, 70), qty: +r.qty || 0, st: +r.st || 0, tg: +r.tg || 0, lv: +r.lv || 0, age: +r.age || 0};
   }); };
-  PropertiesService.getScriptProperties().setProperty('PROD_' + ws, JSON.stringify({at: at, C: cap(p.C), H: cap(p.H), R: cap(p.R)}));
+  PropertiesService.getScriptProperties().setProperty('PROD_' + ws, JSON.stringify({at: at, C: cap(p.C), H: cap(p.H, 36), R: cap(p.R)}));
   return {ok: 1};
 }
 
@@ -893,7 +896,7 @@ function kjJadwal_(p, u) {
       if (w.sop) kode[w.sop] = 1; return {id: w.id, nama: w.nama, kapan: w.kapan, hari: w.hari, sop: w.sop || '', baik: w.baik || ''}; })};
   });
   const sop = (so.sop || []).filter(function (x) { return kode[x.kode]; }).map(function (x) { return {kode: x.kode, judul: x.judul, langkah: x.langkah || [], baik: x.baik || ''}; });
-  return {v: KJ_V, hrd: HRD_V, kar: kar.map(function (k) { return {id: String(k.id), nama: String(k.nama).trim(), posisi: String(k.posisi || k.bagian || '').trim(), akun: String(k.akun || ''), cek: kjJ_(k.cek, []), jam: kjJ_(k.jam, {}), jobdesk: String(k.jobdesk || '').slice(0, 2000), unit: String(k.unit || '')}; }),
+  return {v: KJ_V, hrd: HRD_V, kar: kar.map(function (k) { return {id: String(k.id), nama: String(k.nama).trim(), posisi: String(k.posisi || k.bagian || '').trim(), akun: String(k.akun || ''), cek: kjJ_(k.cek, []), jam: kjJ_(k.jam, {}), jobdesk: String(k.jobdesk || '').slice(0, 2000), unit: String(k.unit || ''), jahit: kjJ_(k.jahit, null)}; }),
     jobs: doc.jobs || [], tj: tj, sop: sop, terbit: kjTerbitGet_(ws),
     akt: akt, libur: jh.libur || {}, kirim: jh.kirim || {}, hk: cfg.hariKerja || [1, 2, 3, 4, 5, 6],
     me: {kid: saya ? String(saya.id) : '', nama: saya ? saya.nama : '', beri: mapped && boleh_(u, 'beri', cfg), cek: mapped && boleh_(u, 'periksa', cfg), gaji: own, peran: own ? 'owner' : R},
@@ -1020,6 +1023,17 @@ function kjJamOk_(v) {
   return m ? f(m[1]) : '';
 }
 /* v14: {"nama tugas": {j: "HH.MM" | "HH.MM-HH.MM", h: 0-6}} — jam/hari khusus orang ini */
+const KJ_JENIS_JH = ['jersey', 'pe', 'katun', 'kolor', 'satin', 'custom', 'lain'];
+function kjJahit_(x) {
+  if (!x || typeof x !== 'object') return null;
+  const j = (Array.isArray(x.j) ? x.j : []).map(String).filter(function (v, i, a) { return KJ_JENIS_JH.indexOf(v) >= 0 && a.indexOf(v) === i; });
+  const o = {j: j};
+  if (j.indexOf('lain') >= 0) o.lain = String(x.lain || '').trim().slice(0, 60);
+  if (x.bantu) o.bantu = 1;
+  const r = (Array.isArray(x.rekan) ? x.rekan : []).map(String).filter(Boolean).slice(0, 4);
+  if (r.length) o.rekan = r;
+  return o;
+}
 function kjJamMap_(x) {
   const o = {};
   if (!x || typeof x !== 'object') return o;
