@@ -917,7 +917,7 @@ function thInit(){if(!thOn){thOn=true;const q=()=>{if(!thR)thR=requestAnimationF
 /* ---------- popup proses: muncul saat jumlah diklik ---------- */
 const XIC='<span class="ms" style="font-size:20px" aria-hidden="true">close</span>';
 function ppOpen(k){const G=groups().find(x=>x.k===k);if(!G)return;if(isV(G))return toast('Masih menyimpan, tunggu sebentar.',1);
- psel=k;ppPj=null;pjaV='';{const L=pjGrp(G),me=L.length===1?L[0]:L.find(x=>x.n&&String(ME||'').toLowerCase()===x.n.toLowerCase());if(me)ppPj=me.n}$('ppc').innerHTML=panel(G,warn(G));$('pp').classList.add('on');if($('sisa'))prc(k);if($('pjh')||$('pth')){pjhFill();ptFill();if(isAdm&&!pjhTried)pjhSync()}
+ psel=k;ppPj=null;pjaV=[];{const L=pjGrp(G),me=L.length===1?L[0]:L.find(x=>x.n&&String(ME||'').toLowerCase()===x.n.toLowerCase());if(me)ppPj=me.n}$('ppc').innerHTML=panel(G,warn(G));$('pp').classList.add('on');if($('sisa'))prc(k);if($('pjh')||$('pth')){pjhFill();ptFill();if(isAdm&&!pjhTried)pjhSync()}
  document.querySelectorAll('.vr.on').forEach(b=>b.classList.remove('on'));}
 function ppClose(){const m=$('pp');if(m&&m.classList.contains('on')){m.classList.remove('on');psel='';document.querySelectorAll('.vr.on,.sb.cur').forEach(b=>b.classList.remove('on','cur'))}}
 addEventListener('keydown',e=>{if(e.key==='Escape')ppClose()});
@@ -1032,17 +1032,31 @@ const needPj=G=>G.st==='cutting'&&nxSt(G.st)==='jahit'&&(isKdw(G.loc)||pjAkun(G)
 function akunPj(loc){const P=(S.jobs||[]).find(x=>x.id==='pcfg')||{},K=PJ(P.kel),UK=PJ(P.ukel)||{},UW=PJ(P.uws)||{},KL=Array.isArray(K)?K:[];
  return (USERS||[]).filter(u=>{if(!u||!u.on||u.r!=='staf')return false;const k=KL.find(x=>x&&x.id===UK[u.u]);if(!k||!/jahit/i.test(String(k.n||'')))return false;
   return String(k.ws||UW[u.u]||'')===String(loc)}).map(u=>({v:'a:'+u.u,pj:String(u.n||u.u).trim(),id:'',lab:String(u.n||u.u).trim(),u:u.u})).sort((a,b)=>a.lab.localeCompare(b.lab,'id'))}
-let pjaV='';
-function pjaH(G,k){const O=akunPj(G.loc);if(!O.length)return '<label class="ppl">Dijahit oleh <small class="muted">(wajib)</small></label><p class="muted" style="margin:4px 0 8px;color:var(--warn,#f5b942)">Belum ada akun penjahit di '+esc(gname(G.loc))+'. Owner/Admin: buat akun di Pengaturan → Pengguna, masukkan ke kelompok <b>Staf Jahit · '+esc(gname(G.loc))+'</b>.</p><input type="hidden" id="pjh" value="">';
- if(!O.some(o=>o.v===pjaV)){const me=O.find(o=>o.u===USR);pjaV=O.length===1?O[0].v:me?me.v:''}
- return '<label class="ppl">Dijahit oleh <small class="muted">(wajib pilih)</small></label><div class="pjc" id="pja">'+O.map(o=>'<button type="button" class="btn sec'+(o.v===pjaV?' on':'')+'" data-v="'+esc(o.v)+'" onclick="pjaPick(this)">'+esc(o.lab)+'</button>').join('')+'</div><input type="hidden" id="pjh" data-loc="'+esc(G.loc)+'" value="'+esc(pjaV)+'">'}
-function pjaPick(b){pjaV=b.dataset.v;const h=$('pjh');if(h)h.value=pjaV;document.querySelectorAll('#pja .btn').forEach(x=>x.classList.toggle('on',x===b))}
+/* v16 (10 Des 2026): jenis jahitan dari Karyawan › Data karyawan (ikut disalin ke pcfg.pjh). Tombol penjahit yang jenisnya cocok tampil di depan (★),
+   dan boleh memilih 2–3 penjahit sekaligus untuk produk yang sama (tersimpan "Nikmah & Mudah"). */
+const pJenis=s=>{s=String(s||'').toLowerCase();return /kolor|celana/.test(s)?'kolor':/satin|bendera|umbul|\btc\b/.test(s)?'satin':/jersey|milano|embos|topo|drill|setelan|krah/.test(s)?'jersey':/\bpe\b|polyester|\bpoly\b/.test(s)?'pe':/combed|katun|cotton|cvc|kaos|t-?shirt/.test(s)?'katun':'lain'};
+const JH_AWAL_P={nikmah:{j:['jersey']},ropik:{j:['katun','pe']},mudah:{j:['jersey','katun','pe'],bantu:1},coir:{j:['kolor','satin']},alfi:{j:['kolor','satin']}};
+function jhAkun(u,nama){const k=pjhList().l.find(x=>x.akun&&String(x.akun).toLowerCase()===String(u||'').toLowerCase())||pjhList().l.find(x=>nama&&String(x.nama).toLowerCase()===String(nama).toLowerCase());
+ return (k&&k.jh)||JH_AWAL_P[String(k?k.nama:nama||'').trim().toLowerCase()]||null}
+function pjaUrut(O,G){const kt=pJenis(G.name);return O.map(o=>{const jh=jhAkun(o.u,o.lab),c=!!(jh&&(jh.j||[]).includes(kt));return{...o,cocok:c,bantu:!!(jh&&jh.bantu),bebas:!jh||!(jh.j||[]).length}})
+ .sort((a,b)=>(b.cocok-a.cocok)||(b.bantu-a.bantu)||(b.bebas-a.bebas)||a.lab.localeCompare(b.lab,'id'))}
+function pjPilih(loc,v){const O=pjhOpts(loc),L=String(v||'').split('|').map(x=>O.find(o=>o.v===x)).filter(Boolean);if(!L.length)return null;if(L.length===1)return L[0];
+ return{v:String(v),pj:L.map(o=>o.pj).join(' & ').slice(0,40),id:'',lab:L.map(o=>o.lab).join(' & ')}}
+let pjaV=[];
+function pjaH(G,k){const O=pjaUrut(akunPj(G.loc),G);if(!O.length)return '<label class="ppl">Dijahit oleh <small class="muted">(wajib)</small></label><p class="muted" style="margin:4px 0 8px;color:var(--warn,#f5b942)">Belum ada akun penjahit di '+esc(gname(G.loc))+'. Owner/Admin: buat akun di Pengaturan → Pengguna, masukkan ke kelompok <b>Staf Jahit · '+esc(gname(G.loc))+'</b>.</p><input type="hidden" id="pjh" value="">';
+ if(!Array.isArray(pjaV))pjaV=pjaV?[pjaV]:[];pjaV=pjaV.filter(v=>O.some(o=>o.v===v));if(!pjaV.length){const me=O.find(o=>o.u===USR);pjaV=O.length===1?[O[0].v]:me?[me.v]:[]}
+ const kt=pJenis(G.name),ada=O.some(o=>o.cocok);
+ return '<label class="ppl">Dijahit oleh <small class="muted">(wajib pilih · boleh 2–3 orang bila dikerjakan bersama)</small></label><div class="pjc" id="pja">'+O.map(o=>'<button type="button" class="btn sec'+(pjaV.includes(o.v)?' on':'')+'" data-v="'+esc(o.v)+'" onclick="pjaPick(this)"'+(o.cocok?' title="Jenis jahitannya cocok"':'')+'>'+(o.cocok?'<b>★</b>':'')+esc(o.lab)+'</button>').join('')+'</div>'
+  +(ada?'<p class="muted" style="margin:-4px 0 8px;font-size:12px">★ = jenis jahitannya '+esc(({jersey:'jersey',pe:'kaos PE',katun:'kaos katun',kolor:'kolor',satin:'satin & TC',lain:'lainnya'})[kt]||kt)+' (Karyawan › Data karyawan)</p>':'')
+  +'<input type="hidden" id="pjh" data-loc="'+esc(G.loc)+'" value="'+esc(pjaV.join('|'))+'">'}
+function pjaPick(b){const v=b.dataset.v,i=pjaV.indexOf(v);if(i>=0)pjaV.splice(i,1);else{if(pjaV.length>=3)return toast('Maksimal 3 penjahit untuk 1 produk.',1);pjaV.push(v)}
+ const h=$('pjh');if(h)h.value=pjaV.join('|');document.querySelectorAll('#pja .btn').forEach(x=>x.classList.toggle('on',pjaV.includes(x.dataset.v)))}
 const pjhList=()=>{const v=PJ(((S.jobs||[]).find(x=>x.id==='pcfg')||{}).pjh);return v&&Array.isArray(v.l)?v:{l:[],t:0}};
 async function pjhFetch(){const t=(typeof TOK!=='undefined'&&TOK)||(getCred()||{}).t;if(!t)throw new Error('Sesi belum siap. Masuk ulang dulu.');
  const r=await fetch(HRD_API,{method:'POST',body:JSON.stringify({fn:'kinerja',tok:t,a:['load',{lite:1,from:new Date(Date.now()-864e5).toISOString()}]})}),j=await r.json();
  if(!j.ok)throw new Error(j.error||'Gagal memuat data karyawan');const d=j.data||{},dl=String((d.cfg||{}).loc||'');
  const isJ=k=>/penjahit/i.test(String(k.posisi||'')),isP=k=>/pemotong|potong|cutting/i.test(String(k.posisi||''))||(Array.isArray(k.kerja)&&k.kerja.includes('potong'));
- return (d.kar||[]).filter(k=>k&&k.on!==false&&(isJ(k)||isP(k))).map(k=>({id:String(k.id),nama:String(k.nama||'').trim(),gud:String(k.gud||dl),unit:String(k.unit||'').trim(),j:isJ(k)?1:0,p:isP(k)?1:0})).filter(k=>k.nama).sort((a,b)=>a.nama.localeCompare(b.nama,'id'))}
+ return (d.kar||[]).filter(k=>k&&k.on!==false&&(isJ(k)||isP(k))).map(k=>({id:String(k.id),nama:String(k.nama||'').trim(),gud:String(k.gud||dl),unit:String(k.unit||'').trim(),j:isJ(k)?1:0,p:isP(k)?1:0,akun:String(k.akun||'').toLowerCase(),...(k.jahit&&isJ(k)?{jh:k.jahit}:{})})).filter(k=>k.nama).sort((a,b)=>a.nama.localeCompare(b.nama,'id'))}
 /* v14: daftar lama (tanpa tanda j/p) dianggap penjahit */
 const kJ=k=>k.j===undefined||!!k.j,kP=k=>!!k.p;
 const needPt=G=>nxSt(G.st)==='cutting'&&G.st!=='cetak'&&isKdw(G.loc);
@@ -1099,7 +1113,7 @@ async function padv(k){const G=groups().find(x=>x.k===k);if(!G)return;if(isV(G))
  if(r>0&&!ra){$('ra').focus();return toast('Pilih alasan reject.',1)}
  if(r>0&&ra==='Lainnya'){if(!rao){$('rao').focus();return toast('Tulis keterangan alasan reject "Lainnya".',1)}ra='Lainnya: '+rao}
  const nx=kkJob(G)?'jahit':nxSt(G.st),fix=r>0&&rt!=='buang'?rt:'';
- let pj=null,pjv='';if(needPj(G)&&d>0){const s=$('pjh');pjv=s?s.value:'';const o=pjv&&pjhOpts(G.loc).find(x=>x.v===pjv);if(!o){if(pjAkun(G))return toast(akunPj(G.loc).length?'Pilih dulu siapa yang menjahit.':'Belum ada akun penjahit di '+gname(G.loc)+'. Minta Owner/Admin membuatnya di Pengaturan → Pengguna.',1);if(s)s.focus();return toast(pjhList().l.length?'Pilih unit jahit dulu (wajib untuk Workshop Kedawung).':'Daftar unit jahit belum ada. Minta Owner/Admin membuka menu Produksi atau Atur → Unit jahit.',1)}pj={id:o.id,nama:o.pj}}
+ let pj=null,pjv='';if(needPj(G)&&d>0){const s=$('pjh');pjv=s?s.value:'';const o=pjv&&pjPilih(G.loc,pjv);if(!o){if(pjAkun(G))return toast(akunPj(G.loc).length?'Pilih dulu siapa yang menjahit.':'Belum ada akun penjahit di '+gname(G.loc)+'. Minta Owner/Admin membuatnya di Pengaturan → Pengguna.',1);if(s)s.focus();return toast(pjhList().l.length?'Pilih unit jahit dulu (wajib untuk Workshop Kedawung).':'Daftar unit jahit belum ada. Minta Owner/Admin membuka menu Produksi atau Atur → Unit jahit.',1)}pj={id:o.id,nama:o.pj}}
  let pt=null,ptv='';if(needPt(G)&&d>0){const s=$('pth');ptv=s?s.value:'';const o=ptv&&ptOpts(G.loc).find(x=>x.v===ptv);if(!o){if(s)s.focus();return toast(pjhList().l.some(kP)?'Pilih pemotong dulu (wajib untuk Workshop Kedawung).':'Daftar pemotong belum ada. Minta Owner/Admin memperbarui di Atur → Unit jahit & pemotong.',1)}pt={id:o.id,nama:o.pj}}
  const jkm=jhKdw(G)&&d>0;if(jkm){if(!manOk())return toast('Di '+gname(G.loc)+', Jahit → Finishing lewat setor jahit di menu Kinerja.',1);if(!nt.trim()){$('nt').focus();return toast('Isi alasan pindah manual di kolom catatan.',1)}}
  if(LN()==='kaos'&&G.st==='rencana'&&!SBB){try{await sbbLoad()}catch(e){}}if(kmOn(G)&&d>0&&!$('kmm')){ppOpen(k);return toast('Data kain sudah dimuat. Periksa pemakaian kain, lalu tekan lagi.',1)}
@@ -1557,7 +1571,9 @@ function lkRows(src){const V={},sl=s90(),P=PC(),{sold}=pdata(),A=groups(),LL=LST
  const nx=down[0],m={};A.filter(g=>g.st===src).forEach(g=>{const o=m[g.k]=m[g.k]||{k:g.k,vid:g.vid,loc:g.loc,name:g.name,qty:0,locs:{},nos:{}};o.qty+=g.qty;o.locs[gname(g.loc)]=1;g.parts.forEach(p=>o.nos[rootNo(p.j.no).replace(/^PRD-/,'')]=1)});
  return Object.values(m).map(o=>{const x=V[o.vid],n=splitN(o.name),st=x?+x.v.stock||0:0,own=P.tgt[o.vid],tg=own!=null&&own!==''?Math.max(0,+own):autoT((sold[o.vid]||0)/30,P,LN()==='kaos'&&x?sesRow(x.p,x.v):null),dd=D[o.vid+'|'+o.loc]||{};
   return{...o,b:n.b,s:n.s||'Standar',st,lv:st<=0?0:st<tg?1:2,avg:(sl[o.vid]||0)/3,busy:dd[nx]||null,dn:down.filter(k=>dd[k]).map(k=>({k,q:dd[k].q,n:dd[k].n}))}})
-  .sort((a,b)=>a.st-b.st||b.avg-a.avg||b.qty-a.qty||a.name.localeCompare(b.name,'id'))}
+  .sort((a,b)=>{const jk=lkJenisSaya(src);if(jk){const x=jk.includes(pJenis(a.name))?0:1,y=jk.includes(pJenis(b.name))?0:1;if(x!==y)return x-y}return a.st-b.st||b.avg-a.avg||b.qty-a.qty||a.name.localeCompare(b.name,'id')})}
+/* v16: penjahit yang login — Lembar Jahit menampilkan jenis jahitannya lebih dulu */
+function lkJenisSaya(src){if(src!=='cutting'||!USR)return null;const jh=jhAkun(USR,ME);const j=jh&&(jh.j||[]);return j&&j.length?j:null}
 /* pindah langsung dari lembar kerja: buka jendela pindah yang sama seperti di papan (di atas lembar) */
 async function lkGo(k){const r=lkRows(LKS?LKS.src:'cutting').find(x=>x.k===k);if(!r)return toast('Data berubah, coba lagi.',1);
  if(r.busy){const J=LKS.src==='cutting',who=r.busy.n.length?' oleh '+r.busy.n.join(', '):'';

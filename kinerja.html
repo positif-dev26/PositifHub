@@ -108,6 +108,7 @@ button.pill{background:transparent;color:var(--ac);font-family:inherit;cursor:po
 table.lbr td{vertical-align:top;font-size:13px;line-height:1.5}table.lbr td small{font-size:12px}
 .tp .tj{flex:none;width:96px;min-height:32px;padding:4px 8px;font-size:13px;text-align:center;border-radius:8px}.tp .th{flex:none;width:auto;min-height:32px;padding:4px 6px;font-size:13px;border-radius:8px}.tp .tk{flex:none;width:auto;min-height:32px;padding:4px 6px;font-size:12px;border-radius:8px}.tp:not(.on) .tj,.tp:not(.on) .th{opacity:.35}
 @media(max-width:560px){.tp{flex-wrap:wrap}.tp>span.tx{flex:1 1 calc(100% - 40px)}.tp .tj{margin-left:30px}}
+.jhc .chip{min-height:38px;padding:7px 12px;font-size:14px}
 .tp button{flex:none;width:30px;height:30px;border-radius:8px;border:1px solid #333;background:#151515;color:var(--rd);font-size:18px;line-height:1}
 .stat{padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--card)}
 .stat small{display:block;font-size:11px;letter-spacing:.05em;color:var(--mu)}
@@ -1770,16 +1771,34 @@ function karEdit(id){KE_ID=id||'';if(!DOCF)docPrefetch();
   if(k.posisi&&ps.indexOf(k.posisi)<0)ps.push(k.posisi);if(k.area&&ar.indexOf(k.area)<0)ar.push(k.area);
   d.innerHTML='<h3>'+(id?'Ubah '+esc(k.nama):'Karyawan baru')+'</h3><div class="gr n"><label class="f">Nama<input id="e_nama" value="'+esc(k.nama||'')+'"></label><label class="f">ID ceklok<input id="e_cid" value="'+esc(k.cid||'')+'"></label></div>'
    +'<div class="gr" style="margin-top:8px"><label class="f">Posisi (dari Jobdesk)<select id="e_pos" onchange="posGanti()">'+posOpt(ps,k.posisi)+'</select></label><label class="f">Bagian (tampil di slip)<input id="e_bag" value="'+esc(k.bagian||'')+'" placeholder="mis. Penjahit"></label></div>'
-   +'<div class="row" style="margin:14px 0 2px"><b style="font-size:15px">Tugas posisi ini</b><span class="sp"></span><span class="pill" id="e_set"></span></div><div class="mu" style="font-size:12px;margin-bottom:8px">Hilangkan centang untuk tugas yang tidak dikerjakan orang ini. Tugas harian yang dicentang menjadi checklist di HP.</div><div id="e_tp"></div>'
+   +'<div class="row" style="margin:14px 0 2px"><b style="font-size:15px">Tugas posisi ini</b><span class="sp"></span><span class="pill" id="e_set"></span></div><div class="mu" style="font-size:12px;margin-bottom:8px">Hilangkan centang untuk tugas yang tidak dikerjakan orang ini. Tugas harian yang dicentang menjadi checklist di HP.</div><div id="e_tp"></div><div id="e_jh"></div>'
    +(id&&tjSaya(id).length?'<div style="margin-top:10px"><b style="font-size:15px">Tanggung jawab tambahan</b> <span class="mu" style="font-size:12px">— diatur di Peraturan → SOP &amp; Tanggung jawab</span><div class="chips" style="margin-top:6px">'+tjSaya(id).map(function(t){return '<span class="pill'+((t.orang||[])[0]===id?' ok':'')+'">'+((t.orang||[])[0]===id?'<span class=mi-f>star</span> ':'')+esc(t.nama)+'</span>'}).join('')+'</div></div>':'')
-   +'<div class="g2" style="margin-top:12px"><label class="f">Workshop<select id="e_gud"><option value="">'+(D.cfg.loc?'Bawaan ('+esc(gN(D.cfg.loc))+')':'Belum diatur')+'</option>'+(D.gudang||[]).map(function(g){return '<option value="'+esc(g.id)+'"'+(String(g.id)===String(k.gud||WS||'')?' selected':'')+'>'+esc(wsN(g.name))+'</option>'}).join('')+'</select></label>'
+   +'<div class="g2" style="margin-top:12px"><label class="f">Workshop<select id="e_gud" onchange="jhDraw()"><option value="">'+(D.cfg.loc?'Bawaan ('+esc(gN(D.cfg.loc))+')':'Belum diatur')+'</option>'+(D.gudang||[]).map(function(g){return '<option value="'+esc(g.id)+'"'+(String(g.id)===String(k.gud||WS||'')?' selected':'')+'>'+esc(wsN(g.name))+'</option>'}).join('')+'</select></label>'
    +'<label class="f">Unit setoran (mis. Tim Jahit Wonodadi)<input id="e_unit" value="'+esc(String(k.unit||'').replace(/rejosari/ig,'Wonodadi'))+'" list="units" placeholder="kosong = atas nama sendiri"></label>'
    +(D.me.gaji?'<label class="f">Sistem upah<select id="e_sis"><option value="">Ikut workshop ('+(D.cfg.sistemUpah==='borongan'?'borongan':'per jam')+')</option><option value="jam"'+(k&&k.sistem==='jam'?' selected':'')+'>Per jam</option><option value="borongan"'+(k&&k.sistem==='borongan'?' selected':'')+'>Borongan jahit</option></select></label><label class="f">Upah per jam (Rp)<input id="e_upah" type="number" min="0" value="'+(id?(k.upah||''):(D.cfg.upahDef||''))+'"></label>':'')
    +'<label class="f">Target per minggu (poin / jumlah)<input id="e_tgt" type="number" min="0" value="'+(k.target||'')+'" placeholder="kosong = uji coba"></label>'
    +'<label class="f">PIN baru (4 angka)<input id="e_pin" inputmode="numeric" maxlength="4" placeholder="'+(id&&k.pin?'kosong = tidak diubah':'wajib dibuat')+'"></label>'+akunPilih(k)+'</div>'
    +'<datalist id="units">'+[...new Set(D.kar.map(function(x){return x.unit}).filter(Boolean))].map(function(a){return '<option value="'+esc(a)+'">'}).join('')+'</datalist>'
    +'<div class="dfoot row">'+(id?'<button class="btn dg" onclick="karNon(\''+id+'\')">Nonaktifkan</button>':'')+'<span class="sp"></span><button class="btn" onclick="$(\'dlg\').close()">Batal</button><button class="btn pri" onclick="karSave(\''+(id||'')+'\',this)">Simpan</button></div>';
-  TPD=0;tpInit(k.posisi||'',k.jobdesk,k.cek,k.jam);d.showModal();tpDraw()}
+  TPD=0;tpInit(k.posisi||'',k.jobdesk,k.cek,k.jam);jhInit(k);d.showModal();tpDraw();jhDraw()}
+/* v15 (10 Des 2026): jenis jahitan penjahit — dipakai Jadwal Harian (pembagian potongan di rak cutting) dan menu Produksi (urutan tombol penjahit, Lembar Jahit) */
+var JENIS_JH=[['jersey','Jersey'],['pe','Kaos PE'],['katun','Kaos katun'],['kolor','Kolor'],['satin','Satin & TC'],['custom','Kaos custom'],['lain','Lainnya']];
+/* isian awal = pembagian yang dulu ditulis tetap di Jadwal Harian */
+var JH_AWAL={nikmah:{j:['jersey']},ropik:{j:['katun','pe']},mudah:{j:['jersey','katun','pe'],bantu:1},coir:{j:['kolor','satin']},alfi:{j:['kolor','satin']}};
+var JH=null;
+var isPenjahit=function(p){return /penjahit|jahit/i.test(String(p||''))};
+function jhInit(k){var x=k&&k.jahit&&typeof k.jahit==='object'?k.jahit:JH_AWAL[String(k&&k.nama||'').trim().toLowerCase()]||{};JH={j:(x.j||[]).slice(),lain:x.lain||'',bantu:!!x.bantu,rekan:(x.rekan||[]).slice()}}
+function jhDraw(){var e=$('e_jh');if(!e||!JH)return;var p=$('e_pos')?$('e_pos').value:'';if(!isPenjahit(p)){e.innerHTML='';return}
+  var gud=$('e_gud')?$('e_gud').value:'',R=(D.kar||[]).filter(function(x){return x.id!==KE_ID&&x.on!==false&&isPenjahit(x.posisi)&&(!gud||!x.gud||String(x.gud)===String(gud))});
+  e.innerHTML='<div class="row" style="margin:14px 0 2px"><b style="font-size:15px">Jenis jahitan</b><span class="sp"></span><span class="mu" style="font-size:12px">dipakai Jadwal Harian &amp; menu Produksi</span></div>'
+   +'<div class="chips jhc">'+JENIS_JH.map(function(o){var on=JH.j.indexOf(o[0])>=0;return '<button type="button" class="chip'+(on?' on':'')+'" onclick="jhTg(\''+o[0]+'\')">'+(on?'✓ ':'')+esc(o[1])+'</button>'}).join('')+'</div>'
+   +(JH.j.indexOf('lain')>=0?'<input id="e_jhl" value="'+esc(JH.lain)+'" maxlength="60" placeholder="Lainnya: mis. hoodie, celana training" oninput="JH.lain=this.value" style="margin-top:6px">':'')
+   +'<label class="tp'+(JH.bantu?' on':'')+'" style="margin-top:8px"><input type="checkbox"'+(JH.bantu?' checked':'')+' onchange="JH.bantu=this.checked;jhDraw()"><span class="tx">Bantu jenis yang antreannya paling banyak</span></label>'
+   +'<div style="margin-top:8px"><b style="font-size:14px">Biasa kerja bersama</b> <span class="mu" style="font-size:12px">— potongan yang sama muncul juga di lembar kerja rekannya</span></div>'
+   +(R.length?'<div class="chips jhc" style="margin-top:6px">'+R.map(function(x){var on=JH.rekan.indexOf(x.id)>=0;return '<button type="button" class="chip'+(on?' on':'')+'" onclick="jhRk(\''+x.id+'\')">'+(on?'✓ ':'')+esc(x.nama)+'</button>'}).join('')+'</div>':'<div class="mu" style="font-size:13px;margin-top:4px">Belum ada penjahit lain di workshop ini.</div>')
+   +'<div class="mu" style="font-size:12px;margin-top:6px">'+(JH.j.length?'':'Tidak ada jenis dicentang = dianggap bisa semua jenis, tapi mendapat giliran terakhir. ')+'Jenis produk dibaca dari nama produk di POS (mis. kata jersey, PE, combed/katun, kolor/celana, satin/bendera/TC).</div>'}
+function jhTg(v){var i=JH.j.indexOf(v);if(i>=0)JH.j.splice(i,1);else JH.j.push(v);jhDraw()}
+function jhRk(v){var i=JH.rekan.indexOf(v);if(i>=0)JH.rekan.splice(i,1);else{if(JH.rekan.length>=3)return toast('Maksimal 3 rekan',1);JH.rekan.push(v)}jhDraw()}
 /* v10: akun Positif POS milik karyawan → Jadwal Harian di HP sendiri (tombol Selesai) */
 function akunPilih(k){var v=String(k.akun||'').toLowerCase(),pakai={};D.kar.forEach(function(x){if(x.akun&&x.id!==k.id)pakai[String(x.akun).toLowerCase()]=x.nama});
   if(!D.akun||!D.akun.length)return '<label class="f">Akun Positif POS (username)<input id="e_akun" value="'+esc(v)+'" placeholder="kosong = belum ditautkan"></label>';
@@ -1791,14 +1810,14 @@ function karDocSiap(){if(!$('dlg').open||!$('e_tp'))return;var v=$('e_pos').valu
   var cus=TP.filter(function(x){return x.c}),off=TP.filter(function(x){return !x.on}).map(function(x){return x.t});
   var jmL={};TP.forEach(function(x){if(x.j||x.h!=='')jmL[x.t]={j:x.j,h:x.h===''?null:x.h}});tpInit(v,'',[],jmL);TP.forEach(function(x){if(off.indexOf(x.t)>=0)x.on=false});cus.forEach(function(x){if(!TP.some(function(y){return y.t===x.t}))TP.push(x)});tpDraw()}
 function posGanti(){var p=$('e_pos').value,b=$('e_bag');if(p&&(!b.value.trim()||b.value===window.__bagAuto)){b.value=p;window.__bagAuto=p}
-  TPD=1;var cus=TP.filter(function(x){return x.c});tpInit(p,'',[]);cus.forEach(function(x){if(!TP.some(function(y){return y.t===x.t}))TP.push(x)});tpDraw()}
+  TPD=1;var cus=TP.filter(function(x){return x.c});tpInit(p,'',[]);cus.forEach(function(x){if(!TP.some(function(y){return y.t===x.t}))TP.push(x)});tpDraw();jhDraw()}
 function areaBaru(sel){if(sel.value!=='__baru')return;var n=document.createElement('input');n.id='e_area_new';n.placeholder='Nama area baru, mis. Sablon';n.maxLength=30;n.style.marginTop='6px';sel.parentNode.appendChild(n);sel.style.display='none';n.focus()}
 var KE_ID='';
 function karForm(id){var k=id?D.K[id]:{},p=$('e_pos').value,sp=p?setorPos(p):'';
   return{id:id,nama:$('e_nama').value,cid:$('e_cid').value,posisi:p,bagian:$('e_bag').value,
     kerja:p?(sp?[sp]:[]):(k.kerja||[]),hasil:sp==='hasil'?p:(p?'':k.hasil||''),satuan:/stiker|cetak/i.test(p)?'lembar':(p?'pcs':k.satuan||'pcs'),
     area:k.area||'',gud:$('e_gud').value,unit:$('e_unit').value.trim().replace(/rejosari/ig,'Wonodadi'),upah:$('e_upah')?(+$('e_upah').value||0):(k.upah||0),sistem:$('e_sis')?$('e_sis').value:(k.sistem||''),target:+$('e_tgt').value||0,pin:$('e_pin').value.trim(),akun:$('e_akun')?$('e_akun').value.trim().toLowerCase():undefined,
-    jobdesk:tpJd(),cek:tpCek(),jam:tpJamMap(),urut:k.urut}}
+    jobdesk:tpJd(),cek:tpCek(),jam:tpJamMap(),jahit:isPenjahit(p)&&JH?{j:JH.j,lain:JH.j.indexOf('lain')>=0?JH.lain:'',bantu:JH.bantu?1:0,rekan:JH.rekan}:undefined,urut:k.urut}}
 async function karSave(id,btn){var p=karForm(id);if(!p.nama.trim())return toast('Nama wajib diisi',1);if(p.pin&&!/^\d{4}$/.test(p.pin))return toast('PIN harus 4 angka',1);
   var r=await run('karSave',p,'',btn);if(!r)return;$('dlg').close();toast('✓ Data '+(p.nama||'karyawan')+' tersimpan');
   if(r.kar){var i=D.kar.findIndex(function(k){return k.id===r.kar.id});if(r.kar.on===false){if(i>=0)D.kar.splice(i,1)}else if(i>=0)D.kar[i]=r.kar;else D.kar.push(r.kar);prep();simpanCache();render()}

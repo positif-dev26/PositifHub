@@ -190,8 +190,11 @@ function kClose(){const m=$('kam');if(m)m.classList.remove('on')}
 /* urutan potong & jahit stok untuk halaman Jadwal Harian (disimpan di perangkat ini) */
 const PROD_HRD_API='https://script.google.com/macros/s/AKfycbxmcTx5di5toLD-244l40UoLyQQ7mzXXCPD5T2wjXVxnpKZWmFdd8adx1_VekVF4oK5/exec';
 /* v: ringkasan stok produksi juga dikirim ke server (selain disimpan lokal), supaya HP Staf di Jadwal Harian (yang berandanya bukan Kantor AI) ikut melihat data yang sama, bukan hanya perangkat yang sempat membuka Beranda */
+/* v15 (10 Des 2026): rak cutting dikirim per jenis jahitan (maks. 6 produk per jenis, termasuk stok aman), supaya tiap penjahit kebagian sesuai jenisnya */
+const kJenis=s=>{s=String(s||'').toLowerCase();return /kolor|celana/.test(s)?'kolor':/satin|bendera|umbul|\btc\b/.test(s)?'satin':/jersey|milano|embos|topo|drill|setelan|krah/.test(s)?'jersey':/\bpe\b|polyester|\bpoly\b/.test(s)?'pe':/combed|katun|cotton|cvc|kaos|t-?shirt/.test(s)?'katun':'lain'};
+function kPerJenis(L,n){const g={},o=[];L.forEach(r=>{const j=kJenis(r.name);g[j]=(g[j]||0)+1;if(g[j]<=n)o.push(r)});return o}
 function kSimpanProd(P){if(!P)return;const k=r=>({name:r.name,qty:r.qty,st:r.st,tg:r.tg,lv:r.lv,age:r.age}),at=new Date().toISOString(),
- C=P.C.slice(0,12).map(k),H=P.H.slice(0,12).map(k),R=(P.R||[]).slice(0,12).map(k);
+ C=P.C.slice(0,12).map(k),H=kPerJenis(P.H,6).slice(0,36).map(k),R=(P.R||[]).slice(0,12).map(k);
  try{localStorage.setItem('jh_prod',JSON.stringify({at,C,H,R}))}catch(e){}
  try{const c=getCred();if(c&&c.t)fetch(PROD_HRD_API,{method:'POST',body:JSON.stringify({fn:'kinerja',tok:c.t,a:['prodSet',{ws:'g2',at,C,H,R}]})}).catch(()=>{})}catch(e){}
 }

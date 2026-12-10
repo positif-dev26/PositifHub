@@ -160,24 +160,28 @@ const API_BAHAN='https://script.google.com/macros/s/AKfycbxIEy8C4YY0H_DJJHRWjAA3
 const WS='g2';               /* workshop Wonodadi (Rejosari) di server Kinerja */
 const JAM_MULAI='08.30',JAM_SELESAI='14.00';
 const JAM_KIRIM='08.00';
-const JH_VERSI='16';/* naik tiap pembaruan, untuk mengecek HP yang masih memakai versi lama */    /* tugas order hari itu dikirim otomatis ke Kinerja mulai jam ini */
+const JH_VERSI='17';/* naik tiap pembaruan, untuk mengecek HP yang masih memakai versi lama */    /* tugas order hari itu dikirim otomatis ke Kinerja mulai jam ini */
 const HARI_LIBUR=[0];       /* 0 = Minggu */
 /* order marketplace (5 akun): resi dicetak lewat pengiriman massal di tiap seller center, lalu discan di Resi Print */
 const TIM_RESI=['ipul','jaka'];           /* nama (huruf kecil) yang memproses pesanan & cetak resi */
 const JAM_RESI=['08.30','12.15'],BATAS_GEL='12.00',JAM_KURIR='15.00';
 const WS_BAHAN='1';
 /* spesialisasi penjahit (nama huruf kecil). bantu:1 = membantu jenis yang pekerjaannya paling banyak */
-const SPESIAL_JAHIT={nikmah:{kat:['jersey'],ket:'khusus jersey'},ropik:{kat:['kaos'],ket:'khusus kaos polos'},
- mudah:{kat:['jersey','kaos'],bantu:1,ket:'membantu jersey / kaos yang paling banyak'},
- coir:{kat:['kolor','satin'],ket:'khusus kolor, satin & bendera'},alfi:{kat:['kolor','satin'],ket:'khusus kolor, satin & bendera'}};
+/* v17 (10 Des 2026): jenis jahitan diatur di Karyawan › Data karyawan (kolom jahit). Daftar di bawah hanya isian awal bila belum diatur. */
+const JH_AWAL={nikmah:{j:['jersey']},ropik:{j:['katun','pe']},mudah:{j:['jersey','katun','pe'],bantu:1},coir:{j:['kolor','satin']},alfi:{j:['kolor','satin']}};
+/* spesialisasi penjahit dari data karyawan: {kat:[jenis], bantu, rekan:[id], ket} — null bila tidak ada sama sekali */
+function spJahit(k){const x=k&&k.jahit&&typeof k.jahit==='object'?k.jahit:JH_AWAL[String(k&&k.nama||'').trim().toLowerCase()];if(!x)return null;
+ const kat=(x.j||[]).slice(),nm=kat.map(j=>j==='lain'&&x.lain?x.lain:KAT_NAMA[j]);
+ return{kat,bantu:!!x.bantu,rekan:(x.rekan||[]).map(String),ket:(nm.length?nm.join(', '):'semua jenis')+(x.bantu?' · bantu antrean terbanyak':'')}}
 /* packing per jenis produk (QC & packing order custom, packing marketplace) */
-const SPESIAL_PACK={im:{kat:['jersey'],ket:'packing & QC jersey'},angga:{kat:['kaos','kolor','satin'],ket:'packing & QC kaos polos / sablon DTF'}};
+const SPESIAL_PACK={im:{kat:['jersey'],ket:'packing & QC jersey'},angga:{kat:['katun','pe','custom','kolor','satin','lain'],ket:'packing & QC kaos polos / sablon DTF'}};
 /* cadangan bila tidak masuk (urutan dicoba dari depan) */
 const CADANGAN={angga:['iam','jaka','aris'],im:['angga','iam'],ipul:['jaka'],jaka:['ipul'],iam:['angga','jaka']};
 const MIN_SUSUL=6;/* order di bawah ini: tahap berikutnya tidak ikut dijadwalkan */
-const KAT_NAMA={jersey:'jersey',kaos:'kaos polos',kolor:'kolor',satin:'satin/bendera'};
+const KAT_NAMA={jersey:'jersey',pe:'kaos PE',katun:'kaos katun',kolor:'kolor',satin:'satin & TC',custom:'kaos custom',lain:'lainnya'};
 /* jenis jahitan dari nama barang */
-const katJahit=s=>{s=String(s||'').toLowerCase();return /kolor|celana/.test(s)?'kolor':/satin|bendera|umbul/.test(s)?'satin':/jersey|milano|embos|topo|drill|setelan/.test(s)?'jersey':'kaos'};                       /* Workshop Wonodadi di Stok Bahan Baku */
+/* v17: dibaca dari nama produk di POS — jersey, kaos PE, kaos katun, kolor, satin & TC; selain itu 'lain' */
+const katJahit=s=>{s=String(s||'').toLowerCase();return /kolor|celana/.test(s)?'kolor':/satin|bendera|umbul|\btc\b/.test(s)?'satin':/jersey|milano|embos|topo|drill|setelan|krah/.test(s)?'jersey':/\bpe\b|polyester|\bpoly\b/.test(s)?'pe':/combed|katun|cotton|cvc|kaos|t-?shirt/.test(s)?'katun':'lain'};                       /* Workshop Wonodadi di Stok Bahan Baku */
 
 /* ---------- peran jadwal: dibaca dari "posisi" karyawan di menu Kinerja ---------- */
 const PERAN=[
@@ -259,7 +263,7 @@ async function ambilTim(c){const from=new Date();from.setDate(from.getDate()-8);
  if(!j.ok&&/tidak dikenal/i.test(j.error||''))return ambilTimLama(c);
  if(!j.ok)throw new Error(/AKUN_BELUM/.test(j.error||'')?'akun belum ditautkan ke karyawan':(j.error||'gagal'));
  const d=j.data||{},kar=(d.kar||[]).filter(k=>k&&k.nama);if(!kar.length)throw new Error('daftar karyawan kosong');
- return{hrd:+d.hrd||0,list:kar.map(k=>({id:k.id,nama:String(k.nama).trim(),posisi:String(k.posisi||'').trim(),cek:Array.isArray(k.cek)?k.cek:[],jam:k.jam&&typeof k.jam==='object'?k.jam:{},jobdesk:String(k.jobdesk||'')})),akt:Array.isArray(d.akt)?d.akt:[],me:d.me||{},libur:d.libur||{},kirim:d.kirim||{},prod:d.prod||null,
+ return{hrd:+d.hrd||0,list:kar.map(k=>({id:k.id,nama:String(k.nama).trim(),posisi:String(k.posisi||'').trim(),cek:Array.isArray(k.cek)?k.cek:[],jam:k.jam&&typeof k.jam==='object'?k.jam:{},jobdesk:String(k.jobdesk||''),jahit:k.jahit&&typeof k.jahit==='object'?k.jahit:null})),akt:Array.isArray(d.akt)?d.akt:[],me:d.me||{},libur:d.libur||{},kirim:d.kirim||{},prod:d.prod||null,
   ...(Array.isArray(d.jobs)?{jobs:d.jobs,tj:d.tj||[],sop:d.sop||[]}:{}),...(d.terbit?{terbit:d.terbit}:{})}}
 /* server HRD lama (belum v10): daftar karyawan lewat 'load' */
 async function ambilTimLama(c){if(STAF)throw new Error('server HRD belum diperbarui');const from=new Date();from.setDate(from.getDate()-7);
@@ -343,8 +347,8 @@ function jdAcuan(kid,i){const x=(JDX[kid]||[])[i];if(!x)return;const s=x.sop?(D.
   +(s?'<p class="muted sm">'+esc(s.kode)+' · '+esc(s.judul)+'</p><ol class="sop">'+(s.langkah||[]).map(l=>'<li>'+esc(l)+'</li>').join('')+'</ol>':'')
   +(bk?'<p><b>Baik bila:</b> '+esc(bk)+'</p>':'')
   +'<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn sec" onclick="dlgTutup()">Tutup</button></div>')}
-function rutinOrang(k,X){const nm=String(k.nama||'').toLowerCase(),sp=SPESIAL_JAHIT[nm];if(k.libur)return[];const jd=jdGanti(k);
- const L=(RUTIN[k.peran]||[]).filter(r=>!jd||SISTEM_R(r)).map(r=>sp&&/Lembar Jahit/.test(r[1])?[r[0],'Sisa waktu: Lembar Jahit, '+(sp.bantu?'bantu '+sp.kat.map(x=>KAT_NAMA[x]).join(' / ')+' yang antreannya paling banyak':'ambil '+sp.kat.map(x=>KAT_NAMA[x]).join(' & ')+' dulu'),r[2],r[3]]:r);
+function rutinOrang(k,X){const nm=String(k.nama||'').toLowerCase(),sp=k.peran==='jahit'?k.spesial:null;if(k.libur)return[];const jd=jdGanti(k);
+ const L=(RUTIN[k.peran]||[]).filter(r=>!jd||SISTEM_R(r)).map(r=>sp&&/Lembar Jahit/.test(r[1])?[r[0],'Sisa waktu: Lembar Jahit, '+(sp.kat.length?'ambil '+sp.kat.map(x=>KAT_NAMA[x]).join(' & ')+' dulu':'mulai dari urutan teratas')+(sp.bantu?', lalu bantu jenis yang antreannya paling banyak':''),r[2],r[3]]:r);
  if(k.peran==='spv'&&X.poWono&&X.poWono.length){const ls=X.poWono.slice(0,8).join(', ')+(X.poWono.length>8?', …':'');
   L.push(['11.00','Update tahap produksi order custom Wonodadi di Kaos Custom ('+X.poWono.length+' PO): '+ls,'akhir','pesanan-custom.html','','Update tahap produksi order custom Wonodadi']);
   L.push(['13.20','Update lagi tahap order custom Wonodadi sebelum tutup hari','akhir','pesanan-custom.html'])}
@@ -379,7 +383,7 @@ function tugasLain(D,tgl,hariIni){const T=[];
    det:nf(r.qty)+' pcs siap di rak · stok jadi '+nf(r.st)+(r.tg?' dari target '+nf(r.tg):''),link});
   (P.R||[]).filter(r=>r.lv<=1).slice(0,6).forEach(r=>T.push(row(r,'potong','Potong kaos (rencana)','produksi.html#produksiK')));
   (P.C||[]).filter(r=>r.lv<=1).slice(0,6).forEach(r=>T.push(row(r,'potong','Potong dari rak bahan','produksi.html#lk=bahan')));
-  (P.H||[]).filter(r=>r.lv<=1).slice(0,10).forEach(r=>T.push({...row(r,'jahit','Jahit dari rak cutting','produksi.html#lk=cutting'),kat:katJahit(r.name)}))}
+  (P.H||[]).forEach(r=>{const x=row(r,'jahit','Jahit dari rak cutting','produksi.html#lk=cutting');if(r.lv>=2){x.pri=4;x.lbl='STOK AMAN'}T.push({...x,kat:katJahit(r.name)})})}
  return T}
 
 function peranOf(posisi){for(const [k,,re] of PERAN)if(re.test(posisi||''))return k;return'lain'}
@@ -438,10 +442,11 @@ function susun(D,tgl){YATIM=[];
  /* HP staf: pakai jadwal yang diterbitkan Owner/Supervisor (dihitung dengan data lengkap), supaya isinya sama persis */
  if(STAF){const S=terbitOf(tgl);if(S)return dariTerbit(D,tgl,S)}
  /* tim */
- const tim=(D.tim&&D.tim.list||TIM_CADANGAN.map(([nama,posisi])=>({nama,posisi}))).map(k=>({...k,spesial:SPESIAL_JAHIT[String(k.nama||'').toLowerCase()],peran:PERAN_NAMA[String(k.nama||'').toLowerCase()]||peranOf(k.posisi),tugas:[],beban:(SPESIAL_JAHIT[String(k.nama||'').toLowerCase()]||{}).bantu?8:0}))
+ const tim=(D.tim&&D.tim.list||TIM_CADANGAN.map(([nama,posisi])=>({nama,posisi}))).map(k=>({...k,spesial:/penjahit|jahit/i.test(k.posisi||'')&&!PERAN_NAMA[String(k.nama||'').toLowerCase()]?spJahit(k):null,peran:PERAN_NAMA[String(k.nama||'').toLowerCase()]||peranOf(k.posisi),tugas:[],beban:0}))
   .map(k=>({...k,posisi:PERAN_NAMA[String(k.nama||'').toLowerCase()]&&PERAN_NAMA[String(k.nama||'').toLowerCase()]!==peranOf(k.posisi)?((PERAN.find(p=>p[0]===k.peran)||[])[1]||k.posisi):k.posisi,beban:k.beban+(TIM_RESI.includes(String(k.nama||'').toLowerCase())&&peranOf(k.posisi)!=='stiker'?20:0)}));/* yang ikut cetak resi diberi beban awal, supaya tugas lain condong ke rekannya */
  const kdw={nama:'Admin Kedawung',posisi:'Desain & cetak DTF (Workshop Kedawung)',peran:'kdw',tugas:[],beban:0};
  const own={nama:'Owner',posisi:'Pengingat belanja bahan baku (hanya terlihat Owner & Admin)',peran:'own',tugas:[],beban:0,rutin:[]};
+ tim.forEach(k=>{if(k.peran!=='jahit')return;if(k.spesial&&k.spesial.bantu)k.beban+=8;else if(!k.spesial||!k.spesial.kat.length)k.beban+=16});/* yang membantu / tanpa jenis mendapat giliran setelah penjahit khusus */
  const LIB=liburOf(tgl);tim.forEach(k=>{k.libur=LIB.includes(String(k.nama).toLowerCase());if(!k.spesial&&SPESIAL_PACK[String(k.nama).toLowerCase()])k.spesial=SPESIAL_PACK[String(k.nama).toLowerCase()]});
  const ked={nama:'Workshop Kedawung',posisi:'Produksi order Kaos Custom yang dikerjakan di Workshop 2',peran:'ked',tugas:[],beban:0};
  const tugas=[];
@@ -467,13 +472,13 @@ function susun(D,tgl){YATIM=[];
   const m0=TAHAP_KAOS[th];if(!m0)return;const m=ked&&m0[0]!=='kdw'?['ked',m0[1]]:m0;
   const ext=[];if(th==='desain'&&!(+o.dibayar))ext.push('belum DP');if(th==='kirim'&&+o.sisa)ext.push('tagih sisa Rp'+nf(o.sisa));
   const base={src:'Kaos',no:o.no,nama:(o.pelanggan||{}).nama||'',dl:o.deadline||'',pri:priOf(o.deadline,tgl),qty:Math.max(1,qtyKaos(o)),det:ringkasKaos(o)};
-  base.kat=alurOf(o)==='jersey'?'jersey':katJahit((o.items||[]).map(it=>[it.produkId,it.desain,it.bahan].join(' ')).join(' '));
+  {const kj=katJahit((o.items||[]).map(it=>[it.produkId,it.desain,it.bahan].join(' ')).join(' '));base.kat=alurOf(o)==='jersey'?'jersey':kj==='kolor'||kj==='satin'?kj:'custom'}
   tugas.push({...base,peran:m[0],apa:m[1],det:[base.det,ext.join(', ')].filter(Boolean).join(' · ')});
   /* jalur Cetak DTF sejajar jahit: film DTF disiapkan Admin Kedawung sebelum order masuk Press sablon */
   {const st=stepsKaos(o),pi=st.indexOf('press'),ti=st.indexOf(th),ds=dtfSt(o);
    if(dtfKaos(o)&&th!=='desain'&&pi>-1&&ti>-1&&ti<pi&&ds!=='siap')tugas.push({...base,peran:'kdw',apa:ds==='dicetak'?'Selesaikan film DTF (sedang dicetak), lalu tandai Siap press':'Cetak film DTF (sejajar '+(alurOf(o)==='dtf'?'siapkan kaos':'jahit')+')'})}
   /* order telat / deadline hari itu: tahap berikutnya ikut dijadwalkan supaya petugasnya siap menyambung */
-  if(base.pri<=1&&base.qty>=MIN_SUSUL){const st=stepsKaos(o),i=st.indexOf(th);let prev=th;
+  if((base.pri<=1&&base.qty>=MIN_SUSUL)||th==='cutting'){const st=stepsKaos(o),i=st.indexOf(th);let prev=th;
    if(i>-1)st.slice(i+1,i+2).filter(s=>s!=='kirim').forEach(s=>{const n=TAHAP_KAOS[s];if(!n)return;const kd=wsKaos(o,s)==='kedawung';tugas.push({...base,peran:kd&&n[0]!=='kdw'?'ked':n[0],apa:'Menyusul: '+n[1]+' — setelah '+(SELESAI_T[prev]||prev),nyusul:1});prev=s})}});
  [false,true].forEach(kd=>{const L=ambil.filter(a=>!!a.ked===kd);if(!L.length)return;
   tugas.push({src:'Ambil',peran:kd?'ked':'spv',apa:'Hubungi pelanggan: order sudah jadi, menunggu diambil',no:L.length+' order',nama:'',pri:2,lbl:'MENUNGGU DIAMBIL',qty:1,ambil:1,
@@ -485,13 +490,20 @@ function susun(D,tgl){YATIM=[];
  const tanpa=[];
  tugas.forEach(t=>{if(t.peran==='kdw'){kdw.tugas.push(t);return}if(t.peran==='ked'){ked.tugas.push(t);return}if(t.peran==='own'){own.tugas.push(t);return}
   const semua=tim.filter(k=>k.peran===t.peran);let c=semua.filter(k=>!k.libur);
-  const SPX=t.peran==='jahit'?SPESIAL_JAHIT:t.peran==='packing'?SPESIAL_PACK:null;
-  if(SPX&&t.kat){const sp=c.filter(k=>{const x=SPX[String(k.nama).toLowerCase()];return x&&x.kat.includes(t.kat)});if(sp.length)c=sp}
+  if(t.peran==='jahit'&&t.kat){const sp=c.filter(k=>k.spesial&&(k.spesial.kat.includes(t.kat)||k.spesial.bantu));
+   if(sp.length)c=sp;else{const z=c.filter(k=>!k.spesial||!k.spesial.kat.length);if(z.length)c=z}}
+  if(t.peran==='packing'&&t.kat){const sp=c.filter(k=>{const x=SPESIAL_PACK[String(k.nama).toLowerCase()];return x&&x.kat.includes(t.kat)});if(sp.length)c=sp}
   /* semua pemegang peran ini tidak masuk: ke cadangan orang tersebut */
   if(!c.length&&semua.length){const cd=semua.map(k=>cadanganDari(String(k.nama).toLowerCase(),tim)).filter(Boolean);if(cd.length){c=[cd[0]];t.catatan='menggantikan '+semua.map(k=>k.nama).join(', ')}}
   if(!c.length){c=tim.filter(k=>k.peran==='spv'&&!k.libur);t.catatan='belum ada petugas '+((PERAN.find(p=>p[0]===t.peran)||[])[1]||t.peran)}
   if(!c.length){tanpa.push(t);return}
   const k=c.reduce((a,b)=>b.beban<a.beban?b:a);k.tugas.push(t);if(t.pri<4)k.beban+=t.qty});
+ /* v17: kerja bersama — tugas jahit seorang penjahit ikut muncul di lembar kerja rekannya (masing-masing dihitung 1 tugas) */
+ tim.forEach(k=>{if(k.peran!=='jahit'||k.libur||!k.spesial||!k.spesial.rekan.length)return;
+  const R=k.spesial.rekan.map(id=>tim.find(x=>x.id===id&&!x.libur&&x.peran==='jahit')).filter(Boolean);if(!R.length)return;
+  k.tugas.filter(t=>t.peran==='jahit'&&!t.tambahan&&!t.salin).forEach(t=>{const kunci=itemOf(t);R.forEach(r=>{if(r.tugas.some(x=>itemOf(x)===kunci))return;
+   r.tugas.push({...t,salin:1,bersama:k.nama});t.bersama=[t.bersama,r.nama].filter(Boolean).join(', ')})})});
+ tim.forEach(k=>k.tugas.sort((a,b)=>a.pri-b.pri||String(a.dl||'9').localeCompare(String(b.dl||'9'))||b.qty-a.qty));
  const ord=t=>(t.src==='Rekap'||t.src==='Kaos')&&!t.nyusul,n=p=>tugas.filter(t=>t.pri===p&&ord(t)).length;
  const X={resi:hariIni?hitungResi(D.resi,tgl):null,nPack:tim.filter(k=>k.peran==='packing').length,tim,
   poWono:(D.kaos||[]).filter(o=>o&&o.status!=='Selesai'&&o.status!=='Batal'&&o.tahap&&!['desain','kirim','selesai'].includes(tahapKaos(o))&&wsKaos(o,tahapKaos(o))!=='kedawung').map(o=>o.no+' '+((o.pelanggan||{}).nama||'')+' ('+tahapKaos(o)+')')};
@@ -937,8 +949,8 @@ async function sumberStaf(c,C){let tim;try{tim=await ambilTim(c)}catch(e){return
  const pre=[['tim',Promise.resolve(tim)]],T=tim.terbit&&tim.terbit[TGL];
  if(T&&T.isi&&Array.isArray(T.isi.tim)){SARING=null;return{src:pre,cepat:1}}
  const me=(tim.list||[]).find(k=>k.id===(tim.me||{}).kid);if(!me)return null;
- const nm=String(me.nama||'').trim().toLowerCase(),pr=PERAN_NAMA[nm]||peranOf(me.posisi),sp=SPESIAL_JAHIT[nm];
- const perlu={rekap:pr==='stiker'||(pr==='jahit'&&!!sp&&sp.kat.includes('satin')),kaos:!!TAHAP_PERAN[pr],resi:TIM_RESI.includes(nm)||['angga','im'].includes(nm),bahan:pr==='serab'};
+ const nm=String(me.nama||'').trim().toLowerCase(),pr=PERAN_NAMA[nm]||peranOf(me.posisi),sp=spJahit(me);
+ const perlu={rekap:pr==='stiker'||(pr==='jahit'&&(!sp||!sp.kat.length||sp.bantu||sp.kat.includes('satin'))),kaos:!!TAHAP_PERAN[pr],resi:TIM_RESI.includes(nm)||['angga','im'].includes(nm),bahan:pr==='serab'};
  SARING=TAHAP_PERAN[pr]||null;
  const L=pre;if(perlu.rekap)L.push(['rekap',segarRekap(c,C)]);if(perlu.kaos)L.push(['kaos',segarKaos(c,C)]);if(perlu.resi)L.push(['resi',segarResi()]);if(perlu.bahan)L.push(['bahan',segarBahan(c,C)]);
  return{src:L,lewati:['rekap','kaos','resi','bahan','retur'].filter(k=>!L.some(x=>x[0]===k))}}
