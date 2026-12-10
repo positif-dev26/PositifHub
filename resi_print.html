@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <script src="akses.js" data-app="app_resi_print"></script>
-    <script src="posbar.js?v=20261208mk"></script>
+    <script src="posbar.js?v=20261210b"></script>
     <meta charset="UTF-8">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -124,11 +124,6 @@
         }
 
         /* Styling Counter Eye-Catching di Sebelah Nama Kolom */
-        .print-app-scope .sync-bar { display:flex; align-items:center; gap:8px; font-size:0.78rem; color:#94a3b8; margin:0 0 8px; flex:none; }
-        .print-app-scope .sync-dot { width:9px; height:9px; border-radius:50%; background:#888; flex:none; }
-        .print-app-scope .sync-dot.online { background:#4caf50; }
-        .print-app-scope .sync-dot.offline { background:#f44336; }
-        .print-app-scope .sync-dot.syncing { background:#ff9800; }
         .print-app-scope .col-counter {
             color: #ffd166;
             font-size: 1.1em;
@@ -295,7 +290,7 @@ body{background:var(--bg)!important;color:var(--tx)!important;font-family:Barlow
 .print-app-scope .col-no{color:var(--mu)!important}
 .print-app-scope .col-counter,.print-app-scope .header-badge-sisa{color:var(--app)}
 .print-app-scope .header-badge-sisa{background:var(--app);color:#0a0a0a;box-shadow:none}
-.print-app-scope .app-title-group h1{font:700 1.9rem "Barlow Condensed",sans-serif;color:var(--tx)}.print-app-scope .app-title-group p,.print-app-scope .sync-bar,.print-app-scope .empty-state{color:var(--mu)}
+.print-app-scope .app-title-group h1{font:700 1.9rem "Barlow Condensed",sans-serif;color:var(--tx)}.print-app-scope .app-title-group p,.print-app-scope .empty-state{color:var(--mu)}
 .print-app-scope .scanner-box{background:var(--bg);border-color:var(--app)}
 .print-app-scope .scanner-box.active-pulse{border-color:var(--app);box-shadow:0 0 25px color-mix(in srgb,var(--app) 25%,transparent)}
 .print-app-scope .scanner-icon{fill:var(--app)}
@@ -370,7 +365,6 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
                 <span class="panel-title">📋 Resi diprint (Hari Ini)</span>
             </div>
             <div class="panel-body">
-                <div class="sync-bar"><span id="syncDot" class="sync-dot"></span><span id="syncText">Memeriksa koneksi...</span></div>
                 <div class="table-wrapper">
                     <table class="scan-table" id="scanTableElementPrint">
                         <thead>
@@ -454,6 +448,7 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
     let isSyncing = false;
     let needResync = false;
     let lastSyncOk = null;
+    let syncError = false;
     let currentHighlightedRow = null;
     let zIndexCounter = 100;
 
@@ -992,8 +987,12 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
                 masterRecords = fresh;
                 saveMasterToStorage();
                 lastSyncOk = new Date();
+                syncError = false;
+            } else {
+                syncError = true;
             }
         } catch (err) {
+            syncError = true;
             console.warn("Sync gagal, tetap memakai data lokal.", err);
         } finally {
             releaseSyncLock();
@@ -1007,22 +1006,15 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
     function requestSync() { fullSync(); }
 
     function updateSyncStatus() {
-        try { if (window.POSBAR && POSBAR.setSyncing) POSBAR.setSyncing(typeof isSyncing !== 'undefined' && !!isSyncing && navigator.onLine); } catch (e) { }
-        const dot = document.getElementById('syncDot');
-        const txt = document.getElementById('syncText');
-        if (!dot || !txt) return;
-        const pending = offlineQueue.length;
-        const pendTxt = pending > 0 ? ` | ${pending} belum terlapor` : "";
-        if (!navigator.onLine) {
-            dot.className = 'sync-dot offline';
-            txt.textContent = 'Offline - data disimpan di perangkat' + pendTxt;
-        } else if (isSyncing) {
-            dot.className = 'sync-dot syncing';
-            txt.textContent = 'Menyinkronkan...' + pendTxt;
-        } else {
-            dot.className = 'sync-dot online';
-            txt.textContent = (pending > 0 ? 'Online - menunggu kirim' : 'Online - semua terlapor') + pendTxt;
-        }
+        if (!window.POSBAR || !POSBAR.setStatus) return;
+        const n = offlineQueue.length;
+        const jml = n > 0 ? ` · ${n}` : "";
+        const info = n > 0 ? ` (${n} belum terlapor)` : "";
+        if (!navigator.onLine) POSBAR.setStatus('off', 'Offline' + jml, 'Offline, data disimpan di perangkat' + info);
+        else if (isSyncing) POSBAR.setStatus('syn', 'Syncing' + jml, 'Menyinkronkan' + info);
+        else if (syncError) POSBAR.setStatus('off', 'Gagal sync' + jml, 'Sinkron gagal, data tetap di perangkat' + info);
+        else if (n > 0) POSBAR.setStatus('wait', 'Pending' + jml, 'Menunggu kirim' + info);
+        else POSBAR.setStatus('ok', 'Synced', 'Semua sudah terlapor');
     }
 
     // Perubahan dari tab lain: ikuti antrean & data master terbaru.

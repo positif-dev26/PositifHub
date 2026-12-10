@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <script src="akses.js" data-app="app_resi_video"></script>
-    <script src="posbar.js?v=20261208mk"></script>
+    <script src="posbar.js?v=20261210b"></script>
     <meta charset="UTF-8">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -89,11 +89,6 @@
         .video-app-scope .panel-title { font-size: 1.1rem; font-weight: 600; margin-bottom: 15px; color: #ffffff; display: flex; align-items: center; justify-content: space-between; }
         
         /* Badge Angka Selisih di Header Sidebar */
-        .video-app-scope .sync-bar { display:flex; align-items:center; gap:8px; font-size:0.78rem; color:#bbb; margin:-6px 0 10px; }
-        .video-app-scope .sync-dot { width:9px; height:9px; border-radius:50%; background:#888; flex:none; }
-        .video-app-scope .sync-dot.online { background:#4caf50; }
-        .video-app-scope .sync-dot.offline { background:#f44336; }
-        .video-app-scope .sync-dot.syncing { background:#ff9800; }
         .video-app-scope .header-badge-sisa {
             background-color: #81c784;
             color: #121212;
@@ -240,7 +235,7 @@ body{background:var(--bg)!important;color:var(--tx)!important;font-family:Barlow
 .video-app-scope .record-table th,.video-app-scope .record-table td{border-color:var(--line)}
 .video-app-scope .record-table td{color:var(--tx)}
 .video-app-scope .record-table tr:nth-child(even){background:#0b0b0b}.video-app-scope .record-table tr:hover{background:#171717}
-.video-app-scope .col-no,.video-app-scope .sync-bar,.video-app-scope .info,.video-app-scope .empty-state{color:var(--mu)!important}
+.video-app-scope .col-no,.video-app-scope .info,.video-app-scope .empty-state{color:var(--mu)!important}
 .video-app-scope .col-counter{color:var(--app)}
 .video-app-scope .header-badge-sisa{background:var(--app);color:#0a0a0a;box-shadow:none}
 .video-app-scope button{background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:12px;font-family:Barlow,sans-serif}
@@ -306,7 +301,6 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
                     <!-- Badge Selisih (Resi Print - Resi sudah packing) -->
                     <span id="headerBadgeSisa" class="header-badge-sisa">0</span>
                 </div>
-                <div class="sync-bar"><span id="syncDot" class="sync-dot"></span><span id="syncText">Memeriksa koneksi...</span></div>
                 <div class="table-container">
                     <table class="record-table" id="recordTableElement">
                         <thead>
@@ -375,6 +369,7 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
     let isSyncing = false;
     let needResync = false;
     let lastSyncOk = null;
+    let syncError = false;
     let highlightTimerVideo = null;
     let currentMatchResiVideo = "";
 
@@ -707,8 +702,12 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
                 masterRecords = fresh;
                 saveMasterToStorage();
                 lastSyncOk = new Date();
+                syncError = false;
+            } else {
+                syncError = true;
             }
         } catch (err) {
+            syncError = true;
             console.warn("Sync gagal, tetap memakai data lokal.", err);
         } finally {
             releaseSyncLock();
@@ -722,22 +721,15 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
     function requestSync() { fullSync(); }
 
     function updateSyncStatus() {
-        try { if (window.POSBAR && POSBAR.setSyncing) POSBAR.setSyncing(typeof isSyncing !== 'undefined' && !!isSyncing && navigator.onLine); } catch (e) { }
-        const dot = document.getElementById('syncDot');
-        const txt = document.getElementById('syncText');
-        if (!dot || !txt) return;
-        const pending = offlineQueue.length;
-        const pendTxt = pending > 0 ? ` | ${pending} belum terlapor` : "";
-        if (!navigator.onLine) {
-            dot.className = 'sync-dot offline';
-            txt.textContent = 'Offline - data disimpan di perangkat' + pendTxt;
-        } else if (isSyncing) {
-            dot.className = 'sync-dot syncing';
-            txt.textContent = 'Menyinkronkan...' + pendTxt;
-        } else {
-            dot.className = 'sync-dot online';
-            txt.textContent = (pending > 0 ? 'Online - menunggu kirim' : 'Online - semua terlapor') + pendTxt;
-        }
+        if (!window.POSBAR || !POSBAR.setStatus) return;
+        const n = offlineQueue.length;
+        const jml = n > 0 ? ` · ${n}` : "";
+        const info = n > 0 ? ` (${n} belum terlapor)` : "";
+        if (!navigator.onLine) POSBAR.setStatus('off', 'Offline' + jml, 'Offline, data disimpan di perangkat' + info);
+        else if (isSyncing) POSBAR.setStatus('syn', 'Syncing' + jml, 'Menyinkronkan' + info);
+        else if (syncError) POSBAR.setStatus('off', 'Gagal sync' + jml, 'Sinkron gagal, data tetap di perangkat' + info);
+        else if (n > 0) POSBAR.setStatus('wait', 'Pending' + jml, 'Menunggu kirim' + info);
+        else POSBAR.setStatus('ok', 'Synced', 'Semua sudah terlapor');
     }
 
     // Perubahan dari tab lain: ikuti antrean & data master terbaru.
