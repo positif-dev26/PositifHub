@@ -12,7 +12,7 @@
  * lalu Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone).
  * Setiap kode diubah: Deploy > Manage deployments > Edit > Version: New.
  */
-const HRD_V = 15;
+const HRD_V = 16;
 const KJ_V = 3; /* versi kontrak dengan kinerja.html */
 const POS_API = 'https://script.google.com/macros/s/AKfycbwUEqf4lS9mn3Gdyo3vpDmTl3u9gxQzIEIf83dJMeopMDDQpHu_-pcG9puoPFHfMOOBkA/exec';
 
@@ -1110,7 +1110,8 @@ function kjCentang_(p, u) {
 /* v13: jadwal terbit — satu baris per workshop per tanggal; yang dikirim ke HP hanya kemarin s.d. ke depan */
 function kjTerbitGet_(ws) {
   const dari = kjDay_(new Date(Date.now() - 864e5).toISOString()), o = {};
-  kjRows_('jh', 60).forEach(function (r) {
+  /* v16: cukup baris-baris terakhir (2 workshop × kemarin s.d. lusa) — dulu 60 baris berisi jadwal utuh dibaca tiap HP membuka */
+  kjRows_('jh', 10).forEach(function (r) {
     if (String(r.ws) !== ws || String(r.tgl) < dari) return;
     const isi = kjJ_(r.isi, null); if (isi) o[String(r.tgl)] = {isi: isi, by: r.by, at: r.at};
   });
@@ -1128,12 +1129,17 @@ function kjTerbit_(p, u) {
   const isi = JSON.stringify(p.isi);
   if (isi.length > 48000) throw new Error('Jadwal terlalu besar untuk diterbitkan (' + isi.length + ' huruf).');
   const now = new Date().toISOString(), id = ws + '|' + tgl;
+  /* v16: baris dicari lewat kolom id & tgl saja (isi jadwal tidak ikut dibaca), riwayat cukup 7 hari */
   kjLock_(function () {
-    kjPut_('jh', {id: id, tgl: tgl, ws: ws, isi: isi, by: u.name, at: now});
-    /* jadwal lebih dari 30 hari dibuang supaya lembarnya tetap ringan */
-    const batas = kjDay_(new Date(Date.now() - 30 * 864e5).toISOString()), sh = kjSheet_('jh');
-    kjRows_('jh').filter(function (r) { return String(r.tgl) < batas; }).map(function (r) { return r._r; }).sort(function (a, b) { return b - a; })
-      .forEach(function (r) { sh.deleteRow(r); });
+    const sh = kjSheet_('jh'), C = KJ_SH.jh[1], lr = sh.getLastRow(), row = kjRow_('jh', {id: id, tgl: tgl, ws: ws, isi: isi, by: u.name, at: now});
+    const v = lr >= 2 ? sh.getRange(2, 1, lr - 1, 2).getValues() : [];
+    let ri = -1;
+    v.forEach(function (r, i) { if (String(r[0]) === id) ri = i + 2; });
+    if (ri > 0) sh.getRange(ri, 1, 1, C.length).setValues([row]);
+    else sh.getRange(lr + 1, 1, 1, C.length).setValues([row]);
+    const batas = kjDay_(new Date(Date.now() - 7 * 864e5).toISOString()), hapus = [];
+    v.forEach(function (r, i) { const t = r[1] instanceof Date ? kjDay_(r[1].toISOString()) : String(r[1]).slice(0, 10); if (t && t < batas && i + 2 !== ri) hapus.push(i + 2); });
+    hapus.sort(function (a, b) { return b - a; }).forEach(function (r) { sh.deleteRow(r); });
   });
   return {ok: 1, tgl: tgl, by: u.name, at: now};
 }
