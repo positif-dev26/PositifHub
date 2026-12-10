@@ -78,10 +78,11 @@
     /* Des 2026: menu Kinerja → Karyawan (3 sub-menu). Workshop dipilih di dalam halaman. Staf HP area: Setor hasil + Peraturan. */
     var kws = any(['kinerja_r', 'kinerja_k']), kcek = any(['kinerja_cek', 'kinerja_gaji']), kin = kws && any(['kinerja_input', 'kinerja_cek', 'kinerja_gaji']) ? [
       ['Hasil kerja', 'kinerja.html#hasil', 'Hasil kerja', 'hasil', kcek],
-      ['Kehadiran', 'kinerja.html#hadir', 'Kehadiran', 'hadir', kcek],
-      ['Data karyawan', 'kinerja.html#atur', 'Data karyawan', 'atur', kcek],
       ['Setor hasil', 'kinerja.html#jobdesk', 'Setor hasil', 'jobdesk', !kcek && can('kinerja_input')],
-      ['Peraturan', 'kinerja.html#peraturan', 'Peraturan', 'peraturan', !kcek]].filter(function (x) { return x[4]; }) : [];
+      /* 10 Des 2026: Peraturan jadi sub-menu sendiri untuk semua peran (mengubah tetap hanya Owner) */
+      ['Peraturan', 'kinerja.html#peraturan', 'Peraturan', 'peraturan', true],
+      ['Kehadiran', 'kinerja.html#hadir', 'Kehadiran', 'hadir', kcek],
+      ['Data karyawan', 'kinerja.html#atur', 'Data karyawan', 'atur', kcek]].filter(function (x) { return x[4]; }) : [];
     return [
       ['kasir', 'receipt', 'Kasir', 'kasir.html', can('kasir')],
       ['penjualan', 'chart', 'Penjualan', jual, any(['riwayat', 'laporan'])],
