@@ -833,6 +833,12 @@ html,body{max-width:100%;overflow-x:clip}
 .thbig{display:block;max-width:100%;max-height:60vh;margin:0 auto 8px;border-radius:8px}
 .mex{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;margin-top:10px;align-items:start}
 .mex .mpay{max-width:none;margin:0}
+.kbox select{font:inherit;font-size:15px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:40px}
+.dsave{position:sticky;bottom:-20px;z-index:4;margin:14px -22px -20px;padding:12px 22px;background:var(--card);border-top:1px solid var(--acc);display:flex;justify-content:space-between;align-items:center;gap:12px;box-shadow:0 -8px 20px rgba(0,0,0,.25)}
+.dsave[hidden]{display:none}
+.dsave span{font-weight:600}
+.dsave .btn{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:10px 22px}
+@media(max-width:860px){.dsave{bottom:-12px;margin:12px -12px -12px;padding:10px 12px}}
 .kbox .mpay label.prow{flex-direction:row;align-items:center;font-size:14px;color:var(--text)}
 .kbox .mpay .prow input{width:150px;height:38px;min-height:0;text-align:right;font-size:15px}
 .mex.mk1{grid-template-columns:minmax(0,1fr)}
@@ -1637,12 +1643,12 @@ VW.produksi = {
 /* ---------------- DETAIL ORDER (popup) ---------------- */
 function openOrder(no) {
   const o = ST.orders[no]; if (!o) return;
-  DET = no;
+  DET = no; PEND.clear();
   $('#mdc').className = 'card wide';
   $('#mdc').innerHTML = detHTML(o);
   $('#md').classList.add('on');
 }
-function closeMd() { $('#md').classList.remove('on'); DET = null; OPEN.clear(); if (IMP && IMP.type === 'shopee') IMP = null; }
+function closeMd() { $('#md').classList.remove('on'); DET = null; PEND.clear(); OPEN.clear(); if (IMP && IMP.type === 'shopee') IMP = null; }
 function upInfoHTML() {
   const l = (ST.imports || []).filter(x => x.file && (!ST.f.toko || x.toko === ST.f.toko));
   const x = l[l.length - 1];
@@ -1682,7 +1688,8 @@ function detHTML(o) {
       <div id="dHist">${histHTML(o)}</div>
       <span style="flex:1"></span>
       <div class="dFt" id="dFt">${detFoot(o)}</div>
-    </div></div>`;
+    </div></div>
+    <div class="dsave" id="dSave" hidden><span>Ada perubahan yang belum disimpan</span><button class="btn" data-act="dsimpan">${ic('check')}Simpan</button></div>`;
 }
 function detInfo(o) {
   const tk = (ST.cfg.toko || []).concat(['WA/Offline']), lg = langganan(o), d = dlInfo(o);
@@ -1697,6 +1704,8 @@ function detInfo(o) {
 }
 function detFoot(o) {
   if (o.status === 'BATAL') return `<span class="sbg s-BATAL" style="align-self:flex-start">Batal</span><button class="btn sec" data-act="setst" data-st="BARU">Aktifkan lagi</button>`;
+  /* order manual: aksi status ada di kartu (Sudah jadi, Sudah diambil, Isi no. resi) — di sini cukup Batalkan */
+  if (isWAo(o)) return `<button class="lnkred" data-act="setst" data-st="BATAL">Batalkan order</button>`;
   return `${diambil(o) && o.status === 'CETAK' ? `<button class="btn" data-act="setst" data-st="AMBIL">Sudah jadi, menunggu diambil</button>` : ''}
     ${o.status !== 'KIRIM' ? `<button class="btn${diambil(o) && o.status === 'CETAK' ? ' sec' : ''}" data-act="setst" data-st="KIRIM">${diambil(o) ? 'Tandai sudah diambil' : 'Tandai dikirim'}</button>` : ''}
     ${o.status === 'PENDING' ? `<button class="btn sec" data-act="setst" data-st="${liveFiles(o).length ? 'SIAP' : 'PROSES'}">Lanjutkan (keluar dari Pending)</button>` : o.status !== 'KIRIM' ? `<button class="btn sec" data-act="setst" data-st="PENDING" title="Tunggu file / konfirmasi pembeli">Pending</button>` : ''}
@@ -1765,39 +1774,67 @@ function detRefresh() {
   $('#dPay') && ($('#dPay').innerHTML = payHTML(o));
   const ae = document.activeElement;
   $('#dThumb') && ($('#dThumb').innerHTML = thumbDetHTML(o));
-  if ($('#dKirim') && !(ae && $('#dKirim').contains(ae) && /INPUT|TEXTAREA/.test(ae.tagName))) $('#dKirim').innerHTML = kirimHTML(o);
-  if ($('#dInfo') && !(ae && $('#dInfo').contains(ae))) $('#dInfo').innerHTML = detInfo(o);
+  if ($('#dKirim') && !PEND.size && !(ae && $('#dKirim').contains(ae) && /INPUT|TEXTAREA|SELECT/.test(ae.tagName))) $('#dKirim').innerHTML = kirimHTML(o);
+  if ($('#dInfo') && !PEND.size && !(ae && $('#dInfo').contains(ae))) $('#dInfo').innerHTML = detInfo(o);
   $$('#mdc .ist').forEach(el => { const i = ST.items[el.dataset.k]; if (i) el.innerHTML = istHTML(i); });
   const known = new Set($$('#mdc .icard').map(e => e.dataset.k));
   const its = itemsOf(o.no);
-  if (its.length !== known.size || its.some(i => !known.has(i.kunci))) $('#dItems').innerHTML = its.map((i, n) => itemHTML(o, i, n, its.length)).join('');
+  if (!PEND.size && (its.length !== known.size || its.some(i => !known.has(i.kunci)))) $('#dItems').innerHTML = its.map((i, n) => itemHTML(o, i, n, its.length)).join('');
 }
-/* perubahan isian di popup */
-document.addEventListener('change', e => {
+/* perubahan isian di popup: ditampung dulu, disimpan lewat tombol Simpan (muncul di bawah popup) */
+const PEND = new Map();
+const kunciUbah = t => t.dataset.of ? 'of:' + t.dataset.of : t.dataset.ofc ? 'ofc:' + t.dataset.ofc : 'if:' + (t.closest('.icard')?.dataset.k || '') + ':' + t.dataset.if;
+function barSimpan() { const b = $('#dSave'); if (b) b.hidden = !PEND.size; }
+function tandaUbah(e) {
   const t = e.target;
-  if (!DET || !$('#md').contains(t)) return;
-  const o = ST.orders[DET];
-  if (t.dataset.of) { patch([{ no: o.no, [t.dataset.of]: t.value }], [], (t.dataset.of === 'catatan' ? 'Catatan internal: ' : 'Ubah ' + t.dataset.of + ': ') + t.value); return; }
-  if (t.dataset.ofc) { patch([{ no: o.no, [t.dataset.ofc]: t.checked ? '1' : '' }], [], 'ubah ' + t.dataset.ofc); return; }
-  if (t.dataset.if) {
-    const card = t.closest('.icard'), k = card.dataset.k, old = ST.items[k];
-    const f = t.dataset.if; let v = t.value;
-    if (f === 'jumlah') v = String(Math.max(1, num(v) || 1));
-    if (f === 'harga') v = num(v) ? String(num(v)) : '';
-    const p = { kunci: k, no: old.no, [f]: v };
-    if (f === 'harga' || f === 'jumlah') { const h = num(f === 'harga' ? v : old.harga), q = num(f === 'jumlah' ? v : old.jumlah) || 1; if (h) p.subtotal = String(h * q); }
-    const nu = { ...old, ...p };
-    if (['label', 'ukuran', 'bahan', 'potong', 'jumlah'].includes(f) && (!old.namaDesain || old.namaDesain === genNama(o, old))) {
-      p.namaDesain = genNama(o, nu); const ni = $('[data-if="namaDesain"]', card); if (ni) ni.value = p.namaDesain;
+  if (!DET || !t.dataset || !$('#md').contains(t) || !(t.dataset.of || t.dataset.ofc || t.dataset.if)) return;
+  PEND.set(kunciUbah(t), t); barSimpan();
+}
+document.addEventListener('input', tandaUbah);
+document.addEventListener('change', tandaUbah);
+/* simpan semua perubahan yang ditampung (+ perubahan tambahan, mis. cara serah) dalam satu kali kirim */
+async function simpanDetail(extra) {
+  const o = ST.orders[DET]; if (!o) { PEND.clear(); return true; }
+  const op = { no: o.no }, ip = {}, logs = [];
+  let keProses = false;
+  const NM = { label: 'teks desain', ukuran: 'ukuran', jumlah: 'jumlah', bahan: 'bahan', potong: 'potong', pencetak: 'pencetak', harga: 'harga satuan', namaDesain: 'nama desain' };
+  for (const t of PEND.values()) {
+    if (!document.contains(t)) continue;
+    if (t.dataset.of) {
+      const f = t.dataset.of; if (String(o[f] ?? '') === t.value) continue;
+      op[f] = t.value; logs.push((f === 'catatan' ? 'Catatan internal: ' : 'Ubah ' + f + ': ') + t.value.slice(0, 60));
+    } else if (t.dataset.ofc) {
+      const f = t.dataset.ofc, v = t.checked ? '1' : ''; if ((o[f] || '') === v) continue;
+      op[f] = v; logs.push('ubah ' + f);
+    } else if (t.dataset.if) {
+      const card = t.closest('.icard'); if (!card) continue;
+      const k = card.dataset.k; if (!ST.items[k]) continue;
+      const old = { ...ST.items[k], ...(ip[k] || {}) }, f = t.dataset.if;
+      let v = t.value;
+      if (f === 'jumlah') v = String(Math.max(1, num(v) || 1));
+      if (f === 'harga') v = num(v) ? String(num(v)) : '';
+      if (String(old[f] ?? '') === v) continue;
+      const p = { kunci: k, no: old.no, [f]: v };
+      if (f === 'harga' || f === 'jumlah') { const h = num(f === 'harga' ? v : old.harga), q = num(f === 'jumlah' ? v : old.jumlah) || 1; if (h) p.subtotal = String(h * q); }
+      const nu = { ...old, ...p };
+      if (['label', 'ukuran', 'bahan', 'potong', 'jumlah'].includes(f) && (!old.namaDesain || old.namaDesain === genNama(o, old))) {
+        p.namaDesain = genNama(o, nu); const ni = $('[data-if="namaDesain"]', card); if (ni) ni.value = p.namaDesain;
+      }
+      if ((f === 'bahan' || f === 'potong') && old.pencetak === detPencetak(old.bahan, old.potong) && !old.tglKeVendor && !old.tglCetak) p.pencetak = detPencetak(nu.bahan, nu.potong);
+      if (f === 'namaDesain' || p.namaDesain) keProses = true;
+      ip[k] = { ...(ip[k] || { kunci: k, no: old.no }), ...p };
+      logs.push(`Ubah item ${old.bahan || ''}: ${NM[f] || f} ${f === 'harga' ? rp(num(v)) : v}`.trim());
     }
-    if ((f === 'bahan' || f === 'potong') && old.pencetak === detPencetak(old.bahan, old.potong) && !old.tglKeVendor && !old.tglCetak) {
-      p.pencetak = detPencetak(nu.bahan, nu.potong); const ps = $('[data-if="pencetak"]', card); if (ps) ps.value = p.pencetak;
-    }
-    const st = (f === 'namaDesain' || p.namaDesain) && o.status === 'BARU' ? [{ no: o.no, status: 'PROSES' }] : [];
-    const NM = { label: 'teks desain', ukuran: 'ukuran', jumlah: 'jumlah', bahan: 'bahan', potong: 'potong', pencetak: 'pencetak', harga: 'harga satuan', namaDesain: 'nama desain' };
-    patch(st, [p], `Ubah item ${old.bahan || ''}: ${NM[f] || f} ${f === 'harga' ? rp(num(v)) : v}`.trim());
   }
-});
+  if (extra) { Object.assign(op, extra.o || {}); if (extra.log) logs.push(extra.log); }
+  if (keProses && o.status === 'BARU' && !op.status) op.status = 'PROSES';
+  PEND.clear(); barSimpan();
+  const orders = Object.keys(op).length > 1 ? [op] : [], items = Object.values(ip);
+  if (!orders.length && !items.length) { if (DET) detRefresh(); return true; }
+  const ok = await patch(orders, items, logs.join(' · ').slice(0, 300) || 'ubah');
+  if (ok && !extra) toast('Perubahan tersimpan');
+  return ok;
+}
 
 /* ---------------- ANTREAN CETAK (Positif / Wonodadi) ---------------- */
 VW.cetak = {
@@ -2177,7 +2214,7 @@ async function simpanManual(cetak) {
 /* ---------- draf form order manual (tersimpan di perangkat) + konfirmasi sebelum ditutup ---------- */
 const formManualBuka = () => $('#md').classList.contains('on') && $('#mdc').classList.contains('mform');
 function isiDraf() {
-  const v = {}; $$('#mdc input[id], #mdc textarea[id]').forEach(el => { if (el.type !== 'file') v[el.id] = el.value; });
+  const v = {}; $$('#mdc input[id], #mdc textarea[id], #mdc select[id]').forEach(el => { if (el.type !== 'file') v[el.id] = el.value; });
   const items = $$('#mItems .mrow').map(r => { const o = {}; $$('[data-m]', r).forEach(el => { if (el.tagName !== 'B') o[el.dataset.m] = el.value; }); return o; });
   return { t: Date.now(), v, items, thumbs: MAN.thumbs.slice(), serah: MAN.serah, ongkir: MAN.ongkir };
 }
@@ -2185,7 +2222,7 @@ function adaIsian() {
   if (!formManualBuka()) return false;
   if (MAN.thumbs.length) return true;
   const kosong = { mTgl: 1, mDl: 1 };
-  if ($$('#mdc input[id], #mdc textarea[id]').some(el => el.type !== 'file' && !kosong[el.id] && el.value.trim())) return true;
+  if ($$('#mdc input[id], #mdc textarea[id], #mdc select[id]').some(el => el.type !== 'file' && !kosong[el.id] && el.id !== 'mItems' && el.value.trim())) return true;
   return $$('#mItems .mrow').some(r => ['ukuran', 'variasi', 'harga'].some(k => ($(`[data-m="${k}"]`, r)?.value || '').trim()));
 }
 let drafT = null;
@@ -2214,7 +2251,17 @@ function pulihkanDraf() {
   hitungManual();
   toast('Draf order yang belum disimpan dikembalikan');
 }
+let BUANG = false;
 async function tutupMd() {
+  if (DET && PEND.size) {
+    BUANG = false;
+    const ok = await dlg({ title: 'Ada perubahan yang belum disimpan', msg: 'Simpan dulu sebelum menutup?', ok: 'Simpan & tutup', cancel: 'Kembali',
+      html: '<button type="button" class="lnkred" data-r="0" data-act="dbuang" style="margin-top:6px">Buang perubahan & tutup</button>' });
+    await new Promise(r => setTimeout(r, 0));
+    if (ok) { if (await simpanDetail()) closeMd(); return; }
+    if (BUANG) { PEND.clear(); closeMd(); }
+    return;
+  }
   if (adaIsian()) {
     const ok = await dlg({ title: 'Buang order yang belum disimpan?', msg: 'Isian dan gambar desain di form ini akan hilang.', ok: 'Ya, buang', cancel: 'Lanjut mengisi', danger: true });
     if (!ok) return;
@@ -2283,6 +2330,8 @@ const mGrup = o => {
   if (o.serah === 'KIRIM' && o.status === 'CETAK') return 'SKIRIM';
   return 'PROSES';
 };
+const KURIR = ['J&T', 'J&T Cargo', 'SPX'];
+const kurirSel = (v, attr) => { v = String(v || ''); const L = KURIR.concat(v && !KURIR.includes(v) ? [v] : []); return `<select ${attr}><option value="">Pilih kurir</option>${L.map(k => `<option ${k === v ? 'selected' : ''}>${esc(k)}</option>`).join('')}</select>`; };
 const cap = s => { s = String(s || ''); return s ? s.charAt(0) + s.slice(1).toLowerCase() : ''; };
 const isiOtomatis = o => itemsOf(o.no).map(i => `${cap(i.bahan)}${i.ukuran ? ' ' + i.ukuran : ''} ${i.jumlah || 1}x`).join(', ');
 
@@ -2356,7 +2405,7 @@ function mKirimHTML() {
         <label>Nama penerima<input id="mkNama" autocomplete="off" placeholder="kosong = nama pemesan"></label>
         <label>No. HP penerima<input id="mkHp" inputmode="tel" autocomplete="off" placeholder="kosong = No. WA"></label>
         <label class="full">Alamat lengkap<textarea id="mkAlamat" placeholder="Jalan, RT/RW, desa, kecamatan, kota, kode pos"></textarea></label>
-        <label>Kurir<input id="mkKurir" autocomplete="off" placeholder="mis. J&amp;T, JNE"></label>
+        <label>Kurir${kurirSel('', 'id="mkKurir"')}</label>
         <label>Berat (kg)<input id="mkBerat" inputmode="decimal" placeholder="mis. 1"></label>
       </div>
       <div class="lab" style="margin:10px 0 4px">Ongkir</div>
@@ -2375,7 +2424,7 @@ function kirimHTML(o) {
       <label>Nama penerima<input data-of="kirimNama" autocomplete="off" value="${v('kirimNama')}" placeholder="${esc(o.username || '')}"></label>
       <label>No. HP penerima<input data-of="kirimHp" inputmode="tel" autocomplete="off" value="${v('kirimHp')}" placeholder="${esc(o.noWa || '')}"></label>
       <label class="full">Alamat lengkap<textarea data-of="kirimAlamat" placeholder="Jalan, RT/RW, desa, kecamatan, kota, kode pos">${v('kirimAlamat')}</textarea></label>
-      <label>Kurir<input data-of="kurir" autocomplete="off" value="${v('kurir')}" placeholder="mis. J&amp;T, JNE"></label>
+      <label>Kurir${kurirSel(o.kurir, 'data-of="kurir"')}</label>
       <label>Berat (kg)<input data-of="beratKirim" inputmode="decimal" value="${v('beratKirim')}" placeholder="mis. 1"></label>
       <label class="full">Isi paket<input data-of="isiPaket" autocomplete="off" value="${v('isiPaket')}" placeholder="${esc(isiOtomatis(o) || 'otomatis dari item')}"></label>
     </div>
@@ -2493,7 +2542,6 @@ body{font:12px/1.3 Arial,Helvetica,sans-serif;-webkit-print-color-adjust:exact;p
 .g2{display:grid;grid-template-columns:1fr 1fr;border:.3mm solid #000}.g2>div{padding:1.5mm 2mm}.g2>div+div{border-left:.3mm solid #000}
 .g2 b{display:block;font-size:14px}
 .sm{font-size:10.5px;line-height:1.35}
-.bc{margin-top:auto;text-align:center}.bc img{display:block;width:70mm;height:13mm;margin:0 auto;image-rendering:pixelated}.bc .t{font-size:11px;font-weight:700;letter-spacing:.15em}
 </style></head><body><div class="lb">
 <div class="hd"><img src="${logo}" alt="Positif"><div class="no"><b>${esc(o.no)}</b>${esc(fD(nowStr(), false))} ${new Date().getFullYear()}</div></div>
 ${dfod ? '<div class="ong"><b>DFOD</b><span>ONGKIR DIBAYAR<br>PENERIMA</span></div>' : '<div class="ong l">ONGKIR LUNAS · NON-DFOD</div>'}
@@ -2501,12 +2549,9 @@ ${dfod ? '<div class="ong"><b>DFOD</b><span>ONGKIR DIBAYAR<br>PENERIMA</span></d
 <div class="bx sm"><div class="k">PENGIRIM</div><b>Positif Clothing</b>${c.kontak ? ' · ' + esc(c.kontak) : ''}${c.alamat ? `<div>${esc(c.alamat).replace(/\n/g, ', ')}</div>` : ''}</div>
 <div class="g2"><div><div class="k">KURIR</div><b>${esc(o.kurir || '-')}</b></div><div><div class="k">BERAT</div><b>${o.beratKirim ? esc(o.beratKirim) + ' kg' : '-'}</b></div></div>
 <div class="bx sm"><b>Isi paket:</b> ${esc(isi || '-')}</div>
-<div class="bc"><img id="bc" alt=""><div class="t">${esc(o.no)}</div></div>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.5/JsBarcode.all.min.js"><\/script>
 <script>
 (function(){var go=false;function p(){if(go)return;go=true;setTimeout(function(){window.focus();window.print();},300);}
-try{JsBarcode('#bc',${JSON.stringify(String(o.no)).replace(/</g, '\\u003c')},{format:'CODE128',displayValue:false,margin:0,height:60,width:2});}catch(e){var b=document.getElementById('bc');if(b)b.remove();}
 var im=document.images[0];if(im&&!im.complete){im.onload=im.onerror=p;setTimeout(p,2500);}else p();})();
 <\/script></body></html>`);
   w.document.close();
@@ -2854,16 +2899,18 @@ const ACT = {
   /* menu Order Manual */
   fsrc: b => { if (ST.f.src === b.dataset.v) return; ST.f.src = b.dataset.v; LS.set('src', ST.f.src); go('produksi'); },
   fmst: b => { ST.f.mst = b.dataset.v; VW.produksi.body(); },
+  dsimpan: () => simpanDetail(),
+  dbuang: () => { BUANG = true; },
   serah: b => {
     const o = ST.orders[DET]; if (!o) return;
     const v = b.dataset.v; if ((o.serah === 'KIRIM' ? 'KIRIM' : 'AMBIL') === v) return;
-    const p = { no: o.no, serah: v };
+    const p = { serah: v };
     if (v === 'KIRIM' && o.status === 'AMBIL') p.status = 'CETAK';
-    patch([p], [], 'Cara serah: ' + (v === 'KIRIM' ? 'Dikirim' : 'Diambil'));
+    simpanDetail({ o: p, log: 'Cara serah: ' + (v === 'KIRIM' ? 'Dikirim' : 'Diambil') });
   },
-  ongkir: b => { const o = ST.orders[DET]; if (o && (o.ongkir || 'DFOD') !== b.dataset.v) patch([{ no: o.no, ongkir: b.dataset.v }], [], 'Ongkir: ' + (b.dataset.v === 'TOKO' ? 'dibayar toko' : 'DFOD (dibayar penerima)')); },
-  resi: b => cetakResi(b.dataset.no || DET),
-  noresi: b => isiResi(b.dataset.no || DET),
+  ongkir: b => { const o = ST.orders[DET]; if (o && (o.ongkir || 'DFOD') !== b.dataset.v) simpanDetail({ o: { ongkir: b.dataset.v }, log: 'Ongkir: ' + (b.dataset.v === 'TOKO' ? 'dibayar toko' : 'DFOD (dibayar penerima)') }); },
+  resi: async b => { const no = b.dataset.no || DET; if (DET === no && PEND.size && !await simpanDetail()) return; cetakResi(no); },
+  noresi: async b => { const no = b.dataset.no || DET; if (DET === no && PEND.size && !await simpanDetail()) return; isiResi(no); },
   waingat: b => ingatkanWA(b.dataset.no || DET),
   thadd: () => { const p = $('#fpick'); p.value = ''; p.accept = 'image/*'; p.onchange = () => { p.accept = ''; tambahThumb(DET, [...p.files]); }; p.click(); },
   thdel: b => { THSEL[DET] = 0; hapusThumb(DET, +b.dataset.i); },
