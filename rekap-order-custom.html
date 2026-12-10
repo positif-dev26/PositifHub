@@ -793,6 +793,13 @@ html,body{max-width:100%;overflow-x:clip}
 .nket{font-size:13px;color:#333;border-top:1px solid #c9c9c9;padding-top:10px}
 .nttd{display:grid;grid-template-columns:1fr 1fr;gap:40px;text-align:center;margin-top:6px}
 .nttd i{display:block;height:64px}.nttd span{display:block;border-top:1px solid #141414;padding-top:4px}
+.jnd{display:flex;align-items:center;gap:6px;margin-top:6px;padding-top:6px;border-top:1px dashed rgba(212,255,63,.45)}
+.jndt{flex:1;min-width:0;font-weight:700;font-size:15px;overflow-wrap:anywhere}
+.jndt.kos{font-weight:500;color:var(--muted);font-style:italic}
+.jic{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;flex:none}
+.jic.on{border-color:var(--acc);color:var(--acc)}
+.jic .ico.ms{font-size:18px}
+.icard.ic2:has(> .ndwrap[hidden]):has(> .iedit[hidden]){margin:0}
 .nft{margin-top:auto;display:flex;justify-content:space-between;font-size:12px;color:#555;border-top:1px solid #c9c9c9;padding-top:8px}
 /* ===== menu Order Manual: kartu, gambar desain, pengiriman ===== */
 .srcsw{margin-bottom:8px}
@@ -853,6 +860,7 @@ html,body{max-width:100%;overflow-x:clip}
 .gbig img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;cursor:zoom-in;display:block}
 .gbig.gadd{border:1px dashed var(--muted);background:none;color:var(--muted);flex-direction:column;gap:6px;cursor:pointer;font:600 14px Barlow,sans-serif}
 .gbig.gadd .ico.ms{font-size:36px}
+.gbig.gadd small{font-weight:500;font-size:12px;opacity:.85}
 .gstrip{display:flex;gap:6px;flex-wrap:wrap}
 .thi2.sm,.thadd.sm{width:52px;height:52px}
 .thi2.sm img{cursor:pointer}
@@ -866,7 +874,8 @@ html,body{max-width:100%;overflow-x:clip}
  body.pnota>*:not(#notaPrint){display:none!important}
  body.pnota #notaPrint{display:block!important}
  body.pnota #notaPrint,body.pnota #notaPrint *{visibility:visible!important}
- body.pnota .nota{width:210mm;min-height:296mm;padding:14mm 15mm}
+ body.pnota .nota{width:210mm;min-height:280mm;padding:14mm 15mm;break-inside:avoid;page-break-after:avoid}
+ body.pnota .nft{margin-top:auto}
  body.pnota{background:#fff!important}
 }
 </style>
@@ -1656,13 +1665,17 @@ function upInfoHTML() {
   return `<b title="${esc(x.file)}">${esc(x.file)}</b><small title="${esc(x.toko)}">${fD(parseAny(x.waktu))} · ${esc(x.user)} · ${num(x.baru)} baru${num(x.hilang) ? ` · ${num(x.hilang)} disembunyikan` : ''}</small>`;
 }
 const OPEN = new Set(); // item yang bagian "ubah detail"-nya terbuka
+const ND_OPEN = new Set(); // item yang isian nama desainnya sedang dibuka (ikon edit)
 function jenisHTML(o) {
   const its = itemsOf(o.no);
   if (!its.length) return `<div class="jrow"><span>${o.jasaDesain ? 'Jasa desain — belum ada item cetak' : 'Belum ada item'}</span></div>`;
   return its.map(i => {
     const stt = i.tglCetak ? `<span class="ok"><span class=mi>check</span> sudah cetak ${fD(i.tglCetak)}</span>` : 'belum dicetak';
     return `<div class="jitem"><div class="jrow"><span class="jb">${esc(i.bahan)}</span><span>${esc(i.jumlah)}× · ${varS(i.variasi) || '—'}</span>${i.ukuran && !detUkuran(i.variasi) ? `<span class="jm">${esc(i.ukuran)}</span>` : ''}</div>
-      <div class="jsub">${i.potong ? esc(POTONG[i.potong]) + ' · ' : ''}${stt} · <button class="lnk0" data-act="edit" data-k="${esc(i.kunci)}">${OPEN.has(i.kunci) ? 'tutup detail' : 'ubah detail'}</button></div></div>`;
+      <div class="jsub">${i.potong ? esc(POTONG[i.potong]) + ' · ' : ''}${stt} · <button class="lnk0" data-act="edit" data-k="${esc(i.kunci)}">${OPEN.has(i.kunci) ? 'tutup detail' : 'ubah detail'}</button></div>
+      <div class="jnd"><span class="jndt${i.namaDesain ? '' : ' kos'}" title="Nama desain / nama file">${i.namaDesain ? esc(i.namaDesain) : 'Belum ada nama desain / nama file'}</span>
+        ${i.namaDesain ? `<button class="jic" data-act="copynd2" data-k="${esc(i.kunci)}" title="Salin nama desain" aria-label="Salin nama desain">${ic('content_copy')}</button>` : ''}
+        <button class="jic${ND_OPEN.has(i.kunci) ? ' on' : ''}" data-act="ndedit" data-k="${esc(i.kunci)}" title="Ubah nama desain" aria-label="Ubah nama desain">${ic('edit')}</button></div></div>`;
   }).join('') + (o.jasaDesain ? '<div class="jsub jx">+ jasa desain</div>' : '');
 }
 function detHTML(o) {
@@ -1720,10 +1733,10 @@ function detSteps(o) {
 function itemHTML(o, i, n = 0, tot = 1) {
   const k = esc(i.kunci), op = OPEN.has(i.kunci);
   return `<div class="icard ic2" data-k="${k}">
-    <label class="lab">Nama desain / nama file${tot > 1 ? ` — ${esc(i.bahan)} ${esc(i.jumlah)}×` : ''}</label>
+    <div class="ndwrap"${ND_OPEN.has(i.kunci) ? '' : ' hidden'}><label class="lab">Nama desain / nama file${tot > 1 ? ` — ${esc(i.bahan)} ${esc(i.jumlah)}×` : ''}</label>
     <div class="ndrow"><input data-if="namaDesain" value="${esc(i.namaDesain)}" placeholder="klik tongkat untuk buat otomatis">
       <button class="btn sec h42" data-act="copynd" title="Salin nama desain">Salin</button>
-      <button class="ib" data-act="gen" title="Buat nama otomatis">${ic('wand')}</button></div>
+      <button class="ib" data-act="gen" title="Buat nama otomatis">${ic('wand')}</button></div></div>
     <div class="iedit" ${op ? '' : 'hidden'}>
       <div class="g3">
         <label>Nama / teks desain<input data-if="label" value="${esc(i.label)}" placeholder="mis. Prime, RA Audio"></label>
@@ -2384,11 +2397,28 @@ function galeriHTML(t, key, form) {
   const sel = Math.min(THSEL[key] || 0, Math.max(0, t.length - 1)), k = esc(key);
   const big = t.length
     ? `<div class="gbig"><img src="${t[sel]}" alt="Gambar desain ${sel + 1}" data-act="thview" data-k="${k}" data-i="${sel}" title="Klik untuk memperbesar"></div>`
-    : `<button type="button" class="gbig gadd" data-act="${A.add}">${ic('add_photo_alternate')}<span>Tambah gambar desain</span></button>`;
+    : `<button type="button" class="gbig gadd" data-act="${A.add}">${ic('add_photo_alternate')}<span>Tambah gambar desain</span><small>atau tempel screenshot (Ctrl/⌘ + V)</small></button>`;
   const strip = t.length ? `<div class="gstrip">${t.map((s, i) => `<div class="thi2 sm${i === sel ? ' on' : ''}"><img src="${s}" alt="Desain ${i + 1}" data-act="thsel" data-k="${k}" data-i="${i}"><button type="button" class="thx" data-act="${A.del}" data-i="${i}" title="Hapus gambar" aria-label="Hapus gambar ${i + 1}">×</button></div>`).join('')}${t.length < THUMB_MAX ? `<button type="button" class="thadd sm" data-act="${A.add}" title="Tambah gambar" aria-label="Tambah gambar">${ic('add')}</button>` : ''}</div>` : '';
   return `<div class="gal"><div class="ghd"><span class="lab">Gambar desain</span><small class="muted">maks ${THUMB_MAX} gambar</small></div>${big}${strip}</div>`;
 }
 const thumbDetHTML = o => galeriHTML(thumbsOf(o), o.no, false);
+/* tempel (paste) screenshot langsung jadi gambar desain — di form order manual & detail order manual */
+document.addEventListener('paste', async e => {
+  const fs = [...(e.clipboardData?.items || [])].filter(x => x.kind === 'file' && /^image\//.test(x.type)).map(x => x.getAsFile()).filter(Boolean);
+  if (!fs.length || !$('#md').classList.contains('on') || $('.ubx')) return;
+  if (formManualBuka() && $('#mThumbs')) {
+    e.preventDefault();
+    const sisa = THUMB_MAX - MAN.thumbs.length;
+    if (sisa <= 0) return toast(`Maksimal ${THUMB_MAX} gambar desain. Hapus satu dulu.`, 1);
+    const t = (await Promise.all(fs.slice(0, sisa).map(f => fitThumb(f)))).filter(Boolean);
+    if (!t.length) return toast('Gambar tidak bisa dibaca', 1);
+    MAN.thumbs.push(...t); THSEL.__form = MAN.thumbs.length - 1; mThumbsRender(); toast('Gambar desain ditempel');
+  } else if (DET && $('#dThumb')) {
+    e.preventDefault();
+    THSEL[DET] = thumbsOf(ST.orders[DET]).length;
+    await tambahThumb(DET, fs);
+  }
+});
 function mThumbsRender() {
   const w = $('#mThumbs'); if (!w) return;
   simpanDrafNanti();
@@ -2873,6 +2903,14 @@ const ACT = {
   itcetak: b => setCetak([b.dataset.k], b.dataset.v === '1'),
   cetakall: b => setCetak(itemsOf(b.dataset.no).filter(i => !i.tglCetak).map(i => i.kunci), true),
   gen: b => { const card = b.closest('.icard'), it = ST.items[card.dataset.k], o = ST.orders[it.no]; const n = genNama(o, it); $('[data-if="namaDesain"]', card).value = n; patch(o.status === 'BARU' ? [{ no: o.no, status: 'PROSES' }] : [], [{ kunci: it.kunci, no: it.no, namaDesain: n }], 'nama desain otomatis'); },
+  copynd2: b => { const v = ST.items[b.dataset.k]?.namaDesain; v ? salin(v) : toast('Nama desain masih kosong', 1); },
+  ndedit: b => {
+    const k = b.dataset.k, buka = !ND_OPEN.has(k);
+    buka ? ND_OPEN.add(k) : ND_OPEN.delete(k);
+    b.classList.toggle('on', buka);
+    const w = $(`#mdc .icard[data-k="${CSS.escape(k)}"] .ndwrap`);
+    if (w) { w.hidden = !buka; if (buka) { const inp = $('input', w); inp?.focus(); inp?.select(); } }
+  },
   copynd: b => { const v = $('[data-if="namaDesain"]', b.closest('.icard')).value; v ? salin(v) : toast('Nama desain masih kosong', 1); },
   delitem: async b => { const k = b.closest('.icard').dataset.k, it = ST.items[k]; if (await dlg({ title: 'Hapus item?', msg: `${it.bahan} ${it.jumlah}× ${it.variasi}`, ok: 'Hapus', danger: true })) patch([], [{ kunci: k, no: it.no, hapus: '1' }], 'hapus item'); },
   additem: () => {
