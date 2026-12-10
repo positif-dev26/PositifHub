@@ -832,6 +832,11 @@ html,body{max-width:100%;overflow-x:clip}
 .thadd{width:72px;height:72px;border-radius:10px;border:1px dashed var(--muted);background:none;color:var(--muted);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 12px Barlow,sans-serif}
 .thbig{display:block;max-width:100%;max-height:60vh;margin:0 auto 8px;border-radius:8px}
 .mex{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;margin-top:10px;align-items:start}
+.mex .mpay{max-width:none;margin:0}
+.mex.mk1{grid-template-columns:minmax(0,1fr)}
+#mdc.mform .mdh{position:sticky;top:-14px;z-index:3;background:var(--card);padding:12px 0 8px;margin:-12px 0 6px}
+.dtop2{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:12px;align-items:start}
+@media(max-width:620px){.dtop2{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.kgrid{grid-template-columns:minmax(0,1fr)}.mlist{grid-template-columns:minmax(0,1fr)}}
 #notaPrint{display:none}
 @media print{
@@ -1637,11 +1642,11 @@ function detHTML(o) {
   return `<div class="dB">
     <div class="dL">
       <div class="dH"><span class="no5 big">${esc(o.no5)}</span><span class="muted sm">${esc(o.no)}</span><button class="lnk0" data-act="copy" data-t="${esc(o.no)}">salin</button></div>
+      ${isWAo(o) ? `<div class="dtop2"><div id="dThumb">${thumbDetHTML(o)}</div><div id="dPay">${payHTML(o)}</div></div>` : ''}
       <div class="jbox" id="dJenis">${jenisHTML(o)}</div>
       <div id="dItems">${its.map((i, n) => itemHTML(o, i, n, its.length)).join('')}</div>
       <div><button class="lnk0" data-act="additem">+ Tambah item</button></div>
-      <div id="dPay">${payHTML(o)}</div>
-      ${isWAo(o) ? `<div id="dThumb">${thumbDetHTML(o)}</div><div id="dKirim">${kirimHTML(o)}</div>` : ''}
+      ${isWAo(o) ? `<div id="dKirim">${kirimHTML(o)}</div>` : `<div id="dPay">${payHTML(o)}</div>`}
       <div><div class="fhd2"><span class="lab">File cetak</span><button class="lnk0" data-act="pickfile">+ Upload file</button></div>
         <div id="dFiles" class="dropz">${filesHTML(o, true)}</div></div>
       ${o.catatanPembeli ? `<div class="note sm"><b>Catatan pembeli:</b> ${esc(o.catatanPembeli)}</div>` : ''}
@@ -2041,18 +2046,19 @@ function manualForm(mode) {
       <label>Tanggal pesan<input type="datetime-local" id="mTgl" value="${tgl}"></label>
       <label>Deadline<input type="datetime-local" id="mDl" value="${plus3(tgl)}"><small class="hint">Otomatis 3 hari dari tanggal pesan · bisa diubah</small></label>
     </div>
-    ${wa ? `<p class="muted sm" style="margin:2px 0 0">No. order dibuat otomatis: <b id="mNoWa">${esc(noWaBaru(tgl))}</b></p>` : ''}
+    ${wa ? `<p class="muted sm" style="margin:2px 0 0">No. order dibuat otomatis: <b id="mNoWa">${esc(noWaBaru(tgl))}</b></p>
+    <div class="mex"><div class="kbox"><div class="lab" style="font-size:14px;color:var(--text);font-weight:700">Gambar desain <small class="muted" style="font-weight:400">pratinjau kecil · maks ${THUMB_MAX}</small></div><div class="thr" id="mThumbs"></div></div><div class="kbox"><div class="lab" style="font-size:14px;color:var(--text);font-weight:700">Pembayaran</div><div class="mpay" id="mPay"></div></div></div>` : ''}
     <label class="sm muted mnote">Catatan pembeli<textarea id="mNote" placeholder="mis. atas plong per 50 cm"></textarea></label>
-    ${wa ? `<div class="mex"><div class="kbox"><div class="lab" style="font-size:14px;color:var(--text);font-weight:700">Gambar desain <small class="muted" style="font-weight:400">pratinjau kecil · maks ${THUMB_MAX}</small></div><div class="thr" id="mThumbs"></div></div><div class="kbox">${mKirimHTML()}</div></div>` : ''}
+    ${wa ? `<div class="mex mk1"><div class="kbox">${mKirimHTML()}</div></div>` : ''}
     <div class="sec"><h3>Item</h3>
       <div class="mhead"><span>Bahan</span><span>Potong</span><span>Ukuran</span><span>Keterangan / variasi</span><span>Jumlah</span><span>Harga satuan</span><span class="r">Subtotal</span><span></span></div>
       <div id="mItems"></div><button class="lnk0" data-act="mitem" style="margin-top:6px">+ Tambah item</button></div>
-    <div class="mpay" id="mPay"></div>
+    ${wa ? '' : '<div class="mpay" id="mPay"></div>'}
     <div class="ed-ft"><span></span><div class="mbtn"><button class="btn sec" data-act="close">Batal</button>
       <button class="btn ${wa ? 'sec' : ''}" data-act="msave">${ic('check')}Simpan order</button>
       ${wa ? `<button class="btn" data-act="msave" data-nota="1">${ic('nota')}Simpan &amp; cetak nota</button>` : ''}</div></div>`;
   addManualItem();
-  if (wa) mThumbsRender();
+  if (wa) { pulihkanDraf(); mThumbsRender(); }
   $('#md').classList.add('on');
   DET = null;
   hitungManual();
@@ -2103,6 +2109,7 @@ function hitungManual() {
 }
 document.addEventListener('input', e => {
   const t = e.target; if (!t.closest || !t.closest('.mform')) return;
+  simpanDrafNanti();
   if (t.id === 'mTgl') { if (!MAN.dlManual) $('#mDl').value = plus3(t.value); if ($('#mNoWa')) $('#mNoWa').textContent = noWaBaru(t.value); }
   if (t.id === 'mDl') MAN.dlManual = true;
   hitungManual();
@@ -2142,7 +2149,56 @@ async function simpanManual(cetak) {
   const b = $$('[data-act="msave"]'); b.forEach(x => x.disabled = true);
   const ok = await patch([o], items, wa ? `Order WA dibuat${num(o.dp) ? ' · DP ' + rp(num(o.dp)) : ''}` : 'Order manual dibuat', 'insert');
   b.forEach(x => x.disabled = false);
-  if (ok) { toast('Order ' + o.no5 + ' tersimpan'); openOrder(no); if (cetak) cetakNota(no); }
+  if (ok) { if (wa) LS.del('mdraft'); toast('Order ' + o.no5 + ' tersimpan'); openOrder(no); if (cetak) cetakNota(no); }
+}
+
+/* ---------- draf form order manual (tersimpan di perangkat) + konfirmasi sebelum ditutup ---------- */
+const formManualBuka = () => $('#md').classList.contains('on') && $('#mdc').classList.contains('mform');
+function isiDraf() {
+  const v = {}; $$('#mdc input[id], #mdc textarea[id]').forEach(el => { if (el.type !== 'file') v[el.id] = el.value; });
+  const items = $$('#mItems .mrow').map(r => { const o = {}; $$('[data-m]', r).forEach(el => { if (el.tagName !== 'B') o[el.dataset.m] = el.value; }); return o; });
+  return { t: Date.now(), v, items, thumbs: MAN.thumbs.slice(), serah: MAN.serah, ongkir: MAN.ongkir };
+}
+function adaIsian() {
+  if (!formManualBuka()) return false;
+  if (MAN.thumbs.length) return true;
+  const kosong = { mTgl: 1, mDl: 1 };
+  if ($$('#mdc input[id], #mdc textarea[id]').some(el => el.type !== 'file' && !kosong[el.id] && el.value.trim())) return true;
+  return $$('#mItems .mrow').some(r => ['ukuran', 'variasi', 'harga'].some(k => ($(`[data-m="${k}"]`, r)?.value || '').trim()));
+}
+let drafT = null;
+function simpanDrafNanti() {
+  clearTimeout(drafT);
+  drafT = setTimeout(() => { if (formManualBuka() && MAN.mode === 'WA') { if (adaIsian()) LS.set('mdraft', isiDraf()); else LS.del('mdraft'); } }, 400);
+}
+function pulihkanDraf() {
+  const d = LS.get('mdraft', null);
+  if (!d || !d.t || Date.now() - d.t > 3 * 864e5) { LS.del('mdraft'); return; }
+  Object.entries(d.v || {}).forEach(([id, val]) => { const el = document.getElementById(id); if (el && $('#mdc').contains(el)) el.value = val; });
+  if (d.v && d.v.mDl) MAN.dlManual = true;
+  if ($('#mNoWa') && $('#mTgl')) $('#mNoWa').textContent = noWaBaru($('#mTgl').value);
+  if (Array.isArray(d.items) && d.items.length) {
+    $('#mItems').innerHTML = '';
+    d.items.forEach(it => {
+      addManualItem();
+      const r = $$('#mItems .mrow').pop();
+      Object.entries(it).forEach(([k, val]) => { const el = $(`[data-m="${k}"]`, r); if (el && el.tagName !== 'B') el.value = val; });
+      const bl = $('[data-m="bahanLain"]', r); if (bl) bl.hidden = it.bahan !== '__LAIN';
+    });
+  }
+  MAN.thumbs = Array.isArray(d.thumbs) ? d.thumbs.filter(x => /^data:image\//.test(x)).slice(0, THUMB_MAX) : [];
+  const bs = $(`[data-act="mserah"][data-v="${d.serah === 'KIRIM' ? 'KIRIM' : 'AMBIL'}"]`); if (bs) ACT.mserah(bs);
+  const bo = $(`[data-act="mongkir"][data-v="${d.ongkir === 'TOKO' ? 'TOKO' : 'DFOD'}"]`); if (bo) ACT.mongkir(bo);
+  hitungManual();
+  toast('Draf order yang belum disimpan dikembalikan');
+}
+async function tutupMd() {
+  if (adaIsian()) {
+    const ok = await dlg({ title: 'Buang order yang belum disimpan?', msg: 'Isian dan gambar desain di form ini akan hilang.', ok: 'Ya, buang', cancel: 'Lanjut mengisi', danger: true });
+    if (!ok) return;
+    clearTimeout(drafT); LS.del('mdraft');
+  }
+  closeMd();
 }
 
 /* ---------------- PEMBAYARAN (order WA) ---------------- */
@@ -2251,6 +2307,7 @@ function thumbDetHTML(o) {
 }
 function mThumbsRender() {
   const w = $('#mThumbs'); if (!w) return;
+  simpanDrafNanti();
   w.innerHTML = MAN.thumbs.map((s, i) => `<div class="thi2"><img src="${s}" alt="Desain ${i + 1}"><button type="button" class="thx" data-act="mthdel" data-i="${i}" aria-label="Hapus gambar">×</button></div>`).join('')
     + (MAN.thumbs.length < THUMB_MAX ? `<button type="button" class="thadd" data-act="mthadd">${ic('add_photo_alternate')}Tambah</button>` : '');
 }
@@ -2702,7 +2759,7 @@ const ACT = {
   refresh: async () => { await sync(true); toast('Data dimuat ulang'); },
   theme: () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; LS.set('theme', t); applyTheme(); },
   open: (b, e) => { e.preventDefault(); openOrder(b.dataset.no); },
-  close: () => closeMd(),
+  close: () => tutupMd(),
   copy: b => salin(b.dataset.t),
   fst: b => { ST.f.st = b.dataset.v; VW.produksi.body(); },
   fbh: b => { ST.f.bahan = b.dataset.v; VW.produksi.body(); },
@@ -2787,6 +2844,7 @@ const ACT = {
   mthdel: b => { MAN.thumbs.splice(+b.dataset.i, 1); mThumbsRender(); },
 };
 document.addEventListener('click', e => {
+  if (e.target.closest && e.target.closest('.mform')) simpanDrafNanti();
   const b = e.target.closest('[data-act]');
   if (!b || b.disabled) return;
   if (b.tagName === 'INPUT' && b.type === 'checkbox') { /* biarkan status centang berubah */ }
@@ -2796,7 +2854,7 @@ document.addEventListener('click', e => {
 let mdDownOnBg = false;
 $('#md').addEventListener('mousedown', e => { mdDownOnBg = e.target.id === 'md'; });
 $('#md').addEventListener('click', e => { if (e.target.id === 'md' && mdDownOnBg) closeMd(); mdDownOnBg = false; });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#md').classList.contains('on') && !$('.ubx')) closeMd(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#md').classList.contains('on') && !$('.ubx')) tutupMd(); });
 /* seret file ke popup detail */
 document.addEventListener('dragover', e => { if (DET && e.target.closest?.('#mdc')) { e.preventDefault(); $('#dFiles')?.classList.add('on'); } });
 document.addEventListener('dragleave', e => { if (!e.relatedTarget || !e.relatedTarget.closest?.('#mdc')) $('#dFiles')?.classList.remove('on'); });
