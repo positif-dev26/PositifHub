@@ -163,7 +163,7 @@ const API_BAHAN='https://script.google.com/macros/s/AKfycbxIEy8C4YY0H_DJJHRWjAA3
 const WS='g2';               /* workshop Wonodadi (Rejosari) di server Kinerja */
 const JAM_MULAI='08.30',JAM_SELESAI='14.00';
 const JAM_KIRIM='08.00';
-const JH_VERSI='19';/* naik tiap pembaruan, untuk mengecek HP yang masih memakai versi lama */    /* tugas order hari itu dikirim otomatis ke Kinerja mulai jam ini */
+const JH_VERSI='20';/* naik tiap pembaruan, untuk mengecek HP yang masih memakai versi lama */    /* tugas order hari itu dikirim otomatis ke Kinerja mulai jam ini */
 const HARI_LIBUR=[0];       /* 0 = Minggu */
 /* order marketplace (5 akun): resi dicetak lewat pengiriman massal di tiap seller center, lalu discan di Resi Print */
 const TIM_RESI=['ipul','jaka'];           /* nama (huruf kecil) yang memproses pesanan & cetak resi */
@@ -189,7 +189,7 @@ const katJahit=s=>{s=String(s||'').toLowerCase();return /kolor|celana/.test(s)?'
 /* ---------- peran jadwal: dibaca dari "posisi" karyawan di menu Kinerja ---------- */
 const PERAN=[
  ['spv','Supervisor',/supervisor/i],
- ['serab','Serabutan',/serabutan/i],
+ ['serab','Tim Gudang',/serabutan|gudang/i],
  ['stiker','Cetak & packing stiker',/stiker|cetak/i],
  ['press','Press / sablon DTF',/press|sablon|dtf/i],
  ['potong','Pemotong',/pemotong|potong|cutting/i],
@@ -199,7 +199,7 @@ const PERAN=[
 const PERAN_NAMA={arif:'serab'};
 const URUT_PERAN=['spv','serab','stiker','press','potong','jahit','packing','lain'];
 /* dipakai bila daftar karyawan dari Kinerja tidak bisa dibuka akun ini */
-const TIM_CADANGAN=[['Desi','Supervisor workshop'],['Arif','Serabutan'],['Ipul','Cetak & packing stiker'],['Iam','Press sablon DTF'],['Aris','Pemotong'],['Jaka','Pemotong'],
+const TIM_CADANGAN=[['Desi','Supervisor workshop'],['Arif','Tim Gudang'],['Ipul','Cetak & packing stiker'],['Iam','Press sablon DTF'],['Aris','Pemotong'],['Jaka','Pemotong'],
  ['Coir','Penjahit'],['Mudah','Penjahit'],['Nikmah','Penjahit'],['Ropik','Penjahit'],['Alfi','Penjahit'],['Angga','Packing & QC'],['Im','Packing & QC']];
 
 /* rutinitas harian per peran: [jam atau '' , teks, 'awal'|'akhir', tautan?] */
@@ -712,7 +712,7 @@ function judulT(t){if(t.tambahan)return pendekJ(t.apa);const PA={'Potong kaos (r
  if(t.src==='Ambil'||t.src==='Bahan'||t.src==='Retur')return pendekJ(a)+(t.no?' · '+t.no:'');
  return pendekJ(a)+(t.no?' '+t.no:'')+(t.nama&&t.nama!==t.no?' · '+t.nama:'')}
 /* daftar jobdesk orang ini: dari isian Data karyawan (teks jobdesk "• tugas (kapan)"), atau bawaan posisi */
-function jdDaftar(k){const B=jdBaris(k),jd=k.paksa?'':String(k.jobdesk||'').trim(),L=[],seen={};/* posisi dipaksa kode (mis. Arif → Serabutan): pakai jobdesk posisi itu, bukan isian lama */
+function jdDaftar(k){const B=jdBaris(k),jd=k.paksa?'':String(k.jobdesk||'').trim(),L=[],seen={};/* posisi dipaksa kode (mis. Arif → Tim Gudabutan): pakai jobdesk posisi itu, bukan isian lama */
  const add=(t,kp)=>{t=String(t||'').trim();const key=nrm(t);if(!key||seen[key]||DIBUANG.test(t)||OTO(t))return;seen[key]=1;L.push([t,kp||''])};
  if(jd)jd.split('\n').forEach(l=>{const x=l.replace(/^\s*[•\-*]\s*/,''),m=x.match(/^(.*?)\s*\(([^)]*)\)\s*$/);add(m?m[1]:x,m?m[2]:'')});
  else if(!jdPakai(k))return L;
