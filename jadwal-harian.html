@@ -99,6 +99,7 @@ dialog#dlg::backdrop{background:rgba(0,0,0,.6)}dialog#dlg h3{margin:0 0 10px;fon
 .tl.ib{grid-template-columns:9px minmax(0,1fr) auto}
 .tl .tj,.blk .bh .tj,.kdr .tj{font:700 15px "Barlow Condensed",sans-serif;color:var(--muted);font-variant-numeric:tabular-nums}
 .tl .dt{width:9px;height:9px;border-radius:50%;background:currentColor;opacity:.9}.tl .dt.p4{opacity:.4}
+.tl .tj small{display:block;font-size:11px;font-weight:600;line-height:1.1;opacity:.8}
 .tl .tt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;font-size:15px}
 .tl .ta{display:flex;gap:4px;align-items:center}
 .tl.done .tt{opacity:.5}.tl.lw .tj{color:var(--mid)}.tl.lw{box-shadow:inset 3px 0 0 var(--mid);padding-left:8px}.tl.lw .tt{color:var(--mid)}
@@ -162,7 +163,7 @@ const API_BAHAN='https://script.google.com/macros/s/AKfycbxIEy8C4YY0H_DJJHRWjAA3
 const WS='g2';               /* workshop Wonodadi (Rejosari) di server Kinerja */
 const JAM_MULAI='08.30',JAM_SELESAI='14.00';
 const JAM_KIRIM='08.00';
-const JH_VERSI='18';/* naik tiap pembaruan, untuk mengecek HP yang masih memakai versi lama */    /* tugas order hari itu dikirim otomatis ke Kinerja mulai jam ini */
+const JH_VERSI='19';/* naik tiap pembaruan, untuk mengecek HP yang masih memakai versi lama */    /* tugas order hari itu dikirim otomatis ke Kinerja mulai jam ini */
 const HARI_LIBUR=[0];       /* 0 = Minggu */
 /* order marketplace (5 akun): resi dicetak lewat pengiriman massal di tiap seller center, lalu discan di Resi Print */
 const TIM_RESI=['ipul','jaka'];           /* nama (huruf kecil) yang memproses pesanan & cetak resi */
@@ -452,7 +453,7 @@ function susun(D,tgl){YATIM=[];
  if(STAF){const S=terbitOf(tgl);if(S)return dariTerbit(D,tgl,S)}
  /* tim */
  const tim=(D.tim&&D.tim.list||TIM_CADANGAN.map(([nama,posisi])=>({nama,posisi}))).map(k=>({...k,spesial:/penjahit|jahit/i.test(k.posisi||'')&&!PERAN_NAMA[String(k.nama||'').toLowerCase()]?spJahit(k):null,peran:PERAN_NAMA[String(k.nama||'').toLowerCase()]||peranOf(k.posisi),tugas:[],beban:0}))
-  .map(k=>({...k,posisi:PERAN_NAMA[String(k.nama||'').toLowerCase()]&&PERAN_NAMA[String(k.nama||'').toLowerCase()]!==peranOf(k.posisi)?((PERAN.find(p=>p[0]===k.peran)||[])[1]||k.posisi):k.posisi,beban:k.beban+(TIM_RESI.includes(String(k.nama||'').toLowerCase())&&peranOf(k.posisi)!=='stiker'?20:0)}));/* yang ikut cetak resi diberi beban awal, supaya tugas lain condong ke rekannya */
+  .map(k=>({...k,paksa:!!(PERAN_NAMA[String(k.nama||'').toLowerCase()]&&PERAN_NAMA[String(k.nama||'').toLowerCase()]!==peranOf(k.posisi)),posisi:PERAN_NAMA[String(k.nama||'').toLowerCase()]&&PERAN_NAMA[String(k.nama||'').toLowerCase()]!==peranOf(k.posisi)?((PERAN.find(p=>p[0]===k.peran)||[])[1]||k.posisi):k.posisi,beban:k.beban+(TIM_RESI.includes(String(k.nama||'').toLowerCase())&&peranOf(k.posisi)!=='stiker'?20:0)}));/* yang ikut cetak resi diberi beban awal, supaya tugas lain condong ke rekannya */
  const kdw={nama:'Admin Kedawung',posisi:'Desain & cetak DTF (Workshop Kedawung)',peran:'kdw',tugas:[],beban:0};
  const own={nama:'Owner',posisi:'Pengingat belanja bahan baku (hanya terlihat Owner & Admin)',peran:'own',tugas:[],beban:0,rutin:[]};
  tim.forEach(k=>{if(k.peran!=='jahit')return;if(k.spesial&&k.spesial.bantu)k.beban+=8;else if(!k.spesial||!k.spesial.kat.length)k.beban+=16});/* yang membantu / tanpa jenis mendapat giliran setelah penjahit khusus */
@@ -711,7 +712,7 @@ function judulT(t){if(t.tambahan)return pendekJ(t.apa);const PA={'Potong kaos (r
  if(t.src==='Ambil'||t.src==='Bahan'||t.src==='Retur')return pendekJ(a)+(t.no?' · '+t.no:'');
  return pendekJ(a)+(t.no?' '+t.no:'')+(t.nama&&t.nama!==t.no?' · '+t.nama:'')}
 /* daftar jobdesk orang ini: dari isian Data karyawan (teks jobdesk "• tugas (kapan)"), atau bawaan posisi */
-function jdDaftar(k){const B=jdBaris(k),jd=String(k.jobdesk||'').trim(),L=[],seen={};
+function jdDaftar(k){const B=jdBaris(k),jd=k.paksa?'':String(k.jobdesk||'').trim(),L=[],seen={};/* posisi dipaksa kode (mis. Arif → Serabutan): pakai jobdesk posisi itu, bukan isian lama */
  const add=(t,kp)=>{t=String(t||'').trim();const key=nrm(t);if(!key||seen[key]||DIBUANG.test(t)||OTO(t))return;seen[key]=1;L.push([t,kp||''])};
  if(jd)jd.split('\n').forEach(l=>{const x=l.replace(/^\s*[•\-*]\s*/,''),m=x.match(/^(.*?)\s*\(([^)]*)\)\s*$/);add(m?m[1]:x,m?m[2]:'')});
  else if(!jdPakai(k))return L;
@@ -720,7 +721,7 @@ function jdDaftar(k){const B=jdBaris(k),jd=String(k.jobdesk||'').trim(),L=[],see
  return L}
 function jdOf(k,day){if(!JD_ADA()||!k||!k.id)return[];const B=jdBaris(k),JM=k.jam||{},L=[],seen={};
  jdDaftar(k).forEach(([t,kp])=>{const r=B.find(x=>nrm(x[1])===nrm(t))||(D.tim.jobs||[]).find(x=>x&&nrm(x[1])===nrm(t))||[];
-  const jn=jenisKapan(kp||r[2]),o=JM[t]||{},jam=o.j||r[4]||'',hari=o.h!=null&&o.h!==''?+o.h:(r[5]!=null&&r[5]!==''?+r[5]:6);
+  const rp=B.find(x=>nrm(x[1])===nrm(t)),jn=jenisKapan(rp?rp[2]:(kp||r[2])),o=JM[t]||{},jam=o.j||r[4]||'',/* v19: kapan ikut Jobdesk posisi */hari=o.h!=null&&o.h!==''?+o.h:(r[5]!=null&&r[5]!==''?+r[5]:6);
   if(jn==='oto')return;if(jn==='mingguan'&&!jatuhW({kapan:'mingguan',hari},day))return;
   L.push({jenis:'tugas',jn,item:t,jam,hari,kapan:jn==='mingguan'?'mingguan':'',baik:r[3]||'',link:jdLink(t)})});
  (D.tim.tj||[]).filter(t=>(t.orang||[]).includes(k.id)).forEach(t=>(t.kerja||[]).forEach(w=>{if(!jatuhW(w,day)||seen['tj:'+w.id])return;seen['tj:'+w.id]=1;
@@ -740,13 +741,24 @@ function tlOf(k){const day=J.tgl,E=[],KS=[],AC=[],TJ=[],BL=[],NOTE=[];
   else{const e={tp:'jd',x,title:pendekJ(x.item),full:x.item,jam:x.jam,key:x.item,kapan:x.kapan,a:x.done,dot:'p4',link:x.link};(x.jam?E:KS).push(e)}});
  (k.rutin||[]).forEach(r=>{if(SISTEM_R(r)){NOTE.push(r);return}const key=r[5]||r[1];
   const e={tp:'rt',r,title:(r[4]==='kasir'?'Kasir: ':'')+pendekJ(r[1]),full:r[1],jam:r[0]||'',key,a:k.id?jdDone(k,{jenis:'tugas',item:key},day):null,dot:r[4]==='kasir'?'p3':'p4',link:r[3]||''};(r[0]?E:KS).push(e)});
- const utama=k.tugas.filter(t=>t.pri<4),nanti=k.tugas.filter(t=>t.pri===4);
  const pe=t=>({tp:'prod',t,title:judulT(t),full:t.apa+(t.no&&!t.tambahan?' — '+t.no+(t.nama&&t.nama!==t.no?' '+t.nama:''):''),a:stTugas(t),dot:'p'+t.pri,lbl:lblOf(t)});
- if(!BL.length&&(utama.length||nanti.length))BL.push({item:'Pekerjaan utama',jam:BLOK_DEF+'-'+JAM_SELESAI,auto:1});
- BL.forEach((b,i)=>{b.tp='blok';b.m=jamM(b.jam);if(b.m==null)b.m=jamM(BLOK_DEF);b.end=jamAkhir(b.jam)||menit(JAM_SELESAI);b.isi=i?[]:utama.map(pe);b.nanti=i?[]:nanti.map(pe);b.note=i?[]:NOTE});
+ /* v19: tugas sejenis (Stok Bahan Baku / Retur, belum dikirim ke Kinerja) digabung jadi 1 baris, rinciannya di popup */
+ const G={},lain=[];k.tugas.forEach(t=>{if(!t.tambahan&&!t.kinId&&GRUP_SRC.includes(t.src)){const g=t.src+'|'+t.apa;(G[g]=G[g]||[]).push(t)}else lain.push(t)});
+ const grup=[];Object.keys(G).forEach(g=>{const L=G[g];if(L.length<2){lain.push(...L);return}const t0=L[0],key=pendekJ(t0.apa)+' ('+L.length+' '+(t0.src==='Bahan'?'barang':'order')+')',pri=Math.min(...L.map(t=>t.pri));
+  grup.push({tp:'grup',items:L,title:L.length+'× '+pendekJ(t0.apa),full:t0.apa,key:'Grup: '+pendekJ(t0.apa),pri,dot:'p'+pri,lbl:L.map(lblOf).sort()[0],link:t0.link||'',a:k.id?jdDone(k,{jenis:'tugas',item:'Grup: '+pendekJ(t0.apa)},day):null})});
+ const utama=lain.filter(t=>t.pri<4),nanti=lain.filter(t=>t.pri===4),PROD=['potong','jahit','press','packing'].includes(k.peran);
+ const isiU=utama.map(pe).concat(grup.filter(g=>g.pri<4)).sort((a,b)=>(a.t?a.t.pri:a.pri)-(b.t?b.t.pri:b.pri));
+ const isiN=nanti.map(pe).concat(grup.filter(g=>g.pri>=4));
+ if(!BL.length&&PROD&&(isiU.length||isiN.length))BL.push({item:'Pekerjaan produksi',jam:BLOK_DEF+'-'+JAM_SELESAI,auto:1});
+ if(!BL.length){KS.unshift(...isiU);KS.push(...isiN)}
+ BL.forEach((b,i)=>{b.tp='blok';b.m=jamM(b.jam);if(b.m==null)b.m=jamM(BLOK_DEF);b.end=jamAkhir(b.jam)||menit(JAM_SELESAI);b.isi=i?[]:isiU;b.nanti=i?[]:isiN;b.note=i?[]:NOTE});
  E.forEach(e=>{e.m=jamM(e.jam);e.end=e.m});
  const L=E.concat(BL).sort((a,b)=>a.m-b.m||(a.tp==='blok')-(b.tp==='blok'));
- return{L,KS,AC,TJ,blok:BL}}
+ /* catatan "Bila senggang" yang sudah ada sebagai Acuan tidak diulang */
+ const sama=r=>{const w=nrm(String(r[1]).replace(/^(sisa waktu|bila senggang)\s*:\s*/i,'')).split(/\s+/).slice(0,2).join(' ');return w&&AC.some(x=>nrm(x.item).includes(w))};
+ for(let i=NOTE.length-1;i>=0;i--)if(sama(NOTE[i]))NOTE.splice(i,1);
+ return{L,KS,AC,TJ,blok:BL,NOTE:BL.length?[]:NOTE}}
+const GRUP_SRC=['Bahan','Retur'];
 /* status → tampilan */
 const LAPH={selesai:['✓','ok'],sebagian:['Sebagian','mid'],tidak:['Tidak sempat','mu'],kendala:['⚠ Kendala','bad']};
 function stChip(a){if(!a)return '';if(a.st==='tolak')return '<span class="sc bad">ditolak</span>';const lp=a.d&&a.d.lap,h=lp?lp.h:'selesai',x=LAPH[h]||LAPH.selesai;
@@ -757,8 +769,9 @@ const bisaLapor=k=>!!k&&!!k.id&&hariIniJ()&&SEGAR&&((isSaya(k)&&!laporTutup())||
 let CARDS=[],TLX={};
 function tlRowH(e,ci,i,k,blk){const a=e.a,can=bisaLapor(k),now=menitKini(),lw=!a&&hariIniJ()&&e.end!=null&&e.end<now&&e.tp!=='prod',lwB=!a&&blk&&hariIniJ()&&blk.end<now;
  const tolak=a&&a.st==='tolak',btn=(!a||tolak)&&can&&!(e.tp==='prod'&&!k.id)?'<button class="sel noprint" onclick="event.stopPropagation();tlBuka('+ci+','+i+',1)">Selesai</button>':'';
- return '<div class="tl'+(blk?' ib':'')+(a&&!tolak?' done':'')+(lw||lwB?' lw':'')+'" onclick="tlBuka('+ci+','+i+')">'+(blk?'':'<span class="tj">'+esc(e.jam||'')+'</span>')
+ return '<div class="tl'+(blk?' ib':'')+(a&&!tolak?' done':'')+(lw||lwB?' lw':'')+'" onclick="tlBuka('+ci+','+i+')">'+(blk?'':'<span class="tj">'+jamH(e.jam)+'</span>')
   +'<span class="dt '+e.dot+'"'+(e.lbl?' title="'+esc(e.lbl)+'"':'')+'></span><span class="tt">'+esc(e.title)+'</span><span class="ta">'+(tolak?stChip(a):'')+(btn||(!tolak?stChip(a):''))+'</span></div>'}
+const jamH=j=>{j=String(j||'');const m=j.match(/^(\d{2}\.\d{2})-(\d{2}\.\d{2})$/);return m?esc(m[1])+'<small>s.d. '+esc(m[2])+'</small>':esc(j)};
 function nowH(){const m=menitKini();return '<div class="now noprint"><span>sekarang '+p2(Math.floor(m/60))+'.'+p2(m%60)+'</span></div>'}
 function orangH(k,ki){if(ki==null)ki=-1;
  if(k.libur){const ke=[...new Set(J.tim.filter(x=>!x.libur&&(x.rutin||[]).some(r=>String(r[1]).indexOf('Gantikan '+k.nama+':')===0)).map(x=>x.nama))];
@@ -778,10 +791,11 @@ function orangH(k,ki){if(ki==null)ki=-1;
   body.push('<div class="blk'+(hr&&e.m<=m&&e.end>m?' on':'')+'">'+hb+ac+isi+nt+ln+'</div>');T.AC=[]});
  if(!nowDone&&(T.L.length||T.KS.length))body.push(nowH());
  if(T.AC.length)body.push('<div class="ac">Acuan: '+T.AC.map(x=>'<a onclick="tlBuka('+ci+','+reg({tp:'acuan',x,title:x.item,full:x.item})+')">'+esc(pendekJ(x.item))+'</a>').join(' · ')+'</div>');
- if(T.KS.length)body.push('<div class="ksh">Kapan saja hari ini</div>'+T.KS.map(e=>tlRowH(e,ci,reg(e),k)).join(''));
+ if(T.KS.length)body.push((T.L.length?'<div class="ksh">Kapan saja hari ini</div>':'')+T.KS.map(e=>tlRowH(e,ci,reg(e),k)).join(''));
+ if(T.NOTE.length)body.push(T.NOTE.map(r=>'<div class="bn" style="border-top:1px dashed var(--line);padding:8px 0 2px;font-size:13px;color:var(--muted)">'+(r[3]?'<a href="'+r[3]+'" style="color:inherit">'+esc(r[1])+' ›</a>':esc(r[1]))+'</div>').join(''));
  if(!T.L.length&&!T.KS.length)body.push(k.peran==='kdw'?'<p class="empty">Tidak ada desain / cetak DTF yang mendesak.</p>':k.peran==='ked'?'<p class="empty">Tidak ada order kaos yang dikerjakan di Kedawung.</p>':'<p class="empty">Belum ada tugas.</p>');
  const kdBtn=bisaLapor(k)?'<button class="mini noprint kdb" onclick="kdBuka('+ci+')">⚠ Lapor kendala</button>':'';
- return '<section class="os'+(k.peran==='kdw'||k.peran==='ked'||k.peran==='own'?' kdw':'')+(k.peran==='own'?' noprint':'')+'"><div class="osh"><div><h2>'+esc(k.nama)+(kd&&!STAF?' <span class="pl p0">'+kd+' kendala</span>':'')+'</h2><div class="pr">'+esc(k.posisi||'')+(k.spesial?' · '+esc(k.spesial.ket):'')+'</div></div><div class="ld">'+(utama?utama+' tugas produksi':'')
+ return '<section class="os'+(k.peran==='kdw'||k.peran==='ked'||k.peran==='own'?' kdw':'')+(k.peran==='own'?' noprint':'')+'"><div class="osh"><div><h2>'+esc(k.nama)+(kd&&!STAF?' <span class="pl p0">'+kd+' kendala</span>':'')+'</h2><div class="pr">'+esc(k.posisi||'')+(k.spesial?' · '+esc(k.spesial.ket):'')+'</div></div><div class="ld">'+(utama?utama+(['potong','jahit','press','packing'].includes(k.peran)?' tugas produksi':' tugas'):'')
   +'<div class="row" style="justify-content:flex-end;gap:4px;margin-top:4px">'+(ki>-1&&k.id&&BOLEH()?'<button class="mini noprint" onclick="tambahBuka('+ki+')">+ Pekerjaan</button>':'')+(ki>-1&&!STAF&&k.peran!=='own'?'<button class="mini noprint" onclick="liburToggle('+ki+')">Tidak masuk</button>':'')+kdBtn+'</div></div></div>'
   +ingatH(k)+body.join('')+'</section>'}
 /* pengingat: 1 jam lebih tanpa laporan (hanya di kartu milik sendiri) */
@@ -792,8 +806,10 @@ function ingatH(k){if(!k.id||!isSaya(k)||!hariIniJ()||laporTutup())return '';con
 const OPS={prod:[['Selesai semua','selesai'],['Sebagian','sebagian','pcs'],['Belum, bahan habis','tidak','cat'],['Ada kendala','kendala','cat']],
  paket:[['Sudah, ada paket','selesai'],['Tidak ada paket hari ini','selesai'],['Ada kendala','kendala','cat']],
  stok:[['Aman','selesai'],['Ada yang menipis','selesai','cat'],['Ada selisih stok','selesai','cat'],['Ada kendala','kendala','cat']],
- umum:[['Selesai','selesai'],['Sebagian','sebagian'],['Tidak sempat','tidak','cat'],['Ada kendala','kendala','cat']]};
-const opsOf=e=>{const s=String(e.full||e.title||'');return e.tp==='prod'&&/potong|jahit|press|sablon|qc|finishing|cetak|packing|siapkan/i.test(s)?'prod':/paket|unboxing/i.test(s)&&!/packing/i.test(s)?'paket':/cek stok|stok bahan/i.test(s)?'stok':'umum'};
+ umum:[['Selesai','selesai'],['Sebagian','sebagian'],['Tidak sempat','tidak','cat'],['Ada kendala','kendala','cat']],
+ grupb:[['Sudah datang semua','selesai'],['Sebagian datang','sebagian','cat'],['Belum ada yang datang','tidak'],['Ada kendala','kendala','cat']],
+ grup:[['Selesai semua','selesai'],['Sebagian','sebagian','cat'],['Tidak sempat','tidak','cat'],['Ada kendala','kendala','cat']]};
+const opsOf=e=>{if(e.tp==='grup')return /paket|belanja|datang/i.test(e.full)?'grupb':'grup';const s=String(e.full||e.title||'');return e.tp==='prod'&&/potong|jahit|press|sablon|qc|finishing|cetak|packing|siapkan/i.test(s)?'prod':/paket|unboxing/i.test(s)&&!/packing/i.test(s)?'paket':/cek stok|stok bahan/i.test(s)?'stok':'umum'};
 let LP=null;/* {ci,i,sel} */
 function lapRingkas(a){const lp=a.d&&a.d.lap;const by=a.d&&a.d.atas?' · ditandai '+esc(a.d.atas):'';
  if(!lp)return '<b>'+(a.st==='tolak'?'Ditolak':'Selesai')+'</b> · '+esc(hmOf(a.tgl))+by;
@@ -803,6 +819,9 @@ function detRows(e,k){const R=[];const t=e.t;
   if(t.det)R.push(['Rincian',esc(t.det)]);if(t.dl&&!t.tambahan)R.push(['Deadline',esc(fDl(t.dl))]);if(t.kinAt)R.push(['Masuk',esc(fTgl(ymd(new Date(t.kinAt)),{weekday:'short',day:'numeric',month:'short'}))+' '+esc(hmOf(t.kinAt))]);
   if(t.bersama)R.push(['Bersama',esc(t.bersama)]);if(t.catatan)R.push(['Catatan','<b>'+esc(t.catatan)+'</b>']);R.push(['Sumber',esc(SRCN[t.src]||t.src||'')]);
   if(t.kerja&&t.kerja!==e.a&&t.kerja.d&&t.kerja.d.lap&&t.kerja.st!=='batal')R.push(['Laporan sebelumnya',lapRingkas(t.kerja)])}
+ else if(e.tp==='grup'){R.push(['Isi',e.items.length+' '+(e.items[0].src==='Bahan'?'barang':'order')]);
+  R.push(['Daftar','<ol class="sop">'+e.items.map(t=>'<li>'+esc(t.no||'')+(t.nama&&t.nama!==t.no?' · '+esc(t.nama):'')+(t.det?'<div class="lc">'+esc(pendek(t.det,120))+'</div>':'')+'</li>').join('')+'</ol>']);
+  R.push(['Sumber',esc(SRCN[e.items[0].src]||e.items[0].src)]);if(/Bahan/.test(e.items[0].src))R.push(['Catatan','Ubah status tiap barang di Stok Bahan Baku setelah dicek.'])}
  else if(e.tp==='blok'){R.push(['Jam',esc(String(e.jam).replace('-','–'))]);if(e.baik)R.push(['Baik bila',esc(e.baik)]);R.push(['Isi',e.isi.length?e.isi.length+' tugas produksi hari ini, urut prioritas':'tidak ada tugas produksi khusus'])}
  else{const x=e.x||{};if(e.jam)R.push(['Jam',esc(e.jam)]);if(x.jn==='mingguan'||x.kapan==='mingguan')R.push(['Kapan','Mingguan · '+esc(HARIS[x.hari==null?6:+x.hari])]);if(x.grup)R.push(['Tanggung jawab',esc(x.grup)]);
   const s=x.sop?(D.tim.sop||[]).find(y=>y.kode===x.sop):null,bk=x.baik||(s&&s.baik)||'';if(bk)R.push(['Baik bila',esc(bk)]);
