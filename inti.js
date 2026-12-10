@@ -299,7 +299,7 @@ function pkSide(){const m=$('pk'),a=document.querySelector('aside.fl');m.style.r
 function emptyS(){return{jobs:[],gudang:[],v:2,products:[],sales:[],orders:[],log:[],low:10}}
 function invId(){const d=new Date(),p=n=>String(n).padStart(2,'0');return 'INV-'+String(d.getFullYear()).slice(2)+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+'-'+Math.floor(Math.random()*90+10)}
 function setSync(t,bad){const e=$('sync');if(e){if(t==='Tersinkron')t+=' '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}).replace('.',':');e.textContent=t;e.className=bad?'bad':'muted';e._t=t;e._b=bad;e._at=Date.now();syncDot(e)}}
-function syncDot(e){const t=e._t||'';e.dataset.st=!t?'':(e._b||navigator.onLine===false||/offline|belum masuk/i.test(t))?'off':/(\.\.\.|…)\s*$/.test(t)?'syn':'ok'}
+function syncDot(e){const t=e._t||'';e.dataset.st=!t?'':(e._b||navigator.onLine===false||/offline|belum masuk/i.test(t))?'off':/(\.\.\.|…)\s*$/.test(t)?'syn':'ok';if(t){e.textContent={off:'Offline',syn:'Menyinkronkan',ok:'Tersinkron'}[e.dataset.st];e.className='muted';e.title=t+' · klik untuk sinkron'}}
 addEventListener('offline',()=>{const e=$('sync');if(e)syncDot(e)});addEventListener('online',()=>{const e=$('sync');if(e)syncDot(e)});
 /* penjaga noktah: status "sedang menyimpan/sinkron" yang macet (proses selesai lewat jalur yang tidak memanggil setSync, mis. load() ditunda karena draf) dikembalikan ke Tersinkron;
    saat koneksi kembali, langsung cek server tanpa menunggu giliran 10 detik */

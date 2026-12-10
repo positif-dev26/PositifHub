@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
-<script src="posbar.js?v=20261208mk"></script>
+<script src="posbar.js?v=20261210d"></script>
 <style>
 :root{--bg:#060606;--card:#0f0f0f;--card2:#141414;--text:#f4f4f2;--muted:#8f8f8a;--line:rgba(255,255,255,.1);--acc:#d4ff3f;--acc-t:#0a0a0a;--ok:#4ddf9a;--bad:#ff6b6b;--mid:#ffc247;--info:#7cc7ff}
 :root[data-theme="light"]{--bg:#f1f1ee;--card:#fff;--card2:#f7f7f4;--text:#1b1b1a;--muted:#6b6b66;--line:rgba(0,0,0,.12);--acc:#c6f02b;--acc-t:#0a0a0a;--ok:#1f8a4c;--bad:#c62828;--mid:#b7791f;--info:#1565c0}
@@ -678,7 +678,7 @@ function statusH(){if(STAF){if(J&&J.terbit)return '';/* jadwal terbit sudah dihi
   return L.length?'<div class="warn noprint">Sebagian tugas belum termuat: '+L.map(([k,n])=>esc(n)+' ('+(/izin|AKSES/i.test(ERR[k])?'akun belum diberi izin, minta Owner mengatur':'gagal dimuat, tekan Muat ulang')+')').join(', ')+'</div>':''}
  const at=CACHE&&CACHE.at?new Date(CACHE.at).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):'';
  return '<div class="src noprint">'+SUMBER.filter(x=>!(STAF&&(x[0]==='tim'||x[0]==='retur'))).map(([k,n])=>ERR[k]?'<span class="bad" title="'+esc(ERR[k])+'">✗ '+esc(n)+' <small>('+esc(ERR[k])+')</small></span>':'<span class="ok">✓ '+esc(n)+'</span>').join('')
-  +'<span class="muted">'+(at?'data '+esc(at):'')+' <b id="jsync">'+(SEGAR?'':'memperbarui…')+'</b></span></div>'}
+  +'<span class="muted">'+(at?'data '+esc(at):'')+' <b id="jsync">'+(SEGAR?'':'Menyinkronkan…')+'</b></span></div>'}
 function render(){if(!J)return;const h=J.hit,b=tglBerikut(tglAwal()),a=tglAwal();
  const P=D.prod,umurP=P?(Date.now()-new Date(P.at))/36e5:null,rs=J.resi;
  const tglChip='<div class="chs">'+[a,b].map(t=>'<button class="chp'+(t===TGL?' on':'')+'" onclick="pilihTgl(\''+t+'\')">'+esc(fTgl(t,{weekday:'long',day:'numeric',month:'short'}))+'</button>').join('')+'</div>';
@@ -739,14 +739,14 @@ async function segarResi(){const rows=await ambilResi(),t=ymd(new Date()),k=addD
 let SEGAR=false,MEMUAT=false;
 async function muat(ulang){const c=window.POSBAR&&POSBAR.cred();if(!c){if(window.POSBAR)POSBAR.block();return}if(MEMUAT)return;MEMUAT=true;
  if(!CACHE){CACHE=await IDB.get(CK());if(CACHE){D=dariCache(CACHE);ERR={};J=susun(D,TGL);render()}}
- const awal=!CACHE;progres(awal,0.06);if(!awal){SEGAR=false;setSync('memperbarui…')}
+ const awal=!CACHE;progres(awal,0.06);if(!awal){SEGAR=false;setSync('Menyinkronkan…')}
  const C=CACHE||{},E={};
  const SRC0=[['rekap',segarRekap(c,C)],['kaos',segarKaos(c,C)],['tim',ambilTim(c)],['resi',segarResi()],['bahan',segarBahan(c,C)],['retur',STAF?Promise.reject(new Error('akun staf')):ambilRetur(c)]];
  let sel=0;const SRC=SRC0.map(([k,pr])=>[k,pr.finally(()=>{sel++;progres(awal,0.06+0.9*sel/SRC0.length)})]);
  const H=await Promise.allSettled(SRC.map(x=>x[1]));const N={...C};
  SRC.forEach(([k],i)=>{if(H[i].status==='fulfilled')N[k]=H[i].value;else E[k]=H[i].reason.message});
  N.at=new Date().toISOString();CACHE=N;IDB.set(CK(),N);
- ERR=E;D=dariCache(N);SEGAR=true;MEMUAT=false;setSync('');J=susun(D,TGL);const Y0=YATIM.slice();render();progres(awal,1);
+ ERR=E;D=dariCache(N);SEGAR=true;MEMUAT=false;setSync('');try{POSBAR.setSync(!Object.keys(E).some(k=>!(STAF&&k==='retur')))}catch(x){}J=susun(D,TGL);const Y0=YATIM.slice();render();progres(awal,1);
  autoKirim();tutupYatim(Y0);terbitUlangOtomatis();
  try{if(!STAF){const s=susun(D,tglAwal()).hit;localStorage.setItem('jh_ringkas',JSON.stringify({at:new Date().toISOString(),tgl:tglAwal(),...s}))}}catch(e){}
  if(ulang)toast('Jadwal diperbarui')}
@@ -754,7 +754,7 @@ async function muat(ulang){const c=window.POSBAR&&POSBAR.cred();if(!c){if(window
 let _pt=null;function progres(awal,f){const bx=$('boot'),bb=$('bootbar'),tl=$('tline');clearTimeout(_pt);
  if(awal){bx.classList.add('on');bx.classList.remove('out');bb.style.width=Math.round(f*100)+'%';if(f>=1)_pt=setTimeout(()=>{bx.classList.add('out');_pt=setTimeout(()=>bx.classList.remove('on','out'),460)},350)}
  else{tl.style.opacity='1';tl.style.width=Math.round(f*100)+'%';if(f>=1)_pt=setTimeout(()=>{tl.style.opacity='0';_pt=setTimeout(()=>tl.style.width='0',420)},300)}}
-function setSync(t){const e=$('jsync');if(e)e.textContent=t}
+function setSync(t){const e=$('jsync');if(e)e.textContent=t;try{POSBAR.setSyncing(!!t)}catch(x){}}
 
 let STAF=false,ME=null;
 function boot(){if(window.POSBAR)POSBAR.mount({active:'',replace:'#hd',id:'hd',onRefresh:()=>muat(1)});

@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
-<script src="posbar.js?v=20261208mk"></script>
+<script src="posbar.js?v=20261210d"></script>
 <script src="popback.js?v=20261203b"></script>
 <style>
 /* Positif POS — tampilan bersama (dipakai semua halaman) */
@@ -931,7 +931,7 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
 </head>
 <body>
 <header id="hd">
-  <span id="sync" class="muted"></span>
+  <span id="sync" class="muted" data-st="sync"><i></i></span>
   <button class="ib" data-act="refresh" title="Muat ulang semua data" id="btnRef"></button>
   <button class="ib" data-act="theme" title="Ganti tema terang/gelap" id="btnTheme"></button>
 </header>
@@ -1256,12 +1256,14 @@ function setSync(ok, msg) {
   const s = $('#sync');
   s.className = ok ? 'muted' : 'muted off';
   s.dataset.st = ok ? 'ok' : 'off';
-  s.innerHTML = `<i></i>${esc(msg || (ok ? (CONF.demo ? 'Mode demo' : 'Tersinkron ' + hm(new Date())) : 'Offline'))}`;
+  s.innerHTML = `<i></i>${ok ? (/…$/.test(msg || '') ? 'Menyinkronkan' : 'Tersinkron') : 'Offline'}`;
+  s.title = msg || (ok ? (CONF.demo ? 'Mode demo' : 'Tersinkron ' + hm(new Date())) : 'Offline');
+  if (/…$/.test(msg || '')) s.dataset.st = 'sync';
 }
 async function sync(full) {
   if (syncBusy || !SES) return;
   syncBusy = true;
-  { const e = $('#sync'); if (e) e.dataset.st = 'sync'; }
+  { const e = $('#sync'); if (e) e.dataset.st = 'sync'; e.className = 'muted'; e.innerHTML = '<i></i>Menyinkronkan'; }
   try {
     const j = await api('pull', { since: full ? '' : ST.since });
     if (full) { ST.orders = {}; ST.items = {}; }
@@ -1286,11 +1288,15 @@ function startTimers() {
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && SES) sync(); });
 
+addEventListener('offline', () => { if ($('#sync')) setSync(false); });
+addEventListener('online', () => { if (SES) sync(); });
+
 /* simpan perubahan (optimistis) */
 async function patch(orders = [], items = [], aksi = 'ubah', mode = 'patch') {
   orders.forEach(p => { ST.orders[p.no] = { ...(ST.orders[p.no] || {}), ...p }; });
   items.forEach(p => { ST.items[p.kunci] = { ...(ST.items[p.kunci] || {}), ...p }; });
   reindex(); refresh();
+  { const e = $('#sync'); if (e) e.dataset.st = 'sync'; e.className = 'muted'; e.innerHTML = '<i></i>Menyinkronkan'; }
   try {
     const ref = [...new Set(orders.map(o => o.no).concat(items.map(i => i.no)).filter(Boolean))].join(',');
     const j = await api('save', { orders, items, mode, aksi, ref });
@@ -2917,7 +2923,7 @@ const bolehRekap = () => !window.POSBAR || POSBAR.can('rekap_kedawung') || POSBA
 async function start() {
   const adaCache = !CONF.demo && muatCache();
   setSync(true, adaCache ? 'Memperbarui…' : 'Memuat…');
-  { const e = $('#sync'); if (e && adaCache) e.dataset.st = 'sync'; }
+  { const e = $('#sync'); if (e) e.dataset.st = 'sync'; e.className = 'muted'; e.innerHTML = '<i></i>Menyinkronkan'; }
   const v = LS.get('view', null);
   go(v && can(v) ? v : 'produksi');
   await sync(true);

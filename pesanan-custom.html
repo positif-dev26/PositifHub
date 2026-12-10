@@ -1838,7 +1838,7 @@ function headerHTML() {
       ${posCan(['app_layout']) ? `<button class="nv" title="Layout Stiker" data-act="posFile" data-f="LAYOUT_STIKER.html">${ic(MIK('stiker', 'layout'))}</button>` : ''}
     </nav>
     <span id="pclk" class="clk">${clkHTML()}</span>
-    <span id="sync" title="Klik untuk memuat ulang data" data-act="syncNow" data-st="${syncSt(S.syncText, S.syncBad)}">${esc(S.syncText || '')}</span>
+    <span id="sync" title="Klik untuk memuat ulang data" data-act="syncNow" data-st="${syncSt(S.syncText, S.syncBad)}">${syncLabel(syncSt(S.syncText, S.syncBad))}</span>
     <button class="hib" data-act="syncNow" title="Muat ulang data" aria-label="Muat ulang data"><span class="ico ms" aria-hidden="true">refresh</span></button>
     <button class="hib" data-act="temaInfo" title="Ganti tema terang/gelap" aria-label="Ganti tema terang/gelap"><span class="ico ms" aria-hidden="true">light_mode</span></button>
     <button class="accb" data-act="ddAcc" aria-label="Akun" title="${esc(S.user.nama)}"><span class="an">${esc(S.user.nama)}</span> <span class="acr mi" style="font-size:18px">arrow_drop_down</span><span class="aci"><span class="ico ms" aria-hidden="true">account_circle</span></span></button>
@@ -1898,9 +1898,10 @@ function afterRender() {
   if (S.view === 'order' && S.user.role === 'pemilik') patchOrder();
 }
 function syncSt(t, bad) { t = t || ''; return !t ? '' : (bad || navigator.onLine === false || /offline|belum masuk/i.test(t)) ? 'off' : /(\.\.\.|…)\s*$/.test(t) ? 'syn' : 'ok'; }
+function syncLabel(st) { return { off: 'Offline', syn: 'Menyinkronkan', ok: 'Tersinkron' }[st] || ''; }
 function setSync(t, bad) {
   S.syncText = t === 'ok' ? 'Tersinkron ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace('.', ':') : t;
-  S.syncBad = !!bad; const e = document.getElementById('sync'); if (e) { e.textContent = S.syncText; e.classList.toggle('bad', !!bad); e.dataset.st = syncSt(S.syncText, S.syncBad); }
+  S.syncBad = !!bad; const e = document.getElementById('sync'); if (e) { e.dataset.st = syncSt(S.syncText, S.syncBad); e.textContent = syncLabel(e.dataset.st); }
 }
 function dropMenu(anchor, html) {
   let m = document.getElementById('dmenu');

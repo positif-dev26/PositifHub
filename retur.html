@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
-<script src="posbar.js?v=20261208mk"></script>
+<script src="posbar.js?v=20261210d"></script>
 <style>
 :root{--bg:#060606;--card:#0f0f0f;--card2:#141414;--text:#f4f4f2;--muted:#8f8f8a;--line:rgba(255,255,255,.1);--acc:#d4ff3f;--acc-t:#0a0a0a;--ok:#4ddf9a;--bad:#ff6b6b;--mid:#ffc247;--rail:rgba(15,15,15,.7)}
 :root[data-theme="light"]{--bg:#f1f1ee;--card:#fff;--card2:#f7f7f4;--text:#1b1b1a;--muted:#6b6b66;--line:rgba(0,0,0,.12);--acc:#c6f02b;--acc-t:#0a0a0a;--ok:#1f8a4c;--bad:#c62828;--mid:#b7791f;--rail:rgba(255,255,255,.85)}
@@ -219,7 +219,7 @@ async function call(fn,a,extra){let r;
  let j;try{j=await r.json()}catch(e){throw new Error('Balasan server tidak dikenali. Pastikan deployment server sudah diperbarui.')}
  if(!j.ok)throw new Error(j.error||'Gagal');return j.data}
 const R=(act,p)=>call('retur',[act,p||{}]);
-function busy(on,t){$('ld').classList.toggle('on',!!on);if(t)$('ldt').textContent=t}
+function busy(on,t){try{POSBAR.setSyncing(!!on||!!UPD)}catch(e){}$('ld').classList.toggle('on',!!on);if(t)$('ldt').textContent=t}
 function toast(m,bad){const h=$('toasts'),t=document.createElement('div');t.className='toast'+(bad?' bad':'');t.innerHTML='<span>'+(bad?'!':'&#10003;')+'</span>'+esc(m);h.appendChild(t);setTimeout(()=>t.classList.add('out'),bad?4500:2800);setTimeout(()=>t.remove(),bad?5000:3300)}
 function beep(ok){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.frequency.value=ok===false?240:880;g.gain.value=.08;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.12)}catch(e){}}
 function gate(msg){camStop();$('nav').innerHTML='';$('view').innerHTML='';if(window.POSBAR)POSBAR.block(msg);else $('view').innerHTML='<div class="card"><p>'+esc(msg||'Masuk dulu ke Positif POS.')+'</p><a class="btn" href="index.html">Buka Positif POS</a></div>'}

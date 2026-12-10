@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
-<script src="posbar.js?v=20261208mk"></script>
+<script src="posbar.js?v=20261210d"></script>
 <script src="popback.js?v=20261203b"></script>
 <style>
 :root{--bg:#070707;--card:#0f0f0f;--line:#232323;--tx:#ececec;--mu:#8f8f8a;--ac:#d4ff3f;--ok:#4ddf9a;--bl:#4da3ff;--or:#ffb020;--rd:#ff6b6b}
@@ -69,7 +69,7 @@ dialog::backdrop{background:rgba(0,0,0,.7)}
 .paybar{position:sticky;bottom:0;z-index:20;margin:14px -14px -14px;padding:12px 14px;border-top:1px solid #2c2c2c;border-radius:0 0 18px 18px;background:rgba(12,14,8,.94);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .paybar .pt{font:700 26px "Barlow Condensed",sans-serif;color:var(--ac)}.paybar small{display:block;color:var(--mu);font-size:12px}
 .paybar .btn{min-height:48px;font-size:16px}
-.sync{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--or)}.sync i{width:8px;height:8px;border-radius:50%;background:var(--or);animation:kd 1s infinite alternate}@keyframes kd{to{opacity:.25}}
+.sync{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mu)}.sync i{width:8px;height:8px;border-radius:50%;background:#ff4d4d;animation:kd 1s infinite alternate}@keyframes kd{to{opacity:.25}}
 .errb{border-color:var(--rd);background:#1a0b0b;margin-bottom:12px}
 /* ---- tata letak: menu ikon di kiri (HP: bar bawah) ---- */
 main{max-width:none;padding:0}
@@ -203,10 +203,10 @@ var TODAY=ymd(new Date());
 function toast(m,err){var t=$('toast'),dl=$('dlg');if(dl.open&&t.parentNode!==dl)dl.appendChild(t);else if(!dl.open&&t.parentNode!==document.body)document.body.appendChild(t);
   var tx=String(m==null?'':m),ok=/^✓\s?/.test(tx);t.textContent=tx.replace(/^✓\s?/,'');if(ok)t.insertAdjacentHTML('afterbegin','<span class=mi>check_circle</span> ');t.className=err?'err':'';t.style.display='block';clearTimeout(t._t);t._t=setTimeout(function(){t.style.display='none'},err?6000:3000)}
 async function api(p){var c=POSBAR.cred();if(!c){POSBAR.block();throw new Error('Belum masuk')}
-  var r=await fetch(API,{method:'POST',body:JSON.stringify({fn:'jobAdvance',tok:c.t,a:['__mk__','','','','',p]})});var j=await r.json();
+  var r,j;try{r=await fetch(API,{method:'POST',body:JSON.stringify({fn:'jobAdvance',tok:c.t,a:['__mk__','','','','',p]})});j=await r.json();POSBAR.setSync(true)}catch(e){POSBAR.setSync(false);throw e}
   if(!j.ok){var m=j.error||'Gagal';if(/AUTH|sesi/i.test(m))POSBAR.block('Sesi Positif POS berakhir. Masuk lagi dulu.');if(/Order tidak ditemukan/.test(m))m='Server Positif POS belum diperbarui untuk menu Makloon.';if(/Aksi makloon tidak dikenal/.test(m))m='Server Positif POS belum diperbarui ke Makloon v18. Pasang dulu Makloon.gs.';throw new Error(m)}return j.data}
-async function run(p,okMsg,btn){var l=btn?btn.innerHTML:'';if(btn){btn.disabled=true;btn.innerHTML='Menyimpan…'}
-  try{var r=await api(p);if(okMsg)toast('✓ '+okMsg);return r}catch(e){toast(e.message,1);return null}finally{if(btn&&btn.isConnected){btn.disabled=false;btn.innerHTML=l}}}
+async function run(p,okMsg,btn){var l=btn?btn.innerHTML:'';if(btn){btn.disabled=true;btn.innerHTML='Menyimpan…'}try{POSBAR.setSyncing(1)}catch(e){}
+  try{var r=await api(p);if(okMsg)toast('✓ '+okMsg);return r}catch(e){toast(e.message,1);return null}finally{try{POSBAR.setSyncing(0)}catch(e){}if(btn&&btn.isConnected){btn.disabled=false;btn.innerHTML=l}}}
 
 /* ---------------- data & hitungan ---------------- */
 var D=null,TAB=(function(){try{var h=location.hash.slice(1);return /^(tagihan|posisi|riwayat|kasbon|bahan|master|atur)$/.test(h)?h:'tagihan'}catch(e){return 'tagihan'}})(),SEL='',DARI='',SAMPAI='',LUNAS_ON=false,CHK={},TW=null,TS='',TQ='',TCAT='',TALL=false,KM='',RM='',BM='',BW=null,ST=null,CHB={},CHBK='',SYNC=0,TGL_ON=false;var CK='positif_mk_cache';
@@ -271,7 +271,7 @@ var MENU=[['tagihan','receipt_long','Tagihan'],['posisi','local_shipping','Baran
 function render(){if(!D)return;if(D.staf){renderStaf();return}var L=mkList(),kos=0,nb=0;L.forEach(function(m){var r=ringkas(m.id);kos+=r.kosong;if(r.n)nb++});
   if(TAB==='produk'||TAB==='harga'){MS=TAB==='produk'?'produk':'harga';TAB='master'}var bg={tagihan:nb,master:belumJenis()+kos},T=MENU.filter(function(t){return t[0]===TAB})[0]||MENU[0];
   var rail='<aside class="rail">'+MENU.map(function(t){return t==='-'?'<hr>':'<button class="'+(TAB===t[0]?'on':'')+'" title="'+t[2]+'" aria-label="'+t[2]+'" onclick="TAB=\''+t[0]+'\';render()"><span class=mi>'+t[1]+'</span>'+(bg[t[0]]?'<i class="bg">'+bg[t[0]]+'</i>':'')+'</button>'}).join('')+'</aside>';
-  var h='<div class="row hd2"><h1>'+T[2]+'</h1><span class="sp"></span>'+(SYNC?'<span class="sync"><i></i>memperbarui…</span>':'<span class="mu" style="font-size:12px">'+esc(new Date(D.now).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}))+'</span>')
+  var h='<div class="row hd2"><h1>'+T[2]+'</h1><span class="sp"></span>'+(SYNC?'<span class="sync"><i></i>Menyinkronkan</span>':'<span class="mu" style="font-size:12px">'+esc(new Date(D.now).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}))+'</span>')
    +'<button class="ib" title="Muat ulang"'+(SYNC?' disabled':'')+' onclick="load()"><span class=mi>refresh</span></button></div>'+errBanner();
   h+=TAB==='tagihan'?vTagihan(L):TAB==='posisi'?vPosisi(L):TAB==='master'?vMaster(L):TAB==='bahan'?vBahan(L):TAB==='kasbon'?vKasbon(L):TAB==='riwayat'?vRiwayat(L):vAtur(L);
   $('app').innerHTML='<div class="shell">'+rail+'<div class="content">'+h+'</div></div>';sbar()}
@@ -495,7 +495,7 @@ function renderStaf(){sbar();var A=D.akses||{posisi:1,ambil:1},M=SMENU.filter(fu
   if(!M.length){$('app').innerHTML='<div class="card" style="margin-top:20px"><h2>Makloon</h2><p class="mu">Akun Anda belum diberi izin sub menu Makloon. Minta Owner mengaturnya di Pengaturan → Peran (grup Makloon).</p></div>';return}
   var T=M.filter(function(t){return t[0]===STAB})[0]||M[0];STAB=T[0];
   var rail='<aside class="rail">'+M.map(function(t){return '<button class="'+(STAB===t[0]?'on':'')+'" title="'+t[2]+'" aria-label="'+t[2]+'" onclick="STAB=\''+t[0]+'\';render()"><span class=mi>'+t[1]+'</span></button>'}).join('')+'</aside>';
-  var h='<div class="row hd2"><h1>'+T[2]+'</h1><span class="pill ac">'+esc(D.me||'')+'</span><span class="sp"></span>'+(SYNC?'<span class="sync"><i></i>memperbarui…</span>':'')
+  var h='<div class="row hd2"><h1>'+T[2]+'</h1><span class="pill ac">'+esc(D.me||'')+'</span><span class="sp"></span>'+(SYNC?'<span class="sync"><i></i>Menyinkronkan</span>':'')
    +'<button class="ib" title="Muat ulang"'+(SYNC?' disabled':'')+' onclick="load()"><span class=mi>refresh</span></button></div>';
   h+=STAB==='posisi'?(D.akses?vPosisi(mkList()):'<div class="card mu">Server Positif POS belum diperbarui untuk Barang di Makloon. Minta Owner memasang Makloon.gs v18.</div>'):vStaf();
   $('app').innerHTML='<div class="shell">'+rail+'<div class="content">'+h+'</div></div>'}
