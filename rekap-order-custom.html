@@ -833,10 +833,26 @@ html,body{max-width:100%;overflow-x:clip}
 .thbig{display:block;max-width:100%;max-height:60vh;margin:0 auto 8px;border-radius:8px}
 .mex{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;margin-top:10px;align-items:start}
 .mex .mpay{max-width:none;margin:0}
+.kbox .mpay label.prow{flex-direction:row;align-items:center;font-size:14px;color:var(--text)}
+.kbox .mpay .prow input{width:150px;height:38px;min-height:0;text-align:right;font-size:15px}
 .mex.mk1{grid-template-columns:minmax(0,1fr)}
 #mdc.mform .mdh{position:sticky;top:-14px;z-index:3;background:var(--card);padding:12px 0 8px;margin:-12px 0 6px}
-.dtop2{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:12px;align-items:start}
-@media(max-width:620px){.dtop2{grid-template-columns:minmax(0,1fr)}}
+.dtop2{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);gap:12px;align-items:stretch}
+.mex.mtopg{align-items:stretch}
+.gal{display:flex;flex-direction:column;gap:8px;height:100%;min-height:230px}
+.ghd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.ghd .lab{margin:0;font-size:14px;color:var(--text);font-weight:700}
+.gbig{flex:1 1 auto;min-height:180px;border-radius:12px;border:1px solid var(--line);background:#fff;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:0;width:100%}
+.gbig{position:relative}
+.gbig img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;cursor:zoom-in;display:block}
+.gbig.gadd{border:1px dashed var(--muted);background:none;color:var(--muted);flex-direction:column;gap:6px;cursor:pointer;font:600 14px Barlow,sans-serif}
+.gbig.gadd .ico.ms{font-size:36px}
+.gstrip{display:flex;gap:6px;flex-wrap:wrap}
+.thi2.sm,.thadd.sm{width:52px;height:52px}
+.thi2.sm img{cursor:pointer}
+.thi2.on{outline:2px solid var(--acc);outline-offset:1px}
+.thi2.sm .thx{width:20px;height:20px;line-height:20px;font-size:14px;top:2px;right:2px}
+@media(max-width:620px){.dtop2{grid-template-columns:minmax(0,1fr)}.gal{min-height:0}.gbig{flex:none;height:260px}}
 @media(max-width:520px){.kgrid{grid-template-columns:minmax(0,1fr)}.mlist{grid-template-columns:minmax(0,1fr)}}
 #notaPrint{display:none}
 @media print{
@@ -2047,7 +2063,7 @@ function manualForm(mode) {
       <label>Deadline<input type="datetime-local" id="mDl" value="${plus3(tgl)}"><small class="hint">Otomatis 3 hari dari tanggal pesan · bisa diubah</small></label>
     </div>
     ${wa ? `<p class="muted sm" style="margin:2px 0 0">No. order dibuat otomatis: <b id="mNoWa">${esc(noWaBaru(tgl))}</b></p>
-    <div class="mex"><div class="kbox"><div class="lab" style="font-size:14px;color:var(--text);font-weight:700">Gambar desain <small class="muted" style="font-weight:400">pratinjau kecil · maks ${THUMB_MAX}</small></div><div class="thr" id="mThumbs"></div></div><div class="kbox"><div class="lab" style="font-size:14px;color:var(--text);font-weight:700">Pembayaran</div><div class="mpay" id="mPay"></div></div></div>` : ''}
+    <div class="mex mtopg"><div class="kbox" id="mThumbs"></div><div class="kbox"><div class="lab" style="font-size:14px;color:var(--text);font-weight:700">Pembayaran</div><div class="mpay" id="mPay"></div></div></div>` : ''}
     <label class="sm muted mnote">Catatan pembeli<textarea id="mNote" placeholder="mis. atas plong per 50 cm"></textarea></label>
     ${wa ? `<div class="mex mk1"><div class="kbox">${mKirimHTML()}</div></div>` : ''}
     <div class="sec"><h3>Item</h3>
@@ -2264,10 +2280,10 @@ const mGrup = o => {
 const cap = s => { s = String(s || ''); return s ? s.charAt(0) + s.slice(1).toLowerCase() : ''; };
 const isiOtomatis = o => itemsOf(o.no).map(i => `${cap(i.bahan)}${i.ukuran ? ' ' + i.ukuran : ''} ${i.jumlah || 1}x`).join(', ');
 
-/* gambar desain: pratinjau kecil (±200 px, JPEG) disimpan di kolom thumbs order — bukan file cetak */
+/* gambar desain: pratinjau (JPEG terkompres) disimpan di kolom thumbs order — bukan file cetak */
 const THUMB_MAX = 3;
 const thumbsOf = o => { try { const a = JSON.parse(o?.thumbs || '[]'); return Array.isArray(a) ? a.filter(x => /^data:image\//.test(x)) : []; } catch (e) { return []; } };
-function bikinThumb(file, max = 200) {
+function bikinThumb(file, max = 200, q = 0.62) {
   return new Promise(res => {
     if (!file || !/^image\//.test(file.type || '')) return res('');
     const u = URL.createObjectURL(file), img = new Image();
@@ -2276,17 +2292,24 @@ function bikinThumb(file, max = 200) {
       const c = document.createElement('canvas');
       c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
       const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', 0.62));
+      URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg', q));
     };
     img.onerror = () => { URL.revokeObjectURL(u); res(''); };
     img.src = u;
   });
 }
+/* gambar dibuat sebesar mungkin (±360 px) tapi tiap gambar ≤ 15.000 karakter, supaya 3 gambar muat di 1 sel Google Sheets */
+async function fitThumb(file) {
+  const L = [[360, .7], [360, .55], [320, .5], [280, .45], [240, .42], [200, .4], [160, .4]];
+  let r = '';
+  for (const [m, q] of L) { r = await bikinThumb(file, m, q); if (!r || r.length <= 15000) return r; }
+  return r.length <= 15000 ? r : '';
+}
 async function tambahThumb(no, files) {
   const o = ST.orders[no]; if (!o) return;
   const ada = thumbsOf(o), sisa = THUMB_MAX - ada.length;
   if (sisa <= 0) return toast(`Maksimal ${THUMB_MAX} gambar desain per order. Hapus satu dulu.`, 1);
-  const baru = (await Promise.all([...files].slice(0, sisa).map(f => bikinThumb(f)))).filter(Boolean);
+  const baru = (await Promise.all([...files].slice(0, sisa).map(f => fitThumb(f)))).filter(Boolean);
   if (!baru.length) return toast('Pilih file gambar (JPG/PNG/WEBP)', 1);
   await patch([{ no, thumbs: JSON.stringify(ada.concat(baru)) }], [], `Tambah ${baru.length} gambar desain`);
 }
@@ -2299,17 +2322,22 @@ async function hapusThumb(no, i) {
 }
 const lihatThumb = src => dlg({ title: 'Gambar desain', ok: 'Tutup', cancel: '', html: `<img class="thbig" src="${src}" alt="Gambar desain">` });
 const mThumb = o => { const t = thumbsOf(o); return `<div class="mth">${t[0] ? `<img src="${t[0]}" alt="Desain ${esc(o.no5 || '')}" loading="lazy">` : ic('image')}${t.length > 1 ? `<b>${t.length}</b>` : ''}</div>`; };
-function thumbDetHTML(o) {
-  const t = thumbsOf(o);
-  return `<div class="fhd2"><span class="lab">Gambar desain</span><small class="muted">pratinjau kecil · maks ${THUMB_MAX}</small></div>
-    <div class="thr">${t.map((s, i) => `<div class="thi2"><img src="${s}" alt="Desain ${i + 1}" data-act="thview" data-i="${i}"><button class="thx" data-act="thdel" data-i="${i}" title="Hapus gambar" aria-label="Hapus gambar">×</button></div>`).join('')}
-    ${t.length < THUMB_MAX ? `<button class="thadd" data-act="thadd">${ic('add_photo_alternate')}Tambah</button>` : ''}</div>`;
+const THSEL = {};
+/* galeri: gambar besar setinggi kolom pembayaran + deretan gambar kecil (klik = tampilkan besar) */
+function galeriHTML(t, key, form) {
+  const A = form ? { add: 'mthadd', del: 'mthdel' } : { add: 'thadd', del: 'thdel' };
+  const sel = Math.min(THSEL[key] || 0, Math.max(0, t.length - 1)), k = esc(key);
+  const big = t.length
+    ? `<div class="gbig"><img src="${t[sel]}" alt="Gambar desain ${sel + 1}" data-act="thview" data-k="${k}" data-i="${sel}" title="Klik untuk memperbesar"></div>`
+    : `<button type="button" class="gbig gadd" data-act="${A.add}">${ic('add_photo_alternate')}<span>Tambah gambar desain</span></button>`;
+  const strip = t.length ? `<div class="gstrip">${t.map((s, i) => `<div class="thi2 sm${i === sel ? ' on' : ''}"><img src="${s}" alt="Desain ${i + 1}" data-act="thsel" data-k="${k}" data-i="${i}"><button type="button" class="thx" data-act="${A.del}" data-i="${i}" title="Hapus gambar" aria-label="Hapus gambar ${i + 1}">×</button></div>`).join('')}${t.length < THUMB_MAX ? `<button type="button" class="thadd sm" data-act="${A.add}" title="Tambah gambar" aria-label="Tambah gambar">${ic('add')}</button>` : ''}</div>` : '';
+  return `<div class="gal"><div class="ghd"><span class="lab">Gambar desain</span><small class="muted">maks ${THUMB_MAX} gambar</small></div>${big}${strip}</div>`;
 }
+const thumbDetHTML = o => galeriHTML(thumbsOf(o), o.no, false);
 function mThumbsRender() {
   const w = $('#mThumbs'); if (!w) return;
   simpanDrafNanti();
-  w.innerHTML = MAN.thumbs.map((s, i) => `<div class="thi2"><img src="${s}" alt="Desain ${i + 1}"><button type="button" class="thx" data-act="mthdel" data-i="${i}" aria-label="Hapus gambar">×</button></div>`).join('')
-    + (MAN.thumbs.length < THUMB_MAX ? `<button type="button" class="thadd" data-act="mthadd">${ic('add_photo_alternate')}Tambah</button>` : '');
+  w.innerHTML = galeriHTML(MAN.thumbs, '__form', true);
 }
 
 /* pengiriman: Diambil / Dikirim, alamat, kurir, ongkir DFOD / dibayar toko */
@@ -2832,16 +2860,17 @@ const ACT = {
   noresi: b => isiResi(b.dataset.no || DET),
   waingat: b => ingatkanWA(b.dataset.no || DET),
   thadd: () => { const p = $('#fpick'); p.value = ''; p.accept = 'image/*'; p.onchange = () => { p.accept = ''; tambahThumb(DET, [...p.files]); }; p.click(); },
-  thdel: b => hapusThumb(DET, +b.dataset.i),
-  thview: b => { const s = thumbsOf(ST.orders[DET])[+b.dataset.i]; if (s) lihatThumb(s); },
+  thdel: b => { THSEL[DET] = 0; hapusThumb(DET, +b.dataset.i); },
+  thview: b => { const t = b.dataset.k === '__form' ? MAN.thumbs : thumbsOf(ST.orders[b.dataset.k || DET]); const s = t[+b.dataset.i]; if (s) lihatThumb(s); },
+  thsel: b => { THSEL[b.dataset.k] = +b.dataset.i; if (b.dataset.k === '__form') mThumbsRender(); else { const o = ST.orders[b.dataset.k]; if (o && $('#dThumb')) $('#dThumb').innerHTML = thumbDetHTML(o); } },
   mserah: b => { MAN.serah = b.dataset.v; $$('[data-act="mserah"]').forEach(x => x.classList.toggle('on', x === b)); $('#mkKirim').hidden = MAN.serah !== 'KIRIM'; $('#mkAmbil').hidden = MAN.serah === 'KIRIM'; },
   mongkir: b => { MAN.ongkir = b.dataset.v; $$('[data-act="mongkir"]').forEach(x => x.classList.toggle('on', x === b)); $('#mkNomW').hidden = MAN.ongkir !== 'TOKO'; },
   mthadd: () => {
     const p = $('#fpick'); p.value = ''; p.accept = 'image/*';
-    p.onchange = async () => { p.accept = ''; const fs = [...p.files].slice(0, THUMB_MAX - MAN.thumbs.length); const t = (await Promise.all(fs.map(f => bikinThumb(f)))).filter(Boolean); if (!t.length && fs.length) toast('Pilih file gambar (JPG/PNG/WEBP)', 1); MAN.thumbs.push(...t); mThumbsRender(); };
+    p.onchange = async () => { p.accept = ''; const fs = [...p.files].slice(0, THUMB_MAX - MAN.thumbs.length); const t = (await Promise.all(fs.map(f => fitThumb(f)))).filter(Boolean); if (!t.length && fs.length) toast('Pilih file gambar (JPG/PNG/WEBP)', 1); MAN.thumbs.push(...t); mThumbsRender(); };
     p.click();
   },
-  mthdel: b => { MAN.thumbs.splice(+b.dataset.i, 1); mThumbsRender(); },
+  mthdel: b => { MAN.thumbs.splice(+b.dataset.i, 1); THSEL.__form = 0; mThumbsRender(); },
 };
 document.addEventListener('click', e => {
   if (e.target.closest && e.target.closest('.mform')) simpanDrafNanti();
