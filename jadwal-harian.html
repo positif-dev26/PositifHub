@@ -66,7 +66,9 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 6px;
 #toasts{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:90;pointer-events:none;width:max-content;max-width:92vw}
 .toast{background:rgba(24,24,24,.9);color:#fff;padding:10px 16px;border-radius:12px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.3);transition:opacity .4s}
 .toast span{color:#6fcf97;font-weight:700}.toast.bad span{color:#ff8a80}.toast.out{opacity:0}
-.ldv{position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.5);z-index:80}.ldv.on{display:grid}.ldv div{background:rgba(24,24,24,.92);color:#fff;padding:14px 22px;border-radius:14px}
+.ldv{position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.45);backdrop-filter:blur(2px);z-index:2147482000}.ldv.on{display:grid}
+.ldv>div{display:flex;align-items:center;gap:12px;background:rgba(18,18,18,.94);color:#fff;border:1px solid rgba(255,255,255,.12);padding:16px 22px;border-radius:16px;font-weight:600;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.ldv>div::before{content:'';width:22px;height:22px;border-radius:50%;border:3px solid rgba(255,255,255,.2);border-top-color:var(--acc);animation:ldsp .8s linear infinite;flex:none}@keyframes ldsp{to{transform:rotate(360deg)}}
 .ponly{display:none}
 .os.off{opacity:.55;border-style:dashed}
 .boot{position:fixed;inset:0;z-index:95;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:42px;transition:opacity .45s}
@@ -160,7 +162,7 @@ const API_BAHAN='https://script.google.com/macros/s/AKfycbxIEy8C4YY0H_DJJHRWjAA3
 const WS='g2';               /* workshop Wonodadi (Rejosari) di server Kinerja */
 const JAM_MULAI='08.30',JAM_SELESAI='14.00';
 const JAM_KIRIM='08.00';
-const JH_VERSI='17';/* naik tiap pembaruan, untuk mengecek HP yang masih memakai versi lama */    /* tugas order hari itu dikirim otomatis ke Kinerja mulai jam ini */
+const JH_VERSI='18';/* naik tiap pembaruan, untuk mengecek HP yang masih memakai versi lama */    /* tugas order hari itu dikirim otomatis ke Kinerja mulai jam ini */
 const HARI_LIBUR=[0];       /* 0 = Minggu */
 /* order marketplace (5 akun): resi dicetak lewat pengiriman massal di tiap seller center, lalu discan di Resi Print */
 const TIM_RESI=['ipul','jaka'];           /* nama (huruf kecil) yang memproses pesanan & cetak resi */
@@ -242,7 +244,7 @@ const ICO={print:'<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0
  send:'<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/>',
  refresh:'<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>'};
 const IC=n=>'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">'+(ICO[n]||'')+'</svg>';
-function busy(on,t){$('ld').classList.toggle('on',!!on);if(t)$('ldt').textContent=t}
+function busy(on,t){const e=$('ld'),dl=$('dlg'),par=dl&&dl.open?dl:document.body;if(on&&e.parentNode!==par)par.appendChild(e);e.classList.toggle('on',!!on);if(t)$('ldt').textContent=t}
 function toast(m,bad){const h=$('toasts'),t=document.createElement('div');t.className='toast'+(bad?' bad':'');t.innerHTML='<span>'+(bad?'!':'&#10003;')+'</span>'+esc(m);h.appendChild(t);setTimeout(()=>t.classList.add('out'),bad?4500:2600);setTimeout(()=>t.remove(),bad?5000:3100)}
 
 /* hari kerja: sebelum jam pulang = hari ini, sesudahnya = hari kerja berikutnya */
@@ -429,10 +431,17 @@ function terbitH(){if(STAF||!D.tim||!D.tim.terbit)return '';const t=D.tim.terbit
  return '<div class="'+(t?'card':'warn')+' noprint tb">'+(t?'<b>Jadwal '+esc(hb)+' sudah diterbitkan</b> '+hmTgl(t.at)+' oleh '+esc(t.by||'-')+(beda?' · <span class="pl p1">ada perubahan sejak diterbitkan</span>':' · HP karyawan sama dengan layar ini')
    :'<b>Jadwal '+esc(hb)+' belum diterbitkan.</b> HP karyawan masih menghitung sendiri dan bisa berbeda dengan layar ini.')
   +(BISA_TERBIT()?' <button class="btn'+(t&&!beda?' sec':'')+'" style="margin-left:8px" onclick="terbitkan(this)">'+(t?'Terbitkan ulang':'Terbitkan jadwal')+'</button>':'')+'</div>'}
-async function terbitkan(b,diam){if(!BISA_TERBIT())return;if(!diam&&!lengkap()&&!confirm('Ada sumber data yang gagal dimuat (tanda ✗). Tetap terbitkan? Jadwal karyawan bisa kurang lengkap.'))return;
- if(b)b.disabled=true;if(!diam)busy(1,'Menerbitkan jadwal...');
- try{const isi=snapJadwal(J),r=await kjPost('terbit',{tgl:J.tgl,isi});D.tim.terbit[J.tgl]={isi,by:r.by,at:r.at};simpanLokal();render();if(!diam)toast('Jadwal '+fTgl(J.tgl,{weekday:'long'})+' diterbitkan ke HP karyawan')}
- catch(e){if(!diam)toast(/tidak dikenal/i.test(e.message)?'Server HRD belum diperbarui ke v13':e.message,1)}finally{if(!diam)busy(0);if(b)b.disabled=false}}
+let TERBIT_JALAN=false;
+async function terbitkan(b,diam){if(!BISA_TERBIT()||TERBIT_JALAN)return;if(!diam&&!lengkap()&&!confirm('Ada sumber data yang gagal dimuat (tanda ✗). Tetap terbitkan? Jadwal karyawan bisa kurang lengkap.'))return;
+ TERBIT_JALAN=true;if(b)b.disabled=true;if(!diam)busy(1,'Menerbitkan jadwal…');const tgl=J.tgl,isi=snapJadwal(J);
+ const jadi=r=>{D.tim.terbit[tgl]={isi,by:r.by||(ME&&ME.name)||'',at:r.at||new Date().toISOString()};simpanLokal();render();if(!diam)toast('Jadwal '+fTgl(tgl,{weekday:'long'})+' diterbitkan ke HP karyawan')};
+ try{jadi(await kjPost('terbit',{tgl,isi},60000))}
+ catch(e){if(e.waktu){/* server lambat: cek apakah sebenarnya sudah tersimpan, kalau belum kirim ulang sekali */
+   try{if(!diam)busy(1,'Server lambat — mengecek apakah sudah terbit…');const c=POSBAR.cred(),tm=await ambilTim(c),t=tm&&tm.terbit&&tm.terbit[tgl];
+    if(t&&JSON.stringify(t.isi)===JSON.stringify(isi))jadi(t);else{if(!diam)busy(1,'Belum masuk — mengirim ulang…');jadi(await kjPost('terbit',{tgl,isi},60000))}}
+   catch(e2){if(!diam)toast('Server tidak menjawab. Coba Terbitkan lagi sebentar lagi.',1)}}
+  else if(!diam)toast(/tidak dikenal/i.test(e.message)?'Server HRD belum diperbarui ke v13':e.message,1)}
+ finally{TERBIT_JALAN=false;if(!diam)busy(0);if(b)b.disabled=false}}
 /* sudah pernah diterbitkan: tiap kali Owner/Supervisor membuka dengan data lengkap, versi terbit ikut diperbarui otomatis */
 /* v16: jadwal hari ini juga diterbitkan otomatis untuk pertama kali (mulai 08.00, semua data lengkap), supaya HP staf memakai jalur cepat */
 async function terbitUlangOtomatis(){if(!BISA_TERBIT()||!SEGAR||!lengkap())return;const t=D.tim.terbit[J.tgl];
@@ -553,8 +562,12 @@ function tempelTambahan(tim,akt,tgl){const B=(akt||[]).filter(a=>a&&a.jenis==='b
   mine.filter(b=>!pakai.has(b.id)).filter(b=>{if(!lewat(b))return true;const kj=kerjaOf(b,akt);if(kj&&kj.st!=='tolak')return true;if(b.st==='aktif')YATIM.push(b.id);return false}).reverse().forEach(b=>k.tugas.unshift({src:'Tambahan',peran:k.peran,tambahan:1,apa:bersih(b.d.item),no:'',nama:'',pri:1,lbl:'TAMBAHAN',qty:1,
    det:'dari '+(b.oleh||'-')+(b.d.sop?' · SOP '+b.d.sop:'')+(String(b.d.tgl)<tgl?' · sejak '+fDl(b.d.tgl):''),kin:stKin(b,akt),kinId:b.id,kinAt:b.tgl,kerja:kerjaOf(b,akt),bersama:bersamaOf(b.d.item)}))})}
 const BOLEH=()=>SEGAR&&!STAF&&!!(D.tim&&D.tim.me&&(D.tim.me.beri||D.tim.me.gaji));
-async function kjPost(act,p){const c=POSBAR.cred();if(!c)throw new Error('Belum masuk');
- const j=await postJSON(API_KINERJA,{fn:'kinerja',tok:c.t,a:[act,Object.assign({ws:WS},p)]});if(!j.ok)throw new Error(j.error||'gagal');return j.data||{}}
+async function kjPost(act,p,batas){const c=POSBAR.cred();if(!c)throw new Error('Belum masuk');
+ /* v18: batas waktu — server yang tidak menjawab tidak membuat popup berputar selamanya */
+ const ac=typeof AbortController!=='undefined'?new AbortController():null,ms=batas||45000,tm=ac?setTimeout(()=>ac.abort(),ms):0;let r,j;
+ try{r=await fetch(API_KINERJA,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:'kinerja',tok:c.t,a:[act,Object.assign({ws:WS},p)]}),redirect:'follow',signal:ac?ac.signal:undefined});j=await r.json()}
+ catch(e){if(e&&e.name==='AbortError'){const x=new Error('Server belum menjawab setelah '+Math.round(ms/1000)+' detik.');x.waktu=1;throw x}throw new Error(e instanceof SyntaxError?'balasan server tidak dikenali':'server tidak bisa dihubungi')}finally{clearTimeout(tm)}
+ if(!j.ok)throw new Error(j.error||'gagal');return j.data||{}}
 /* beri 1 tugas ke beberapa orang: masing-masing mendapat salinan "(bersama …)" dan dihitung 1 tugas */
 async function beriKe(kids,item,tgl){const T=J.tim.filter(k=>kids.includes(k.id)),akt=D.tim.akt,ok=[];
  for(const k of T){const lain=T.filter(x=>x!==k).map(x=>x.nama),it=(item+(lain.length?' (bersama '+lain.join(', ')+')':'')).slice(0,160);
