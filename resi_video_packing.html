@@ -299,6 +299,10 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
             <div class="modal-box" style="border-color: #ff9800;">
                 <h3 style="color: #ff9800;">Perhatian</h3>
                 <p style="line-height: 1.6;">Resi telah berhasil direkam sebelumnya.<br>Bisa dicek di list<br>Silakan scan resi berikutnya</p>
+                <div class="cd-wrap">
+                    <div class="cd-text">Tertutup dalam <b id="dupCdNumVideo" style="color:#ff9800;">5</b> detik</div>
+                    <div class="cd-bar"><div id="dupCdFillVideo" style="background:#ff9800;"></div></div>
+                </div>
                 <button id="btnCloseDuplicateVideo" style="background-color: #ff9800;">Oke</button>
             </div>
         </div>
@@ -993,11 +997,38 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
 
     btnCloseModalVideo.addEventListener('click', closeModalVideo);
 
-    btnCloseDuplicateVideo.addEventListener('click', () => {
+    // Popup "Perhatian" (resi sudah direkam) juga tertutup sendiri setelah 5 detik.
+    // Resi yang sama diabaikan kamera beberapa detik setelahnya agar popup tidak muncul berulang.
+    const dupCdNumVideo = document.getElementById('dupCdNumVideo');
+    const dupCdFillVideo = document.getElementById('dupCdFillVideo');
+    let dupCdTimer = null, dupCdLeft = 0, lastDupCode = '', ignoreDupUntil = 0;
+
+    function closeDuplicateModalVideo() {
+        if (dupCdTimer) clearInterval(dupCdTimer);
+        dupCdTimer = null;
         duplicateModalOverlayVideo.classList.remove('show');
         pointingArrowVideo.style.display = 'none';
         isDuplicateAlertActive = false;
-    });
+        ignoreDupUntil = performance.now() + DONE_MODAL_SECONDS * 1000;
+    }
+
+    function startDuplicateCountdown() {
+        if (dupCdTimer) clearInterval(dupCdTimer);
+        dupCdLeft = DONE_MODAL_SECONDS;
+        dupCdNumVideo.textContent = dupCdLeft;
+        dupCdFillVideo.style.transition = 'none';
+        dupCdFillVideo.style.width = '100%';
+        void dupCdFillVideo.offsetWidth;
+        dupCdFillVideo.style.transition = `width ${DONE_MODAL_SECONDS}s linear`;
+        dupCdFillVideo.style.width = '0%';
+        dupCdTimer = setInterval(() => {
+            dupCdLeft--;
+            if (dupCdLeft <= 0) closeDuplicateModalVideo();
+            else dupCdNumVideo.textContent = dupCdLeft;
+        }, 1000);
+    }
+
+    btnCloseDuplicateVideo.addEventListener('click', closeDuplicateModalVideo);
 
     function clearHighlightsVideo() {
         const rows = tableBodyVideo.getElementsByTagName('tr');
@@ -1031,8 +1062,10 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
                 pointingArrowVideo.style.display = 'block';
             }, 200);
         }
+        lastDupCode = cleanCode(barcodeVal);
         duplicateModalOverlayVideo.classList.add('show');
         btnCloseDuplicateVideo.focus();
+        startDuplicateCountdown();
     }
 
     async function startVideoModule() {
@@ -1359,6 +1392,8 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
         lastRead = { text: '', count: 0, t: 0 };
 
         if (isDuplicateVideo(text)) {
+            // resi sama yang baru saja diperingatkan & masih di depan kamera: abaikan sebentar
+            if (cleanCode(text) === lastDupCode && performance.now() < ignoreDupUntil) return;
             handleDuplicateBarcodeVideo(text);
         } else {
             clearHighlightsVideo();
@@ -1536,9 +1571,27 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
         if (duplicateModalOverlayVideo.classList.contains('show')) {
             if (e.key === 'Escape' || e.code === 'Escape') {
                 e.preventDefault();
-                duplicateModalOverlayVideo.classList.remove('show');
-                pointingArrowVideo.style.display = 'none';
-                isDuplicateAlertActive = false;
+                closeDuplicateModalVideo();
+            } else if (e.code === 'Space') {
+                e.preventDefault();
+            } else if (e.key === 'Enter' || e.code === 'Enter' || e.code === 'NumpadEnter') {
+                e.preventDefault();
+                const scannedCode = scannerBuffer.trim();
+                scannerBuffer = "";
+                closeDuplicateModalVideo();
+                // Scanner tangan saat popup tampil: langsung proses resi berikutnya
+                if (scannedCode.length > 3 && !isRecording) {
+                    if (isDuplicateVideo(scannedCode)) {
+                        handleDuplicateBarcodeVideo(scannedCode);
+                    } else {
+                        clearHighlightsVideo();
+                        triggerRecordingVideo(scannedCode);
+                    }
+                }
+            } else if (e.key.length === 1) {
+                scannerBuffer += e.key;
+                clearTimeout(scannerTimer);
+                scannerTimer = setTimeout(() => { scannerBuffer = ""; }, 100);
             }
             return;
         }
