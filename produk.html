@@ -175,6 +175,33 @@ html[data-theme="light"] .hd4 .hrz:hover::after{background:#6b7a00}
 }
 html[data-theme="light"] #pgrid[data-v=d] .kd-h{background-color:#d5d5cb}
 </style>
+<style id="edw-css">
+/* ===== Edit produk: kelompok per warna ===== */
+#edc .emb{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 10px;margin:0 0 10px;background:var(--card);padding:10px 12px;border:1px dashed var(--line);border-radius:12px}
+#edc .emb .emt{align-self:center;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--acc);margin-right:4px}
+#edc .emb label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--muted);font-weight:600}
+#edc .emb select,#edc .emb input{min-width:0;width:140px}#edc .emq{display:flex;gap:4px}#edc .emq select{width:84px}#edc .emq input{width:110px}
+#edc .cgw{display:flex;flex-direction:column;gap:12px;padding:2px}
+#edc .cg{border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:color-mix(in srgb,var(--card),var(--text) 3%)}
+#edc .cgh{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#edc .cgh .thumb{width:58px;height:58px;flex:none}
+#edc .cgi{display:flex;flex-direction:column;gap:2px;flex:1 1 180px;min-width:150px}
+#edc .cgn{font-weight:700;font-size:18px;letter-spacing:.02em;border-color:color-mix(in srgb,var(--acc) 45%,var(--line))}
+#edc .cgi small{color:var(--muted)}#edc .cgi small b{color:var(--text)}
+#edc .cgp{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--muted);font-weight:600}#edc .cgp input{width:120px}
+#edc .cga{display:flex;gap:6px;align-items:center;margin-left:auto}#edc .cga .btn,#edc .sza .btn{padding:4px 10px}
+#edc .cga .x,#edc .sza .x{width:34px;padding:0}
+#edc .szr{display:grid;grid-template-columns:minmax(110px,1.1fr) minmax(150px,1.4fr) minmax(130px,1.1fr) minmax(80px,.7fr) auto;gap:8px;align-items:center;margin-top:6px;padding-left:70px}
+#edc .szh{color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-top:10px}
+#edc .szr input{width:100%;min-width:0}#edc .sza{display:flex;gap:6px;justify-content:flex-end}
+#edc .szp{position:relative;display:block}#edc .szp.kh input{border-color:var(--acc);padding-right:78px}
+#edc .khb{position:absolute;right:5px;top:50%;transform:translateY(-50%);border:0;border-radius:999px;background:var(--acc);color:var(--acc-t);font-size:11px;font-weight:700;padding:2px 8px;cursor:pointer}
+#edc .cg.cl{padding-bottom:10px}
+@media (min-width:761px){#edc .emb{position:sticky;top:0;z-index:2;box-shadow:0 10px 14px -12px rgba(0,0,0,.9)}}
+@media (max-width:760px){#edc .szr{padding-left:0;grid-template-columns:1fr 1fr;gap:6px}#edc .szh{display:none}
+ #edc .szr{border-top:1px solid var(--line);padding-top:8px}#edc .szr input[aria-label=Ukuran]{font-weight:700}
+ #edc .cga{margin-left:0;width:100%;justify-content:flex-end}#edc .emb select,#edc .emb input{width:120px}}
+</style>
 <style id="pv-css">
 /* ===== Katalog: opsi view (ukuran thumbnail + Details). Dibatasi ke #pgrid supaya tidak terpengaruh pilihan view Kasir ===== */
 #pgrid[data-v=l]{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}#pgrid[data-v=l] .p img{height:210px}
@@ -267,9 +294,59 @@ html[data-theme="light"] .kbar.on{background:#f3ffc9!important;border-bottom-col
  const addForm=()=>`<div>
  <div class="form"><input id="n" placeholder="Nama (cth: Kaos Polos)"><input id="c" placeholder="Kategori" list="cl"><datalist id="cl">${cats().slice(1).map(c=>`<option value="${esc(c)}">`).join('')}</datalist><input id="pr" type="text" inputmode="numeric" data-n placeholder="Harga dasar"><input id="co" placeholder="Warna, pisahkan koma (opsional)"><input id="sz" placeholder="Ukuran, cth: S,M,L,XL (opsional)"><button class="btn" onclick="addP()">Buat produk dan varian</button></div>
  <p class="muted" style="margin:0 0 8px">Setiap kombinasi warna dan ukuran menjadi satu varian dengan foto, barcode, harga, dan stok sendiri. Barcode varian baru otomatis sama dengan ID varian.</p></div>`;
- const pEd=p=>`<div><div class="form"><input value="${esc(p.name)}" onchange="updP(${p.id},'name',this.value)" aria-label="Nama produk"><input value="${esc(p.cat)}" onchange="updP(${p.id},'cat',this.value)" aria-label="Kategori"><input type="text" inputmode="numeric" data-n value="${p.price}" onchange="updP(${p.id},'price',+this.value)" aria-label="Harga dasar"><button class="btn sec" onclick="addVar(${p.id})">+ Varian</button><button class="btn sec" onclick="printBC(${p.id})">Cetak semua label</button></div>
- <div class="scroll"><table><tr><th>Foto</th><th>Warna</th><th>Ukuran</th><th>Barcode</th><th>Harga (kosong = dasar)</th><th>Stok</th><th></th></tr>
- ${p.variants.map(v=>`<tr><td><label class="thumb" title="Klik untuk mengganti foto">${v.img?`<img src="${v.img}" alt="">`:'+ Foto'}<input type="file" accept="image/*" hidden onchange="setImg(${v.id},this)"></label>${v.img?`<button class="lnk" onclick="delImg(${v.id})">Hapus foto</button>`:''}</td><td><input value="${esc(v.color)}" onchange="updV(${v.id},'color',this.value)"></td><td><input value="${esc(v.size)}" onchange="updV(${v.id},'size',this.value)"></td><td><input value="${esc(v.barcode||'')}" placeholder="${v.id}" onchange="setBC(${v.id},this.value)"></td><td><input type="text" inputmode="numeric" data-n value="${v.price||''}" placeholder="${nf(p.price)}" onchange="updV(${v.id},'price',+this.value)"></td><td><input type="text" inputmode="numeric" data-n value="${v.stock}" onchange="updV(${v.id},'stock',+this.value)"></td><td style="white-space:nowrap"><button class="btn sec" style="padding:4px 8px;margin-right:4px" onclick="printBC(${p.id},${v.id})">Cetak label</button><button class="x" style="width:34px;padding:0" title="Hapus varian" onclick="delV(${v.id})" aria-label="Hapus varian"><span class="ms" style="font-size:18px" aria-hidden="true">delete</span></button></td></tr>`).join('')}</table></div></div>`;
+ /* ---------- EDIT PRODUK: dikelompokkan per warna, ukuran di bawahnya ----------
+   Foto & harga warna berlaku untuk semua ukuran di warna itu. Ukuran yang harganya diubah sendiri
+   ditandai "khusus" dan tidak ikut saat harga warna diubah. Ubah massal di atas (warna × ukuran). */
+ const ckey=c=>String(c||'').trim().replace(/\s+/g,' ').toLowerCase();
+ const SZB=['xxs','xs','s','m','l','xl','xxl','xxxl','xxxxl'];
+ function szRank(s){let t=String(s||'').toLowerCase();const g=/kid|anak/.test(t)?0:/dewasa/.test(t)?1:2;
+  t=t.replace(/kids?|anak|dewasa/g,'').replace(/\s+/g,'').replace(/^(\d)xl$/,(m,n)=>'x'.repeat(+n)+'l');
+  const b=SZB.indexOf(t),n=parseFloat(t);return[g,b>=0?b:(isNaN(n)?99:50+n)]}
+ const szCmp=(a,b)=>{const x=szRank(a.size),y=szRank(b.size);return x[0]-y[0]||x[1]-y[1]};
+ function cGroups(p){const m=new Map();p.variants.forEach((v,i)=>{const k=ckey(v.color);if(!m.has(k))m.set(k,{k,name:v.color||'',vs:[]});m.get(k).vs.push(v)});
+  const G=[...m.values()];G.forEach(g=>{g.vs=g.vs.map((v,i)=>[v,i]).sort((a,b)=>szCmp(a[0],b[0])||a[1]-b[1]).map(x=>x[0]);
+   const c={};g.vs.forEach(v=>c[v.price||0]=(c[v.price||0]||0)+1);let best=g.vs[0]?(g.vs[0].price||0):0;g.vs.forEach(v=>{if(c[v.price||0]>c[best])best=v.price||0});g.cp=best;
+   g.img=(g.vs.find(v=>v.img)||{}).img||null;g.st=g.vs.reduce((a,v)=>a+(v.stock>=9999?0:v.stock),0)});return G}
+ const gOf=(pid,gi)=>{const p=S.products.find(x=>x.id===pid);return p?{p,g:cGroups(p)[gi]}:{}};
+ let EDX=new Set(),EM={c:'',s:'',h:'',m:'set',q:''},EDF='';
+ function emSizes(p){const m=new Map();p.variants.forEach(v=>{const k=ckey(v.size);if(k&&!m.has(k))m.set(k,v)});return[...m.entries()].sort((a,b)=>szCmp(a[1],b[1])).map(([k,v])=>[k,v.size])}
+ const pEd=p=>{const G=cGroups(p),hasK=p.variants.some(v=>szRank(v.size)[0]===0),hasD=p.variants.some(v=>szRank(v.size)[0]===1);
+  return `<div><div class="form"><input value="${esc(p.name)}" onchange="updP(${p.id},'name',this.value)" aria-label="Nama produk"><input value="${esc(p.cat)}" onchange="updP(${p.id},'cat',this.value)" aria-label="Kategori"><input type="text" inputmode="numeric" data-n value="${p.price}" onchange="updP(${p.id},'price',+this.value);edRe()" aria-label="Harga dasar" title="Harga dasar"><button class="btn sec" onclick="addCol(${p.id})">+ Warna</button><button class="btn sec" onclick="printBC(${p.id})">Cetak semua label</button></div>
+ <div class="scroll"><div class="emb"><b class="emt">Ubah massal</b>
+  <label>Warna<select onchange="EM.c=this.value"><option value="">Semua</option>${G.map(g=>`<option value="${esc(g.k)}" ${EM.c===g.k?'selected':''}>${esc(g.name||'Tanpa warna')}</option>`).join('')}</select></label>
+  <label>Ukuran<select onchange="EM.s=this.value"><option value="">Semua</option>${hasK?`<option value="@k" ${EM.s==='@k'?'selected':''}>Semua Kids</option>`:''}${hasD?`<option value="@d" ${EM.s==='@d'?'selected':''}>Semua Dewasa</option>`:''}${emSizes(p).map(([k,n])=>`<option value="${esc(k)}" ${EM.s===k?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
+  <label>Harga<input type="text" inputmode="numeric" data-n value="${esc(EM.h)}" placeholder="tidak diubah" oninput="EM.h=this.value"></label>
+  <label>Stok<span class="emq"><select onchange="EM.m=this.value" aria-label="Cara ubah stok"><option value="set" ${EM.m==='set'?'selected':''}>Set</option><option value="add" ${EM.m==='add'?'selected':''}>Tambah</option></select><input type="text" inputmode="numeric" data-n value="${esc(EM.q)}" placeholder="tidak diubah" oninput="EM.q=this.value"></span></label>
+  <button class="btn" onclick="emApply(${p.id})">Terapkan</button></div><div class="cgw">${G.map((g,gi)=>{const cl=EDX.has(g.k);return `<section class="cg${cl?' cl':''}">
+  <div class="cgh"><label class="thumb" title="Foto warna ${esc(g.name)} (berlaku untuk semua ukuran)">${g.img?`<img src="${g.img}" alt="">`:'+ Foto'}<input type="file" accept="image/*" hidden onchange="setImgC(${p.id},${gi},this)"></label>
+   <div class="cgi"><input class="cgn" data-f="gn:${esc(g.k)}" value="${esc(g.name)}" placeholder="Nama warna" onchange="renC(${p.id},${gi},this.value)" aria-label="Nama warna"><small>${g.vs.length} ukuran · total stok <b>${nf(g.st)}</b>${g.img?` · <button class="lnk" onclick="delImgC(${p.id},${gi})">Hapus foto</button>`:''}</small></div>
+   <label class="cgp"><small>Harga warna</small><input type="text" inputmode="numeric" data-n value="${g.cp||''}" placeholder="${nf(p.price)}" onchange="setCP(${p.id},${gi},+this.value||0)"></label>
+   <span class="cga"><button class="btn sec" onclick="addSz(${p.id},${gi})" title="Tambah ukuran">+ Ukuran</button><button class="btn sec" onclick="printBC(${p.id},null,${gi})" title="Cetak label warna ini">${MS('print',18)}</button><button class="x" title="Hapus warna" aria-label="Hapus warna" onclick="delC(${p.id},${gi})">${MS('delete',18)}</button><button class="x" title="${cl?'Buka':'Lipat'}" aria-label="${cl?'Buka':'Lipat'}" onclick="togC(${p.id},${gi})">${MS(cl?'expand_more':'expand_less',20)}</button></span></div>
+  ${cl?'':`<div class="szr szh"><span>Ukuran</span><span>Barcode</span><span>Harga</span><span>Stok</span><span></span></div>${g.vs.map(v=>{const kh=(v.price||0)!==g.cp;return `<div class="szr"><input data-f="v${v.id}s" value="${esc(v.size)}" placeholder="Ukuran" aria-label="Ukuran" onchange="edV(${v.id},'size',this.value)"><input data-f="v${v.id}b" value="${esc(v.barcode||'')}" placeholder="${v.id}" aria-label="Barcode" onchange="setBC(${v.id},this.value)"><span class="szp${kh?' kh':''}"><input data-f="v${v.id}h" type="text" inputmode="numeric" data-n value="${v.price||''}" placeholder="${nf(g.cp||p.price)}" aria-label="Harga" onchange="edV(${v.id},'price',+this.value||0)">${kh?`<button class="khb" title="Harga khusus — klik untuk ikut harga warna" onclick="edV(${v.id},'price',${g.cp})">khusus ↺</button>`:''}</span><input data-f="v${v.id}q" type="text" inputmode="numeric" data-n value="${v.stock}" aria-label="Stok" onchange="edV(${v.id},'stock',+this.value||0)"><span class="sza"><button class="btn sec" onclick="printBC(${p.id},${v.id})" title="Cetak label">${MS('print',18)}</button><button class="x" title="Hapus ukuran" aria-label="Hapus ukuran" onclick="delV(${v.id})">${MS('delete',18)}</button></span></div>`}).join('')}`}</section>`}).join('')}</div></div></div>`};
+ /* render ulang popup saja, posisi scroll dan fokus isian tetap */
+ function edRe(){setTimeout(()=>{const f=document.querySelector('#edc .fs'),y=f?f.scrollTop:0,a=document.activeElement,af=EDF||(a&&a.dataset?a.dataset.f:'');EDF='';
+  edShow();const g=document.querySelector('#edc .fs');if(g)g.scrollTop=y;if(af){const e=[...document.querySelectorAll('#edc [data-f]')].find(x=>x.dataset.f===af);if(e){e.focus();if(e.select)e.select()}}},0)}
+ function edV(id,k,val){updV(id,k,val);edRe()}
+ function renC(pid,gi,val){const{g}=gOf(pid,gi);if(!g)return;val=val.trim().replace(/\s+/g,' ');if(!val){alert('Nama warna tidak boleh kosong.');edRe();return}g.vs.forEach(v=>v.color=val);if(EDX.delete(g.k))EDX.add(ckey(val));save();edRe()}
+ function setCP(pid,gi,val){const{g}=gOf(pid,gi);if(!g)return;const o=g.cp;g.vs.forEach(v=>{if((v.price||0)===o)v.price=val});save();edRe()}
+ function togC(pid,gi){const{g}=gOf(pid,gi);if(!g)return;const k=g.k;EDX.has(k)?EDX.delete(k):EDX.add(k);edRe()}
+ function addSz(pid,gi){const{p,g}=gOf(pid,gi);if(!g)return;const id=nid();p.variants.push({id,color:g.name,size:'',barcode:String(id),img:g.img,stock:0,price:g.cp});EDX.delete(g.k);EDF='v'+id+'s';save();edRe()}
+ function addCol(pid){const p=S.products.find(x=>x.id===pid);if(!p)return;const G=cGroups(p);let n='Warna baru',i=2;while(G.some(g=>g.k===ckey(n)))n='Warna baru '+(i++);
+  const sz=G[0]?G[0].vs.map(v=>v.size):[''];sz.forEach(s=>{const id=nid();p.variants.push({id,color:n,size:s,barcode:String(id),img:null,stock:0,price:0})});EDF='gn:'+ckey(n);save();edRe()}
+ async function delC(pid,gi){const{p,g}=gOf(pid,gi);if(!g)return;if(g.vs.length>=p.variants.length){alert('Produk harus punya minimal satu warna. Hapus produknya jika tidak dipakai.');return}
+  if(!(await askC('Hapus warna '+(g.name||'tanpa nama')+' beserta '+g.vs.length+' ukurannya?','Hapus warna')))return;
+  g.vs.forEach(v=>logS({p,v},'Hapus',v.stock,0,'Warna dihapus'));const ids=new Set(g.vs.map(v=>v.id));p.variants=p.variants.filter(v=>!ids.has(v.id));save();edRe()}
+ function imgSmall(f,cb){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{let m=640,u='';for(let t=0;t<8;t++){const s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);for(const q of[.8,.7,.6,.5]){u=c.toDataURL('image/jpeg',q);if(u.length<=45000)break}if(u.length<=45000)break;m=Math.round(m*.85)}cb(u)};im.src=r.result};r.readAsDataURL(f)}
+ function setImgC(pid,gi,inp){const f=inp.files[0],{g}=gOf(pid,gi);if(!f||!g)return;imgSmall(f,u=>{g.vs.forEach(v=>v.img=u);save();edRe()})}
+ async function delImgC(pid,gi){const{g}=gOf(pid,gi);if(!g)return;if(await askC('Hapus foto warna '+(g.name||'ini')+'?')){g.vs.forEach(v=>v.img=null);save();edRe()}}
+ async function emApply(pid){const p=S.products.find(x=>x.id===pid);if(!p)return;const h=String(EM.h).replace(/\D/g,''),q=String(EM.q).replace(/\D/g,'');
+  if(h===''&&q===''){alert('Isi harga dan/atau stok yang akan diterapkan.');return}
+  const T=p.variants.filter(v=>(!EM.c||ckey(v.color)===EM.c)&&(!EM.s||(EM.s==='@k'?szRank(v.size)[0]===0:EM.s==='@d'?szRank(v.size)[0]===1:ckey(v.size)===EM.s)));
+  if(!T.length){alert('Tidak ada ukuran yang cocok dengan pilihan warna dan ukuran.');return}
+  const ds=[h!==''?'harga jadi '+rp(+h):'',q!==''?(EM.m==='add'?'stok ditambah '+nf(+q):'stok jadi '+nf(+q)):''].filter(Boolean).join(' dan ');
+  if(!(await uiConfirm(T.length+' ukuran akan diubah: '+ds+'.','Terapkan')))return;
+  T.forEach(v=>{if(h!=='')v.price=+h;if(q!==''){const b=v.stock,a=EM.m==='add'?b+(+q):+q;if(b>=9999)return;v.stock=a;if(a!==b)logS({p,v},'Ubah',b,a,'Ubah massal di menu Produk')}});
+  EM.h='';EM.q='';save();edRe()}
 let ed=null,addOpen=false,pfq='',pfc='Semua';
 /* ---------- OPSI VIEW KATALOG (View Option): Large / Medium / Small thumbnails, Details ----------
    Disimpan terpisah dari Kasir (kunci positif_pv), jadi ubah view di Katalog tidak mengubah Kasir. */
@@ -336,7 +413,7 @@ function pgrid(){const ql=pfq.toLowerCase(),l=S.products.filter(p=>(pfc==='Semua
  g.innerHTML=l.length?l.map(p=>{const im=(p.variants.find(v=>v.img)||{}).img,iv=(p.variants.find(v=>v.img)||{}).id,st=p.variants.reduce((a,v)=>a+v.stock,0),n=p.variants.length,pr=p.variants.map(v=>vp(p,v)),lo=pr.length?Math.min(...pr):p.price;
   return `<button class="p" onclick="edP(${p.id})">${im?`<img src="${im}" alt="">`+zb(p.id,iv):''}<b>${esc(p.name)}</b><small>${n>1?n+' varian, ':''}${st>=9999?'jasa':'stok '+st}</small><span class="num">${pr.length&&Math.max(...pr)!==lo?'mulai ':''}${rp(lo)}</span></button>`}).join(''):'<p class="muted">Produk tidak ditemukan.</p>'}
 const _pgrid=pgrid;pgrid=function(){_pgrid();kbUpd()};
-function edP(id){DR={snap:JSON.stringify(S.products.find(p=>p.id===id)),log:(S.log||[]).slice()};ed=id;edShow()}
+function edP(id){EM={c:'',s:'',h:'',m:'set',q:''};EDX=new Set();DR={snap:JSON.stringify(S.products.find(p=>p.id===id)),log:(S.log||[]).slice()};ed=id;edShow()}
 async function edClose(){if(DR){const i=S.products.findIndex(x=>x.id===ed);if(i>=0&&JSON.stringify(S.products[i])!==DR.snap){if(!(await askC('Buang perubahan yang belum disimpan?','Buang')))return;S.products[i]=JSON.parse(DR.snap);S.log=DR.log}}DR=null;ed=null;addOpen=false;vProduk()}
 function edSave(){DR=null;save();ed=null;addOpen=false;vProduk()}
 function edShow(){const m=$('ed');if(!m)return;if(addOpen){$('edc').innerHTML='<div class="row fn" style="margin-top:0"><h2 style="margin:0;font-size:24px">Tambah produk</h2><button class="btn sec" onclick="addOpen=false;vProduk()">Tutup</button></div><div class="fs">'+addForm()+'</div>';m.classList.add('on');return}const p=S.products.find(x=>x.id===ed);if(!p){ed=null;m.classList.remove('on');return}
@@ -556,7 +633,7 @@ let PB={pid:null,q:{},size:'50x30',price:true,single:false,only:null};try{Object
 async function delImg(id){if(await askC('Hapus foto varian ini?')){findV(id).v.img=null;save();render()}}
 function fillBC(pid){let n=0;S.products.forEach(p=>{if(pid&&p.id!==pid)return;p.variants.forEach(v=>{if(!v.barcode){v.barcode=String(v.id);n++}})});
  if(!n){alert('Semua barcode sudah terisi.');return}save();render();alert(n+' barcode diisi sesuai ID varian.')}
-function printBC(pid,vid){const p=S.products.find(x=>x.id===pid);PB.pid=pid;PB.only=vid||null;PB.q={};p.variants.forEach(v=>PB.q[v.id]=vid?(v.id===vid?1:0):1);renderPm();$('pm').classList.add('on')}
+function printBC(pid,vid,gi){const p=S.products.find(x=>x.id===pid);PB.pid=pid;PB.only=vid||null;PB.col=null;if(gi!=null){const g=cGroups(p)[gi];if(g)PB.col=new Set(g.vs.map(v=>v.id))}PB.q={};p.variants.forEach(v=>PB.q[v.id]=vid?(v.id===vid?1:0):PB.col?(PB.col.has(v.id)?1:0):1);renderPm();$('pm').classList.add('on')}
 function closePm(){$('pm').classList.remove('on')}
 function renderPm(){
  const p=S.products.find(x=>x.id===PB.pid);if(!p)return;
@@ -564,9 +641,9 @@ function renderPm(){
  <div class="form"><select onchange="PB.size=this.value">${[['40x25','Label 40 x 25 mm'],['50x30','Label 50 x 30 mm'],['60x40','Label 60 x 40 mm']].map(o=>`<option value="${o[0]}" ${PB.size===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select>
  <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" ${PB.price?'checked':''} onchange="PB.price=this.checked"> Tampilkan harga</label>
  <label style="display:flex;align-items:center;gap:6px"><input type="checkbox" ${PB.single?'checked':''} onchange="PB.single=this.checked"> Satu label per halaman (printer stiker)</label></div>
- <div class="scroll"><table><tr><th>Varian</th><th>Barcode</th><th>Stok</th><th>Jumlah label</th></tr>${p.variants.filter(v=>!PB.only||v.id===PB.only).map(v=>`<tr><td>${esc(vl(v))}</td><td><small>${esc(bcv(v))}</small></td><td>${v.stock>=9999?'jasa':nf(v.stock)}</td><td><input type="text" inputmode="numeric" data-n min="0" value="${PB.q[v.id]||0}" style="width:90px" onchange="PB.q[${v.id}]=Math.max(0,+this.value||0)"></td></tr>`).join('')}</table></div>
+ <div class="scroll"><table><tr><th>Varian</th><th>Barcode</th><th>Stok</th><th>Jumlah label</th></tr>${p.variants.filter(v=>(!PB.only||v.id===PB.only)&&(!PB.col||PB.col.has(v.id))).map(v=>`<tr><td>${esc(vl(v))}</td><td><small>${esc(bcv(v))}</small></td><td>${v.stock>=9999?'jasa':nf(v.stock)}</td><td><input type="text" inputmode="numeric" data-n min="0" value="${PB.q[v.id]||0}" style="width:90px" onchange="PB.q[${v.id}]=Math.max(0,+this.value||0)"></td></tr>`).join('')}</table></div>
  <div class="row" style="flex-wrap:wrap"><span>${PB.only?'':'<button class="btn sec" onclick="pbAll(1)">Semua 1</button> <button class="btn sec" onclick="pbAll(0)">Sesuai stok</button>'}</span><span><button class="btn sec" onclick="closePm()">Batal</button> <button class="btn" onclick="doPrint()">Cetak</button></span></div>`}
-function pbAll(m){const p=S.products.find(x=>x.id===PB.pid);p.variants.forEach(v=>PB.q[v.id]=m?1:(v.stock>=9999?1:Math.min(v.stock,500)));renderPm()}
+function pbAll(m){const p=S.products.find(x=>x.id===PB.pid);p.variants.forEach(v=>PB.q[v.id]=PB.col&&!PB.col.has(v.id)?0:m?1:(v.stock>=9999?1:Math.min(v.stock,500)));renderPm()}
 function doPrint(){
  if(!window.JsBarcode){alert('Pustaka barcode belum termuat. Periksa koneksi internet lalu muat ulang halaman.');return}
  const p=S.products.find(x=>x.id===PB.pid),[w,h]=PB.size.split('x').map(Number);let html='',n=0;const tot=p.variants.reduce((a,v)=>a+(PB.q[v.id]||0),0);if(tot>500){alert('Maksimal 500 label sekali cetak. Sekarang '+tot+' label, kurangi jumlahnya.');return}try{localStorage.setItem('positif_pb',JSON.stringify({size:PB.size,price:PB.price,single:PB.single}))}catch(e){}
