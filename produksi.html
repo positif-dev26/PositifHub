@@ -153,7 +153,7 @@ td .sch{font-size:12px;padding:1px 8px}
 .vr .vx{grid-column:1/-1;font-size:12px;color:var(--muted);margin-top:-4px}.vr .vx.bad{color:#ff8a80}
 .vr .vq{color:var(--sc,inherit)}
 @media(min-width:1000px){
- #pbody .sbs.kb{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;align-items:stretch!important;height:calc(100vh - var(--hh,52px) - var(--kh,0px) - 34px);height:calc(100dvh - var(--hh,52px) - var(--kh,0px) - 34px);min-height:420px}
+ #pbody .sbs.kb{display:grid!important;grid-template-columns:repeat(var(--nc,6),minmax(0,1fr));gap:10px;align-items:stretch!important;height:calc(100vh - var(--hh,52px) - var(--kh,0px) - 34px);height:calc(100dvh - var(--hh,52px) - var(--kh,0px) - 34px);min-height:420px}
  .kb .sb{min-height:0;padding:10px 8px;gap:8px;border-radius:16px;overflow:hidden}
  .kb .sbh{gap:8px;padding:0 2px;align-items:flex-start}.kb .sbt{display:flex;flex-direction:column}.kb .sbt b{display:block;width:100%}.kb .sbi{display:none}.kb .sbn{display:none}.kb .sbg{display:inline-block;font-size:21px;vertical-align:-5px;margin-right:6px;color:var(--sc)}
  .kb .sbh b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kb .sbh small{font-size:12px}
@@ -543,13 +543,14 @@ const wdDef=()=>{const g=GL();return((g.find(x=>/wonodadi/i.test(x.name))||g[0])
 function mkAsal(j){if(j.asal)return j.asal;const g=GL(),H=(j.hist||[]).slice().reverse();for(const h of H){const m=String(h.note||'').match(/asal ([^\u00b7]+)/i);if(m){const n=m[1].trim().toLowerCase(),x=g.find(w=>String(w.name).toLowerCase()===n);if(x)return x.id}}return wdDef()}
 const effLoc=j=>{const l=jloc(j);return isMk(l)?mkAsal(j):l},pgHas=j=>{if(pg==='Semua'||rcBer(j))return true;const l=jloc(j);return l===pg||(isMk(l)&&mkAsal(j)===pg)};
 /* Produksi Jersey: Rencana & Cetak vendor = data bersama Kedawung–Wonodadi (tidak difilter workshop).
+   Produksi Kaos (v19): Rencana juga bersama; pindah Rencana → Cutting bawaan ke Wonodadi (bisa diganti), asal = workshop rencana.
    Workshop baru ditentukan saat diterima dari vendor (bawaan Kedawung, bisa diganti). Asal rencana dicatat di riwayat: "Dibuat di …". */
-const rcBer=j=>j.stage==='cetak'&&j.lini!=='kaos'&&LN()!=='kaos',shrSt=s=>LN()!=='kaos'&&(s==='rencana'||s==='cetak');
+const rcBer=j=>j.stage==='cetak'&&(LN()==='kaos'?(j.lini==='kaos'&&+j.rc===1):(j.lini!=='kaos')),shrSt=s=>s==='rencana'||(LN()!=='kaos'&&s==='cetak');
 const kdDef=()=>{const g=GL();return((g.find(x=>/kedawung/i.test(x.name))||g[0])||{}).id||''};
 const rcTg=G=>{const L=[...new Set(G.parts.map(p=>p.j.loc).filter(Boolean))];return L.length===1?gres(L[0]):kdDef()};
 const rcAsal=j=>{const h=(j.hist||[])[0]||{},m=String(h.note||'').match(/Dibuat di ([^·]+)/);return{by:h.by||'',ws:m?m[1].trim():''}};
 const RCSK='pos_rcSeen',rcSeen=()=>{try{return JSON.parse(localStorage.getItem(RCSK)||'[]')}catch(e){return[]}};
-const rcBaru=j=>{if(ROLE!=='owner'||stg(j)!=='rencana')return false;const a=rcAsal(j);return!!a.ws&&!/kedawung/i.test(a.ws)&&!rcSeen().includes(j.id)};
+const rcBaru=j=>{if(ROLE!=='owner'||stg(j)!=='rencana')return false;const a=rcAsal(j),ws=a.ws||(j.lini==='kaos'&&j.loc?gname(j.loc):'');return!!ws&&!/kedawung/i.test(ws)&&!rcSeen().includes(j.id)};
 function rcLihat(G){if(ROLE!=='owner'||!G||G.st!=='rencana')return;const L=rcSeen(),n=G.parts.map(p=>p.j.id).filter(id=>!L.includes(id));if(!n.length)return;try{localStorage.setItem(RCSK,JSON.stringify(L.concat(n).slice(-500)))}catch(e){}document.querySelectorAll('.rcb').forEach(b=>{if(b.dataset.k===G.k)b.remove()})}
 const ymd=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
 const realJ=()=>(S.jobs||[]).filter(j=>j.stage!=='cfg');
@@ -818,7 +819,9 @@ function flowView(){wsApply();sbbKick(()=>{});const STF=isStf();if(isAdm&&!pjhTr
  const box=(s,ix)=>{const L=all.filter(g=>g.st===s),tot=L.reduce((a,g)=>a+g.qty,0),by={},nw=L.filter(g=>W[g.k].lv===2).length;
   L.forEach(g=>{const n=splitN(g.name);(by[n.b]=by[n.b]||[]).push({g,s:n.s})});
   const names=Object.keys(by).sort((a,b)=>a.localeCompare(b,'id'));
-  const ext=g=>{if(s==='rencana'){const r=sesV(g.vid);return '<span class="vx">dipesan '+fds(ymd(g.date))+(g.due?' · butuh '+fds(g.due):'')+(r?' · '+sesTx(g.qty,r):'')+(()=>{const a=[...new Set(g.parts.map(p=>{const o=rcAsal(p.j);return o.ws?(o.by?o.by+' · ':'')+o.ws:''}).filter(Boolean))];return a.length?' · oleh '+esc(a.join(', ')):''})()+'</span>'}if(s==='cetak'||s==='rencana'){const kq=kkOf(g);if(kq.length)return '<span class="vx kkx">Cetak sebagian: '+esc(kkSum(kq))+'</span>'}if(s==='cetak'&&g.es)return '<span class="vx'+(W[g.k].lv===2?' bad':'')+'">sampai ± '+fds(g.es)+'</span>';
+  const dtl=g=>{if(s!=='cutting'&&s!=='jahit'&&s!=='finishing')return '';const n=ndays(g.date),beda=new Set(g.parts.map(p=>ymd(lastH(p.j).date))).size>1;return '<span class="vx dtx">'+(beda?'sejak ':'masuk ')+fds(ymd(g.date))+' · '+(n<1?'hari ini':n+' hari')+'</span>'};
+  const ext=g=>ext0(g)+dtl(g);
+  const ext0=g=>{if(s==='rencana'){const r=sesV(g.vid);return '<span class="vx">dipesan '+fds(ymd(g.date))+(g.due?' · butuh '+fds(g.due):'')+(r?' · '+sesTx(g.qty,r):'')+(()=>{const a=[...new Set(g.parts.map(p=>{const o=rcAsal(p.j);return o.ws?(o.by?o.by+' · ':'')+o.ws:''}).filter(Boolean))];return a.length?' · oleh '+esc(a.join(', ')):''})()+'</span>'}if(s==='cetak'||s==='rencana'){const kq=kkOf(g);if(kq.length)return '<span class="vx kkx">Cetak sebagian: '+esc(kkSum(kq))+'</span>'}if(s==='cetak'&&g.es)return '<span class="vx'+(W[g.k].lv===2?' bad':'')+'">sampai ± '+fds(g.es)+'</span>';
    if(s==='cutting'){const x=JH[g.vid+'|'+g.loc];return x?'<span class="vx jhx">Stok '+dz(g.qty)+' · sedang dijahit '+dz(x.q)+(x.n.length?' ('+esc(x.n.join(', '))+')':'')+'</span>':''}
    if(s==='jahit'&&isMk(g.loc))return '<span class="vx jhx">Dijahit di '+esc(gname(g.loc))+'</span>';
    if(s==='jahit'||s==='finishing'){const n=[...new Set(g.parts.map(p=>p.j.pj).filter(Boolean))];return n.length?'<span class="vx jhx">Dijahit: '+esc(n.join(', '))+'</span>':''}return ''};
@@ -827,7 +830,7 @@ function flowView(){wsApply();sbbKick(()=>{});const STF=isStf();if(isAdm&&!pjhTr
  const _sv={};document.querySelectorAll('#pbody .sbl').forEach(e=>{const s=e.closest('.sb');if(s)_sv[s.dataset.st]=e.scrollTop});
  const glx=gl.concat(mkList().map(m=>({id:m.id,name:'Makloon '+m.name}))),kao=LN()==='kaos',src1=kao?'rencana':'bahan';
  $('pbody').innerHTML='<div class="sk2"><div class="pbar'+(STF?' stf':'')+'">'+(glx.length>1&&!STF?'<select'+wsDis()+' onchange="pg=this.value;flowView()"><option value="Semua"'+(pg==='Semua'?' selected':'')+'>'+(kao?'Semua workshop & makloon':'Semua workshop')+'</option>'+glx.map(g=>'<option value="'+esc(g.id)+'"'+(g.id===pg?' selected':'')+'>'+esc(g.name)+'</option>').join('')+'</select>':'')+(STF?'':'<input id="pq" placeholder="Cari produk" value="'+esc(pq)+'" oninput="pfs(this.value)">')+(()=>{const hc=lkHabis(src1),hj=lkHabis('cutting');return (lkCanC()?'<button class="btn sec lkb lkc" onclick="printKerja(\''+src1+'\')" title="Lihat lembar kerja tim Cutting dari '+(kao?'rencana potong':'rak bahan')+'. Data diambil terbaru dulu.">'+MS('scissors')+'<span><b>Lembar Cutting</b><small>dari '+(kao?'rencana':'rak bahan')+(hc?' <i>'+hc+' habis</i>':'')+'</small></span></button>':'')+(lkCanJ()?'<button class="btn sec lkb lkj" onclick="printKerja(\'cutting\')" title="Lihat lembar kerja tim Jahit dari rak cutting. Data diambil terbaru dulu.">'+MS('jahit')+'<span><b>Lembar Jahit</b><small>dari rak cutting'+(hj?' <i>'+hj+' habis</i>':'')+'</small></span></button>':'')})()+(STF?'':(n2?'<span class="wb w2"><span class=mi>warning</span> '+n2+' tertahan / lewat tanggal</span>':'')+(n1?'<span class="wb w1">'+n1+' mendekati batas</span>':''))+'</div></div>'
- +'<div class="sbs kb">'+(()=>{const LL=LSTV(A0),V=stVisSet(LL);return (V?LL.filter(x=>V.has(x)):LL).map(box).join('')})()+'</div>';
+ +(()=>{const LL=LSTV(A0),V=stVisSet(LL),SL=V?LL.filter(x=>V.has(x)):LL;return '<div class="sbs kb" style="--nc:'+Math.max(1,SL.length)+'">'+SL.map(box).join('')+'</div>'})();
  document.querySelectorAll('#pbody .sb').forEach(s=>{const e=s.querySelector('.sbl');if(e&&_sv[s.dataset.st])e.scrollTop=_sv[s.dataset.st]});
  stk();kdInit();kbInit()}
 /* ---------- indikator kartu (HP): tampil saat scroll, memudar pelan saat diam ---------- */
@@ -952,6 +955,7 @@ function panel(G,W){if(G.st==='rencana'&&LN()!=='kaos')return panelR(G,W);
   +'<div id="sisa" class="muted"></div>'+kmPanel(G,k)
   +(npt?'<label class="ppl" for="pth">Pemotong <small class="muted">(wajib)</small></label><div class="pjw"><select id="pth" data-loc="'+esc(G.loc)+'"></select>'+(isAdm?'<button type="button" class="ib pjr" onclick="pjhSync(1)" title="Perbarui daftar dari data karyawan" aria-label="Perbarui daftar pemotong">'+LKI('refresh')+'</button>':'')+'</div>':'')
   +(npj&&pjAkun(G)?pjaH(G,k):'')+(npj&&!pjAkun(G)?'<label class="ppl" for="pjh">Unit jahit <small class="muted">(wajib)</small></label><div class="pjw"><select id="pjh" data-loc="'+esc(G.loc)+'"></select>'+(isAdm?'<button type="button" class="ib pjr" onclick="pjhSync(1)" title="Perbarui daftar dari data karyawan" aria-label="Perbarui daftar unit jahit">'+LKI('refresh')+'</button>':'')+'</div>':'')
+  +(G.st==='rencana'&&LN()==='kaos'&&GL().length>1?'<label class="ppl" for="tgr">Masuk ke workshop <small class="muted">(asal rencana: '+esc(gname(G.loc))+')</small></label><select id="tgr">'+GL().map(g=>'<option value="'+esc(g.id)+'"'+(g.id===wdDef()?' selected':'')+'>'+esc(g.name)+'</option>').join('')+'</select>':'')
   +'<input id="nt" placeholder="'+(jk?'Alasan pindah manual (wajib)':'Catatan (opsional)')+'" aria-label="Catatan" style="margin-top:8px">'+rjBox('Reject')
   +(isMk(G.loc)?'<label class="ppl" for="tg2">Diterima dari makloon di workshop</label><select id="tg2">'+GL().map(g=>'<option value="'+esc(g.id)+'">'+esc(g.name)+'</option>').join('')+'</select>':'')
   +'<button class="btn wide go" style="'+scv(nx)+'" onclick="padv(\''+k+'\')">'+(jk?'Pindah manual ke Finishing':nx==='selesai'?'Selesai: masuk stok POS':'Pindahkan ke '+STL[nx])+'</button>'
@@ -1117,7 +1121,7 @@ async function srvCall(list,msg){if(!(await chkSrv()))return false;busyW++;setSy
  try{await load(false)}catch(e){setSync('Gagal menyinkronkan',1)}return !err}
 /* pindah ke tahap berikutnya (termasuk terima dari vendor) + reject dengan alasan & tindak lanjut */
 async function padv(k){const G=groups().find(x=>x.k===k);if(!G)return;if(isV(G))return toast('Masih menyimpan, tunggu sebentar.',1);
- const cet=G.st==='cetak',d=vqty('dl','dp'),r=Math.floor(+$('rj').value)||0,by=cet?'':ME,nt=$('nt').value||'',ra0=(Math.floor(+$('rj').value)||0)>0?kkRea(G,$('ra').value):$('ra').value,rao=(($('rao')||{}).value||'').trim(),rt=$('rt').value,g=cet?$('tg').value:$('tg2')?$('tg2').value:G.st==='rencana'?G.loc:'';
+ const cet=G.st==='cetak',d=vqty('dl','dp'),r=Math.floor(+$('rj').value)||0,by=cet?'':ME,nt=$('nt').value||'',ra0=(Math.floor(+$('rj').value)||0)>0?kkRea(G,$('ra').value):$('ra').value,rao=(($('rao')||{}).value||'').trim(),rt=$('rt').value,g=cet?$('tg').value:$('tg2')?$('tg2').value:G.st==='rencana'?($('tgr')?$('tgr').value:G.loc):'';
  let ra=ra0;if(ra===null)return;if(pjNeed(G))return;const SQ=selQty(G),spjN=pjGrp(G).length?(ppPj||'Tanpa nama'):'';
  if(d+r<=0)return toast(cet?'Isi jumlah yang diterima atau reject.':'Isi jumlah yang sudah jadi atau reject.',1);if(d+r>SQ)return toast('Jumlah + reject melebihi jumlah'+(spjN?' '+spjN:'')+' ('+dz(SQ)+').',1);
  if(r>0&&!ra){$('ra').focus();return toast('Pilih alasan reject.',1)}
@@ -1129,7 +1133,7 @@ async function padv(k){const G=groups().find(x=>x.k===k);if(!G)return;if(isV(G))
  if(LN()==='kaos'&&G.st==='rencana'&&!SBB){try{await sbbLoad()}catch(e){}}if(kmOn(G)&&d>0&&!$('kmm')){ppOpen(k);return toast('Data kain sudah dimuat. Periksa pemakaian kain, lalu tekan lagi.',1)}
  let KM=null;if(kmOn(G)&&d>0){KM=await kmPrep(G);if(!KM)return}
  const rows=[[cet?'Diterima':'Jadi dipindah',d?dzf(d):'-']];if(spjN)rows.push(['Penjahit',esc(spjN)]);if(pj)rows.push([pjAkun(G)?'Dijahit oleh':'Unit jahit',esc(pj.nama)]);if(pt)rows.push(['Pemotong',esc(pt.nama)]);if(jkm)rows.push(['Pindah manual','tanpa setoran (tercatat di rekap unit)']);if(r)rows.push(['Reject',r+' pcs · '+esc(ra)],['Tindak lanjut',fix?(fix==='cetak'?'Cetak ulang di vendor':'Perbaiki di '+STL[fix]):'Buang / afkir']);
- rows.push(['Sisa di '+STL[G.st],dzf(G.qty-d-r)]);if(cet||$('tg2'))rows.push(['Masuk ke workshop',esc(gname(g))]);if(nt)rows.push(['Catatan',esc(nt)]);if(KM&&!KM.skip)rows.push(['Pemakaian kain',KM.tx]);
+ rows.push(['Sisa di '+STL[G.st],dzf(G.qty-d-r)]);if(cet||$('tg2')||$('tgr'))rows.push(['Masuk ke workshop',esc(gname(g))]);if(nt)rows.push(['Catatan',esc(nt)]);if(KM&&!KM.skip)rows.push(['Pemakaian kain',KM.tx]);
  if(!(await uiBox({title:cet?'Terima dari vendor?':'Pindahkan produk?',html:mvSum(G,rows,STL[G.st],nx==='selesai'?'Masuk stok POS':STL[nx],G.st,nx,cet?0:d),ok:'Ya, simpan',cancel:'Batal'})))return;
  if(!(await (kkJob(G)?needV(17):(pt||jkm)?needV(14):pj?needV(13):(G.st==='rencana'||isMk(G.loc))?needV(12):chkSrv())))return;if(KM&&!KM.skip&&!(await kmAmbil(G,KM,d)))return;if(pj)spj(G.loc,pjv);if(pt)spj('pt_'+G.loc,ptv);if(!cet)sby(G.st,by);const calls=[],ov=[];let rd=d,rr=r;
  selParts(G).slice().sort((a,b)=>a.j.date<b.j.date?-1:1).forEach(p=>{const cap=p.it.qty,td=Math.min(rd,cap),tr=Math.min(rr,cap-td),v=p.it.vid;rd-=td;rr-=tr;if(td||tr){const ex={done:td?{[v]:td}:{},reason:tr?ra:''};if(g)ex.loc=g;if(pj&&td)ex.pj=pj;if(pt&&td)ex.pt=pt;if(tr&&fix)ex.fix={to:fix};calls.push([p.j.id,p.j.stage,by,nt,tr?{[v]:tr}:{},ex]);ov.push({k:++PK,jid:p.j.id,vid:v,done:td,rej:tr,to:nx,by,loc:g||undefined,pj:pj&&td?pj.nama:undefined});if(tr&&fix)ov.push({k:++PK,jid:p.j.id,vid:v,add:tr,to:fix})}});
