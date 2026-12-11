@@ -66,7 +66,7 @@ div.pt.udt{border-color:rgba(212,255,63,.6)!important}
 <div id="zm" class="modal" onclick="if(event.target===this)zClose()"><div class="card wide" id="zmc"></div></div>
 <div id="plabels"></div>
 <script>window.PAGE_TABS=["pengguna", "peran", "cadangan"];window.PAGE_HOME="pengguna";</script>
-<script src="inti.js?v=20261210d"></script>
+<script src="inti.js?v=20261211a"></script>
 <script src="popback.js?v=20261203b"></script>
 <script>
 /* izin 'gudang' tidak dipakai lagi: menu Workshop & Atur produksi khusus Admin/Owner */
@@ -127,7 +127,7 @@ function snap(){const v={ma:MKA?MKA.slice():null,rp:{supervisor:((ROLEP&&ROLEP.s
 function D(){if(!PD){const s=snap();PD=cl(s);PD.o=s;addEventListener('beforeunload',pdUnload)}return PD}
 const V=()=>PD||snap();
 function uSt(v,x){if(!v.us[x.u])v.us[x.u]=st0(v,x);return v.us[x.u]}
-function effOf(v,x){const s=uSt(v,x);if(s.r==='admin'||s.r==='owner')return ALLP.slice();const T=tplOf(v,x.u,s.r);return uniq(T.concat(s.plus)).filter(k=>!s.minus.includes(k))}
+function effOf(v,x){const s=uSt(v,x);if(s.r==='owner')return ALLP.slice();if(s.r==='admin')return ALLP.filter(k=>k!=='hubungi');const T=tplOf(v,x.u,s.r);return uniq(T.concat(s.plus)).filter(k=>!s.minus.includes(k))}
 const lvOf=(v,x)=>{const s=uSt(v,x);return s.r==='staf'&&kelOf(v,x.u)?'k:'+v.uk[x.u]:s.r};
 const lvName=(v,x)=>{const s=uSt(v,x);if(s.r==='staf'){const k=kelOf(v,x.u);return k?kN(k):'Staf umum'}return RL[s.r]||s.r};
 const members=(v,id)=>USERS.filter(x=>{const s=uSt(v,x);return id==='supervisor'?s.r==='supervisor':id==='staf'?s.r==='staf'&&!kelOf(v,x.u):s.r==='staf'&&v.uk[x.u]===id});
@@ -276,7 +276,7 @@ function admPeranHtml(v,O){if(!MKA&&!MKA_ERR)mkaLoad();
 /* ---------- tampilan: Pengguna (dikelompokkan per peran) ---------- */
 function uCard(v,x){const s=uSt(v,x),me=x.u===USR,adm=s.r==='admin'||s.r==='owner',al=aLock(x),lk=me||al||x.r==='owner';
  const lvs=(ROLE==='owner'&&!USERS.some(y=>y.r==='owner'&&y.u!==x.u)?[['owner','Owner']]:[]).concat((OWN()||x.r==='admin'?[['admin','Admin']]:[]).concat([['supervisor','Supervisor'],['staf','Staf umum']])).concat(v.kel.map(k=>['k:'+k.id,kN(k)])).concat(x.r==='owner'&&ROLE!=='owner'?[['owner','Owner']]:[]);
- const cur=lvOf(v,x),E=effOf(v,x),T=adm?ALLP:tplOf(v,x.u,s.r),kp=KP(),pl=E.filter(k=>!T.includes(k)&&kp.includes(k)).length,mn=T.filter(k=>!E.includes(k)&&kp.includes(k)).length;
+ const cur=lvOf(v,x),E=effOf(v,x),T=adm?E:tplOf(v,x.u,s.r),kp=KP(),pl=E.filter(k=>!T.includes(k)&&kp.includes(k)).length,mn=T.filter(k=>!E.includes(k)&&kp.includes(k)).length;
  const o=PD&&PD.o.us[x.u],dirty=!!(PD&&o&&(s.n!==o.n||lvName(PD,x)!==lvName(PD.o,x)||s.on!==o.on||!sameSet(s.plus,o.plus)||!sameSet(s.minus,o.minus)));
  const oE=PD&&o?effOf(PD.o,x):E;
  const chips=adm?'<span class="muted" style="font-size:13px">'+RL[s.r]+' punya semua akses'+(s.r==='admin'?', kecuali menu Makloon (atur di Peran → Admin)':'')+'.</span>':chipX(k=>E.includes(k),k=>'togU(\''+x.u+'\',\''+k+'\')',k=>{const c=oE.includes(k)!==E.includes(k)?'chg':'',p=E.includes(k)&&!T.includes(k)?'khusus +':!E.includes(k)&&T.includes(k)?'khusus −':'';return c+':'+p});

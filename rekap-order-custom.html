@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
-<script src="posbar.js?v=20261210e"></script>
+<script src="posbar.js?v=20261211a"></script>
 <script src="popback.js?v=20261203b"></script>
 <style>
 /* Positif POS — tampilan bersama (dipakai semua halaman) */
@@ -1173,6 +1173,9 @@ const filesOf = o => { try { return JSON.parse(o?.files || '[]') || []; } catch 
 const liveFiles = o => filesOf(o).filter(f => !f.dihapus);
 const can = v => !!SES && (VIEWS.find(x => x.id === v)?.r || []).includes(SES.peran);
 const isOwner = () => SES?.peran === 'OWNER';
+/* Des 2026: hubungi pelanggan (Chat WA, pengingat WA, nomor HP) — bawaan hanya Owner; peran lain lewat izin 'hubungi' di Pengaturan */
+const hubOK = () => isOwner() || !!(window.POSBAR && POSBAR.hub && POSBAR.hub());
+const maskHp = w => { const d = String(w || '').replace(/\D/g, ''); return d.length < 7 ? '••••' : d.slice(0, 4) + '••••' + d.slice(-3); };
 function reindex() {
   ST.byNo = {}; ST.byUser = {};
   for (const k in ST.items) { const i = ST.items[k]; (ST.byNo[i.no] || (ST.byNo[i.no] = [])).push(i); }
@@ -1709,7 +1712,7 @@ function detInfo(o) {
   return `${d.c ? `<span class="badge ${d.c} dl2">${esc(d.t)} · ${fD(o.deadline)}</span>` : `<span class="muted">Batas kirim ${fD(o.deadline)}</span>`}
     <button class="btn sec sm dlbtn" data-act="dledit">${ic('edit')}Ubah batas kirim</button>
     <span class="muted">Tanggal pesan <b style="color:var(--text)">${esc(fD(o.dibuat || tW(o.createdAt)))}</b></span>
-    ${o.noWa ? `<a class="lnk0 wal" href="https://wa.me/${esc(waNum(o.noWa))}" target="_blank" rel="noopener">${ic('wa')}Chat WA ${esc(o.noWa)}</a>` : ''}
+    ${o.noWa ? (hubOK() ? `<a class="lnk0 wal" href="https://wa.me/${esc(waNum(o.noWa))}" target="_blank" rel="noopener">${ic('wa')}Chat WA ${esc(o.noWa)}</a>` : `<span class="muted" title="Menghubungi pelanggan khusus Owner">WA ${esc(maskHp(o.noWa))}</span>`) : ''}
     <span>${esc(o.username || '-')}${lg > 1 ? ` <span class="lgn">langganan ×${lg}</span>` : ''}</span>
     <span class="tko"><select data-of="toko" class="mini" title="Toko">${tk.map(t => `<option ${o.toko === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}${!tk.includes(o.toko) && o.toko ? `<option selected>${esc(o.toko)}</option>` : ''}</select><span class="muted">dibuat ${fD(o.dibuat, false)}</span></span>
     <label class="muted"><input type="checkbox" class="cb" data-ofc="jasaDesain" ${o.jasaDesain ? 'checked' : ''}> pembeli bayar jasa desain</label>
@@ -2479,7 +2482,7 @@ function mCard(o) {
     const n = d0 && !isNaN(d0) ? Math.max(0, Math.floor((Date.now() - d0.getTime()) / 864e5)) : 0;
     top = '<span class="tg sel">Selesai</span>';
     tags = `<span class="tg wait">${n ? 'Menunggu ' + n + ' hari' : 'Siap sejak hari ini'}</span>${b.total ? `<span class="muted">${b.sisa ? 'Sisa ' + rp(b.sisa) : 'Lunas'}</span>` : ''}${o.ingatAt ? `<span class="muted">· diingatkan ${esc(fD(o.ingatAt, false))}</span>` : ''}`;
-    act = `<button class="btn sec" data-act="waingat" data-no="${no}">${ic('wa')}Ingatkan via WA</button><button class="btn" data-act="setst" data-no="${no}" data-st="KIRIM">${ic('check')}Sudah diambil</button>`;
+    act = `${hubOK() ? `<button class="btn sec" data-act="waingat" data-no="${no}">${ic('wa')}Ingatkan via WA</button>` : ''}<button class="btn" data-act="setst" data-no="${no}" data-st="KIRIM">${ic('check')}Sudah diambil</button>`;
   } else if (g === 'SKIRIM') {
     top = dlb(o);
     tags = `<span class="tg ${o.ongkir === 'TOKO' ? '' : 'dfod'}">${o.ongkir === 'TOKO' ? 'Ongkir dibayar toko' : 'DFOD'}</span>${o.kurir ? `<span class="tg">${esc(o.kurir)}</span>` : ''}${o.kirimAlamat ? '' : '<span class="tg wait">Alamat belum diisi</span>'}`;
@@ -2538,6 +2541,7 @@ async function isiResi(no) {
 /* kirim pengingat WA: barang sudah jadi, siap diambil */
 function ingatkanWA(no) {
   const o = ST.orders[no]; if (!o) return;
+  if (!hubOK()) return toast('Menghubungi pelanggan khusus Owner', 1);
   const hp = waNum(o.noWa || o.kirimHp); if (!hp) return toast('No. WA pembeli belum diisi', 1);
   const b = bayarOf(o);
   const t = `Halo ${o.username || 'Kak'}, pesanan Anda di Positif Clothing (${o.no}) sudah jadi dan siap diambil.${b.total && b.sisa ? ` Sisa pembayaran ${rp(b.sisa)}.` : ''} Terima kasih.`;
@@ -2598,7 +2602,7 @@ function notaHTML(o, its, c, oleh) {
     <div class="nhd"><div><img class="nlogo" src="logo-positif.png" alt="Positif">
       <div class="nalm">${esc(c.alamat || '[Alamat toko — isi di menu Nota]').replace(/\n/g, '<br>')}${c.kontak || c.sosmed ? `<br>${c.kontak ? 'WA ' + esc(c.kontak) : ''}${c.kontak && c.sosmed ? ' · ' : ''}${esc(c.sosmed || '')}` : ''}</div></div>
       <div class="nttl"><div>NOTA PESANAN</div><small>No. <b>${esc(o.no)}</b></small></div></div>
-    <div class="nmeta"><div><span>Pemesan</span><b class="big">${esc(o.username || '-')}</b>${o.noWa ? `<div>WA ${esc(o.noWa)}</div>` : ''}</div>
+    <div class="nmeta"><div><span>Pemesan</span><b class="big">${esc(o.username || '-')}</b>${o.noWa ? `<div>WA ${esc(hubOK() ? o.noWa : maskHp(o.noWa))}</div>` : ''}</div>
       <div class="r"><span>Tanggal</span><div>Pesan: <b>${esc(fD(o.dibuat, false))} ${o.dibuat ? (pd(o.dibuat)?.getFullYear() || '') : ''}</b></div><div>Batas kirim: <b>${esc(fD(o.deadline, false))} ${o.deadline ? (pd(o.deadline)?.getFullYear() || '') : ''}</b></div></div></div>
     <table class="ntb"><thead><tr><th>No</th><th>Item</th><th class="r">Jumlah</th><th class="r">Harga satuan</th><th class="r">Subtotal</th></tr></thead><tbody>
       ${its.map((i, n) => `<tr><td>${n + 1}</td><td><b>${esc(String(i.bahan || '').charAt(0) + String(i.bahan || '').slice(1).toLowerCase())}</b> ${esc(i.ukuran || '')}${i.potong ? ', potong ' + esc((POTONG[i.potong] || i.potong).toLowerCase()) : ''}${i.variasi ? `<div class="nsm">${esc(i.variasi)}</div>` : ''}</td><td class="r">${esc(i.jumlah)}</td><td class="r">${num(i.harga) ? rp(num(i.harga)) : '-'}</td><td class="r">${rp(subtotal(i))}</td></tr>`).join('')}

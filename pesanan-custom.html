@@ -1771,6 +1771,12 @@ const $app = document.getElementById('app');
 const POS_TABS = [['kasir', 'receipt', 'Kasir', 'kasir.html', ['kasir']], ['penjualan', 'chart', 'Penjualan', 'penjualan.html#riwayat', ['riwayat', 'laporan']], ['produk', 'box', 'Produk', 'produk.html', ['produk_edit', 'harga_edit', 'stok_ubah', 'kasir']], ['bahan', 'stacks', 'Stok bahan baku', 'stok-bahan-baku-v9.html', ['bahan_buka']], ['produksi', 'factory', 'Produksi', 'produksi.html', ['prod_lihat', 'prod_buat'], [['Produksi Jersey', 'produksi.html#produksi', 'prod_jersey'], ['Produksi Kaos', 'produksi.html#produksiK', 'prod_kaos']]], ['pesanan', 'kaoscustom', 'Kaos Custom', '', null], ['rekap', 'rekap', 'Rekap order', 'rekap-order-custom.html', ['rekap_kedawung', 'rekap_wonodadi']], ['retur', 'retur', 'Retur', 'retur.html', ['retur', 'retur_kelola']], ['kinerja', 'badge', 'Kinerja', 'kinerja.html', ['kinerja_input', 'kinerja_cek', 'kinerja_gaji'], [['Kinerja Wonodadi', 'kinerja.html?ws=g2', 'kinerja_r'], ['Kinerja Kedawung', 'kinerja.html?ws=g1', 'kinerja_k']]]];
 const HUBAPPS = [['Resi Print', 'resi_print.html', 'app_resi_print'], ['Resi Video Packing', 'resi_video_packing.html', 'app_resi_video'], ['Resi Pickup Kurir', 'resi_pickup-kurir.html', 'app_resi_pickup']];
 function posMe() { try { const c = JSON.parse(localStorage.getItem('positif_cred') || 'null'), m = JSON.parse(localStorage.getItem('positif_me') || 'null'); return c && m && m.u === c.u ? m : null; } catch (e) { return null; } }
+/* Des 2026: hubungi pelanggan (tombol WA, nomor HP) — bawaan hanya Owner; peran lain lewat izin 'hubungi' di Pengaturan Positif POS */
+function posHub() { const m = posMe(); if (m) return m.role === 'owner' || (m.role !== 'admin' && (m.perm || []).includes('hubungi')); return !!(S.user && S.user.role === 'pemilik'); }
+const maskHp = w => { const d = String(w || '').replace(/\D/g, ''); return d ? (d.length < 7 ? '••••' : d.slice(0, 4) + '••••' + d.slice(-3)) : ''; };
+const hpTxt = w => posHub() ? String(w || '') : maskHp(w);
+/* isian nomor: tanpa izin hubungi, nomor yang sudah ada tampil disamarkan & tidak bisa diubah; nomor kosong tetap bisa diisi */
+const hpIn = (attr, v, ph) => !posHub() && v ? `<input value="${esc(maskHp(v))}" readonly title="Nomor pelanggan khusus Owner">` : `<input ${attr} value="${esc(v || '')}" inputmode="tel"${ph ? ` placeholder="${ph}"` : ''}>`;
 function posCan(ks) { if (!ks) return true; const m = posMe(); if (!m) return true; return m.role === 'owner' || m.role === 'admin' || ks.some(k => (m.perm || []).includes(k)); }
 /* ---------- data akun Positif POS di perangkat ini (snapshot IndexedDB Positif POS): daftar pengguna & workshop tiap akun ---------- */
 function posSnapLoad() {
@@ -2054,14 +2060,14 @@ function editorView() {
   return `
   ${pfhS((isNew ? 'Pesanan baru' : esc(o.no)) + `<span class="hsz" id="hdrSz">${szChips(o)}</span>`, (isNew ? '' : esc(o.pelanggan.nama || '') + (o.tglOrder ? ' · ' + esc(fmtPendek(o.tglOrder)) : '') + ' · ') + '<span id="sumBar"></span>',
     ibc('backList', 'back', 'Kembali') + (isNew ? `<label class="f" style="min-width:150px"><span>Status</span><select data-b="status">${opts(STATUS, o.status)}</select></label>` : '') +
-    ibc('preview', 'file', 'Faktur', 'data-d="faktur"') + ibc('preview', 'clipboard', 'PO', 'data-d="po"') + ibc('preview', 'archive', 'Arsip', 'data-d="arsip"') + ibc('ddWa', 'wa', 'WA') +
+    ibc('preview', 'file', 'Faktur', 'data-d="faktur"') + ibc('preview', 'clipboard', 'PO', 'data-d="po"') + ibc('preview', 'archive', 'Arsip', 'data-d="arsip"') + (posHub() ? ibc('ddWa', 'wa', 'WA') : '') +
     (isNew ? '' : ibc('reorder', 'copy', 'Ulang') + ibc('delOrder', 'trash', 'Hapus', '', 'danger')) + ibc('saveOrder', 'save', 'Simpan', 'data-sv="1"', isNew || S.editDirty ? 'pri' + (isNew ? '' : ' dirty') : 'saved'))}
   ${prodCard(o)}
   <div class="card cust custh">
       <div class="custrow">
         <div class="cfn"><label class="f fbig"><span>Nama customer</span><input data-b="pelanggan.nama" list="dl-cust" value="${esc(o.pelanggan.nama)}" placeholder="Ketik atau pilih" autocomplete="off"></label>
           <div class="seg custj">${[['umum', 'Umum'], ['agen', 'Agen'], ['langganan', 'Langganan']].map(([v, t]) => `<button class="btn ${o.pelanggan.jenis === v ? 'on' : ''}" data-act="jenisPel" data-v="${v}">${t}</button>`).join('')}</div></div>
-        <div class="cft"><label class="f fbig"><span>No. telepon / WA</span><input data-b="pelanggan.telp" value="${esc(o.pelanggan.telp)}" inputmode="tel" placeholder="08xx xxxx xxxx"></label>${jadwalInfo(o)}</div>
+        <div class="cft"><label class="f fbig"><span>No. telepon / WA</span>${hpIn('data-b="pelanggan.telp"', o.pelanggan.telp, '08xx xxxx xxxx')}</label>${jadwalInfo(o)}</div>
         ${jadwalBlock(o)}
       </div>
       <datalist id="dl-cust">${S.customers.map(x => `<option value="${esc(x.nama)}">${esc(x.jenis)}</option>`).join('')}</datalist>
@@ -3213,7 +3219,7 @@ function detailView() {
   const fk = fakturOk(), docs = (fk ? [['faktur', 'file', 'Faktur'], ['po', 'clipboard', 'PO'], ['arsip', 'archive', 'Arsip']] : [['po', 'clipboard', 'PO']]);
   const doc = 'po'; // di halaman: PO produksi; Faktur/PO/Arsip dibuka sebagai pratinjau (tombol cetak ada di dalamnya)
   return `${pfhS(esc(o.no) + ' · ' + esc((o.pelanggan || {}).nama) + `<span class="hsz">${szChips(o)}</span>`, `${belumDP(o) ? '<span class="chip amber">Belum DP</span> ' : ''}<span class="chip tah">${esc(tahapNama(o))}</span>`,
-    ibc('backList', 'back', 'Kembali') + (role === 'admin' ? docs.map(([d, i, t]) => ibc('preview', i, t, `data-d="${d}"`)).join('') + (hargaOk() ? ibc('ddWa', 'wa', 'WA') : '') : ''))}
+    ibc('backList', 'back', 'Kembali') + (role === 'admin' ? docs.map(([d, i, t]) => ibc('preview', i, t, `data-d="${d}"`)).join('') + (hargaOk() && posHub() ? ibc('ddWa', 'wa', 'WA') : '') : ''))}
   ${prodCard(o)}
   ${galeriBaca(o)}
   ${kaosPolosCard(o)}
@@ -3379,7 +3385,7 @@ function poPage(o, opt) {
   if (m.krah) det.push(['Model krah', esc(m.krah)]); if (m.tutupKrah) det.push(['Tutup krah', esc(m.tutupKrah)]); if (m.ujungLengan) det.push(['Ujung lengan', esc(m.ujungLengan)]);
   const imgs = docImages(o, 4);
   return `<div class="page ia">${aHead(c.judul.po, 'No. <b>' + esc(o.no || '(draf)') + '</b>', `<div class="aTh">Tahap: <b>${esc(tahapNama(o))}</b></div>`)}
-    <div class="ap"><div><div class="aLbl">Pemesan</div><div class="aB">${esc(p.nama || '-')}</div>${!opt.noTelp && p.telp ? `<div>${esc(p.telp)}</div>` : ''}</div>
+    <div class="ap"><div><div class="aLbl">Pemesan</div><div class="aB">${esc(p.nama || '-')}</div>${!opt.noTelp && p.telp ? `<div>${esc(hpTxt(p.telp))}</div>` : ''}</div>
       <table class="am"><tr><td>Tanggal order</td><td>${esc(fmtPendek(o.tglOrder))}</td></tr>${o.tglDP ? `<tr><td>Tanggal DP</td><td>${esc(fmtPendek(o.tglDP))}</td></tr>` : ''}<tr><td>Deadline</td><td class="dl">${esc(o.deadline ? fmtTgl(o.deadline) : '-')}</td></tr><tr><td>Dikerjakan di</td><td>${esc(wsRingkas(o))}</td></tr></table></div>
     <div class="aPO">${kv(det)}${imgs ? `<div class="aImg">${imgs}</div>` : ''}</div>
     ${o.catatan ? `<div class="aNote"><b>Catatan produksi</b><br>${esc(o.catatan)}</div>` : ''}
@@ -3396,7 +3402,7 @@ function poPage(o, opt) {
 function fakturPage(o, title) {
   const c = NC(), g = aRows(o, true), T = orderTotals(o), p = o.pelanggan || {}, pays = o.pembayaran || [];
   return `<div class="page ia">${aHead(title || c.judul.inv, 'No. <b>' + esc(o.no || '(draf)') + '</b>')}
-    <div class="ap"><div><div class="aLbl">Ditagihkan kepada</div><div class="aB">${esc(p.nama || '-')}</div>${p.telp ? `<div>${esc(p.telp)}</div>` : ''}</div>
+    <div class="ap"><div><div class="aLbl">Ditagihkan kepada</div><div class="aB">${esc(p.nama || '-')}</div>${p.telp ? `<div>${esc(hpTxt(p.telp))}</div>` : ''}</div>
       <table class="am"><tr><td>Tanggal</td><td>${esc(fmtPendek(o.tglOrder))}</td></tr><tr><td>Deadline</td><td>${esc(o.deadline ? fmtPendek(o.deadline) : '-')}</td></tr>${o.jenisOrder ? `<tr><td>Jenis order</td><td>${esc(o.jenisOrder)}</td></tr>` : ''}</table></div>
     <table class="at"><thead><tr><th class="c" style="width:9mm">No</th><th>Item</th><th class="c" style="width:1%;white-space:nowrap;padding-left:4mm;padding-right:4mm">Ukuran</th><th class="c" style="width:14mm">Qty</th><th class="r" style="width:27mm">Harga</th><th class="r" style="width:31mm">Jumlah</th></tr></thead>
     <tbody>${g.h || '<tr><td colspan="6" class="c">-</td></tr>'}</tbody></table>
@@ -3417,7 +3423,7 @@ function rekapPage(c, os) {
   const k = NC(), rows = os.map(o => ({ o, t: orderTotals(o) })).filter(x => x.t.sisa > 0);
   const tot = rows.reduce((s, x) => s + x.t.sisa, 0);
   return `<div class="page ia">${aHead(k.judul.rk, 'Per ' + esc(fmtPendek(todayISO())))}
-    <div class="ap"><div><div class="aLbl">Pelanggan</div><div class="aB">${esc(c.nama)}</div>${c.telp ? `<div>${esc(c.telp)}</div>` : ''}</div>
+    <div class="ap"><div><div class="aLbl">Pelanggan</div><div class="aB">${esc(c.nama)}</div>${c.telp ? `<div>${esc(hpTxt(c.telp))}</div>` : ''}</div>
       <table class="am"><tr><td>Jumlah nota</td><td>${rows.length}</td></tr></table></div>
     <table class="at"><thead><tr><th style="width:24mm">Tanggal</th><th style="width:26mm">No. nota</th><th>Rincian</th><th class="r" style="width:26mm">Total</th><th class="r" style="width:26mm">Dibayar</th><th class="r" style="width:26mm">Sisa</th></tr></thead><tbody>
     ${rows.map(({ o, t }) => `<tr class="le"><td style="white-space:nowrap">${esc(fmtPendek(o.tglOrder))}</td><td>${esc(o.no)}</td><td>${esc(o.items.map(it => itemLabel(it) + ' ' + itemQty(it)).join(', '))}</td><td class="r">${rp(t.total)}</td><td class="r">${rp(t.dibayar)}</td><td class="r">${rp(t.sisa)}</td></tr>`).join('') || '<tr><td colspan="6" class="c">Tidak ada tagihan.</td></tr>'}
@@ -3545,6 +3551,7 @@ function waFill(k, o) {
 }
 function waSaran(o) { const k = tahapKey(o), T = orderTotals(o); return k === 'desain' ? 'desain' : k === 'kirim' ? 'siap' : k === 'selesai' ? (T.sisa > 0 ? 'tagih' : '') : 'produksi'; }
 function openWA(phone, text) {
+  if (!posHub()) { toast('Menghubungi pelanggan khusus Owner', true); return; }
   const n = waNumber(phone);
   const a = document.createElement('a'); a.href = 'https://wa.me/' + (n || '') + '?text=' + encodeURIComponent(text); a.target = '_blank'; a.rel = 'noopener';
   document.body.appendChild(a); a.click(); a.remove();
@@ -3562,7 +3569,7 @@ function customersView() {
   return `${pfh('Pelanggan', 'Data pelanggan, harga langganan, dan piutang.', ibc('newCust', 'plus', 'Tambah', '', 'pri'))}<div class="toolbar"><div class="search">${ic('search')}<input data-ui="cq" value="${esc(S.ui.cq)}" placeholder="Cari pelanggan…"></div></div>
     <div class="list">${list.map(({ c, n, sisa }) => `<div class="oc" data-act="openCust" data-id="${c.id}" style="grid-template-columns:1fr auto">
       <div><div class="t1">${esc(c.nama)} <span class="chip ${c.jenis === 'langganan' ? 'lime' : c.jenis === 'agen' ? 'blue' : ''}">${esc(c.jenis)}</span></div>
-      <div class="t2">${n} nota${c.telp ? ' · ' + esc(c.telp) : ''}${c.jenis === 'langganan' ? ' · ' + (c.hargaKhusus || []).length + ' harga khusus' : ''}</div></div>
+      <div class="t2">${n} nota${c.telp ? ' · ' + esc(hpTxt(c.telp)) : ''}${c.jenis === 'langganan' ? ' · ' + (c.hargaKhusus || []).length + ' harga khusus' : ''}</div></div>
       <div class="money"><b class="num" style="color:${sisa > 0 ? 'var(--warn)' : 'inherit'}">${rp(sisa)}</b><div class="muted">piutang</div></div></div>`).join('') || '<div class="empty">Belum ada pelanggan.</div>'}</div>`;
 }
 function customerView() {
@@ -3570,12 +3577,12 @@ function customerView() {
   const os = c.id ? ordersOf(c).sort((a, b) => (b.tglOrder || '').localeCompare(a.tglOrder || '')) : [];
   const sisa = os.reduce((s, o) => s + Math.max(0, orderTotals(o).sisa), 0);
   const uk = c.ukuranKhusus || ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'];
-  return `${pfh(esc(c.nama || 'Pelanggan baru'), c.id ? esc(c.jenis) + (c.telp ? ' · ' + esc(c.telp) : '') : 'Isi data lalu simpan.',
-    ibc('backCust', 'back', 'Kembali') + (c.id ? ibc('newOrderFor', 'plus', 'Pesanan') + ibc('rekap', 'print', 'Rekap') + ibc('waRekap', 'wa', 'WA') + ibc('bayarTagihan', 'money', 'Bayar', '', 'pri') : ''))}
+  return `${pfh(esc(c.nama || 'Pelanggan baru'), c.id ? esc(c.jenis) + (c.telp ? ' · ' + esc(hpTxt(c.telp)) : '') : 'Isi data lalu simpan.',
+    ibc('backCust', 'back', 'Kembali') + (c.id ? ibc('newOrderFor', 'plus', 'Pesanan') + ibc('rekap', 'print', 'Rekap') + (posHub() ? ibc('waRekap', 'wa', 'WA') : '') + ibc('bayarTagihan', 'money', 'Bayar', '', 'pri') : ''))}
   <div class="grid g2">
     <div class="card"><h3>Data pelanggan</h3><div class="grid g2">
       <label class="f"><span>Nama</span><input data-cb="nama" value="${esc(c.nama)}"></label>
-      <label class="f"><span>Telepon / WA</span><input data-cb="telp" value="${esc(c.telp)}"></label>
+      <label class="f"><span>Telepon / WA</span>${hpIn('data-cb="telp"', c.telp)}</label>
       <label class="f"><span>Jenis</span><select data-cb="jenis" data-re="1">${opts([['umum', 'Umum'], ['agen', 'Agen'], ['langganan', 'Langganan']], c.jenis)}</select></label>
       <label class="f"><span>Catatan</span><input data-cb="catatan" value="${esc(c.catatan)}"></label></div>
       <div class="row" style="margin-top:10px"><button class="btn pri" data-act="saveCust">${ic('save')} Simpan pelanggan</button>${c.id ? `<button class="btn danger" data-act="delCust">${ic('trash')} Hapus</button>` : ''}</div>

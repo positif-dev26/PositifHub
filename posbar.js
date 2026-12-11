@@ -68,6 +68,8 @@
     return { u: c.u, name: c.u, role: '', perm: [] };
   }
   function can(k) { var m = me(); return !!m && (m.role === 'owner' || m.role === 'admin' || (m.perm || []).indexOf(k) >= 0); }
+  /* Des 2026: hubungi pelanggan (tombol WA, nomor HP) — bawaan hanya Owner; peran lain lewat izin 'hubungi' */
+  function hub() { var m = me(); return !!m && (m.role === 'owner' || (m.role !== 'admin' && (m.perm || []).indexOf('hubungi') >= 0)); }
   function any(a) { for (var i = 0; i < a.length; i++) if (can(a[i])) return true; return false; }
 
   /* menu utama: [kunci, ikon, label, file, boleh dibuka?] — samakan dengan inti.js */
@@ -238,7 +240,7 @@
   }
 
   var POSBAR = {
-    cred: cred, me: me, can: can, logout: logout, setSync: setSync, setSyncing: setSyncing, setStatus: setStatus, hint: hint,
+    cred: cred, me: me, can: can, hub: hub, logout: logout, setSync: setSync, setSyncing: setSyncing, setStatus: setStatus, hint: hint,
     /* pasang menu atas. o.active = kunci menu yang menyala, o.replace = elemen yang diganti (opsional), o.tools = elemen yang dipindah ke kanan */
     mount: function (o) {
       o = o || {}; style();
