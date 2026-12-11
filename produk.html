@@ -59,9 +59,9 @@
 .ib4.pri{color:var(--acc,#d4ff3f)}.ib4.pri:hover{border-color:var(--acc,#d4ff3f)}
 .mo4{display:none}
 .ib4.g{color:#5ee08a}.ib4.g:hover{border-color:#5ee08a}.ib4.o{color:#ffb84d}.ib4.o:hover{border-color:#ffb84d}
-/* --- Stok KAOS v6: papan kolom per warna seperti papan Produksi (komputer 4 warna per layar, HP 1 warna per layar), ketuk ukuran = panel ubah stok (jersey tidak ikut) --- */
-.bd5{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 36px)/4);gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 4px;scrollbar-width:thin}
-.co5{--sc:#bdbdbd;scroll-snap-align:start;display:flex;flex-direction:column;min-width:0;border:2px solid var(--sc);border-radius:18px;padding:14px 12px 10px;background:linear-gradient(180deg,color-mix(in srgb,var(--sc) 9%,transparent),transparent 140px),var(--bg)}
+/* --- Stok KAOS v6: papan kolom per warna seperti papan Produksi (komputer 4 warna per baris, warna berikutnya turun ke bawah; HP 1 warna per baris), ketuk ukuran = panel ubah stok (jersey tidak ikut) --- */
+.bd5{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:6px 2px 4px}
+.co5{--sc:#bdbdbd;display:flex;flex-direction:column;min-width:0;border:2px solid var(--sc);border-radius:18px;padding:14px 12px 10px;background:linear-gradient(180deg,color-mix(in srgb,var(--sc) 9%,transparent),transparent 140px),var(--bg)}
 .ch6{display:flex;align-items:center;gap:8px;padding:0 4px}
 .ch6 .sw5{width:14px;height:14px;border-radius:50%;border:1px solid color-mix(in srgb,var(--text) 35%,transparent);flex:none}
 .ch6 b{font:700 22px 'Barlow Condensed',sans-serif;letter-spacing:.02em;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -79,13 +79,9 @@
 .it6.bad::before{background:#ff6b6b}
 .it6 .l2{font-size:13px;color:var(--muted)}.it6 .l2:empty{display:none}
 .it6 .l2 .d4{display:none}.it6 .l2 .pr4,.it6 .l2 .nk4{font-size:13px}
-.dt6{display:none}
 @media(max-width:860px){
- .bd5{grid-auto-columns:100%;gap:10px;scrollbar-width:none}.bd5::-webkit-scrollbar{display:none}
+ .bd5{grid-template-columns:minmax(0,1fr);gap:14px}
  .co5{padding:14px 10px 8px}
- .dt6{display:flex;justify-content:center;gap:6px;margin:10px 0 2px}
- .dt6 i{width:6px;height:6px;border-radius:3px;background:var(--line);transition:width .15s}
- .dt6 i.w{background:#ffb84d}.dt6 i.on{width:18px;background:var(--acc,#d4ff3f)}
 }
 /* tombol ikon panel ubah stok + keterangan saat ditekan lama */
 .sh5{grid-template-columns:repeat(3,1fr)!important}
@@ -563,7 +559,7 @@ function stokFill(){
    Urutan ukuran memakai szRank/szCmp yang sama dengan Edit produk. Warna yang punya ukuran menipis/habis ditaruh paling depan. */
 const KAOS_RX=/kaos|combed|t-?shirt|oblong|\bpe\b/i;
 const isKaosP=p=>{const t=(p.name||'')+' '+pcat(p);return KAOS_RX.test(t)&&!/jersey/i.test(t)};
-const SWC=[['hitam','#111'],['putih','#f5f5f5'],['navy','#1f2a4d'],['maroon','#7a1f2b'],['merah','#d63a3a'],['misty','#b9bec4'],['abu','#8d939a'],['kuning','#f4d03f'],['mustard','#d4a017'],['benhur','#2b5fa8'],['biru','#2f6fdb'],['tosca','#18a999'],['army','#55603a'],['hijau','#2e8b57'],['coklat','#7b5236'],['cream','#efe3c8'],['krem','#efe3c8'],['salem','#f2a38a'],['pink','#f49ac1'],['ungu','#7d4bc4'],['orange','#ff8a3d'],['oranye','#ff8a3d']];
+const SWC=[['hitam','#111'],['putih','#f5f5f5'],['navy','#1f2a4d'],['maroon','#7a1f2b'],['merah','#d63a3a'],['misty','#b9bec4'],['abu','#8d939a'],['kuning','#f4d03f'],['mustard','#d4a017'],['benhur','#2b5fa8'],['biru','#2f6fdb'],['tosca','#18a999'],['toska','#18a999'],['marun','#7a1f2b'],['krem','#efe3c8'],['army','#55603a'],['hijau','#2e8b57'],['coklat','#7b5236'],['cream','#efe3c8'],['salem','#f2a38a'],['pink','#f49ac1'],['ungu','#7d4bc4'],['orange','#ff8a3d'],['oranye','#ff8a3d']];
 const swc=c=>{const s=String(c||'').toLowerCase(),f=SWC.find(([k])=>s.includes(k));return f?f[1]:''};
 /* bingkai kolom = warna variasinya; warna sangat gelap (hitam, navy) sedikit diterangkan agar tetap terlihat di tema gelap */
 const scol=c=>{const w=swc(c);if(!w)return '#bdbdbd';const n=parseInt(w.slice(1),16),l=(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255;return l<.25?'color-mix(in srgb,'+w+' 72%,#fff)':w};
@@ -579,11 +575,9 @@ function grpK({p,vs},cp,ed,PM,all){
   a.forEach(v=>{const g=szRank(v.size)[0];if(kinds.size>1&&g!==last){rows+='<div class="gp6">'+['Kids','Dewasa','Lainnya'][g]+'</div>';last=g}rows+=item(v)});
   const sw=swc(c),x=sum(a);
   return '<div class="co5" style="--sc:'+scol(c)+'"><div class="ch6">'+(sw?'<i class="sw5" style="background:'+sw+'"></i>':'')+'<b>'+esc(c)+'</b></div><div class="cm6">'+a.length+' ukuran · '+nf(a.reduce((t,v)=>t+v.stock,0))+' pcs'+(x?'<br>'+x:'')+'</div>'+rows+'</div>'};
- const dots=cols.length>1?'<div class="dt6" aria-hidden="true">'+cols.map((o,i)=>'<i class="'+(i?'':'on')+(o.w?' w':'')+'"></i>').join('')+'</div>':'';
+
  const tot=vs.reduce((t,v)=>t+v.stock,0),x=sum(vs);
- return '<section class="pk4"><div class="ph4"><h3>'+esc(p.name)+'</h3><small>'+esc(pcat(p))+' · '+G.size+' warna · '+vs.length+' varian</small>'+(can('produk_edit')?'<button class="lnk3" onclick="edFromStok('+p.id+')">Edit produk</button>':'')+'<span class="sm4">Stok <b>'+nf(tot)+'</b>'+(x?'<i>·</i>'+x:'')+'</span></div><div class="bd5" onscroll="dt6(this)">'+cols.map(col).join('')+'</div>'+dots+'</section>'}
-/* titik penanda kolom (HP): ikut posisi geser */
-function dt6(b){const d=b.nextElementSibling;if(!d||!d.classList.contains('dt6'))return;const k=Math.round(b.scrollLeft/Math.max(1,b.clientWidth));[...d.children].forEach((e,i)=>e.classList.toggle('on',i===k))}
+ return '<section class="pk4"><div class="ph4"><h3>'+esc(p.name)+'</h3><small>'+esc(pcat(p))+' · '+G.size+' warna · '+vs.length+' varian</small>'+(can('produk_edit')?'<button class="lnk3" onclick="edFromStok('+p.id+')">Edit produk</button>':'')+'<span class="sm4">Stok <b>'+nf(tot)+'</b>'+(x?'<i>·</i>'+x:'')+'</span></div><div class="bd5">'+cols.map(col).join('')+'</div></section>'}
 /* tombol ikon: tekan lama = muncul keterangan (bantuan staf baru), lepas tanpa menjalankan aksi */
 let lpT=0,lpD=0;const lpX=()=>Date.now()-lpD<800;
 function tip5(b){const r=b.getBoundingClientRect(),d=document.createElement('div');d.className='tip5';d.textContent=b.dataset.tip;d.style.left=(r.left+r.width/2)+'px';d.style.top=(r.top-8)+'px';document.body.appendChild(d);setTimeout(()=>d.remove(),1800)}
