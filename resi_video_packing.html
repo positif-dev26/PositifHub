@@ -213,6 +213,11 @@
         .video-app-scope .modal-box p { font-size: 0.95rem; color: #ccc; margin-bottom: 20px; line-height: 1.5; word-break: break-all; }
         .video-app-scope .modal-box button { background-color: #4CAF50; color: white; width: 100%; padding: 12px; border: none; font-size: 0.95rem; }
         .video-app-scope .modal-box button:hover { background-color: #43a047; }
+        .video-app-scope .cd-wrap { margin: -6px 0 16px; }
+        .video-app-scope .cd-text { font-size: 0.9rem; color: #bbb; margin-bottom: 8px; }
+        .video-app-scope .cd-text b { color: #4CAF50; font-size: 1.15rem; }
+        .video-app-scope .cd-bar { height: 6px; background: #333; border-radius: 3px; overflow: hidden; }
+        .video-app-scope .cd-bar > div { height: 100%; width: 100%; background: #4CAF50; }
 
         @media (max-width: 850px) {
             .video-app-scope .app-layout { flex-direction: column-reverse; max-width: 100%; }
@@ -283,6 +288,10 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
             <div class="modal-box">
                 <h3>Rekaman Selesai!</h3>
                 <p id="modalMessageVideo">Video berhasil didownload otomatis</p>
+                <div id="cdWrapVideo" class="cd-wrap" style="display:none;">
+                    <div class="cd-text">Lanjut scan dalam <b id="cdNumVideo">5</b> detik</div>
+                    <div class="cd-bar"><div id="cdFillVideo"></div></div>
+                </div>
                 <button id="btnCloseModalVideo">Tutup</button>
             </div>
         </div>
@@ -938,15 +947,51 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
     let scannerTimer = null;
 
 
-    function showModalVideo(fileName) {
-        modalMessageVideo.innerHTML = `Video<br><b>${fileName}</b><br>berhasil didownload otomatis`;
-        modalOverlayVideo.classList.add('show');
-        btnCloseModalVideo.focus();
+    // Popup "Rekaman Selesai" tertutup sendiri setelah 5 detik, lalu kamera scan lagi.
+    // Selama hitung mundur scan kamera dijeda (cegah resi yang sama terbaca ulang);
+    // scanner tangan tetap bisa langsung scan (otomatis menutup popup).
+    const DONE_MODAL_SECONDS = 5;
+    const cdWrapVideo = document.getElementById('cdWrapVideo');
+    const cdNumVideo = document.getElementById('cdNumVideo');
+    const cdFillVideo = document.getElementById('cdFillVideo');
+    let doneCdTimer = null, doneCdLeft = 0, doneModalAuto = false;
+
+    function stopDoneCountdown() {
+        if (doneCdTimer) clearInterval(doneCdTimer);
+        doneCdTimer = null;
+        doneModalAuto = false;
+        cdWrapVideo.style.display = 'none';
     }
 
-    btnCloseModalVideo.addEventListener('click', () => {
+    function showModalVideo(fileName) {
+        modalMessageVideo.innerHTML = `Video<br><b>${fileName}</b><br>berhasil didownload otomatis`;
+        stopDoneCountdown();
+        doneModalAuto = true;
+        doneCdLeft = DONE_MODAL_SECONDS;
+        cdNumVideo.textContent = doneCdLeft;
+        cdWrapVideo.style.display = 'block';
+        cdFillVideo.style.transition = 'none';
+        cdFillVideo.style.width = '100%';
+        void cdFillVideo.offsetWidth;
+        cdFillVideo.style.transition = `width ${DONE_MODAL_SECONDS}s linear`;
+        cdFillVideo.style.width = '0%';
+        modalOverlayVideo.classList.add('show');
+        btnCloseModalVideo.focus();
+        doneCdTimer = setInterval(() => {
+            doneCdLeft--;
+            if (doneCdLeft <= 0) closeModalVideo();
+            else cdNumVideo.textContent = doneCdLeft;
+        }, 1000);
+    }
+
+    function closeModalVideo() {
+        const wasAuto = doneModalAuto;
+        stopDoneCountdown();
         modalOverlayVideo.classList.remove('show');
-    });
+        if (wasAuto && !isRecording) startScanningVideo();
+    }
+
+    btnCloseModalVideo.addEventListener('click', closeModalVideo);
 
     btnCloseDuplicateVideo.addEventListener('click', () => {
         duplicateModalOverlayVideo.classList.remove('show');
@@ -1403,7 +1448,7 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
             downloadLinkVideo.download = customFileName;
             downloadLinkVideo.click();
 
-            showModalVideo(customFileName);
+            showModalVideo(customFileName); // scan kamera lanjut setelah hitung mundur selesai
 
             statusBadgeVideo.innerText = "Status: Menunggu Barcode Resi...";
             statusBadgeVideo.className = "status-badge status-scanning";
@@ -1413,7 +1458,6 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
             if (trackCapabilities.torch) btnFlash.style.display = 'inline-block';
 
             isRecording = false;
-            startScanningVideo();
         };
 
         mediaRecorder.start();
@@ -1446,6 +1490,7 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
 
         renderTodayListsFromMaster();
         modalMessageVideo.innerHTML = `Rekaman <b>gagal dimulai</b>.<br>Resi <b>${barcodeVal}</b> belum dicatat, silakan scan ulang.`;
+        stopDoneCountdown(); // popup error tetap manual (tidak tertutup sendiri)
         modalOverlayVideo.classList.add('show');
         startScanningVideo();
     }
@@ -1465,9 +1510,25 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
 
     document.addEventListener('keydown', (e) => {
         if (modalOverlayVideo.classList.contains('show')) {
+            if (e.code === 'Space') { e.preventDefault(); return; } // spasi ganda tidak menutup popup
             if (e.key === 'Enter' || e.code === 'Enter' || e.code === 'NumpadEnter') {
                 e.preventDefault();
-                modalOverlayVideo.classList.remove('show');
+                const scannedCode = scannerBuffer.trim();
+                scannerBuffer = "";
+                closeModalVideo();
+                // Scanner tangan saat hitung mundur: langsung proses resi berikutnya
+                if (scannedCode.length > 3 && !isRecording && !isDuplicateAlertActive) {
+                    if (isDuplicateVideo(scannedCode)) {
+                        handleDuplicateBarcodeVideo(scannedCode);
+                    } else {
+                        clearHighlightsVideo();
+                        triggerRecordingVideo(scannedCode);
+                    }
+                }
+            } else if (doneModalAuto && e.key.length === 1) {
+                scannerBuffer += e.key;
+                clearTimeout(scannerTimer);
+                scannerTimer = setTimeout(() => { scannerBuffer = ""; }, 100);
             }
             return;
         }
