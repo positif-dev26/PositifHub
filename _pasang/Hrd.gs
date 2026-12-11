@@ -12,7 +12,7 @@
  * lalu Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone).
  * Setiap kode diubah: Deploy > Manage deployments > Edit > Version: New.
  */
-const HRD_V = 16;
+const HRD_V = 17; // v17 (11 Des 2026): data jahit menyimpan "Boleh bantu" (bb)
 const KJ_V = 3; /* versi kontrak dengan kinerja.html */
 const POS_API = 'https://script.google.com/macros/s/AKfycbwUEqf4lS9mn3Gdyo3vpDmTl3u9gxQzIEIf83dJMeopMDDQpHu_-pcG9puoPFHfMOOBkA/exec';
 
@@ -1030,6 +1030,8 @@ function kjJahit_(x) {
   const o = {j: j};
   if (j.indexOf('lain') >= 0) o.lain = String(x.lain || '').trim().slice(0, 60);
   if (x.bantu) o.bantu = 1;
+  /* Des 2026: Boleh bantu — jenis yang dibantu bila jenis utama kosong */
+  if (Array.isArray(x.bb)) o.bb = x.bb.map(String).filter(function (v, i, a) { return KJ_JENIS_JH.indexOf(v) >= 0 && j.indexOf(v) < 0 && a.indexOf(v) === i; });
   const r = (Array.isArray(x.rekan) ? x.rekan : []).map(String).filter(Boolean).slice(0, 4);
   if (r.length) o.rekan = r;
   return o;
