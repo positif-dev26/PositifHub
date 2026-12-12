@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <script src="akses.js" data-app="app_resi_pickup"></script>
-    <script src="posbar.js?v=20261211a"></script>
+    <script src="posbar.js?v=20261212a"></script>
     <meta charset="UTF-8">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -854,12 +854,21 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
     }
 
     // Semua scan WAJIB lewat sini: masuk antrean + tersimpan di localStorage dulu.
+    // Nama akun Positif POS yang sedang login (untuk laporan per petugas)
+    function namaPetugas() {
+        try {
+            const me = JSON.parse(localStorage.getItem('positif_me') || 'null');
+            return me ? String(me.name || me.u || '').trim() : '';
+        } catch (e) { return ''; }
+    }
+
     function enqueueScan(action, resiCode) {
         const now = new Date();
         const item = {
             id: makeId(),
             action: action,
             resi: resiCode,
+            oleh: namaPetugas(),
             ts: now.toISOString(),                  // waktu scan asli
             time: getFormattedDateTimePickup(now),  // format tampil, sama dgn kolom sheet
             date: getTodayString()

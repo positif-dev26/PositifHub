@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="id" data-theme="dark"><head>
+<script src="akses.js" data-app="app_resi_laporan"></script>
+<meta charset="utf-8">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Laporan Resi · Positif</title>
+<meta name="theme-color" content="#060606">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="posbar.js?v=20261212a"></script>
+<style>
+:root{--bg:#060606;--card:#0f0f0f;--card2:#141414;--text:#f4f4f2;--muted:#8f8f8a;--line:rgba(255,255,255,.1);--acc:#d4ff3f;--acc-t:#0a0a0a;--ok:#4ddf9a;--bad:#ff6b6b;--mid:#ffc247;
+  --s-print:#4a90f0;--s-pack:#82ab1c;--s-pick:#c56ae0;--grid:rgba(255,255,255,.07)}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:radial-gradient(900px 520px at 88% -8%,rgba(212,255,63,.07),transparent 60%),var(--bg);background-attachment:fixed;color:var(--text);font:15px/1.45 Barlow,system-ui,sans-serif;min-height:100vh;padding-bottom:env(safe-area-inset-bottom)}
+h1,h2,.num{font-family:"Barlow Condensed",Impact,sans-serif;letter-spacing:.01em}
+main{padding:16px clamp(10px,2.2vw,28px) 40px;max-width:1400px;margin:0 auto}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:14px}
+.top h1{margin:0;font-size:28px;margin-right:auto}
+.upd{font-size:13px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{border:1px solid var(--line);background:var(--card2);color:var(--muted);font:600 14px Barlow,sans-serif;padding:8px 13px;border-radius:12px;cursor:pointer}
+.chip:hover{color:var(--text);border-color:rgba(212,255,63,.45)}
+.chip.on{background:var(--acc);color:var(--acc-t);border-color:var(--acc);box-shadow:0 0 22px -8px rgba(212,255,63,.8)}
+.rng{display:flex;gap:6px;align-items:center}
+.rng input{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:7px 8px;font:500 14px Barlow,sans-serif;color-scheme:dark}
+.ibtn{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--text);cursor:pointer;font-size:19px}
+.ibtn:hover{border-color:var(--acc)}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;min-width:0}
+.kpi .l{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .l i{width:9px;height:9px;border-radius:3px;flex:none}
+.kpi .v{font:700 34px/1.1 "Barlow Condensed",sans-serif;margin-top:4px}
+.kpi .s{font-size:12px;color:var(--muted)}
+.kpi.warn{border-color:rgba(255,107,107,.45)}.kpi.warn .v{color:var(--bad)}
+.kpi.btnk{cursor:pointer}.kpi.btnk:hover{border-color:rgba(212,255,63,.45)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-bottom:14px;min-width:0}
+.card h2{margin:0 0 2px;font-size:21px;display:flex;align-items:center;gap:8px}
+.card .sub{font-size:13px;color:var(--muted);margin-bottom:10px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--muted);margin:2px 0 8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:10px;height:10px;border-radius:3px}
+.chartwrap{position:relative;overflow-x:auto;scrollbar-width:thin}
+.chartwrap svg{display:block}
+.chartwrap text{fill:var(--muted);font:12px Barlow,sans-serif}
+.tip{position:fixed;z-index:50;pointer-events:none;background:#111;border:1px solid rgba(212,255,63,.45);border-radius:12px;padding:8px 11px;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.6);min-width:140px}
+.tip b{display:block;margin-bottom:3px}.tip div{display:flex;align-items:center;gap:7px;justify-content:space-between}.tip i{width:9px;height:9px;border-radius:3px;display:inline-block;margin-right:6px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-weight:600;color:var(--muted);font-size:13px;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid rgba(255,255,255,.05);font-variant-numeric:tabular-nums;white-space:nowrap}
+td.n,th.n{text-align:right}
+tr:hover td{background:rgba(255,255,255,.025)}
+.tscroll{overflow:auto;max-height:420px}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.badge{display:inline-block;min-width:22px;padding:1px 7px;border-radius:9px;background:rgba(255,255,255,.08);font-size:12px;text-align:center;margin-left:5px}
+.age{display:inline-block;padding:2px 8px;border-radius:8px;font-size:12px;font-weight:600;background:rgba(255,255,255,.07);white-space:nowrap}
+.age.lama{background:rgba(255,107,107,.16);color:var(--bad)}
+.resi{font-family:ui-monospace,Menlo,monospace;font-size:13px;cursor:pointer}
+.resi:hover{color:var(--acc)}
+.empty{padding:22px 8px;text-align:center;color:var(--muted);font-size:14px}
+.note{font-size:12px;color:var(--muted);margin-top:8px}
+.alert{border:1px solid rgba(255,194,71,.45);background:rgba(255,194,71,.08);color:#ffd88a;border-radius:14px;padding:12px 14px;margin-bottom:14px;font-size:14px}
+/* popup loading (standar aplikasi Positif) */
+.ld{position:fixed;inset:0;z-index:400;display:grid;place-items:center;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.ld div{display:flex;align-items:center;gap:14px;padding:18px 22px;border-radius:18px;background:rgba(15,15,15,.94);border:1px solid rgba(212,255,63,.3);box-shadow:0 20px 60px rgba(0,0,0,.6);font-weight:600}
+.ld i{width:26px;height:26px;border-radius:50%;border:3px solid rgba(212,255,63,.2);border-top-color:var(--acc);animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:420;background:rgba(15,15,15,.92);border:1px solid rgba(212,255,63,.35);padding:10px 16px;border-radius:12px;font-size:14px;backdrop-filter:blur(8px)}
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.grid2{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:560px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi .v{font-size:28px}.top h1{font-size:24px;width:100%}.rng input{width:132px}td,th{padding:6px 5px}}
+</style>
+</head>
+<body>
+<script>POSBAR.mount({active:'app_resi_laporan'});</script>
+<main>
+  <div class="top">
+    <h1>Laporan Resi</h1>
+    <div class="chips" id="chips">
+      <button class="chip" data-p="hari">Hari ini</button>
+      <button class="chip" data-p="kemarin">Kemarin</button>
+      <button class="chip" data-p="7">7 hari</button>
+      <button class="chip" data-p="30">30 hari</button>
+      <button class="chip" data-p="rentang">Rentang</button>
+    </div>
+    <div class="rng" id="rng" hidden>
+      <input type="date" id="dDari" aria-label="Dari tanggal"><span>–</span><input type="date" id="dSampai" aria-label="Sampai tanggal">
+    </div>
+    <button class="ibtn" id="btnMuat" title="Muat ulang" aria-label="Muat ulang">↻</button>
+  </div>
+  <div class="upd" id="upd" style="margin:-6px 0 12px"></div>
+  <div class="alert" id="alertSrv" hidden></div>
+
+  <section class="kpis" id="kpis"></section>
+
+  <div class="grid2">
+    <div>
+      <section class="card" id="cardHarian">
+        <h2>Paket per hari</h2>
+        <div class="sub">Jumlah resi di-print, di-packing (video), dan di-pickup kurir per hari.</div>
+        <div class="legend"><span><i style="background:var(--s-print)"></i>Print</span><span><i style="background:var(--s-pack)"></i>Packing</span><span><i style="background:var(--s-pick)"></i>Pickup</span></div>
+        <div class="chartwrap" id="chHarian"></div>
+        <div class="tscroll" style="margin-top:10px;max-height:300px"><table id="tbHarian"></table></div>
+      </section>
+
+      <section class="card">
+        <h2>Paket tertinggal</h2>
+        <div class="sub">Keadaan sekarang, 14 hari terakhir. Merah = lebih dari 24 jam. Ketuk nomor resi untuk menyalin.</div>
+        <div class="tabs">
+          <button class="chip on" data-t="packing" id="tabPack">Belum packing<span class="badge" id="nPack">0</span></button>
+          <button class="chip" data-t="pickup" id="tabPick">Belum pickup<span class="badge" id="nPick">0</span></button>
+        </div>
+        <div class="tscroll"><table id="tbTinggal"></table></div>
+      </section>
+    </div>
+
+    <div>
+      <section class="card">
+        <h2>Jam sibuk packing</h2>
+        <div class="sub">Jumlah paket di-packing per jam pada periode ini.</div>
+        <div class="chartwrap" id="chJam"></div>
+      </section>
+
+      <section class="card">
+        <h2>Per kurir</h2>
+        <div class="sub">Ditebak dari awalan nomor resi (perkiraan).</div>
+        <div class="tscroll"><table id="tbKurir"></table></div>
+      </section>
+
+      <section class="card">
+        <h2>Per petugas</h2>
+        <div class="sub" id="subPetugas">Dari akun yang login saat scan.</div>
+        <div class="tscroll"><table id="tbPetugas"></table></div>
+      </section>
+
+      <section class="card">
+        <h2>Rekam ulang</h2>
+        <div class="sub">Video yang direkam ulang pada periode ini.</div>
+        <div class="tscroll" style="max-height:300px"><table id="tbUlang"></table></div>
+      </section>
+    </div>
+  </div>
+</main>
+<div class="ld" id="ld" hidden><div><i></i><span id="ldTxt">Memuat laporan…</span></div></div>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxvgi8zUkxdByFB78J6gKaTE0mdHlUtH8j747cBJdwIMQCEGJEB_tbQAKRZIFVd5x7s/exec";
+const CACHE_KEY = 'laporan_resi_cache_v1';
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtN = n => Number(n || 0).toLocaleString('id-ID');
+const BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+const HARI = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+const SER = [['print', 'Print', 'var(--s-print)'], ['packing', 'Packing', 'var(--s-pack)'], ['pickup', 'Pickup', 'var(--s-pick)']];
+
+let periode = 'hari', DATA = null, tabTinggal = 'packing';
+
+function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function tglPendek(k) { const [y, m, d] = k.split('-').map(Number); return d + ' ' + BLN[m - 1]; }
+function tglPanjang(k) { const [y, m, d] = k.split('-').map(Number); const dt = new Date(y, m - 1, d); return HARI[dt.getDay()] + ', ' + d + ' ' + BLN[m - 1] + ' ' + y; }
+function rangePeriode() {
+  const t = new Date(); const hari = ymd(t);
+  if (periode === 'hari') return [hari, hari];
+  if (periode === 'kemarin') { const k = new Date(t); k.setDate(k.getDate() - 1); return [ymd(k), ymd(k)]; }
+  if (periode === '7' || periode === '30') { const k = new Date(t); k.setDate(k.getDate() - (+periode - 1)); return [ymd(k), hari]; }
+  return [$('dDari').value || hari, $('dSampai').value || hari];
+}
+function semuaTanggal(dari, sampai) {
+  const out = []; const [y1, m1, d1] = dari.split('-').map(Number); const [y2, m2, d2] = sampai.split('-').map(Number);
+  const a = new Date(y1, m1 - 1, d1), b = new Date(y2, m2 - 1, d2);
+  for (let d = new Date(a); d <= b && out.length < 400; d.setDate(d.getDate() + 1)) out.push(ymd(d));
+  return out;
+}
+const BLN_EN = { january: 0, february: 1, march: 2, april: 3, may: 4, june: 5, july: 6, august: 7, september: 8, october: 9, november: 10, december: 11 };
+function waktuPendek(s) { // "12 December 2026 - 20:15" -> "12 Des 20:15" (tahun ditulis bila bukan tahun ini)
+  const m = String(s || '').match(/(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})\s*-\s*(\d{1,2}:\d{2})/);
+  if (!m) return s || '';
+  const b = BLN_EN[m[2].toLowerCase()];
+  return m[1] + ' ' + (b === undefined ? m[2] : BLN[b]) + (+m[3] !== new Date().getFullYear() ? ' ' + m[3] : '') + ' ' + m[4];
+}
+function tglTabel(k) { const [y, m, d] = k.split('-').map(Number); const dt = new Date(y, m - 1, d); return HARI[dt.getDay()] + ' ' + d + ' ' + BLN[m - 1]; }
+function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 1800); }
+
+// ---------------- muat data ----------------
+async function muat() {
+  const [dari, sampai] = rangePeriode();
+  $('ld').hidden = false; $('ldTxt').textContent = 'Memuat laporan…';
+  $('alertSrv').hidden = true;
+  try {
+    const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), 45000);
+    const res = await fetch(WEB_APP_URL + '?laporan=1&dari=' + dari + '&sampai=' + sampai, { signal: ctrl.signal });
+    clearTimeout(tm);
+    const j = await res.json();
+    if (!j || j.status !== 'SUCCESS') throw new Error((j && j.message) || 'Balasan server tidak dikenal');
+    if (!Array.isArray(j.harian)) {
+      $('alertSrv').innerHTML = '<b>Server Resi belum diperbarui.</b> Pasang kode server Resi yang baru di Apps Script (Deploy → Kelola deployment → Edit → Versi baru), lalu muat ulang halaman ini.';
+      $('alertSrv').hidden = false; return;
+    }
+    DATA = j;
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ periode, data: j })); } catch (e) {}
+    render();
+  } catch (e) {
+    $('alertSrv').innerHTML = '<b>Gagal memuat laporan.</b> ' + esc(e.name === 'AbortError' ? 'Server terlalu lama menjawab.' : e.message) + ' Coba tekan ↻.';
+    $('alertSrv').hidden = false;
+  } finally { $('ld').hidden = true; }
+}
+
+// ---------------- tampilan ----------------
+function render() {
+  const d = DATA; if (!d) return;
+  $('upd').textContent = (d.dari === d.sampai ? tglPanjang(d.dari) : tglPanjang(d.dari) + ' – ' + tglPanjang(d.sampai)) + ' · diperbarui ' + waktuPendek(d.dibuat);
+  const tot = { print: 0, packing: 0, pickup: 0, ulang: 0 };
+  d.harian.forEach(h => { tot.print += h.print; tot.packing += h.packing; tot.pickup += h.pickup; tot.ulang += h.ulang; });
+  const lamaPack = d.belumPacking.filter(x => x.jam >= 24).length, lamaPick = d.belumPickup.filter(x => x.jam >= 24).length;
+  const nHari = semuaTanggal(d.dari, d.sampai).length;
+  const rata = n => nHari > 1 ? 'rata-rata ' + fmtN(Math.round(n / nHari)) + '/hari' : '&nbsp;';
+  $('kpis').innerHTML =
+    kpi('Print', tot.print, rata(tot.print), 'var(--s-print)') +
+    kpi('Packing (video)', tot.packing, rata(tot.packing), 'var(--s-pack)') +
+    kpi('Pickup kurir', tot.pickup, rata(tot.pickup), 'var(--s-pick)') +
+    kpi('Rekam ulang', tot.ulang, tot.packing ? (Math.round(tot.ulang / tot.packing * 1000) / 10).toLocaleString('id-ID') + '% dari packing' : '&nbsp;') +
+    kpi('Belum packing', d.belumPacking.length, lamaPack ? lamaPack + ' lebih dari 24 jam' : 'semua < 24 jam', '', lamaPack > 0, 'packing') +
+    kpi('Belum pickup', d.belumPickup.length, lamaPick ? lamaPick + ' lebih dari 24 jam' : 'semua < 24 jam', '', lamaPick > 0, 'pickup');
+
+  // harian
+  const tanggal = semuaTanggal(d.dari, d.sampai);
+  const peta = {}; d.harian.forEach(h => peta[h.tgl] = h);
+  const rows = tanggal.map(t => peta[t] || { tgl: t, print: 0, packing: 0, pickup: 0, ulang: 0 });
+  $('cardHarian').querySelector('.legend').hidden = rows.length < 2;
+  $('chHarian').hidden = rows.length < 2;
+  if (rows.length >= 2) chartHarian(rows);
+  $('tbHarian').innerHTML = '<thead><tr><th>Tanggal</th><th class="n">Print</th><th class="n">Packing</th><th class="n">Pickup</th><th class="n">Rekam ulang</th><th class="n" title="Print dikurangi packing">Selisih</th></tr></thead><tbody>' +
+    rows.slice().reverse().map(r => '<tr><td>' + tglTabel(r.tgl) + '</td><td class="n">' + fmtN(r.print) + '</td><td class="n">' + fmtN(r.packing) + '</td><td class="n">' + fmtN(r.pickup) + '</td><td class="n">' + fmtN(r.ulang) + '</td><td class="n">' + fmtN(r.print - r.packing) + '</td></tr>').join('') + '</tbody>';
+
+  chartJam(d.jam);
+  renderTinggal();
+
+  $('tbKurir').innerHTML = d.kurir.length ? '<thead><tr><th>Kurir</th><th class="n">Print</th><th class="n">Packing</th><th class="n">Pickup</th></tr></thead><tbody>' +
+    d.kurir.map(k => '<tr><td>' + esc(k.nama) + '</td><td class="n">' + fmtN(k.print) + '</td><td class="n">' + fmtN(k.packing) + '</td><td class="n">' + fmtN(k.pickup) + '</td></tr>').join('') + '</tbody>'
+    : '<tr><td class="empty">Belum ada data pada periode ini.</td></tr>';
+
+  $('subPetugas').textContent = 'Dari akun yang login saat scan.' + (d.riwayatSejak ? ' Tercatat sejak ' + tglPanjang(d.riwayatSejak) + '.' : ' Belum ada data, mulai tercatat setelah server baru dipasang.');
+  $('tbPetugas').innerHTML = d.petugas.length ? '<thead><tr><th>Petugas</th><th class="n">Print</th><th class="n">Packing</th><th class="n">Pickup</th><th class="n">Rekam ulang</th></tr></thead><tbody>' +
+    d.petugas.map(p => '<tr><td>' + esc(p.nama) + '</td><td class="n">' + fmtN(p.print) + '</td><td class="n">' + fmtN(p.packing) + '</td><td class="n">' + fmtN(p.pickup) + '</td><td class="n">' + fmtN(p.ulang) + '</td></tr>').join('') + '</tbody>'
+    : '<tr><td class="empty">Belum ada data petugas pada periode ini.</td></tr>';
+
+  $('tbUlang').innerHTML = d.ulang.length ? '<thead><tr><th>Waktu</th><th>Resi</th><th>Oleh</th></tr></thead><tbody>' +
+    d.ulang.map(u => '<tr><td>' + esc(waktuPendek(u.waktu)) + '</td><td><span class="resi" data-resi="' + esc(u.resi) + '">' + esc(u.resi) + '</span></td><td>' + esc(u.oleh || '-') + '</td></tr>').join('') + '</tbody>'
+    : '<tr><td class="empty">Tidak ada rekam ulang pada periode ini.</td></tr>';
+}
+
+function kpi(label, val, sub, warna, warn, link) {
+  return '<div class="kpi' + (warn ? ' warn' : '') + (link ? ' btnk' : '') + '"' + (link ? ' data-link="' + link + '" role="button" tabindex="0"' : '') + '><div class="l">' + (warna ? '<i style="background:' + warna + '"></i>' : '') + label + '</div><div class="v">' + fmtN(val) + '</div><div class="s">' + sub + '</div></div>';
+}
+
+function renderTinggal() {
+  const d = DATA; if (!d) return;
+  $('nPack').textContent = d.belumPacking.length; $('nPick').textContent = d.belumPickup.length;
+  $('tabPack').classList.toggle('on', tabTinggal === 'packing'); $('tabPick').classList.toggle('on', tabTinggal === 'pickup');
+  const list = tabTinggal === 'packing' ? d.belumPacking : d.belumPickup;
+  const umur = j => j < 1 ? '< 1 jam' : j < 24 ? j + ' jam' : Math.floor(j / 24) + ' hari ' + (j % 24) + ' jam';
+  $('tbTinggal').innerHTML = list.length ? '<thead><tr><th>Resi</th><th>Kurir</th><th>' + (tabTinggal === 'packing' ? 'Di-print' : 'Di-packing') + '</th><th class="n">Lama</th></tr></thead><tbody>' +
+    list.map(x => '<tr><td><span class="resi" data-resi="' + esc(x.resi) + '">' + esc(x.resi) + '</span></td><td>' + esc(String(x.kurir).replace(/\s*\(.*\)$/, '')) + '</td><td>' + esc(waktuPendek(x.sejak)) + '</td><td class="n"><span class="age' + (x.jam >= 24 ? ' lama' : '') + '">' + umur(x.jam) + '</span></td></tr>').join('') + '</tbody>'
+    : '<tr><td class="empty">' + (tabTinggal === 'packing' ? 'Semua resi yang di-print sudah di-packing.' : 'Semua paket yang di-packing sudah di-pickup.') + '</td></tr>';
+}
+
+// ---------------- grafik (SVG) ----------------
+const NS = 'http://www.w3.org/2000/svg';
+function niceMax(v) { if (v <= 5) return 5; const p = Math.pow(10, Math.floor(Math.log10(v))); const f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; }
+function barPath(x, y, w, h) { // ujung atas membulat 4px, menempel di garis dasar
+  if (h <= 0) return ''; const r = Math.min(4, w / 2, h);
+  return 'M' + x + ',' + (y + h) + 'V' + (y + r) + 'Q' + x + ',' + y + ' ' + (x + r) + ',' + y + 'H' + (x + w - r) + 'Q' + (x + w) + ',' + y + ' ' + (x + w) + ',' + (y + r) + 'V' + (y + h) + 'Z';
+}
+function grid(svg, W, padL, padT, ph, max) {
+  let g = '';
+  for (let i = 0; i <= 4; i++) {
+    const v = max * i / 4, y = padT + ph - ph * i / 4;
+    g += '<line x1="' + padL + '" x2="' + W + '" y1="' + y + '" y2="' + y + '" stroke="var(--grid)"/>';
+    g += '<text x="' + (padL - 6) + '" y="' + (y + 4) + '" text-anchor="end">' + fmtN(Math.round(v)) + '</text>';
+  }
+  return g;
+}
+function chartHarian(rows) {
+  const box = $('chHarian'); const cw = box.clientWidth || 600;
+  const grpW = 9, padL = 38, padT = 8, ph = 190, padB = 26;
+  const W = Math.max(cw, padL + rows.length * grpW + 8), H = padT + ph + padB;
+  const max = niceMax(Math.max(1, ...rows.map(r => Math.max(r.print, r.packing, r.pickup))));
+  const gw = (W - padL - 8) / rows.length, bw = Math.max(2, Math.min(14, (gw - Math.min(10, gw * .3) - 4) / 3));
+  const step = Math.ceil(rows.length / Math.max(1, Math.floor((W - padL) / 52)));
+  let s = '<svg xmlns="' + NS + '" width="' + W + '" height="' + H + '" role="img" aria-label="Grafik paket per hari">' + grid(null, W, padL, padT, ph, max);
+  rows.forEach((r, i) => {
+    const gx = padL + i * gw + (gw - (3 * bw + 4)) / 2;
+    SER.forEach(([k, , c], j) => { const h = ph * r[k] / max; s += '<path d="' + barPath(gx + j * (bw + 2), padT + ph - h, bw, h) + '" fill="' + c + '"/>'; });
+    if (i % step === 0) s += '<text x="' + (padL + i * gw + gw / 2) + '" y="' + (padT + ph + 17) + '" text-anchor="middle">' + tglPendek(r.tgl) + '</text>';
+    s += '<rect class="hit" data-i="' + i + '" x="' + (padL + i * gw) + '" y="' + padT + '" width="' + gw + '" height="' + ph + '" fill="transparent"/>';
+  });
+  s += '<line x1="' + padL + '" x2="' + W + '" y1="' + (padT + ph) + '" y2="' + (padT + ph) + '" stroke="rgba(255,255,255,.2)"/></svg>';
+  box.innerHTML = s;
+  pasangTip(box, i => { const r = rows[i]; return '<b>' + tglPanjang(r.tgl) + '</b>' + SER.map(([k, l, c]) => '<div><span><i style="background:' + c + '"></i>' + l + '</span><span>' + fmtN(r[k]) + '</span></div>').join(''); });
+  box.scrollLeft = box.scrollWidth;
+}
+function chartJam(jam) {
+  const box = $('chJam'); const cw = box.clientWidth || 380;
+  let a = jam.findIndex(v => v > 0), b = 23 - jam.slice().reverse().findIndex(v => v > 0);
+  if (a < 0) { box.innerHTML = '<div class="empty">Belum ada packing pada periode ini.</div>'; return; }
+  a = Math.min(a, 7); b = Math.max(b, 17);
+  const data = jam.slice(a, b + 1), padL = 34, padT = 8, ph = 150, padB = 24, W = Math.max(cw, padL + data.length * 16), H = padT + ph + padB;
+  const max = niceMax(Math.max(1, ...data)), gw = (W - padL - 4) / data.length, bw = Math.max(4, Math.min(18, gw - 4));
+  const puncak = data.indexOf(Math.max(...data));
+  let s = '<svg xmlns="' + NS + '" width="' + W + '" height="' + H + '" role="img" aria-label="Grafik packing per jam">' + grid(null, W, padL, padT, ph, max);
+  data.forEach((v, i) => {
+    const h = ph * v / max, x = padL + i * gw + (gw - bw) / 2;
+    s += '<path d="' + barPath(x, padT + ph - h, bw, h) + '" fill="var(--s-pack)"' + (i === puncak ? '' : ' opacity=".75"') + '/>';
+    if (i === puncak && v > 0) s += '<text x="' + (x + bw / 2) + '" y="' + Math.max(12, padT + ph - h - 5) + '" text-anchor="middle" style="fill:var(--text);font-weight:600">' + fmtN(v) + '</text>';
+    if ((a + i) % 2 === 0) s += '<text x="' + (padL + i * gw + gw / 2) + '" y="' + (padT + ph + 16) + '" text-anchor="middle">' + String(a + i).padStart(2, '0') + '</text>';
+    s += '<rect class="hit" data-i="' + i + '" x="' + (padL + i * gw) + '" y="' + padT + '" width="' + gw + '" height="' + ph + '" fill="transparent"/>';
+  });
+  s += '<line x1="' + padL + '" x2="' + W + '" y1="' + (padT + ph) + '" y2="' + (padT + ph) + '" stroke="rgba(255,255,255,.2)"/></svg>';
+  box.innerHTML = s;
+  pasangTip(box, i => '<b>Jam ' + String(a + i).padStart(2, '0') + '.00–' + String(a + i).padStart(2, '0') + '.59</b><div><span><i style="background:var(--s-pack)"></i>Packing</span><span>' + fmtN(data[i]) + '</span></div>');
+}
+function pasangTip(box, isi) {
+  const tip = $('tip');
+  const show = (e, el) => { tip.innerHTML = isi(+el.dataset.i); tip.hidden = false; const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8), y = Math.max(8, e.clientY - tip.offsetHeight - 12); tip.style.left = x + 'px'; tip.style.top = y + 'px'; };
+  box.querySelectorAll('.hit').forEach(el => {
+    el.addEventListener('pointermove', e => { show(e, el); el.setAttribute('fill', 'rgba(255,255,255,.04)'); });
+    el.addEventListener('pointerdown', e => show(e, el));
+    el.addEventListener('pointerleave', () => { tip.hidden = true; el.setAttribute('fill', 'transparent'); });
+  });
+}
+
+// ---------------- kejadian ----------------
+$('chips').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  periode = b.dataset.p; setChips();
+  if (periode === 'rentang') { $('rng').hidden = false; if (!$('dDari').value) { const t = new Date(); $('dSampai').value = ymd(t); t.setDate(t.getDate() - 13); $('dDari').value = ymd(t); } }
+  muat();
+});
+function setChips() { document.querySelectorAll('#chips .chip').forEach(c => c.classList.toggle('on', c.dataset.p === periode)); $('rng').hidden = periode !== 'rentang'; }
+['dDari', 'dSampai'].forEach(id => $(id).addEventListener('change', () => { if ($('dDari').value && $('dSampai').value) muat(); }));
+$('btnMuat').addEventListener('click', muat);
+document.querySelectorAll('.tabs .chip').forEach(b => b.addEventListener('click', () => { tabTinggal = b.dataset.t; renderTinggal(); }));
+$('kpis').addEventListener('click', e => { const k = e.target.closest('[data-link]'); if (!k) return; tabTinggal = k.dataset.link; renderTinggal(); $('tbTinggal').closest('.card').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+document.addEventListener('click', e => {
+  const r = e.target.closest('.resi'); if (!r) return;
+  const t = r.dataset.resi; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Resi ' + t + ' disalin'), () => toast(t));
+});
+let rzT = null; addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(render, 200); });
+
+// tampilkan cache dulu (cepat), lalu ambil data terbaru
+try { const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); if (c && c.data && Array.isArray(c.data.harian) && c.periode === 'hari') { DATA = c.data; } } catch (e) {}
+setChips();
+if (DATA) render();
+muat();
+</script>
+</body></html>

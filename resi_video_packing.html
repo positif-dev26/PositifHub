@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <script src="akses.js" data-app="app_resi_video"></script>
-    <script src="posbar.js?v=20261211a"></script>
+    <script src="posbar.js?v=20261212a"></script>
     <meta charset="UTF-8">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -247,6 +247,15 @@ body{background:var(--bg)!important;color:var(--tx)!important;font-family:Barlow
 .video-app-scope button:hover{background:#1b1b1b;border-color:var(--app)}
 .video-app-scope button.active{background:var(--bad);border-color:var(--bad);color:#0a0a0a}
 .video-app-scope .modal-box{background:var(--card);border-color:var(--line);border-radius:18px}
+.video-app-scope .modal-actions{display:flex;gap:10px}
+.video-app-scope .modal-actions button{flex:1}
+.video-app-scope .modal-box button.btn-batal{background:var(--card2,#222)!important;color:var(--tx,#eee)!important;border:1px solid var(--line,#444)!important}
+.video-app-scope .modal-box button.btn-ulang-popup{background:transparent!important;color:#ff9800!important;border:1.5px solid #ff9800!important}
+.video-app-scope .record-table td.cell-b{white-space:nowrap}
+.video-app-scope .btn-ulang-row{margin-left:8px;padding:2px 8px!important;font-size:.78rem!important;line-height:1.4;border-radius:8px!important;background:transparent!important;color:#ff9800!important;border:1px solid rgba(255,152,0,.55)!important;vertical-align:middle;cursor:pointer}
+.video-app-scope .btn-ulang-row:hover{background:rgba(255,152,0,.15)!important}
+.video-app-scope .btn-ulang-row:disabled{opacity:.35;cursor:not-allowed}
+.video-app-scope .ulang-tag{margin-left:6px;font-size:.7rem;color:#ff9800;font-weight:700}
 .video-app-scope .modal-box h3{color:var(--app)}.video-app-scope .modal-box p{color:var(--tx)}
 .video-app-scope .modal-box button{background:var(--app);color:#0a0a0a;border:0}
 /* ===== HP / tablet kecil ===== */
@@ -303,7 +312,21 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
                     <div class="cd-text">Tertutup dalam <b id="dupCdNumVideo" style="color:#ff9800;">5</b> detik</div>
                     <div class="cd-bar"><div id="dupCdFillVideo" style="background:#ff9800;"></div></div>
                 </div>
-                <button id="btnCloseDuplicateVideo" style="background-color: #ff9800;">Oke</button>
+                <div class="modal-actions">
+                    <button id="btnUlangDuplicateVideo" class="btn-ulang-popup" type="button">↻ Rekam ulang</button>
+                    <button id="btnCloseDuplicateVideo" style="background-color: #ff9800;">Oke</button>
+                </div>
+            </div>
+        </div>
+        <!-- Konfirmasi rekam ulang -->
+        <div id="confirmUlangOverlay" class="modal-overlay">
+            <div class="modal-box" style="border-color: #ff9800;">
+                <h3 style="color: #ff9800;">Rekam ulang video?</h3>
+                <p style="word-break:normal">Resi <b id="confirmUlangResi" style="word-break:break-all">-</b> akan direkam ulang.<br>Video lama tetap ada di folder unduhan, video baru diberi tanda <b>(ulang)</b>.</p>
+                <div class="modal-actions">
+                    <button id="btnUlangBatal" class="btn-batal" type="button">Batal</button>
+                    <button id="btnUlangYa" type="button" style="background-color: #ff9800;">Ya, rekam ulang</button>
+                </div>
             </div>
         </div>
         <div class="app-layout">
@@ -356,11 +379,12 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
                     <button id="btnFlash" style="display:none;">Flash: OFF</button>
                     <button id="btnMirrorLR" class="active">Mirror Kanan-Kiri: ON</button>
                     <button id="btnMirrorUD">Mirror Atas-Bawah: OFF</button>
+                    <button id="btnRetakeNow" style="display:none; background-color: #ff9800; border-color: #ff9800; color:#0a0a0a;" title="Buang rekaman ini dan mulai lagi dari awal">↻ Ulang</button>
                     <button id="btnManualStop" style="display:none; background-color: #d32f2f; border-color: #d32f2f;">Stop Rekam</button>
                 </div>
                 <div class="info">
                     <div id="infoScanning">Pindai barcode resi di dalam kotak untuk mulai merekam otomatis.</div>
-                    <div id="infoRecording" style="display: none;">Tekan <b>Spasi</b> atau tombol manual untuk berhenti.</div>
+                    <div id="infoRecording" style="display: none;">Tekan <b>Spasi</b> atau tombol manual untuk berhenti. Tombol <b>↻ Ulang</b> membuang rekaman ini dan mulai lagi.</div>
                 </div>
             </div>
         </div>
@@ -580,12 +604,21 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
     }
 
     // Semua scan WAJIB lewat sini: masuk antrean + tersimpan di localStorage dulu.
+    // Nama akun Positif POS yang sedang login (untuk laporan per petugas)
+    function namaPetugas() {
+        try {
+            const me = JSON.parse(localStorage.getItem('positif_me') || 'null');
+            return me ? String(me.name || me.u || '').trim() : '';
+        } catch (e) { return ''; }
+    }
+
     function enqueueScan(action, resiCode) {
         const now = new Date();
         const item = {
             id: makeId(),
             action: action,
             resi: resiCode,
+            oleh: namaPetugas(),
             ts: now.toISOString(),                 // waktu scan asli
             time: getFormattedDateTimeVideo(now),  // format tampil, sama dgn kolom sheet
             date: getTodayString()
@@ -820,7 +853,26 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
         tdColA.innerText = colAVal || "-";
         
         const tdColB = document.createElement('td');
+        tdColB.className = 'cell-b';
         tdColB.innerText = colBVal || "";
+        if (colBVal) {
+            // resi yang direkam: kolom A bila B = "Sudah", selain itu isi kolom B
+            const resiAsli = (colBVal === "Sudah" && colAVal) ? colAVal : colBVal;
+            if (loadUlangHariIni().includes(cleanCode(resiAsli))) {
+                const tag = document.createElement('span');
+                tag.className = 'ulang-tag';
+                tag.textContent = '(ulang)';
+                tdColB.appendChild(tag);
+            }
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'btn-ulang-row';
+            b.dataset.resi = resiAsli;
+            b.title = 'Rekam ulang video resi ini';
+            b.textContent = '↻';
+            b.disabled = isRecording;
+            tdColB.appendChild(b);
+        }
         
         tr.appendChild(tdNo);
         tr.appendChild(tdColA);
@@ -954,7 +1006,9 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
     // Popup "Rekaman Selesai" tertutup sendiri setelah 5 detik, lalu kamera scan lagi.
     // Selama hitung mundur scan kamera dijeda (cegah resi yang sama terbaca ulang);
     // scanner tangan tetap bisa langsung scan (otomatis menutup popup).
-    const DONE_MODAL_SECONDS = 5;
+    const DONE_MODAL_SECONDS = 2;   // popup "Rekaman Selesai" (unduhan) tertutup sendiri
+    const DUP_MODAL_SECONDS = 5;    // popup "Resi sudah direkam"
+    const IGNORE_SAME_AFTER_DONE_MS = 8000; // resi yang baru direkam tidak memicu popup duplikat selama ini
     const cdWrapVideo = document.getElementById('cdWrapVideo');
     const cdNumVideo = document.getElementById('cdNumVideo');
     const cdFillVideo = document.getElementById('cdFillVideo');
@@ -992,7 +1046,12 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
         const wasAuto = doneModalAuto;
         stopDoneCountdown();
         modalOverlayVideo.classList.remove('show');
-        if (wasAuto && !isRecording) startScanningVideo();
+        if (wasAuto && !isRecording) {
+            // paket yang baru direkam biasanya masih di depan kamera: abaikan resi itu sebentar
+            lastDupCode = cleanCode(detectedBarcodeText);
+            ignoreDupUntil = performance.now() + IGNORE_SAME_AFTER_DONE_MS;
+            startScanningVideo();
+        }
     }
 
     btnCloseModalVideo.addEventListener('click', closeModalVideo);
@@ -1001,7 +1060,7 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
     // Resi yang sama diabaikan kamera beberapa detik setelahnya agar popup tidak muncul berulang.
     const dupCdNumVideo = document.getElementById('dupCdNumVideo');
     const dupCdFillVideo = document.getElementById('dupCdFillVideo');
-    let dupCdTimer = null, dupCdLeft = 0, lastDupCode = '', ignoreDupUntil = 0;
+    let dupCdTimer = null, dupCdLeft = 0, lastDupCode = '', lastDupText = '', ignoreDupUntil = 0;
 
     function closeDuplicateModalVideo() {
         if (dupCdTimer) clearInterval(dupCdTimer);
@@ -1009,17 +1068,17 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
         duplicateModalOverlayVideo.classList.remove('show');
         pointingArrowVideo.style.display = 'none';
         isDuplicateAlertActive = false;
-        ignoreDupUntil = performance.now() + DONE_MODAL_SECONDS * 1000;
+        ignoreDupUntil = performance.now() + DUP_MODAL_SECONDS * 1000;
     }
 
     function startDuplicateCountdown() {
         if (dupCdTimer) clearInterval(dupCdTimer);
-        dupCdLeft = DONE_MODAL_SECONDS;
+        dupCdLeft = DUP_MODAL_SECONDS;
         dupCdNumVideo.textContent = dupCdLeft;
         dupCdFillVideo.style.transition = 'none';
         dupCdFillVideo.style.width = '100%';
         void dupCdFillVideo.offsetWidth;
-        dupCdFillVideo.style.transition = `width ${DONE_MODAL_SECONDS}s linear`;
+        dupCdFillVideo.style.transition = `width ${DUP_MODAL_SECONDS}s linear`;
         dupCdFillVideo.style.width = '0%';
         dupCdTimer = setInterval(() => {
             dupCdLeft--;
@@ -1029,6 +1088,83 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
     }
 
     btnCloseDuplicateVideo.addEventListener('click', closeDuplicateModalVideo);
+
+    // ================= REKAM ULANG =================
+    const confirmUlangOverlay = document.getElementById('confirmUlangOverlay');
+    const confirmUlangResi = document.getElementById('confirmUlangResi');
+    const btnUlangYa = document.getElementById('btnUlangYa');
+    const btnUlangBatal = document.getElementById('btnUlangBatal');
+    const btnUlangDuplicateVideo = document.getElementById('btnUlangDuplicateVideo');
+    const btnRetakeNow = document.getElementById('btnRetakeNow');
+    let pendingUlangResi = '';
+    let retakePending = false;     // tombol "Ulang" saat merekam: rekaman dibuang lalu mulai lagi
+    let currentIsUlang = false;    // rekaman yang sedang berjalan adalah rekam ulang
+
+    // Resi yang direkam ulang hari ini (untuk tanda kecil di tabel)
+    const ULANG_KEY = 'resi_video_ulang_hari_ini';
+    function loadUlangHariIni() {
+        try {
+            const o = JSON.parse(localStorage.getItem(ULANG_KEY) || 'null');
+            if (o && o.date === getTodayString() && Array.isArray(o.list)) return o.list;
+        } catch (e) {}
+        return [];
+    }
+    function tandaiUlangHariIni(resi) {
+        const list = loadUlangHariIni();
+        const c = cleanCode(resi);
+        if (!list.includes(c)) list.push(c);
+        try { localStorage.setItem(ULANG_KEY, JSON.stringify({ date: getTodayString(), list: list })); } catch (e) {}
+    }
+
+    function openConfirmUlang(resi) {
+        if (isRecording || !resi) return;
+        pendingUlangResi = resi;
+        confirmUlangResi.textContent = resi;
+        stopScanLoop();                       // kamera berhenti memindai selama konfirmasi
+        confirmUlangOverlay.classList.add('show');
+        btnUlangBatal.focus();
+    }
+    function closeConfirmUlang(lanjutScan) {
+        confirmUlangOverlay.classList.remove('show');
+        pendingUlangResi = '';
+        if (lanjutScan && !isRecording && !isDuplicateAlertActive && !modalOverlayVideo.classList.contains('show')) startScanningVideo();
+    }
+    btnUlangBatal.addEventListener('click', () => closeConfirmUlang(true));
+    btnUlangYa.addEventListener('click', () => {
+        const resi = pendingUlangResi;
+        closeConfirmUlang(false);
+        if (!resi || isRecording) return;
+        clearHighlightsVideo();
+        beep();
+        triggerRecordingVideo(resi, { ulang: true });
+    });
+
+    // Dari popup "Resi sudah direkam"
+    btnUlangDuplicateVideo.addEventListener('click', () => {
+        const resi = lastDupText;
+        closeDuplicateModalVideo();
+        openConfirmUlang(resi);
+    });
+
+    // Tombol kecil di samping "Sudah" pada tabel
+    tableBodyVideo.addEventListener('click', (e) => {
+        const btn = e.target.closest('.btn-ulang-row');
+        if (!btn) return;
+        e.preventDefault();
+        btn.blur();
+        if (isRecording) return;
+        if (modalOverlayVideo.classList.contains('show')) { stopDoneCountdown(); modalOverlayVideo.classList.remove('show'); }
+        if (isDuplicateAlertActive) closeDuplicateModalVideo();
+        openConfirmUlang(btn.dataset.resi);
+    });
+
+    // Saat merekam: buang rekaman ini, mulai lagi dari 0 (resi sama, tidak dikirim ulang ke sheet)
+    btnRetakeNow.addEventListener('click', () => {
+        btnRetakeNow.blur();
+        if (!isRecording || !mediaRecorder || mediaRecorder.state === 'inactive') return;
+        retakePending = true;
+        mediaRecorder.stop();
+    });
 
     function clearHighlightsVideo() {
         const rows = tableBodyVideo.getElementsByTagName('tr');
@@ -1063,6 +1199,7 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
             }, 200);
         }
         lastDupCode = cleanCode(barcodeVal);
+        lastDupText = barcodeVal;
         duplicateModalOverlayVideo.classList.add('show');
         btnCloseDuplicateVideo.focus();
         startDuplicateCountdown();
@@ -1402,14 +1539,21 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
         }
     }
 
-    function triggerRecordingVideo(barcodeVal) {
+    // opts.ulang   = rekam ulang resi yang sudah direkam (dicatat "video_packing_ulang", file diberi tanda "(ulang)")
+    // opts.restart = dari tombol "Ulang" saat merekam: data sudah dicatat, jangan kirim lagi ke sheet
+    function triggerRecordingVideo(barcodeVal, opts) {
         if (isRecording) return;
+        opts = opts || {};
+        const isUlang = !!opts.ulang;
+        const isRestart = !!opts.restart;
+        currentIsUlang = isUlang;
+        if (confirmUlangOverlay.classList.contains('show')) closeConfirmUlang(false);
         
         stopScanLoop();
         // Scan baru masuk antrean (-> sheet) setelah MediaRecorder benar-benar mulai (lihat onstart).
         const prevMasterJson = JSON.stringify(masterRecords);
         const prevMatchResi = currentMatchResiVideo;
-        let scanQueued = false;
+        let scanQueued = isRestart;   // restart: catatan sudah terkirim sebelumnya
 
         isRecording = true;
         scannerMaskVideo.style.display = 'none';
@@ -1421,15 +1565,21 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
         detectedBarcodeText = barcodeVal;
         formattedDateTime = getFormattedDateTimeVideo();
 
-        addOrUpdateLocalVideoRecord(detectedBarcodeText);
+        if (isUlang || isRestart) {
+            currentMatchResiVideo = detectedBarcodeText;
+            renderTodayListsFromMaster();   // tombol ↻ di tabel jadi nonaktif selama merekam
+        } else {
+            addOrUpdateLocalVideoRecord(detectedBarcodeText);
+        }
 
         recordingSeconds = 0;
         if (recordingTimer) clearInterval(recordingTimer);
         recordingTimer = setInterval(() => { recordingSeconds++; }, 1000);
 
-        statusBadgeVideo.innerText = `Status: MEREKAM (Resi: ${detectedBarcodeText})`;
+        statusBadgeVideo.innerText = `Status: ${isUlang ? 'MEREKAM ULANG' : 'MEREKAM'} (Resi: ${detectedBarcodeText})`;
         statusBadgeVideo.className = "status-badge status-recording";
         btnManualStop.style.display = 'inline-block';
+        btnRetakeNow.style.display = 'inline-block';
         btnSwitchCam.style.display = 'none';
         btnFlash.style.display = 'none';
 
@@ -1462,22 +1612,31 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
         mediaRecorder.onstart = function() {
             if (scanQueued) return;
             scanQueued = true;
-            enqueueScan("video_packing", barcodeVal);
+            if (isUlang) tandaiUlangHariIni(barcodeVal);
+            enqueueScan(isUlang ? "video_packing_ulang" : "video_packing", barcodeVal);
         };
 
         mediaRecorder.onerror = function(ev) {
-            if (!scanQueued) abortRecordingStart(prevMasterJson, prevMatchResi, barcodeVal, ev && ev.error);
+            if (!scanQueued || isRestart) abortRecordingStart(prevMasterJson, prevMatchResi, barcodeVal, ev && ev.error, isRestart);
         };
 
         mediaRecorder.onstop = function() {
             if (recordingTimer) clearInterval(recordingTimer);
+            if (retakePending) {
+                // Tombol "Ulang" saat merekam: buang potongan video, langsung rekam lagi
+                retakePending = false;
+                recordedChunks = [];
+                isRecording = false;
+                triggerRecordingVideo(barcodeVal, { ulang: isUlang, restart: true });
+                return;
+            }
             const finalType = mediaRecorder.mimeType && mediaRecorder.mimeType.includes('mp4') ? 'video/mp4' : 'video/webm';
             const blob = new Blob(recordedChunks, { type: finalType });
             const videoUrl = URL.createObjectURL(blob);
             const ext = finalType.includes('mp4') ? 'mp4' : 'webm';
             
             const cleanBarcode = detectedBarcodeText.replace(/[\/\\?%*:|"<>]/g, '_');
-            const customFileName = `${cleanBarcode} - ${fileDateString}.${ext}`;
+            const customFileName = `${cleanBarcode} - ${fileDateString}${isUlang ? ' (ulang)' : ''}.${ext}`;
 
             downloadLinkVideo.href = videoUrl;
             downloadLinkVideo.download = customFileName;
@@ -1488,22 +1647,25 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
             statusBadgeVideo.innerText = "Status: Menunggu Barcode Resi...";
             statusBadgeVideo.className = "status-badge status-scanning";
             btnManualStop.style.display = 'none';
+            btnRetakeNow.style.display = 'none';
             
             if (stream.getVideoTracks().length > 1) btnSwitchCam.style.display = 'inline-block';
             if (trackCapabilities.torch) btnFlash.style.display = 'inline-block';
 
             isRecording = false;
+            currentIsUlang = false;
+            renderTodayListsFromMaster();   // aktifkan lagi tombol ↻ & tampilkan tanda (ulang)
         };
 
         mediaRecorder.start();
         } catch (err) {
-            if (!scanQueued) abortRecordingStart(prevMasterJson, prevMatchResi, barcodeVal, err);
+            if (!scanQueued || isRestart) abortRecordingStart(prevMasterJson, prevMatchResi, barcodeVal, err, isRestart);
             else console.error("Error saat rekaman:", err);
         }
     }
 
     // Rekaman gagal dimulai: batalkan catatan lokal, tidak ada yang dikirim ke sheet, kembali ke mode scan.
-    function abortRecordingStart(prevMasterJson, prevMatchResi, barcodeVal, err) {
+    function abortRecordingStart(prevMasterJson, prevMatchResi, barcodeVal, err, sudahDicatat) {
         console.error("Rekaman gagal dimulai, scan dibatalkan:", err);
         if (recordingTimer) clearInterval(recordingTimer);
         try {
@@ -1517,14 +1679,19 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
         currentMatchResiVideo = prevMatchResi;
 
         isRecording = false;
+        retakePending = false;
+        currentIsUlang = false;
         statusBadgeVideo.innerText = "Status: Menunggu Barcode Resi...";
         statusBadgeVideo.className = "status-badge status-scanning";
         btnManualStop.style.display = 'none';
+        btnRetakeNow.style.display = 'none';
         if (stream && stream.getVideoTracks().length > 1) btnSwitchCam.style.display = 'inline-block';
         if (trackCapabilities && trackCapabilities.torch) btnFlash.style.display = 'inline-block';
 
         renderTodayListsFromMaster();
-        modalMessageVideo.innerHTML = `Rekaman <b>gagal dimulai</b>.<br>Resi <b>${barcodeVal}</b> belum dicatat, silakan scan ulang.`;
+        modalMessageVideo.innerHTML = sudahDicatat
+            ? `Rekaman ulang <b>gagal dimulai</b>.<br>Resi <b>${barcodeVal}</b> sudah tercatat, tekan <b>↻</b> di tabel untuk mencoba lagi.`
+            : `Rekaman <b>gagal dimulai</b>.<br>Resi <b>${barcodeVal}</b> belum dicatat, silakan scan ulang.`;
         stopDoneCountdown(); // popup error tetap manual (tidak tertutup sendiri)
         modalOverlayVideo.classList.add('show');
         startScanningVideo();
@@ -1544,6 +1711,12 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
     }
 
     document.addEventListener('keydown', (e) => {
+        if (confirmUlangOverlay.classList.contains('show')) {
+            if (e.key === 'Escape' || e.code === 'Escape') closeConfirmUlang(true);
+            if (e.target && e.target.tagName === 'BUTTON' && (e.code === 'Space' || e.key === 'Enter')) return; // klik lewat keyboard
+            e.preventDefault();
+            return;
+        }
         if (modalOverlayVideo.classList.contains('show')) {
             if (e.code === 'Space') { e.preventDefault(); return; } // spasi ganda tidak menutup popup
             if (e.key === 'Enter' || e.code === 'Enter' || e.code === 'NumpadEnter') {
