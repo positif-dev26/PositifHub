@@ -59,6 +59,12 @@ tr:hover td{background:rgba(255,255,255,.025)}
 .age.lama{background:rgba(255,107,107,.16);color:var(--bad)}
 .resi{font-family:ui-monospace,Menlo,monospace;font-size:13px;cursor:pointer}
 .resi:hover{color:var(--acc)}
+.alasan-rekap{display:flex;flex-wrap:wrap;gap:6px;margin:-2px 0 10px}
+.alasan-rekap span{font-size:13px;padding:4px 10px;border-radius:10px;background:rgba(255,152,0,.12);color:#ffb74d;border:1px solid rgba(255,152,0,.35)}
+.alasan-rekap span.kosong{background:rgba(255,107,107,.12);color:var(--bad);border-color:rgba(255,107,107,.4)}
+.alasan-rekap b{font-weight:700;margin-left:4px}
+.al{display:inline-block;font-size:12px;padding:2px 8px;border-radius:8px;background:rgba(255,152,0,.14);color:#ffb74d;white-space:nowrap}
+.al.kosong{background:transparent;color:var(--muted)}
 .empty{padding:22px 8px;text-align:center;color:var(--muted);font-size:14px}
 .note{font-size:12px;color:var(--muted);margin-top:8px}
 .alert{border:1px solid rgba(255,194,71,.45);background:rgba(255,194,71,.08);color:#ffd88a;border-radius:14px;padding:12px 14px;margin-bottom:14px;font-size:14px}
@@ -111,6 +117,7 @@ tr:hover td{background:rgba(255,255,255,.025)}
           <button class="chip on" data-t="packing" id="tabPack">Belum packing<span class="badge" id="nPack">0</span></button>
           <button class="chip" data-t="pickup" id="tabPick">Belum pickup<span class="badge" id="nPick">0</span></button>
         </div>
+        <div class="alasan-rekap" id="alasanRekap"></div>
         <div class="tscroll"><table id="tbTinggal"></table></div>
       </section>
     </div>
@@ -260,9 +267,13 @@ function renderTinggal() {
   $('nPack').textContent = d.belumPacking.length; $('nPick').textContent = d.belumPickup.length;
   $('tabPack').classList.toggle('on', tabTinggal === 'packing'); $('tabPick').classList.toggle('on', tabTinggal === 'pickup');
   const list = tabTinggal === 'packing' ? d.belumPacking : d.belumPickup;
+  const rek = (tabTinggal === 'packing' && Array.isArray(d.rekapAlasan)) ? d.rekapAlasan : [];
+  $('alasanRekap').innerHTML = rek.map(r => '<span' + (r.alasan.charAt(0) === '(' ? ' class="kosong"' : '') + '>' + esc(r.alasan) + '<b>' + fmtN(r.jumlah) + '</b></span>').join('');
+  $('alasanRekap').hidden = !rek.length;
+  const pakaiAlasan = tabTinggal === 'packing';
   const umur = j => j < 1 ? '< 1 jam' : j < 24 ? j + ' jam' : Math.floor(j / 24) + ' hari ' + (j % 24) + ' jam';
-  $('tbTinggal').innerHTML = list.length ? '<thead><tr><th>Resi</th><th>Kurir</th><th>' + (tabTinggal === 'packing' ? 'Di-print' : 'Di-packing') + '</th><th class="n">Lama</th></tr></thead><tbody>' +
-    list.map(x => '<tr><td><span class="resi" data-resi="' + esc(x.resi) + '">' + esc(x.resi) + '</span></td><td>' + esc(String(x.kurir).replace(/\s*\(.*\)$/, '')) + '</td><td>' + esc(waktuPendek(x.sejak)) + '</td><td class="n"><span class="age' + (x.jam >= 24 ? ' lama' : '') + '">' + umur(x.jam) + '</span></td></tr>').join('') + '</tbody>'
+  $('tbTinggal').innerHTML = list.length ? '<thead><tr><th>Resi</th><th>Kurir</th><th>' + (tabTinggal === 'packing' ? 'Di-print' : 'Di-packing') + '</th>' + (pakaiAlasan ? '<th>Alasan</th>' : '') + '<th class="n">Lama</th></tr></thead><tbody>' +
+    list.map(x => '<tr><td><span class="resi" data-resi="' + esc(x.resi) + '">' + esc(x.resi) + '</span></td><td>' + esc(String(x.kurir).replace(/\s*\(.*\)$/, '')) + '</td><td>' + esc(waktuPendek(x.sejak)) + '</td>' + (pakaiAlasan ? '<td>' + (x.alasan ? '<span class="al" title="' + esc(x.alasanOleh ? 'oleh ' + x.alasanOleh : '') + '">' + esc(x.alasan) + '</span>' : '<span class="al kosong">-</span>') + '</td>' : '') + '<td class="n"><span class="age' + (x.jam >= 24 ? ' lama' : '') + '">' + umur(x.jam) + '</span></td></tr>').join('') + '</tbody>'
     : '<tr><td class="empty">' + (tabTinggal === 'packing' ? 'Semua resi yang di-print sudah di-packing.' : 'Semua paket yang di-packing sudah di-pickup.') + '</td></tr>';
 }
 

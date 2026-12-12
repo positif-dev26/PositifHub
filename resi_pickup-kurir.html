@@ -318,6 +318,16 @@ body{background:var(--bg)!important;color:var(--tx)!important;font-family:Barlow
 .pickup-app-scope .col-no{color:var(--mu)!important}
 .pickup-app-scope .col-counter,.pickup-app-scope .header-badge-sisa{color:var(--app)}
 .pickup-app-scope .header-badge-sisa{background:var(--app);color:#0a0a0a;box-shadow:none}
+.pickup-app-scope .sisa-banner{display:grid;grid-template-columns:1fr auto;grid-template-areas:"l n" "s n";align-items:center;width:100%;margin:0 0 12px;padding:10px 14px;border-radius:14px;cursor:pointer;text-align:left;font-family:Barlow,sans-serif}
+.pickup-app-scope .sisa-banner .sb-l{grid-area:l;font:700 15px/1.1 "Barlow Condensed",sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.pickup-app-scope .sisa-banner .sb-n{grid-area:n;font:700 46px/1 "Barlow Condensed",sans-serif;padding-left:10px}
+.pickup-app-scope .sisa-banner .sb-s{grid-area:s;font-size:12.5px;opacity:.85;margin-top:3px}
+.pickup-app-scope .sisa-banner.bad{background:rgba(255,77,77,.12);border:1.5px solid rgba(255,90,90,.65);color:#ff8a80}
+.pickup-app-scope .sisa-banner.ok{background:rgba(129,199,132,.1);border:1.5px solid rgba(129,199,132,.45);color:#a5d6a7}
+.pickup-app-scope .sisa-banner.on{box-shadow:0 0 0 2px rgba(255,255,255,.25) inset}
+.pickup-app-scope .sisa-banner:hover{filter:brightness(1.15)}
+.pickup-app-scope .umur-tag{font-size:.78rem;padding:1px 7px;border-radius:6px;background:rgba(255,152,0,.18);color:#ffb74d;font-weight:700}
+.pickup-app-scope .umur-tag.hari-ini{background:rgba(255,255,255,.08);color:var(--mu)}
 .pickup-app-scope .app-title-group h1{font:700 1.9rem "Barlow Condensed",sans-serif;color:var(--tx)}.pickup-app-scope .app-title-group p,.pickup-app-scope .empty-state{color:var(--mu)}
 .pickup-app-scope .scanner-box{background:var(--bg);border-color:var(--app)}
 .pickup-app-scope .scanner-box.active-pulse{border-color:var(--app);box-shadow:0 0 25px color-mix(in srgb,var(--app) 25%,transparent)}
@@ -389,17 +399,23 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
             <div class="resize-handle bottom-right" data-direction="bottom-right"></div>
 
             <div class="panel-header" id="headerSidebarPickup">
-                <span class="panel-title">Resi dipickup (Hari Ini)</span>
-                <span id="headerBadgeSisa" class="header-badge-sisa">0</span>
+                <span class="panel-title" id="panelTitleText">Resi dipickup (Hari Ini)</span>
+                <span id="headerBadgeSisa" class="header-badge-sisa" style="display:none">0</span>
             </div>
             <div class="panel-body">
+                <!-- Panel besar: sudah di-packing tapi belum di-pickup (3 hari terakhir). Ketuk untuk menyaring. -->
+                <button type="button" id="sisaBanner" class="sisa-banner ok" aria-pressed="false">
+                    <span class="sb-l">Belum di-pickup</span>
+                    <span class="sb-n" id="sbNum">0</span>
+                    <span class="sb-s" id="sbSub">3 hari terakhir</span>
+                </button>
                 <div class="table-wrapper">
                     <table class="scan-table" id="scanTableElement">
                         <thead>
                             <tr>
                                 <th class="col-no" id="th-col-0">No</th>
                                 <th id="th-col-1">Resi Print <span id="scanCounterPrintPickup" class="col-counter">[0]</span></th>
-                                <th id="th-col-2">Resi sudah pickup <span id="scanCounterPickup" class="col-counter">[0]</span></th>
+                                <th id="th-col-2"><span id="thLabelC">Resi sudah pickup</span> <span id="scanCounterPickup" class="col-counter">[0]</span></th>
                             </tr>
                         </thead>
                         <tbody id="tableBodyPickup"></tbody>
@@ -1041,12 +1057,79 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
         if (offlineQueue.length > 0) { e.preventDefault(); e.returnValue = ''; }
     });
 
+    // ================= BELUM DI-PICKUP (3 hari terakhir) =================
+    const BELUM_HARI = 3;
+    let filterBelum = false;
+    const sisaBanner = document.getElementById('sisaBanner');
+    const sbNum = document.getElementById('sbNum');
+    const sbSub = document.getElementById('sbSub');
+    const thLabelC = document.getElementById('thLabelC');
+    const panelTitleText = document.getElementById('panelTitleText');
+    function selisihHari(dateStr) {
+        const [y, m, d] = String(dateStr || '').split('-').map(Number);
+        if (!y) return 0;
+        const t = new Date(); const a = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+        return Math.round((a - new Date(y, m - 1, d)) / 86400000);
+    }
+    function daftarBelumPickup() {
+        const out = [];
+        masterRecords.forEach(r => {
+            if (r.colB === "" || r.colC !== "") return;          // belum di-packing / sudah di-pickup
+            const h = selisihHari(r.dateB);
+            if (h < 0 || h >= BELUM_HARI) return;
+            out.push({ resi: r.colA || r.colB, hari: h });
+        });
+        out.sort((a, b) => b.hari - a.hari);
+        return out;
+    }
+    function updateSisaBanner(list) {
+        const n = list.length;
+        sbNum.textContent = n;
+        sisaBanner.classList.toggle('bad', n > 0);
+        sisaBanner.classList.toggle('ok', n === 0);
+        sisaBanner.classList.toggle('on', filterBelum);
+        sisaBanner.setAttribute('aria-pressed', filterBelum ? 'true' : 'false');
+        sbSub.textContent = n === 0 ? 'Semua paket 3 hari terakhir sudah di-pickup' + (filterBelum ? ' · ketuk untuk kembali' : '')
+            : (filterBelum ? 'ketuk untuk kembali ke semua' : 'sudah di-packing · ketuk untuk lihat daftarnya');
+    }
+    function renderBelumPickup(list) {
+        list.forEach((x, i) => {
+            const tr = document.createElement('tr');
+            tr.setAttribute('data-resi-a', cleanCode(x.resi));
+            const tdNo = document.createElement('td'); tdNo.className = 'col-no'; tdNo.innerText = i + 1;
+            const tdA = document.createElement('td'); tdA.innerText = x.resi; tdA.title = x.resi;
+            const tdC = document.createElement('td');
+            const u = document.createElement('span');
+            u.className = 'umur-tag' + (x.hari === 0 ? ' hari-ini' : '');
+            u.textContent = x.hari === 0 ? 'packing hari ini' : x.hari === 1 ? 'packing kemarin' : 'packing ' + x.hari + ' hari lalu';
+            tdC.appendChild(u);
+            tr.appendChild(tdNo); tr.appendChild(tdA); tr.appendChild(tdC);
+            tableBodyPickup.appendChild(tr);
+        });
+        emptyStatePickup.innerText = 'Semua paket 3 hari terakhir sudah di-pickup';
+        emptyStatePickup.style.display = list.length ? 'none' : 'block';
+    }
+    sisaBanner.addEventListener('click', () => {
+        sisaBanner.blur();
+        filterBelum = !filterBelum;
+        renderTodayListsFromMaster();
+        const wrapper = document.querySelector('#pickup-view .table-wrapper');
+        if (wrapper && filterBelum) wrapper.scrollTop = 0;
+    });
+
     function renderTodayListsFromMaster() {
         const todayStr = getTodayString();
         tableBodyPickup.innerHTML = "";
         let countA = 0;
         let countC = 0;
+        let rowNo = 0;
         let matchedRowEl = null;
+        const belumList = daftarBelumPickup();
+        updateSisaBanner(belumList);
+        thLabelC.textContent = filterBelum ? 'Di-packing' : 'Resi sudah pickup';
+        scanCounterPrintPickup.style.display = scanCounterPickup.style.display = filterBelum ? 'none' : '';
+        panelTitleText.textContent = filterBelum ? 'Belum Di-pickup (3 Hari)' : 'Resi dipickup (Hari Ini)';
+        emptyStatePickup.innerText = 'Belum ada resi dipickup hari ini';
 
         masterRecords.forEach(item => {
             const isTodayA = (item.dateA === todayStr && item.colA !== "");
@@ -1057,14 +1140,16 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
                 if (item.colA !== "") countA++;
                 if (item.colC !== "") countC++;
 
-                const tr = addResiRowToTableDOM(item.colA, item.colC, Math.max(countA, countC));
+                if (filterBelum) return;
+                const tr = addResiRowToTableDOM(item.colA, item.colC, ++rowNo);
                 if (currentMatchResiPickup && (cleanCode(item.colA) === cleanCode(currentMatchResiPickup) || cleanCode(item.colB) === cleanCode(currentMatchResiPickup) || cleanCode(item.colC) === cleanCode(currentMatchResiPickup))) {
                     matchedRowEl = tr;
                 }
             }
         });
 
-        if (Math.max(countA, countC) === 0) {
+        if (filterBelum) renderBelumPickup(belumList);
+        else if (rowNo === 0) {
             emptyStatePickup.style.display = 'block';
         } else {
             emptyStatePickup.style.display = 'none';
