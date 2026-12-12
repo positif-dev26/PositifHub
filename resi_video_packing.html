@@ -252,6 +252,9 @@ body{background:var(--bg)!important;color:var(--tx)!important;font-family:Barlow
 .video-app-scope .modal-box button.btn-batal{background:var(--card2,#222)!important;color:var(--tx,#eee)!important;border:1px solid var(--line,#444)!important}
 .video-app-scope .modal-box button.btn-ulang-popup{background:transparent!important;color:#ff9800!important;border:1.5px solid #ff9800!important}
 .video-app-scope .record-table td.cell-b{white-space:nowrap}
+.video-app-scope .cell-b-in{display:flex;align-items:center;gap:6px;min-width:0}
+.video-app-scope .cell-b-in .txt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.video-app-scope .cell-b-in .ulang-tag,.video-app-scope .cell-b-in .btn-ulang-row{flex:none;margin-left:0}
 .video-app-scope .btn-ulang-row{margin-left:8px;padding:2px 8px!important;font-size:.78rem!important;line-height:1.4;border-radius:8px!important;background:transparent!important;color:#ff9800!important;border:1px solid rgba(255,152,0,.55)!important;vertical-align:middle;cursor:pointer}
 .video-app-scope .btn-ulang-row:hover{background:rgba(255,152,0,.15)!important}
 .video-app-scope .btn-ulang-row:disabled{opacity:.35;cursor:not-allowed}
@@ -802,6 +805,7 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
         tableBodyVideo.innerHTML = "";
         let countA = 0;
         let countB = 0;
+        let rowNo = 0;
         let matchedRowEl = null;
 
         masterRecords.forEach(item => {
@@ -813,14 +817,14 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
                 if (item.colA !== "") countA++;
                 if (item.colB !== "") countB++;
                 
-                const tr = addResiRowToTableDOM(item.colA, item.colB, Math.max(countA, countB));
+                const tr = addResiRowToTableDOM(item.colA, item.colB, ++rowNo);
                 if (currentMatchResiVideo && (cleanCode(item.colA) === cleanCode(currentMatchResiVideo) || cleanCode(item.colB) === cleanCode(currentMatchResiVideo))) {
                     matchedRowEl = tr;
                 }
             }
         });
 
-        if (Math.max(countA, countB) === 0) {
+        if (rowNo === 0) {
             emptyStateVideo.style.display = 'block';
         } else {
             emptyStateVideo.style.display = 'none';
@@ -854,7 +858,15 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
         
         const tdColB = document.createElement('td');
         tdColB.className = 'cell-b';
-        tdColB.innerText = colBVal || "";
+        // isi kolom B: teks (boleh terpotong "…") + tanda (ulang) + tombol ↻ yang selalu terlihat di kanan
+        const wrapB = document.createElement('div');
+        wrapB.className = 'cell-b-in';
+        const txtB = document.createElement('span');
+        txtB.className = 'txt';
+        txtB.innerText = colBVal || "";
+        if (colBVal) txtB.title = colBVal;
+        wrapB.appendChild(txtB);
+        tdColB.appendChild(wrapB);
         if (colBVal) {
             // resi yang direkam: kolom A bila B = "Sudah", selain itu isi kolom B
             const resiAsli = (colBVal === "Sudah" && colAVal) ? colAVal : colBVal;
@@ -862,7 +874,7 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
                 const tag = document.createElement('span');
                 tag.className = 'ulang-tag';
                 tag.textContent = '(ulang)';
-                tdColB.appendChild(tag);
+                wrapB.appendChild(tag);
             }
             const b = document.createElement('button');
             b.type = 'button';
@@ -871,7 +883,7 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
             b.title = 'Rekam ulang video resi ini';
             b.textContent = '↻';
             b.disabled = isRecording;
-            tdColB.appendChild(b);
+            wrapB.appendChild(b);
         }
         
         tr.appendChild(tdNo);
@@ -1183,7 +1195,8 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
         let targetRow = null;
         for (let i = 0; i < rows.length; i++) {
             const cellA = rows[i].cells[1] ? rows[i].cells[1].innerText : "";
-            const cellB = rows[i].cells[2] ? rows[i].cells[2].innerText : "";
+            const txtB = rows[i].cells[2] ? rows[i].cells[2].querySelector('.txt') : null;
+            const cellB = txtB ? txtB.innerText : (rows[i].cells[2] ? rows[i].cells[2].innerText : "");
             if (cleanCode(cellA) === cleanCode(barcodeVal) || cleanCode(cellB) === cleanCode(barcodeVal)) {
                 targetRow = rows[i];
                 rows[i].classList.add('highlight-row');
