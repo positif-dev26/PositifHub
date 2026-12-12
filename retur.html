@@ -196,13 +196,14 @@ html[data-theme="light"] .rwbar b{color:#4b6300!important}
 .pcn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pg{display:grid;grid-template-columns:130px minmax(150px,1.3fr) minmax(90px,1fr) minmax(110px,1.2fr) minmax(130px,1.3fr) auto;gap:8px;align-items:start}
 .pg .pb{align-self:end}
+.pg.set{grid-template-columns:120px minmax(140px,1.2fr) minmax(100px,.9fr) minmax(90px,1fr) minmax(110px,1.1fr) minmax(120px,1.2fr) auto}
 #p_tabs .chp{white-space:nowrap}
 .pg select,.pg input{padding:8px 10px}
 .pro{min-height:38px;display:flex;align-items:center;padding:0 10px;border:1px dashed var(--line);border-radius:10px;color:var(--text);font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .pb{display:flex;gap:6px;align-items:center}
 .pb .ib{width:38px;height:38px}
 select.tb{border-color:var(--mid)}
-@media(max-width:760px){.pg{grid-template-columns:1fr 1fr}.pg>label:nth-child(5){grid-column:1/-1}.pb{grid-column:1/-1;justify-content:flex-end}#p_q{max-width:none!important;flex:1 1 100%}}
+@media(max-width:760px){.pg{grid-template-columns:1fr 1fr}.pg:not(.set)>label:nth-child(5),.pg.set>label:nth-child(6){grid-column:1/-1}.pb{grid-column:1/-1;justify-content:flex-end}#p_q{max-width:none!important;flex:1 1 100%}}
 </style></head>
 <body>
 <header id="hd"><a class="brand" href="#">Positif <b id="hdb">Retur</b></a></header><script>if(/[?&]m=reject/.test(location.search))document.getElementById('hdb').textContent='Reject'</script>
@@ -472,13 +473,13 @@ async function simpan(force){
   if(/^DUP/.test(e.message)){if(await ask(e.message.replace(/^DUP\s*/,'')+' Tetap simpan sebagai retur baru?','Tetap simpan'))simpan(true);return}toast(e.message,1)}}
 
 /* ---------- ORDER SHOPEE: isi file Order.toship diterjemahkan ke produk POS ---------- */
-const PJ=['Jersey','Kaos PE','Kaos Katun'];
+const PJ=['Jersey','Kaos PE','Kaos Katun','Setelan'];
 const skuK=s=>String(s||'').trim().toUpperCase();
 function dLabel(ds){if(!ds)return'';const p=(D.peta||[]).find(x=>x.sku===ds);return p&&p.desain?p.desain:ds}
-function jTebak(sku,nama){if(/jrsy|jersey/i.test(sku)||/jersey/i.test(nama))return'Jersey';if(/^PE[-_ ]/i.test(sku)||/\bPE\b/.test(nama))return'Kaos PE';if(/kaos|setelan|baju|t-?shirt/i.test(nama))return'Kaos Katun';return''}
+function jTebak(sku,nama){if(/jrsy|jersey/i.test(sku)||/jersey/i.test(nama))return'Jersey';if(/^SET[-_ ]/i.test(sku)||/setelan/i.test(nama))return'Setelan';if(/^PE[-_ ]/i.test(sku)||/\bPE\b/.test(nama))return'Kaos PE';if(/kaos|setelan|baju|t-?shirt/i.test(nama))return'Kaos Katun';return''}
 let ORD=null,ORDK=0,ORDH=14,of='semua',oq='',ORDP=null;
 async function getOrd(h){const r=await R('orderList',{hari:h});return r.orders}
-const OST={ok:'Cocok, tidak ada di rak retur',peta:'SKU belum dipetakan',ukuran:'Ukuran tidak ada di POS',warna:'Warna tidak ada di POS'};
+const OST={kolor:'Ukuran kolor tidak ada di POS',ok:'Cocok, tidak ada di rak retur',peta:'SKU belum dipetakan',ukuran:'Ukuran tidak ada di POS',warna:'Warna tidak ada di POS'};
 const oCls=o=>o.t.st!=='ok'?(o.t.st==='peta'?'peta':'beda'):o.rak>0?'rak':'ok';
 function vOrder(){const k=D.kel;
  $('view').innerHTML='<div class="ph1"><div><h1 class="pt">Order Shopee</h1><p class="muted">Order jersey &amp; kaos dari file Shopee "Perlu Dikirim", diterjemahkan ke produk POS. <b>Ada di rak retur</b> = bisa dipacking dari barang retur.</p></div>'
@@ -495,7 +496,7 @@ function oFill(){const l=$('o_list'),s=$('o_sum');if(!l||!ORD)return;const q=oq.
   return '<div class="or'+(c==='rak'?' hit':c==='peta'?' need':'')+'">'+TH(t.img)+'<div style="min-width:0"><div class="l1"><b>'+esc(o.no)+'</b><span class="muted sm">'+(o.batas?'kirim sebelum '+esc(o.batas):'')+'</span></div>'
   +'<div class="sm"><b>'+esc(o.sku)+'</b> &middot; '+esc(o['var']||'-')+' &middot; <b>'+o.qty+' pcs</b></div>'
   +'<div class="sm muted" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(o.nama)+'</div>'
-  +(t.st==='ok'?'<div class="sm">&rarr; '+esc(t.name)+(t.dname?' &middot; desain <b class="dsn">'+esc(t.dname)+'</b>':'')+'</div>':'<div class="sm muted">Terbaca: '+esc(t.warna?t.warna+' / ':'')+esc(t.ukuran||'-')+'</div>')
+  +(t.st==='ok'?'<div class="sm">&rarr; '+esc(t.name)+(t.dname?' &middot; desain <b class="dsn">'+esc(t.dname)+'</b>':'')+(t.name2?' + '+esc(t.name2):'')+'</div>':'<div class="sm muted">Terbaca: '+esc(t.warna?t.warna+' / ':'')+esc(t.ukuran||'-')+'</div>')
   +'<div class="chs" style="margin-top:6px">'+(c==='rak'?'<span class="chip rak">Ada di rak retur: '+o.rak+' pcs</span>':'<span class="chip '+(c==='ok'?'jual':c==='peta'?'reject':'custom')+'">'+OST[t.st]+'</span>')+(o.resi?'<span class="chip">'+esc(o.resi)+'</span>':'')+'</div></div></div>'}).join('')+'</div>'
   :'<div class="card"><p class="empty">'+(ORD.length?'Tidak ada order yang cocok dengan saringan.':'Belum ada order dalam '+ORDH+' hari terakhir.'+(D.kel?' Unggah file Order.toship dari Shopee.':''))+'</p></div>'}
 /* baca file export Shopee (kolom sama dengan Rekap Order) */
@@ -521,13 +522,15 @@ async function oFile(inp){const f=inp.files[0];inp.value='';if(!f)return;
 
 /* ---------- PETA SKU: SKU Shopee -> produk POS, form beda untuk Jersey / Kaos PE / Kaos Katun ---------- */
 let pj='Jersey',pq='',PE={},PL=[];
-function pProds(j){const P=D.prods||[],f=fn=>P.filter(fn).sort((a,b)=>a.name.localeCompare(b.name,'id'));
- if(j==='Jersey')return f(p=>/jersey/i.test(p.cat));
- const L=j==='Kaos PE'?f(p=>/\bpe\b/i.test(p.cat)||/\bpe\b/i.test(p.name)):f(p=>/katun|combed|cotton/i.test(p.cat+' '+p.name));
- return L.length?L:f(p=>/kaos/i.test(p.cat))}
+function pProds(j){const P=(D.prods||[]).slice().sort((a,b)=>a.name.localeCompare(b.name,'id'));
+ if(j==='Jersey')return P.filter(p=>/jersey/i.test(p.cat));
+ if(j==='Kolor')return P.filter(p=>/kolor|celana/i.test(p.cat+' '+p.name));
+ /* semua kaos polos bisa dipilih; yang sesuai jenis ditaruh paling atas */
+ const pe=p=>/\bpe\b/i.test(p.cat+' '+p.name),kt=p=>/katun|combed|cotton/i.test(p.cat+' '+p.name),fit=j==='Kaos Katun'?kt:pe;
+ const K=P.filter(p=>/kaos/i.test(p.cat+' '+p.name));return K.filter(fit).concat(K.filter(p=>!fit(p)))}
 /* tebakan produk jersey: kata di nama produk POS yang muncul di SKU */
 const STOPW=['jersey','kids','krah','kaos','anak'];
-function pGuess(x,j){const L=pProds(j);if(j!=='Jersey')return L.length===1?L[0].id:'';const sk=x.sku.toLowerCase();let best='',bs=0,tie=false;
+function pGuess(x,j){const L=pProds(j);if(j==='Kolor')return L.length===1?L[0].id:'';if(j!=='Jersey'){const f=j==='Kaos Katun'?/katun|combed|cotton/i:/\bpe\b/i,m=L.filter(p=>f.test(p.cat+' '+p.name));return m.length===1?m[0].id:''}const sk=x.sku.toLowerCase();let best='',bs=0,tie=false;
  L.forEach(p=>{const w=p.name.toLowerCase().split(/[^a-z0-9]+/).filter(t=>t.length>=2&&!STOPW.includes(t));if(!w.length)return;const n=w.filter(t=>sk.includes(t)).length;if(!n)return;const sc=n+n/w.length/2;
   if(sc>bs+1e-9){bs=sc;best=p.id;tie=false}else if(Math.abs(sc-bs)<1e-9)tie=true});return bs&&!tie?best:''}
 const dsGuess=raw=>String(raw||'').replace(/^(SET|PE|KAOS)[-_ ]+/i,'').replace(/[-_]+/g,' ').replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase().replace(/\b\w/g,c=>c.toUpperCase()).trim();
@@ -537,7 +540,7 @@ function pRows(){const m={},by={};D.peta.forEach(p=>m[p.sku]=p);
  return Object.values(by).map(x=>{const e=PE[x.sku]||{};x.peta=m[x.sku]||null;x.j=e.jenis||(x.peta&&x.peta.jenis)||x.jenis||'Kaos Katun';return x})}
 const pDone=x=>!!(x.peta&&x.peta.jenis===x.j&&!PE[x.sku]);
 function pVals(x){const e=PE[x.sku]||{},p=x.peta&&x.peta.jenis===x.j?x.peta:null;
- return{pid:e.pid!=null?e.pid:(p?p.pid:pGuess(x,x.j)),desain:e.desain!=null?e.desain:(p&&p.desain?p.desain:dsGuess(x.raw)),saved:p,guess:!p&&e.pid==null}}
+ return{pid2:e.pid2!=null?e.pid2:(p&&p.pid2?p.pid2:pGuess(x,'Kolor')),pid:e.pid!=null?e.pid:(p?p.pid:pGuess(x,x.j)),desain:e.desain!=null?e.desain:(p&&p.desain?p.desain:dsGuess(x.raw)),saved:p,guess:!p&&e.pid==null}}
 function vPeta(){if(!D.kel){go('order');return}
  $('view').innerHTML='<div class="ph1"><div><h1 class="pt">Peta SKU</h1><p class="muted">Hubungkan SKU Shopee dengan produk POS, cukup <b>sekali</b> per SKU. Warna &amp; ukuran dibaca otomatis dari variasi Shopee. Kotak kuning = tebakan, cek dulu.</p></div></div>'
  +'<div class="row" style="flex-wrap:wrap;margin-bottom:12px"><div class="chs" id="p_tabs" style="flex:1"></div><input id="p_q" placeholder="Cari SKU / nama produk" value="'+esc(pq)+'" oninput="pq=this.value;pFill()" style="max-width:260px"></div><div id="p_list"><p class="empty">Memuat SKU dari order 90 hari...</p></div>';
@@ -555,23 +558,26 @@ function pCard(x,i){const v=pVals(x),j=x.j,L=pProds(j),done=pDone(x),V=[...x.var
  if(jer)V.forEach(o=>{if(/^XS\b/i.test(o.u))o.u='Junior'});/* jersey: XS = Junior */
  const W=uniq(V.map(o=>o.w)),U=[...new Set(V.map(o=>o.u).filter(Boolean))].sort((a,b)=>(UKO.indexOf(a)+99*(UKO.indexOf(a)<0))-(UKO.indexOf(b)+99*(UKO.indexOf(b)<0)));
  const ro=(L2,emp)=>'<div class="pro" title="'+esc(L2.join(', '))+'">'+(L2.length?esc(L2.join(', ')):'<span class="muted">'+emp+'</span>')+'</div>';
+ const L2=j==='Setelan'?pProds('Kolor'):null;
  return '<div class="pc'+(done?'':' need')+'"><div class="pch"><b>'+esc(x.raw)+'</b><span class="muted sm pcn" title="'+esc(x.nama)+'">'+esc(x.nama)+'</span><span class="chip '+(done?'jual':'reject')+'">'+(done?'Sudah':'Belum')+'</span></div>'
- +'<div class="pg">'
+ +'<div class="pg'+(L2?' set':'')+'">'
  +'<label class="f">Jenis<select onchange="pSet('+i+',\'jenis\',this.value)">'+PJ.map(o=>'<option'+(o===j?' selected':'')+'>'+o+'</option>').join('')+'</select></label>'
  +'<label class="f">'+(jer?'Produk jersey':'Bahan kaos polos')+'<select class="'+(v.guess&&v.pid?'tb':'')+'" title="'+(v.guess&&v.pid?'Tebakan otomatis, cek dulu':'')+'" onchange="pSet('+i+',\'pid\',this.value)"><option value="">Pilih</option>'+L.map(o=>'<option value="'+o.id+'"'+(o.id===v.pid?' selected':'')+'>'+esc(o.name)+'</option>').join('')+'</select></label>'
+ +(L2?'<label class="f">Kolor<select onchange="pSet('+i+',\'pid2\',this.value)"><option value="">Pilih</option>'+L2.map(o=>'<option value="'+o.id+'"'+(o.id===v.pid2?' selected':'')+'>'+esc(o.name)+'</option>').join('')+'</select></label>':'')
  +'<label class="f">Warna'+ro(W,jer?'—':'tidak ada')+'</label>'
  +'<label class="f">Ukuran'+ro(U,'—')+'</label>'
  +'<label class="f">Desain'+(jer?'<div class="pro"><span class="muted">sesuai produk</span></div>':'<input value="'+esc(v.desain)+'" oninput="pSet('+i+',\'desain\',this.value,1)">')+'</label>'
  +'<div class="pb">'+(x.peta?'<button class="ib" title="Hapus peta" aria-label="Hapus peta" onclick="pDel('+i+')">'+IC('x')+'</button>':'')+'<button class="btn" id="pg'+i+'" onclick="pSave('+i+')">Simpan</button></div>'
  +'</div></div>'}
 function pSet(i,k,v,quiet){const x=PL[i];if(!x)return;const e=PE[x.sku]=PE[x.sku]||{};e[k]=v;
- if(k==='jenis'){delete e.pid;delete e.desain;if(x.peta&&x.peta.jenis===v&&Object.keys(e).length===1)delete PE[x.sku];toast(x.raw+' dipindah ke '+v+'. Lengkapi lalu Simpan.')}
+ if(k==='jenis'){delete e.pid;delete e.pid2;delete e.desain;if(x.peta&&x.peta.jenis===v&&Object.keys(e).length===1)delete PE[x.sku];toast(x.raw+' dipindah ke '+v+'. Lengkapi lalu Simpan.')}
  if(!quiet)pFill()}
 async function pSave(i){const x=PL[i];if(!x)return;const v=pVals(x);
  if(!v.pid){toast(x.j==='Jersey'?'Pilih produk jersey.':'Pilih bahan kaos polos.',1);return}
  if(x.j!=='Jersey'&&!String(v.desain||'').trim()){toast('Isi nama desain.',1);return}
+ if(x.j==='Setelan'&&!v.pid2){toast('Pilih kolor.',1);return}
  const b=$('pg'+i);if(b)b.disabled=true;busy(1,'Menyimpan peta...');
- try{const r=await R('petaSimpan',{sku:x.sku,jenis:x.j,pid:v.pid,desain:String(v.desain||'').trim()});
+ try{const r=await R('petaSimpan',{sku:x.sku,jenis:x.j,pid:v.pid,pid2:x.j==='Setelan'?v.pid2:'',desain:String(v.desain||'').trim()});
   D.peta=D.peta.filter(p=>p.sku!==r.peta.sku).concat([r.peta]);delete PE[x.sku];cachePut();ORD=null;busy(0);toast(x.raw+' dipetakan');pFill()}
  catch(e){if(b)b.disabled=false;fail(e)}}
 async function pDel(i){const x=PL[i];if(!x||!x.peta)return;if(!await ask('Hapus peta '+x.raw+'? Order dengan SKU ini tidak akan dicocokkan sampai dipetakan lagi.','Hapus'))return;
