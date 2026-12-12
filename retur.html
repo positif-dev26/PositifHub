@@ -96,6 +96,11 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mu
 .rr{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
 .rr .th{width:40px;height:40px}.rr .q{font:700 24px "Barlow Condensed",sans-serif;text-align:right}
 .rr .ac{grid-column:2/-1;display:flex;gap:6px;flex-wrap:wrap}
+.rrk{width:100%;background:none;border:0;border-top:1px solid var(--line);color:var(--text);font:inherit;text-align:left;cursor:pointer;border-radius:0}
+.rrk:hover{background:rgba(212,255,63,.05)}
+.kvs{display:grid;gap:6px}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:10px;font-size:14px}
+.kv b{font-weight:600}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
 .stat{margin:0}.stat span{color:var(--muted);font-size:13px}.stat .num{font-size:30px;font-weight:700;line-height:1.1}
 table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}th{color:var(--muted);font-weight:500;font-size:13px;white-space:nowrap}td.r,th.r{text-align:right;white-space:nowrap}
@@ -732,7 +737,7 @@ function rkInfo(x){const v=VM[x.vid]||{},p=PRD[v.pid];return{ds:x.desain?dLabel(
 const uniq=a=>[...new Set(a.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id',{numeric:true}));
 function vRak(){const L=D.rak,J=[...D.jenisList,...[...new Set(L.map(x=>x.jenis))].filter(j=>!D.jenisList.includes(j))],cnt=j=>L.filter(x=>j==='Semua'||x.jenis===j).reduce((a,x)=>a+x.stock,0);
  if(rj!=='Semua'&&!J.includes(rj))rj='Semua';
- $('view').innerHTML='<div class="ph1"><div><h1 class="pt">Stok retur</h1><p class="muted">Barang retur yang masih di rak retur. Setelah dimasukkan ke rak barang, klik <b>Ke stok POS</b>. Kaos bersablon tetap di rak retur untuk order yang cocok.</p></div>'
+ $('view').innerHTML='<div class="ph1"><div><h1 class="pt">Stok retur</h1><p class="muted">Barang retur yang masih di rak retur. <b>Ketuk barang</b> untuk rincian, edit, reject, atau pindah ke stok POS.</p></div>'
  +'<div class="row">'+(D.kel?'<button class="btn sec" onclick="rakTambah()">'+IC('plus')+' Tambah manual</button><button class="btn sec" onclick="atJenis()">Atur jenis</button>':'')+'</div></div>'
  +'<div class="row" style="flex-wrap:wrap;margin-bottom:12px"><div class="chs" style="flex:1">'+['Semua',...J].map(j=>'<button class="chp'+(rj===j?' on':'')+'" onclick="rj=\''+esc(j)+'\';vRak()">'+esc(j)+'<b>'+nf(cnt(j))+'</b></button>').join('')+'</div><input placeholder="Cari produk" value="'+esc(rq)+'" oninput="rq=this.value;rakFill()" style="max-width:240px"></div>'
  +'<div class="flt" id="rkf"></div><div id="rkl"></div>'
@@ -748,15 +753,42 @@ function rakFill(){const q=rq.trim().toLowerCase(),base=D.rak.filter(x=>(rj==='S
  const order=[...D.jenisList,...Object.keys(by).filter(j=>!D.jenisList.includes(j))].filter(j=>by[j]);
  $('rkl').innerHTML=order.length?'<div class="boxes">'+order.map(j=>{const it=by[j].sort((a,b)=>a.name.localeCompare(b.name,'id')||dLabel(a.desain).localeCompare(dLabel(b.desain),'id')),tot=it.reduce((a,x)=>a+x.stock,0);
   return '<section class="bx"><div class="bxh"><b>'+esc(j)+'</b><span class="muted">'+it.length+' produk &middot; '+nf(tot)+' pcs</span></div>'+it.map(x=>{const d=days(x.since),im=(VM[x.vid]||{}).img,k=RKL.push(x)-1;
-   return '<div class="rr">'+TH(im)+'<div style="min-width:0"><div>'+esc(x.name)+'</div>'+(x.desain?'<div class="sm">Desain <b class="dsn">'+esc(dLabel(x.desain))+'</b></div>':'')+'<div class="sm">'+(x.since?'<span class="chip '+(d>7?'vold':d>3?'old':'')+'">'+(d?d+' hari di rak':'hari ini')+'</span>':'')+'</div></div><div class="q">'+nf(x.stock)+'</div>'
-   +'<div class="ac">'+(x.desain?'':'<button class="btn sm" onclick="rakAct('+k+',\'pos\')">'+IC('pos')+' Ke stok POS</button>')+'<button class="btn sec sm" onclick="rakDs('+k+')">'+IC('edit')+' Edit</button>'+'<button class="btn sec sm" onclick="rakAct('+k+',\'reject\')">Reject</button>'+(D.kel?'<select aria-label="Jenis" style="width:auto;padding:5px 8px;font-size:13px" onchange="rakJenis('+k+',this.value)">'+[...new Set([...D.jenisList,'Lainnya',x.jenis])].map(o=>'<option'+(o===x.jenis?' selected':'')+'>'+esc(o)+'</option>').join('')+'</select>':'')+'</div></div>'}).join('')+'</section>'}).join('')+'</div>'
+   const v=VM[x.vid]||{},p=PRD[v.pid],dt=[x.desain?dLabel(x.desain):'',v.color||'',v.size||''].filter(Boolean);
+   return '<button type="button" class="rr rrk" onclick="rkOpen('+k+')">'+TH(im)+'<div style="min-width:0"><div>'+esc(p?p.name:x.name)+'</div>'
+   +(dt.length?'<div class="sm">'+(x.desain?'<b class="dsn">'+esc(dt[0])+'</b>'+(dt.length>1?' &middot; ':''):'')+esc((x.desain?dt.slice(1):dt).join(' · '))+'</div>':'')
+   +'<div class="sm">'+(x.since?'<span class="chip '+(d>7?'vold':d>3?'old':'')+'">'+(d?d+' hari di rak':'hari ini')+'</span>':'')+'</div></div><div class="q">'+nf(x.stock)+'</div></button>'}).join('')+'</section>'}).join('')+'</div>'
  :'<div class="card"><p class="empty">'+(D.rak.length?'Tidak ada barang yang cocok dengan saringan.':'Rak retur kosong.')+'</p></div>'}
+/* rincian barang di rak + tombol aksi (ikon) */
+function rkOpen(k){const x=RKL[k];if(!x)return;const v=VM[x.vid]||{},p=PRD[v.pid],d=days(x.since),pos=!(x.desain||isKaos(x));
+ const H=D.mrak.filter(m=>m.vid===x.vid&&(m.desain||'')===(x.desain||'')).slice(0,8);
+ const ret=[...new Set(H.map(m=>m.rid).filter(Boolean))].map(id=>D.retur.find(r=>r.id===id)).filter(Boolean);
+ const row=(l,val)=>val?'<div class="kv"><span class="muted">'+l+'</span><b>'+val+'</b></div>':'';
+ const ib=(ic,t,fn,cls)=>'<button class="ib'+(cls?' '+cls:'')+'" title="'+t+'" aria-label="'+t+'" onclick="'+fn+'">'+IC(ic)+'</button>';
+ mOpen('<div class="row" style="justify-content:flex-start;gap:12px;margin-bottom:10px">'+TH(v.img)+'<div style="min-width:0"><h2 style="margin:0">'+esc(p?p.name:x.name)+'</h2><span class="muted sm">'+esc(x.jenis)+'</span></div></div>'
+ +'<div class="kvs">'+row('Desain',x.desain?'<span class="dsn">'+esc(dLabel(x.desain))+'</span> <span class="muted sm">'+esc(x.desain)+'</span>':(isKaos(x)?'Polos':''))+row('Warna',esc(v.color||''))+row('Ukuran',esc(v.size||''))
+ +row('Jumlah di rak',nf(x.stock)+' pcs')+row('Di rak sejak',x.since?fmt(x.since)+' <span class="muted sm">('+(d?d+' hari':'hari ini')+')</span>':'')
+ +row('Dari retur',ret.map(r=>esc(r.toko)+' &middot; '+esc(r.resi||r.no)).join('<br>'))+'</div>'
+ +(H.length?'<details class="more" style="margin-top:10px"><summary>Riwayat barang ini</summary><div class="sm" style="padding:6px 0">'+H.map(m=>'<div style="padding:3px 0">'+fmt(m.date)+' &middot; '+esc(m.type)+' &middot; '+nf(m.qty)+' pcs &middot; '+esc(m.by)+(m.note?' <span class="muted">('+esc(m.note)+')</span>':'')+'</div>').join('')+'</div></details>':'')
+ +(D.kel?'<label class="f" style="margin-top:10px">Jenis<select onchange="mClose();rakJenis('+k+',this.value)">'+[...new Set([...D.jenisList,'Lainnya',x.jenis])].map(o=>'<option'+(o===x.jenis?' selected':'')+'>'+esc(o)+'</option>').join('')+'</select></label>':'')
+ +'<div class="row kact">'+(pos?ib('pos','Ke stok POS','rakAct('+k+',\'pos\')','acc'):'')+ib('edit','Edit warna / ukuran / desain','rakDs('+k+')')+ib('ban','Pindah ke reject','rakAct('+k+',\'reject\')','dgt')+'</div>')}
 function rakAct(k,t){if(waitUpd())return;const x=RKL[k];if(!x)return;
  mOpen('<h2>'+(t==='pos'?'Pindah ke stok POS':'Pindah ke reject')+'</h2><p style="margin:0 0 4px"><b>'+esc(x.name)+'</b>'+(x.desain?' &middot; <span class="dsn">'+esc(dLabel(x.desain))+'</span>':'')+'</p><p class="muted" style="margin:0 0 12px">'+(t==='pos'?'Barang sudah di rak barang dan siap dijual. Stok POS bertambah.':'Barang ternyata cacat. Pindah ke stok reject.')+' Di rak retur: '+x.stock+' pcs.</p>'
  +'<label class="f">Jumlah (pcs)<input id="rq_" inputmode="numeric" value="'+x.stock+'"></label><label class="f" style="margin-top:8px">Catatan<input id="rn_" placeholder="Opsional"></label>'
  +'<div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn sec" onclick="mClose()">Batal</button><button class="btn" id="rgo" onclick="rakGo('+k+',\''+t+'\')">'+(t==='pos'?'Masukkan ke stok POS':'Pindah ke reject')+'</button></div>')}
-async function rakGo(k,t){const q=Math.floor(+$('rq_').value||0),x=RKL[k];if(!x)return;if(q<1||q>x.stock){toast('Jumlah 1 sampai '+x.stock+'.',1);return}
- $('rgo').disabled=true;busy(1,'Menyimpan...');try{await R('rak',{vid:x.vid,desain:x.desain||'',type:t,qty:q,note:$('rn_').value});mClose();await reload(t==='pos'?q+' pcs masuk stok POS':q+' pcs pindah ke reject')}catch(e){const b=$('rgo');if(b)b.disabled=false;fail(e)}}
+/* SIMPAN CEPAT: tampilan langsung berubah, data dikirim ke server di belakang layar.
+   Kalau server menolak, muncul pesan dan data dimuat ulang dari server. */
+let BGN=0;
+function bg(fn,okMsg){BGN++;if(window.POSBAR&&POSBAR.setSyncing)POSBAR.setSyncing(true);
+ fn().then(()=>{if(okMsg)toast(okMsg)}).catch(e=>{if(!authErr(e))toast('Gagal tersimpan: '+e.message+' Data dimuat ulang.',1);reload()})
+  .finally(()=>{BGN--;if(!BGN){if(window.POSBAR&&POSBAR.setSyncing)POSBAR.setSyncing(false);cachePut()}})}
+function rakKurang(x,q){x.stock-=q;if(x.stock<=0)D.rak=D.rak.filter(r=>r!==x)}
+function rakLokal(v,ds,jenis,q,since){const r=D.rak.find(o=>o.vid===v.id&&(o.desain||'')===(ds||''));if(r){if(r.stock<=0&&since)r.since=since;r.stock+=q}else D.rak.push({vid:v.id,name:v.name,price:v.price,jenis:jenis||'Lainnya',stock:q,since:since||new Date().toISOString(),desain:ds||''})}
+function mrakLokal(x,type,q,note,ds){D.mrak.unshift({date:new Date().toISOString(),vid:x.vid,name:x.name,type,qty:q,by:D.me,note:note||'',desain:ds||''})}
+function rakGo(k,t){const q=Math.floor(+$('rq_').value||0),x=RKL[k];if(!x)return;if(q<1||q>x.stock){toast('Jumlah 1 sampai '+x.stock+'.',1);return}
+ const note=$('rn_').value,p={vid:x.vid,desain:x.desain||'',type:t,qty:q,note};mClose();
+ rakKurang(x,q);mrakLokal(x,t==='pos'?'Pindah ke stok POS':'Pindah ke reject',q,note,x.desain);
+ if(t==='reject'){const r=D.reject.find(o=>o.vid===x.vid);if(r)r.stock+=q;else D.reject.push({vid:x.vid,name:x.name,price:x.price,stock:q})}
+ ORD=null;vRak();bg(()=>R('rak',p),t==='pos'?q+' pcs masuk stok POS':q+' pcs pindah ke reject')}
 /* kaos polos di rak: beri / ganti desain supaya bisa dicocokkan dengan order */
 const isKaos=x=>/kaos/i.test(((VM[x.vid]||{}).cat||'')+' '+x.name);
 /* edit barang di rak: warna / ukuran (varian produk yang sama), desain (kaos), jumlah yang diubah */
@@ -773,15 +805,15 @@ function rakDs(k){if(waitUpd())return;const x=RKL[k];if(!x)return;const v=VM[x.v
  +'<label class="f" style="margin-top:8px">Jumlah yang diubah (dari '+x.stock+' pcs)<input id="dq_" inputmode="numeric" value="'+(x.stock>1?1:x.stock)+'"></label>'
  +'<div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn sec" onclick="mClose()">Batal</button><button class="btn" id="dgo" onclick="rakDsGo()">Simpan</button></div>')}
 function reSet(kk,i,el){RE[kk]=(kk==='w'?RE.W:RE.U)[i];el.parentNode.querySelectorAll('.chp').forEach(b=>b.classList.toggle('on',b===el))}
-async function rakDsGo(){const x=RKL[RE.k];if(!x)return;const q=Math.floor(+$('dq_').value||0),ke=RE.kaos&&$('dk_')?$('dk_').value:(x.desain||'');
+function rakDsGo(){const x=RKL[RE.k];if(!x)return;const q=Math.floor(+$('dq_').value||0),ke=RE.kaos&&$('dk_')?$('dk_').value:(x.desain||'');
  if(q<1||q>x.stock){toast('Jumlah 1 sampai '+x.stock+'.',1);return}
  const v2=RE.L.find(o=>(!RE.W.length||o.color===RE.w)&&(!RE.U.length||o.size===RE.u))||(RE.W.length<2&&RE.U.length<2?VM[x.vid]:null);
  if(!v2){toast('Kombinasi '+[RE.w,RE.u].filter(Boolean).join(' / ')+' tidak ada di katalog POS.',1);return}
  if(v2.id===x.vid&&ke===(x.desain||'')){toast('Tidak ada yang diubah.',1);return}
- $('dgo').disabled=true;busy(1,'Menyimpan...');
- try{await R('rakUbah',{vid:x.vid,desain:x.desain||'',vid2:v2.id,ke,qty:q});mClose();ORD=null;await reload(q+' pcs diubah jadi '+v2.name+(ke?' · '+dLabel(ke):''))}
- catch(e){const b=$('dgo');if(b)b.disabled=false;fail(e)}}
-async function rakJenis(k,j){const x=RKL[k];if(!x)return;busy(1,'Menyimpan...');try{await R('rakJenis',{vid:x.vid,desain:x.desain||'',jenis:j});x.jenis=j;busy(0);toast('Jenis diubah');vRak()}catch(e){fail(e)}}
+ const p={vid:x.vid,desain:x.desain||'',vid2:v2.id,ke,qty:q};mClose();
+ rakKurang(x,q);rakLokal(v2,ke,x.jenis,q,x.since);mrakLokal({vid:v2.id,name:v2.name},v2.id!==x.vid?'Edit barang':'Ubah desain',q,(v2.id!==x.vid?x.name+' → '+v2.name:'')+(ke!==(x.desain||'')?(v2.id!==x.vid?'; ':'')+(x.desain?dLabel(x.desain):'Polos')+' → '+(ke?dLabel(ke):'Polos'):''),ke);
+ ORD=null;vRak();bg(()=>R('rakUbah',p),q+' pcs diubah jadi '+v2.name+(ke?' · '+dLabel(ke):''))}
+function rakJenis(k,j){const x=RKL[k];if(!x)return;const p={vid:x.vid,desain:x.desain||'',jenis:j};x.jenis=j;vRak();bg(()=>R('rakJenis',p),'Jenis diubah')}
 function rakTambah(){mOpen('<h2>Tambah manual ke rak retur</h2><p class="muted" style="margin:0 0 12px">Untuk barang yang masuk rak retur tanpa paket retur, mis. sisa pameran.</p>'
  +'<button class="btn sec" style="width:100%;margin:0 0 12px" onclick="mClose();skOpen(\'rak\')">'+IC('link')+' Pilih dari SKU (desain, warna, ukuran)</button>'
  +'<label class="f">Produk<input id="tp_" list="vl2" autocomplete="off" placeholder="Ketik nama / barcode"></label><datalist id="vl2">'+D.vars.map(v=>'<option value="'+esc(v.name)+'">').join('')+'</datalist>'
