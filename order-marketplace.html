@@ -92,6 +92,7 @@ td.n,th.n{text-align:right}tr.tot td{font-weight:700;border-top:1px solid var(--
 .mod .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .btn{border:1px solid var(--line);background:var(--card2);color:var(--text);font:600 15px Barlow,sans-serif;padding:10px 16px;border-radius:12px;cursor:pointer}
 .btn.merah{background:var(--bad);border-color:var(--bad);color:#140606}
+.rk{margin-top:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);font-size:14px}.rk.ok{border-color:rgba(77,223,154,.45)}.rk.gagal{border-color:rgba(255,107,107,.55)}.rk b{color:var(--text)}.rk .sm{color:var(--muted);font-size:13px;margin-top:4px}.rk .btn{margin-top:8px;padding:7px 12px;font-size:14px}
 .res{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--card2);font-size:14px}.res span{color:var(--muted)}.res b{text-align:right}
 /* loading standar Positif */
 .ld{position:fixed;inset:0;z-index:400;display:grid;place-items:center;background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
@@ -160,7 +161,14 @@ td.n,th.n{text-align:right}tr.tot td{font-weight:700;border-top:1px solid var(--
   <h3 id="hsJudul"></h3>
   <p id="hsSub"></p>
   <div class="res" id="hsRes"></div>
+  <div id="hsRk"></div>
   <div class="acts"><button class="btn" data-tutup>Tutup</button></div>
+</div></div>
+
+<div class="mod" id="modRk" hidden><div class="box">
+  <h3>Yakin ini export terbaru?</h3>
+  <p id="rkTeks"></p>
+  <div class="acts"><button class="btn" id="rkTidak">Jangan sembunyikan</button><button class="btn merah" id="rkYa">Ya, lanjutkan</button></div>
 </div></div>
 
 <div class="mod" id="modBatal" hidden><div class="box">
@@ -340,6 +348,8 @@ function jenisDari(sku, nama) {
   if (!cus) return 'ready';
   return /stiker|sticker/.test(n) || /STIKER|STICKER|VYNIL|VINYL/.test(s) ? 'stiker' : 'custom';
 }
+/* angka uang: "45.000", "Rp45.000", "IDR 45,000.00" -> 45000 */
+function uang(v) { let t = String(v == null ? '' : v).replace(/[^\d.,-]/g, ''); if (/[.,]\d{1,2}$/.test(t)) t = t.replace(/[.,]\d{1,2}$/, ''); const n = Number(t.replace(/[.,]/g, '')); return isFinite(n) ? n : 0; }
 function bacaFile(ws) {
   const raw = XLSX.utils.sheet_to_json(ws, { defval: '', raw: false }); if (!raw.length) return { pf: '', rows: [] };
   const keys = Object.keys(raw[0]);
@@ -347,15 +357,26 @@ function bacaFile(ws) {
   const T = v => String(v == null ? '' : v).trim(), two = n => String(n).padStart(2, '0');
   const tglTT = v => { const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})/.exec(T(v)); return m ? m[3] + '-' + two(m[2]) + '-' + two(m[1]) + ' ' + two(m[4]) + ':' + m[5] : T(v).slice(0, 16); };
   if (H('Order ID') && (H('Seller SKU') || H('Product Name'))) { // TikTok Shop
-    const C = { no: H('Order ID'), st: H('Order Status'), resi: H('Tracking ID'), sku: H('Seller SKU'), nama: H('Product Name'), vr: H('Variation'), qty: H('Quantity'), kur: H('Shipping Provider Name', 'Shipping Provider', 'Delivery Option'), bt: H('Ship By', 'Shipping Deadline', 'Latest Ship Time') };
-    return { pf: 'TikTok', rows: raw.filter(r => /^\d{6,}$/.test(T(r[C.no]))).filter(r => !/batal|cancel/i.test(T(r[C.st]))).map(r => {
+    const C = { no: H('Order ID'), st: H('Order Status'), resi: H('Tracking ID'), sku: H('Seller SKU'), nama: H('Product Name'), vr: H('Variation'), qty: H('Quantity'), kur: H('Shipping Provider Name', 'Shipping Provider', 'Delivery Option'), bt: H('Ship By', 'Shipping Deadline', 'Latest Ship Time'),
+      dibuat: H('Created Time'), user: H('Buyer Username'), note: H('Buyer Message'), sub: H('SKU Subtotal After Discount'), unit: H('SKU Unit Original Price'), total: H('Order Amount') };
+    const ok = raw.filter(r => /^\d{6,}$/.test(T(r[C.no]))).filter(r => !/batal|cancel/i.test(T(r[C.st])));
+    /* baris untuk Rekap Order (kolom sama dengan Upload Excel Shopee) */
+    const rk = ok.map(r => { const q = Math.max(1, parseInt(T(r[C.qty])) || 1), sub = C.sub ? uang(r[C.sub]) : 0;
+      return { no: T(r[C.no]), dl: C.bt ? tglTT(r[C.bt]) : '', dibuat: C.dibuat ? tglTT(r[C.dibuat]) : '', skuI: '', skuR: C.sku ? T(r[C.sku]) : '', nama: T(r[C.nama]), var: C.vr ? T(r[C.vr]) : '', qty: q,
+        harga: sub ? Math.round(sub / q) : (C.unit ? uang(r[C.unit]) : 0), total: C.total ? uang(r[C.total]) : 0, note: C.note ? T(r[C.note]) : '', user: C.user ? T(r[C.user]) : '' }; });
+    return { pf: 'TikTok', rk, rows: ok.map(r => {
       const resi = C.resi ? T(r[C.resi]) : '', sku = C.sku ? T(r[C.sku]) : '', nama = T(r[C.nama]);
       return { pf: 'TikTok', no: T(r[C.no]), resi, kurir: kurirDari(C.kur ? r[C.kur] : '', resi), batas: C.bt ? tglTT(r[C.bt]) : '', sku, nama, var: C.vr ? T(r[C.vr]) : '', qty: Math.max(1, parseInt(T(r[C.qty])) || 1), jenis: jenisDari(sku, nama) };
     }) };
   }
-  const C = { no: H('No. Pesanan'), st: H('Status Pesanan'), resi: H('No. Resi'), kur: H('Opsi Pengiriman'), skuR: H('Nomor Referensi SKU'), skuI: H('SKU Induk'), nama: H('Nama Produk'), vr: H('Nama Variasi'), qty: H('Jumlah'), dl: H('Pesanan Harus Dikirimkan Sebelum') };
+  const C = { no: H('No. Pesanan'), st: H('Status Pesanan'), resi: H('No. Resi'), kur: H('Opsi Pengiriman'), skuR: H('Nomor Referensi SKU'), skuI: H('SKU Induk'), nama: H('Nama Produk'), vr: H('Nama Variasi'), qty: H('Jumlah'), dl: H('Pesanan Harus Dikirimkan Sebelum'),
+    dibuat: H('Waktu Pesanan Dibuat'), harga: H('Harga Setelah Diskon'), total: H('Total Pembayaran'), note: H('Catatan dari Pembeli'), user: H('Username (Pembeli)') };
   if (!C.no || !C.nama) throw new Error('Format file tidak dikenali. Gunakan export pesanan Shopee atau TikTok Shop.');
-  return { pf: 'Shopee', rows: raw.map(r => {
+  const g = (r, k) => C[k] ? T(r[C[k]]) : '';
+  const rk = raw.map(r => ({ no: g(r, 'no').replace(/\s+/g, '').toUpperCase(), st: g(r, 'st'), dl: g(r, 'dl'), dibuat: g(r, 'dibuat'), skuI: g(r, 'skuI'), skuR: g(r, 'skuR'), nama: g(r, 'nama'), var: g(r, 'vr'),
+    qty: Math.max(1, parseInt(g(r, 'qty')) || 1), harga: uang(g(r, 'harga')), total: uang(g(r, 'total')), note: g(r, 'note'), user: g(r, 'user') }))
+    .filter(r => r.no && !/batal/i.test(r.st)).map(r => { delete r.st; return r; });
+  return { pf: 'Shopee', rk, rows: raw.map(r => {
     const resi = C.resi ? T(r[C.resi]) : '', sku = (C.skuR && T(r[C.skuR])) || (C.skuI && T(r[C.skuI])) || '', nama = T(r[C.nama]);
     return { pf: 'Shopee', no: T(r[C.no]).replace(/\s+/g, '').toUpperCase(), st: C.st ? T(r[C.st]) : '', resi, kurir: kurirDari(C.kur ? r[C.kur] : '', resi), batas: C.dl ? T(r[C.dl]).slice(0, 16) : '', sku, nama, var: C.vr ? T(r[C.vr]) : '', qty: C.qty ? Math.max(1, parseInt(T(r[C.qty])) || 1) : 1, jenis: jenisDari(sku, nama) };
   }).filter(r => r.no && !/batal/i.test(r.st)).map(r => { delete r.st; return r; }) };
@@ -379,10 +400,131 @@ async function unggah(f) {
     $('hsSub').textContent = r.kosong ? 'Semua pesanan di file ini sudah tercatat hari ini, jadi tidak ada gelombang baru.' : 'Unggahan tersimpan.';
     $('hsRes').innerHTML = '<span>Pesanan di file</span><b>' + nf(r.orderFile) + '</b><span>Pesanan baru</span><b>' + nf(r.baru) + '</b>' +
       '<span>Sisa hari sebelumnya</span><b' + (r.sisa ? ' style="color:var(--bad)"' : '') + '>' + nf(r.sisa) + '</b><span>Sudah ada (dilewati)</span><b>' + nf(r.lewat) + '</b>';
+    $('hsRk').innerHTML = '';
     $('modHasil').hidden = false;
+    rkUlang = { toko, pf: P.pf, rows: P.rk || [], fname: f.name };
+    await rkJalan();
     await muat();
   } catch (e) { busy(0); toast(pesanError(e), 1); }
 }
+
+/* =====================================================================
+   REKAP ORDER: order custom dari file yang sama dikirim ke server Rekap Order
+   (pengganti tombol Upload Excel di Rekap Order). Aturan sama dengan Upload Excel lama:
+   order custom baru ditambahkan, order aktif toko itu yang tidak ada lagi di file = sudah dikirim (disembunyikan).
+   Aturan custom (kata kunci, SKU custom, bahan) dibaca dari Pengaturan Rekap Order.
+   ===================================================================== */
+const RK_API = 'https://script.google.com/macros/s/AKfycbzws96uZeH4gZ0XMW7jI2spZsQdia7xSQ5Y5AmmyslZ3MKivzJIFUODB1DZSWsz7gvx/exec';
+const RK_TOKO = { 'Shopee SBB': 'soundbalapblitar', 'Shopee Positif Kids': 'positif kids', 'Shopee Jrsy Project': 'jrsy project', 'TikTokShop SBB': 'tiktok sbb', 'TikTokShop Positif Kids': 'tiktok positif kids' };
+const RK_DEF = { kataKunci: ['cetak', 'desain sendiri'], skuCustom: CUSTOM_SKU, bahanRules: [['MESH', 'mesh|jaring'], ['SATIN', 'satin|bendera'], ['BONTAK', 'bontak|cromo'], ['TOPI', 'topi'], ['JORAN', 'joran'], ['VINYL', 'vynil|vinyl|visu|vynyl|stiker|sticker']] };
+let rkUlang = null, rkJawab = null;
+function rkUrl() { try { const v = localStorage.getItem('rko_api'); if (v) return JSON.parse(v) || RK_API; } catch (e) {} return RK_API; }
+async function rkApi(action, data) {
+  const c = window.POSBAR && POSBAR.cred(); if (!c) throw new Error('AUTH Masuk dulu ke Positif POS.');
+  let r; try { r = await fetch(rkUrl(), { method: 'POST', body: JSON.stringify({ ...(data || {}), action, auth: { user: c.u, tok: c.t } }) }); }
+  catch (e) { throw new Error('Tidak bisa terhubung ke server Rekap Order.'); }
+  let j; try { j = await r.json(); } catch (e) { throw new Error('Balasan server Rekap Order tidak dikenali.'); }
+  if (!j.ok) throw new Error(j.error || 'Gagal');
+  return j;
+}
+const rkPad = n => String(n).padStart(2, '0');
+const rkNow = (d = new Date()) => d.getFullYear() + '-' + rkPad(d.getMonth() + 1) + '-' + rkPad(d.getDate()) + ' ' + rkPad(d.getHours()) + ':' + rkPad(d.getMinutes());
+const rkNum = x => { const n = Number(String(x == null ? '' : x).replace(/[^\d-]/g, '')); return isFinite(n) ? n : 0; };
+const rkNo5 = no => String(no || '').replace(/\s+/g, '').toUpperCase().slice(-5);
+const RK_BLN = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, mei: 4, jun: 5, jul: 6, aug: 7, agu: 7, agt: 7, sep: 8, oct: 9, okt: 9, nov: 10, dec: 11, des: 11 };
+function rkTgl(s) { /* sama dengan parseAny Rekap Order */
+  if (s == null || s === '') return ''; s = String(s).trim();
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?/); if (m) return rkNow(new Date(+m[1], m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)));
+  m = s.match(/(\d{1,2})[-\s\/]([A-Za-z]{3,})[-\s\/,]*(\d{4})(?:\s+(\d{1,2})[:.](\d{2}))?/);
+  if (m) { const mo = RK_BLN[m[2].slice(0, 3).toLowerCase()]; if (mo != null) return rkNow(new Date(+m[3], mo, +m[1], +(m[4] || 0), +(m[5] || 0))); }
+  m = s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{2,4})(?:\s+(\d{1,2})[:.](\d{2}))?/);
+  if (m) { let y = +m[3]; if (y < 100) y += 2000; return rkNow(new Date(y, m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0))); }
+  return '';
+}
+function rkBahan(cfg, ...src) {
+  const rules = cfg.bahanRules && cfg.bahanRules.length ? cfg.bahanRules : RK_DEF.bahanRules;
+  for (const x of src) { const t = String(x || '').toLowerCase(); if (!t) continue; for (const [b, re] of rules) { try { if (new RegExp(re, 'i').test(t)) return b; } catch (e) {} } }
+  return 'LAIN';
+}
+function rkPotong(v) { v = String(v || ''); if (/kiss\s*-?cut/i.test(v)) return 'KISSCUT'; if (/die\s*-?cut/i.test(v)) return 'DIECUT'; if (/kotak/i.test(v)) return 'KOTAK'; return ''; }
+function rkUkuran(v) { const m = String(v || '').match(/(\d+(?:[.,]\d+)?)\s*[x×X]\s*(\d+(?:[.,]\d+)?)\s*(cm)?/); if (!m || /kurang|lebih/i.test(v)) return ''; return m[1] + 'x' + m[2] + 'cm'; }
+function rkCustom(cfg, l) {
+  const nm = l.nama.toLowerCase();
+  if ((cfg.kataKunci || []).some(k => k && nm.includes(String(k).toLowerCase()))) return true;
+  const s1 = String(l.skuR).toUpperCase(), s2 = String(l.skuI).toUpperCase();
+  return (cfg.skuCustom || []).some(x => { x = String(x).toUpperCase().trim(); return x && (x === s1 || x === s2); });
+}
+const rkAktif = o => o && o.status !== 'KIRIM' && o.status !== 'BATAL';
+/* kirim 1 file ke Rekap Order. Mengembalikan ringkasan; {batal:true} bila pengguna tidak jadi menyembunyikan. */
+async function rkKirim(x) {
+  const tokoRk = RK_TOKO[x.toko] || x.toko, plat = x.pf === 'TikTok' ? 'TIKTOK' : 'SHOPEE';
+  const j = await rkApi('pull', { since: '' });
+  const cfg = { ...RK_DEF, ...(j.config || {}) }, O = {}, byNo = {};
+  (j.orders || []).forEach(o => { if (o && o.no) O[o.no] = o; });
+  (j.items || []).forEach(i => { if (i && i.kunci && !i.hapus) (byNo[i.no] = byNo[i.no] || []).push(i); });
+  const by = {}; x.rows.forEach(r => (by[r.no] = by[r.no] || []).push(r));
+  const baru = [], ada = []; let nonRows = 0;
+  for (const no in by) {
+    const lines = by[no], cl = lines.filter(l => rkCustom(cfg, l)); nonRows += lines.length - cl.length;
+    if (!cl.length) continue;
+    const f = lines[0];
+    const o = { no, no5: rkNo5(no), toko: tokoRk, platform: plat, sumber: 'IMPORT', deadline: rkTgl(f.dl) || rkTgl(f.dibuat), dibuat: rkTgl(f.dibuat), username: f.user, catatanPembeli: f.note, jasaDesain: '', totalBayar: String(rkNum(f.total)), status: 'BARU', catatan: '', files: '[]', cekShopee: '' };
+    const cnt = {}, items = [];
+    cl.forEach(l => {
+      const v = l.var; if (/desain/i.test(v)) o.jasaDesain = '1';
+      if (/jasa\s*desain/i.test(v) && !/cetak/i.test(v)) return;
+      const sku = l.skuR || l.skuI, base = no + '|' + v + '|' + sku; cnt[base] = (cnt[base] || 0) + 1;
+      const bahan = rkBahan(cfg, v, sku, l.nama), q = rkNum(l.qty) || 1, h = rkNum(l.harga);
+      items.push({ kunci: base + '#' + cnt[base], no, bahan, skuRaw: sku, namaProduk: l.nama, variasi: v, potong: rkPotong(v), ukuran: rkUkuran(v), jumlah: String(q), harga: String(h), subtotal: String(h * q), label: '', namaDesain: '', pencetak: 'POSITIF', tglKeVendor: '', tglCetak: '', dicetakOleh: '', hapus: '' });
+    });
+    if (!items.length && !o.jasaDesain) continue;
+    if (O[no]) { ada.push(no); continue; }
+    baru.push({ o, items });
+  }
+  const inFile = new Set(Object.keys(by)), sama = o => o.sumber === 'IMPORT' && (o.platform || 'SHOPEE') === plat && o.toko === tokoRk;
+  const ulang = no => { const its = byNo[no] || [], o = O[no]; let fl = []; try { fl = JSON.parse(o.files || '[]').filter(z => !z.dihapus); } catch (e) {}
+    return its.length && its.every(i => i.tglCetak) ? 'CETAK' : fl.length ? 'SIAP' : its.some(i => i.namaDesain) ? 'PROSES' : 'BARU'; };
+  const hilang = Object.values(O).filter(o => rkAktif(o) && sama(o) && !inFile.has(o.no)).map(o => o.no);
+  const restore = Object.values(O).filter(o => o.cekShopee === 'AUTO' && o.status === 'KIRIM' && sama(o) && inFile.has(o.no)).map(o => o.no);
+  const unflag = Object.values(O).filter(o => o.cekShopee && o.cekShopee !== 'AUTO' && inFile.has(o.no)).map(o => o.no);
+  const aktifToko = Object.values(O).filter(o => rkAktif(o) && sama(o)).length;
+  let sembunyi = hilang;
+  if (hilang.length >= 5 && hilang.length > aktifToko * 0.6) {
+    busy(0);
+    $('rkTeks').innerHTML = '<b>' + hilang.length + ' dari ' + aktifToko + '</b> order custom aktif toko ' + esc(tokoRk) + ' di Rekap Order tidak ada di file ini dan akan disembunyikan (dianggap sudah dikirim). Pastikan file ini export “Perlu Dikirim” yang paling baru dan tokonya benar.';
+    $('modRk').hidden = false;
+    const ya = await new Promise(res => { rkJawab = res; });
+    $('modRk').hidden = true;
+    if (!ya) sembunyi = [];
+    busy(1, 'Mengirim order custom ke Rekap Order…');
+  }
+  const meta = { toko: tokoRk, file: x.fname, baru: baru.length, sudahAda: ada.length, bukanCustom: nonRows, hilang: sembunyi.length };
+  for (let i = 0; i < Math.max(1, baru.length); i += 150) {
+    const ch = baru.slice(i, i + 150);
+    await rkApi('import', { orders: ch.map(z => z.o), items: ch.flatMap(z => z.items), flag: [], unflag: [], meta: { ...meta, lanjutan: i > 0 } });
+  }
+  const patches = [...sembunyi.map(no => ({ no, status: 'KIRIM', tglKirim: rkNow(), cekShopee: 'AUTO' })), ...restore.map(no => ({ no, status: ulang(no), tglKirim: '', cekShopee: '' })), ...unflag.map(no => ({ no, cekShopee: '' }))];
+  if (patches.length) await rkApi('save', { orders: patches, items: [], mode: 'patch', aksi: 'order marketplace: sembunyikan otomatis', ref: x.fname });
+  return { baru: baru.length, ada: ada.length, hilang: sembunyi.length, tahan: hilang.length - sembunyi.length, tokoRk, tokoAda: (cfg.toko || []).some(t => String(t).toLowerCase() === tokoRk.toLowerCase()) };
+}
+async function rkJalan() {
+  const el = $('hsRk'); if (!rkUlang) return;
+  busy(1, 'Mengirim order custom ke Rekap Order…');
+  try {
+    const r = await rkKirim(rkUlang);
+    el.innerHTML = '<div class="rk ok">✓ <b>Rekap Order</b> · ' + nf(r.baru) + ' order custom baru' + (r.hilang ? ', ' + nf(r.hilang) + ' disembunyikan (sudah dikirim)' : '') + (r.ada ? '<div class="sm">' + nf(r.ada) + ' order custom sudah ada sebelumnya.</div>' : '')
+      + (r.tahan ? '<div class="sm">' + nf(r.tahan) + ' order tidak disembunyikan sesuai pilihan Anda.</div>' : '')
+      + (r.tokoAda ? '' : '<div class="sm" style="color:var(--mid)">Nama toko “' + esc(r.tokoRk) + '” belum ada di Pengaturan Rekap Order. Tambahkan di sana supaya muncul di saringan toko.</div>') + '</div>';
+  } catch (e) {
+    const m = String(e.message || e), akses = /^(AUTH|AKSES)/.test(m);
+    el.innerHTML = '<div class="rk gagal">✗ <b>Rekap Order</b> gagal: ' + esc(m.replace(/^(AUTH|AKSES)\s*/, '')) + (akses ? '<div class="sm">Akun ini tidak punya izin Rekap order, jadi order custom tidak dikirim.</div>' : '<div><button class="btn" id="rkLagi">Kirim ulang ke Rekap Order</button></div>') + '</div>';
+  } finally { busy(0); }
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('#rkLagi')) { rkJalan(); return; }
+  if (e.target.closest('#rkYa')) { if (rkJawab) { rkJawab(true); rkJawab = null; } return; }
+  if (e.target.closest('#rkTidak')) { if (rkJawab) { rkJawab(false); rkJawab = null; } }
+});
 
 /* ---------- kejadian ---------- */
 document.addEventListener('click', e => {
