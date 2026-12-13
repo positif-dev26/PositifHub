@@ -255,9 +255,12 @@ html[data-theme="light"] .bab,html[data-theme="light"] .jgr,html[data-theme="lig
 .jed{border:1px solid rgba(212,255,63,.4)!important;margin-bottom:18px!important}.jedh{background:rgba(212,255,63,.05)}
 /* 13 Des 2026 (2): kartu bagian buka-tutup, langkah SOP bernomor otomatis */
 details.jgr{border:1px solid rgba(212,255,63,.3);border-radius:14px;background:var(--card);padding:0;margin:0 0 12px;overflow:hidden}details.jgr[open]{border-color:rgba(212,255,63,.6)}
-details.jgr>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 10px;padding:12px 16px;background:rgba(212,255,63,.04)}details.jgr>summary .jgh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}details.jgr>summary .jgi{grid-column:1}details.jgr>summary .mi{grid-row:1/span 2;grid-column:2}details.jgr>summary::-webkit-details-marker{display:none}
+details.jgr>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 10px;padding:12px 16px;background:rgba(212,255,63,.04)}details.jgr>summary .jgh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}details.jgr>summary .jgi{grid-column:1}details.jgr>summary>.mi{grid-row:1/span 2;grid-column:2}details.jgr>summary::-webkit-details-marker{display:none}
 details.jgr>summary .jgn{font-weight:700;font-size:17px}details.jgr>summary .jgi{flex:1;color:var(--mu);font-size:13px;min-width:0}details.jgr>summary .mi{color:var(--mu);transition:transform .15s}details.jgr[open]>summary .mi{transform:rotate(180deg)}
 details.jgr[open]>summary{border-bottom:1px solid #262626}.jku{font-size:11px;font-weight:800;padding:2px 9px;border-radius:999px;background:var(--ac);color:#111;white-space:nowrap}
+.jgr summary .jge{grid-row:1/span 2;grid-column:2;border:1px solid #333;background:transparent;color:var(--tx);border-radius:10px;padding:6px 10px;font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:4px;cursor:pointer}.jgr summary .jge:hover{border-color:var(--ac);color:var(--ac)}
+details.jgr>summary.ed{grid-template-columns:1fr auto auto}details.jgr>summary.ed .mi.ex{grid-column:3}
+.jedh .jdel{flex:none}.pwarn{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;padding:1px 8px;border-radius:999px;border:1px solid var(--rd);color:var(--rd);white-space:nowrap}
 .jtop{display:flex;align-items:center;gap:10px;margin:0 0 12px}.jtop .sp{flex:1}
 .sopl{list-style:none;margin:0 0 6px;padding:0;display:flex;flex-direction:column;gap:6px}.sopl li{display:flex;align-items:center;gap:6px}.sopl .sn{flex:none;width:26px;text-align:right;color:var(--ac);font-weight:800}
 .sopl input{flex:1;min-height:38px;font-size:14px}.sopl button{flex:none;border:0;background:none;color:var(--mu);cursor:pointer;padding:6px;border-radius:8px;font-size:18px;line-height:1}.sopl button:hover{color:var(--tx);background:#1c1c1c}.sopl button:disabled{opacity:.25;cursor:default}
@@ -1403,7 +1406,7 @@ function vPer0(){if(PT==='sop'&&!PE)return vSop();if(!DOC||!DOCF){if(!DOCP)docLo
   var h=perTab()+'<div class="phd"><h1>'+(jsp?'Jobdesk &amp; SOP':'Peraturan')+'</h1>'
    +(m.status==='berlaku'?'<span class="pill" style="color:var(--ok)">Berlaku'+(m.berlaku?' sejak '+fdl(m.berlaku):'')+'</span>':'<span class="pill" style="color:var(--or)">Draf</span>')
    +'<span class="sp"></span><a class="pib" href="peraturan-kerja.html" target="_blank" rel="noopener" title="Halaman cetak" aria-label="Halaman cetak"><span class="mi">print</span></a>'
-   +(D.me.gaji&&PK!=='gaji'?'<button class="pib" onclick="perUbah()" title="Ubah '+(jsp?'jobdesk &amp; SOP':'peraturan')+'" aria-label="Ubah"><span class="mi">edit</span></button>':'')+'</div>'
+   +(D.me.gaji&&PK!=='gaji'&&!jsp?'<button class="pib" onclick="perUbah()" title="Ubah peraturan" aria-label="Ubah peraturan"><span class="mi">edit</span></button>':'')+'</div>'
    +(!jsp&&D.me.gaji&&WS?'<div class="seg">'+[['per','Peraturan'],['gaji','Aturan gaji']].map(function(b){return '<button class="'+(PK===b[0]?'on':'')+'" onclick="PK=\''+b[0]+'\';render()">'+b[1]+'</button>'}).join('')+'</div>':'');
   if(PK==='gaji')return h+lampC();
   if(PK==='per'){var B=babOf(DOC.md);
@@ -1417,9 +1420,9 @@ function vPer0(){if(PT==='sop'&&!PE)return vSop();if(!DOC||!DOCF){if(!DOCP)docLo
   if(JOPEN===null){JOPEN={};if(bs){JOPEN[bs]=1;JOPEN['Semua posisi']=1}}
   var semua=urut.length&&urut.every(function(g){return JOPEN[g]});
   h+='<div class="jtop"><span class="mu" style="font-size:13px">'+(bs?'Bagian kamu: <b style="color:var(--tx)">'+esc(bs)+'</b>':urut.length+' bagian · ketuk untuk membuka')+'</span><span class="sp"></span>'
-   +'<button class="btn bs" onclick="jbSemua('+(semua?0:1)+')">'+jbBtn(semua,bs)+'</button></div>'
-   +urut.map(function(g){var an=g==='Semua posisi'?[]:angOf(g);return '<details class="jgr"'+(JOPEN[g]?' open':'')+' data-g="'+esc(g)+'" ontoggle="jbTg(this)"><summary><span class="jgh"><span class="jgn">'+esc(g)+'</span>'+(g===bs?'<span class="jku">Bagian kamu</span>':'')+'</span>'
-     +'<span class="jgi">'+(g==='Semua posisi'?'Berlaku untuk semua karyawan':an.length?esc(an.map(function(k){return k.nama}).join(', ')):'Belum ada karyawan')+' · '+G[g].length+' tugas</span><span class="mi">expand_more</span></summary>'
+   +(D.me.gaji?'<button class="btn bs" onclick="jbBaru()"><span class="mi">add</span>Tambah bagian</button>':'')+'<button class="btn bs" id="jbAll" onclick="jbSemua('+(semua?0:1)+')">'+jbBtn(semua,bs)+'</button></div>'
+   +urut.map(function(g){var an=g==='Semua posisi'?[]:angOf(g);return '<details class="jgr"'+(JOPEN[g]?' open':'')+' data-g="'+esc(g)+'" ontoggle="jbTg(this)"><summary'+(D.me.gaji?' class="ed"':'')+'><span class="jgh"><span class="jgn">'+esc(g)+'</span>'+(g===bs?'<span class="jku">Bagian kamu</span>':'')+'</span>'
+     +'<span class="jgi">'+(g==='Semua posisi'?'Berlaku untuk semua karyawan':an.length?esc(an.map(function(k){return k.nama}).join(', ')):'Belum ada karyawan')+' · '+G[g].length+' tugas</span>'+(D.me.gaji?'<button class="jge" data-g="'+esc(g)+'" onclick="event.preventDefault();event.stopPropagation();perUbah(this.dataset.g)" title="Ubah jobdesk &amp; SOP bagian ini"><span class="mi">edit</span>Ubah</button>':'')+'<span class="mi ex">expand_more</span></summary>'
      +G[g].map(function(r){var sl=jbSop(r),md=jbModeL(r,an.length);return '<div class="jb"><div class="jt"><b>'+esc(r[1])+(md?'<span class="jmd">'+esc(md)+'</span>':'')+'</b>'+(r[3]?'<small>'+mdH(r[3]).replace(/^<p>|<\/p>$/g,'')+'</small>':'')
        +(sl.length?'<details class="jsp"><summary>SOP · '+sl.length+' langkah</summary><ol class="sol">'+sl.map(function(l){return '<li>'+esc(l)+'</li>'}).join('')+'</ol></details>':'')+'</div><span class="jk'+(r[2]==='Harian'?' hr':'')+'">'+(r[4]?esc(r[4]):esc(r[2]))+'</span></div>'}).join('')+'</details>'}).join('')
    +'<div class="mu pft">SOP = panduan cara kerja, tidak dicentang. Yang dilapor Selesai hanya jobdesk-nya. Tidak memenuhi sebagian = Cukup · tidak dikerjakan atau berulang salah = Kurang.</div>';
@@ -1433,7 +1436,7 @@ function jbSaya(){var J=(DOC&&DOC.jobs)||[],ada=function(p){return p&&J.some(fun
   return ''}
 function jbBtn(all,bs){return '<span class="mi">'+(all?'unfold_less':'unfold_more')+'</span>'+(all?(bs?'Tutup yang lain':'Tutup semua'):'Tampilkan semua')}
 function jbTg(e){if(!JOPEN)JOPEN={};var g=e.dataset.g;if(e.open)JOPEN[g]=1;else delete JOPEN[g];
-  var b=document.querySelector('.jtop .btn');if(b){var all=[].every.call(document.querySelectorAll('details.jgr'),function(x){return x.open});b.innerHTML=jbBtn(all,jbSaya());b.setAttribute('onclick','jbSemua('+(all?0:1)+')')}}
+  var b=$('jbAll');if(b){var all=[].every.call(document.querySelectorAll('details.jgr'),function(x){return x.open});b.innerHTML=jbBtn(all,jbSaya());b.setAttribute('onclick','jbSemua('+(all?0:1)+')')}}
 function jbSemua(on){var bs=jbSaya();JOPEN={};if(on)((DOC&&DOC.jobs)||[]).forEach(function(r){JOPEN[r[0]]=1});else if(bs){JOPEN[bs]=1;JOPEN['Semua posisi']=1}render()}
 /* angka di teks Peraturan mengikuti Aturan gaji workshop ini (batas telat & berapa kali telat seminggu) */
 function perAngka(md){var c=D.cfg||{};md=String(md||'');
@@ -1621,7 +1624,10 @@ function posUrut(){var P=[];(DOC&&DOC.jobs||[]).forEach(function(r){if(P.indexOf
 /* pecah isi peraturan per bab (## judul) supaya bisa dilipat */
 function babOf(md){var o={pre:'',bab:[]},cur=null;String(md||'').split('\n').forEach(function(l){var t=/^##\s+(.*)$/.exec(l);if(t&&!/^###/.test(l)){cur={t:t[1].trim(),b:''};o.bab.push(cur);return}if(cur)cur.b+=l+'\n';else o.pre+=l+'\n'});return o}
 var PSET={};
-function perUbah(){PE=true;DOC._md=null;PPV=false;PJ=(DOC.jobs||[]).map(function(r){return r.slice()});PSET=Object.assign({},(DOC.meta||{}).setor||{});PB=babOf(DOC.md);PB.bab.forEach(function(x){x.bl=blkOf(x.b)});PBO={};PSO=SOPV();PSO0=JSON.stringify(PSO);SEO={};PE0='';render();PE0=peSnap();
+/* 13 Des 2026 (3): ubah per bagian — PEB = bagian yang sedang diubah (null = ubah teks Peraturan). PREN = ganti nama bagian, PPINDAH = bagian dihapus → karyawannya dipindah */
+var PEB=null,PREN={},PPINDAH={};
+function perUbah(b){PEB=b==null?null:String(b);PREN={};PPINDAH={};PK=PEB==null?'per':'job';PSOPO={};_perUbah()}
+function _perUbah(){PE=true;DOC._md=null;PPV=false;PJ=(DOC.jobs||[]).map(function(r){return r.slice()});PSET=Object.assign({},(DOC.meta||{}).setor||{});PB=babOf(DOC.md);PB.bab.forEach(function(x){x.bl=blkOf(x.b)});PBO={};PSO=SOPV();PSO0=JSON.stringify(PSO);SEO={};PE0='';render();PE0=peSnap();
   /* draf jobdesk yang belum sempat tersimpan (mis. halaman dimuat ulang saat server lambat) */
   try{var df=JSON.parse(localStorage.getItem('kj_draf_doc')||'null');if(df&&df.PJ&&df.base===(DOC.at||'')&&Date.now()-df.at<3*864e5&&JSON.stringify(df.PJ)!==JSON.stringify(PJ)){yakin('Pakai draf jobdesk terakhir?','Ada perubahan jobdesk yang belum tersimpan dari '+new Date(df.at).toLocaleString('id-ID',{weekday:'short',hour:'2-digit',minute:'2-digit'})+'.','Pakai draf').then(function(ok){if(ok){PJ=df.PJ;PSET=df.PSET||PSET;render();peUbah()}else try{localStorage.removeItem('kj_draf_doc')}catch(e){}})}}catch(e){}
   peUbah();scrollTo(0,0)}
@@ -1668,10 +1674,9 @@ function tbTambah(i){PB.bab[i].bl.push({k:'tb',h:['Kolom 1','Kolom 2'],r:[['',''
 function taH(t){t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px'}
 function vPerEdit(){var m=DOC.meta||{},h='';
   h+='<div class="pfb"><button class="btn" onclick="perBatal()">Batal</button><button class="btn pri" id="pesv" onclick="perSimpan(this)"><span class="mi">check</span>Simpan</button></div>';setTimeout(peUbah,0);h+=''
-   +'<div class="phd"><h1>Ubah peraturan &amp; jobdesk</h1></div>'
-   +'<div class="pmeta"><label>No. dokumen<input id="pn" value="'+esc(m.nomor||'')+'"></label><label>Status<select id="ps"><option value="draf"'+(m.status!=='berlaku'?' selected':'')+'>Draf</option><option value="berlaku"'+(m.status==='berlaku'?' selected':'')+'>Berlaku</option></select></label><label>Berlaku sejak<input id="pb" type="date" value="'+esc(m.berlaku||'')+'"></label></div>'
-   +'<div class="seg">'+[['per','Peraturan'],['job','Jobdesk & SOP']].map(function(b){return '<button class="'+(PK===b[0]?'on':'')+'" onclick="PK=\''+b[0]+'\';render()">'+b[1]+(b[0]==='job'?' <small style="opacity:.7">'+PJ.length+'</small>':' <small style="opacity:.7">'+PB.bab.length+' bab</small>')+'</button>'}).join('')+'</div>';
-  if(PK==='sop')PK='job';
+   +'<div class="phd"><h1>'+(PEB!=null?'Ubah jobdesk &amp; SOP — '+esc(PEB||'bagian'):'Ubah peraturan')+'</h1></div>'
+   +(PEB!=null?'':'<div class="pmeta"><label>No. dokumen<input id="pn" value="'+esc(m.nomor||'')+'"></label><label>Status<select id="ps"><option value="draf"'+(m.status!=='berlaku'?' selected':'')+'>Draf</option><option value="berlaku"'+(m.status==='berlaku'?' selected':'')+'>Berlaku</option></select></label><label>Berlaku sejak<input id="pb" type="date" value="'+esc(m.berlaku||'')+'"></label></div>');
+  PK=PEB!=null?'job':'per';
   if(PK==='per'){
     h+='<div class="bbl">'+PB.bab.map(function(x,i){var op=PBO[i];return '<details class="bab"'+(op?' open':'')+' ontoggle="PBO['+i+']=this.open;if(this.open)this.querySelectorAll(\'textarea\').forEach(taH)"><summary><span>'+(esc(x.t)||'<i class="mu">Bab tanpa judul</i>')+'</span><span class="mi">expand_more</span></summary>'
       +'<div class="bed"><div class="bedh"><input value="'+esc(x.t)+'" placeholder="Judul bab, mis. Bab 7 — Cuti" oninput="PB.bab['+i+'].t=this.value" onchange="render()" aria-label="Judul bab">'
@@ -1682,27 +1687,63 @@ function vPerEdit(){var m=DOC.meta||{},h='';
      +'<button class="btn padd" onclick="pbTambah()"><span class="mi">add</span>Tambah bab</button>';
     setTimeout(function(){document.querySelectorAll('.bab[open] .bed textarea').forEach(taH)},0);
     return h}
-  var pos=[];PJ.forEach(function(r){if(pos.indexOf(r[0])<0)pos.push(r[0])});setTimeout(function(){document.querySelectorAll('.jsop textarea').forEach(taH)},0);
+  var pos=[];PJ.forEach(function(r){if(pos.indexOf(r[0])<0)pos.push(r[0])});if(PEB!=null)pos=pos.filter(function(p){return p===PEB});
+  if(!pos.length)h+='<div class="card mu">'+(Object.keys(PPINDAH).length?'Bagian <b>'+esc(Object.keys(PPINDAH).join(', '))+'</b> dihapus. Tekan <b>Simpan</b> untuk menyimpan.':'Bagian ini belum punya tugas.')+'</div>';
   h+=pos.map(function(p){var ix=[];PJ.forEach(function(r,i){if(r[0]===p)ix.push(i)});var v=PSET[p]!=null?PSET[p]:((kerjaPos(p).k||[])[0]||''),sp=p==='Semua posisi';
-    return '<section class="jed"><div class="jedh"><input class="jpn" value="'+esc(p)+'" placeholder="Nama posisi" data-p="'+esc(p)+'" onchange="pjPos(this.dataset.p,this.value)" aria-label="Nama posisi">'
-     +(sp?'':'<select data-p="'+esc(p)+'" onchange="PSET[this.dataset.p]=this.value" title="Isian setoran di HP karyawan posisi ini" aria-label="Setoran di HP">'+SETOR.map(function(o){return '<option value="'+o[0]+'"'+(o[0]===v?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>')+'</div>'
+    return '<section class="jed"><div class="jedh"><input class="jpn" value="'+esc(p)+'" placeholder="Nama posisi" data-p="'+esc(p)+'" onchange="pjPos(this.dataset.p,this.value)" aria-label="Nama bagian">'
+     +(sp?'':'<select data-p="'+esc(p)+'" onchange="PSET[this.dataset.p]=this.value" title="Isian setoran di HP karyawan posisi ini" aria-label="Setoran di HP">'+SETOR.map(function(o){return '<option value="'+o[0]+'"'+(o[0]===v?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>')
+     +(sp?'':'<button class="pib dg jdel" data-p="'+esc(p)+'" onclick="pjPosHapus(this.dataset.p)" title="Hapus bagian" aria-label="Hapus bagian"><span class="mi">delete</span></button>')+'</div>'
      +angH(p)+'<div class="jtb"><div class="jtr jth"><span>Tugas</span><span>Baik bila</span><span>Kapan</span><span>Jam</span><span>Urutan</span></div>'
      +ix.map(function(i){var r=PJ[i];return '<div class="jtr hs"><input value="'+esc(r[1])+'" placeholder="Tugas" oninput="PJ['+i+'][1]=this.value" aria-label="Tugas"><input value="'+esc(r[3])+'" placeholder="—" oninput="PJ['+i+'][3]=this.value" aria-label="Baik bila">'
        +'<select onchange="PJ['+i+'][2]=this.value;render()" aria-label="Kapan">'+KAP.concat(KAP.indexOf(r[2])<0&&r[2]?[r[2]]:[]).map(function(k){return '<option'+(k===r[2]?' selected':'')+'>'+esc(k)+'</option>'}).join('')+'</select>'
        +'<span class="jjm"><input value="'+esc(r[4]||'')+'" placeholder="'+(/blok/i.test(r[2])?'09.00-13.30':'—')+'" inputmode="decimal" onchange="PJ['+i+'][4]=jamRapi(this.value);this.value=PJ['+i+'][4]" aria-label="Jam">'+(/mingguan/i.test(r[2])?HARI_PD(i):'')+'</span>'
        +'<span class="jbt"><button class="jx" title="Naikkan" aria-label="Naikkan tugas" onclick="pjGeser('+i+',-1)"'+(ix.indexOf(i)?'':' disabled')+'><span class="mi">arrow_upward</span></button><button class="jx" title="Turunkan" aria-label="Turunkan tugas" onclick="pjGeser('+i+',1)"'+(ix.indexOf(i)<ix.length-1?'':' disabled')+'><span class="mi">arrow_downward</span></button><button class="jx" title="Hapus tugas" aria-label="Hapus tugas" onclick="pjHapus('+i+')"><span class="mi">close</span></button></span></div>'+jsxH(i,p)}).join('')
      +'</div><button class="jadd" data-p="'+esc(p)+'" onclick="pjTambahP(this.dataset.p)"><span class="mi">add</span>Tugas</button></section>'}).join('')
-   +'<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn padd" onclick="pjPosBaru()"><span class="mi">add</span>Tambah bagian</button><button class="btn padd" onclick="pjPreset13()" title="Isi jobdesk + SOP bagian Workshop Wonodadi sesuai rapat 13 Des 2026, lalu periksa dan Simpan">Terapkan jobdesk 13 Des</button></div>'
+   +(PEB!=null?'':'<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn padd" onclick="pjPosBaru()"><span class="mi">add</span>Tambah bagian</button></div>')
    +'<div class="mu pft"><b>SOP</b> = panduan cara kerja di bawah tiap tugas (tampil di popup lembar kerja, tidak dicentang). <b>Tiap orang / Siapa duluan / Hanya …</b> = pembagian tugas bila bagian diisi lebih dari 1 orang. Karyawan mengikuti jobdesk bagiannya: ganti posisi di Data karyawan, tugasnya ikut berganti.</div><div class="mu pft">Jobdesk ini juga tampil sebagai <b>Jobdesk hari ini</b> di Jadwal Harian. Isi <b>Jam</b> (mis. 08.30) supaya tugas tampil urut jam di HP. <b>Blok kerja</b> = rentang jam (mis. 09.00-13.30) untuk tugas produksi hari itu. <b>Acuan</b> = aturan kerja, tampil sebagai catatan dan tidak dilapor. Jam bawaan ini bisa diubah per karyawan di Data karyawan. Pilihan di samping nama posisi = isian setoran di HP karyawan posisi itu.</div>';
   return h}
-async function perBatal(){if(peSnap()===PE0){PE=false;PB=null;render();scrollTo(0,0);return}if(await yakin('Batalkan perubahan?','Perubahan yang belum disimpan akan hilang.','Ya, batalkan')){try{localStorage.removeItem('kj_draf_doc')}catch(e){}PE=false;PB=null;render();scrollTo(0,0)}}
+async function perBatal(){var tutup=function(){PE=false;PB=null;PEB=null;PREN={};PPINDAH={};render();scrollTo(0,0)};if(peSnap()===PE0)return tutup();if(await yakin('Batalkan perubahan?','Perubahan yang belum disimpan akan hilang.','Ya, batalkan')){try{localStorage.removeItem('kj_draf_doc')}catch(e){}tutup()}}
 async function perBatal_lama(){if(await yakin('Batalkan perubahan?','Perubahan yang belum disimpan akan hilang.','Ya, batalkan')){PE=false;PB=null;render();scrollTo(0,0)}}
 function pbTambah(){PB.bab.push({t:'Bab '+(PB.bab.length+1)+' — ',b:'',bl:[{k:'tx',v:''}]});PBO[PB.bab.length-1]=true;render()}
 async function pbHapus(i){if(!(await yakin('Hapus bab ini?','"'+esc(PB.bab[i].t)+'" dan isinya dihapus dari peraturan.','Hapus')))return;PB.bab.splice(i,1);PBO={};render()}
 function pbGeser(i,d){var j=i+d;if(j<0||j>=PB.bab.length)return;var x=PB.bab[i];PB.bab[i]=PB.bab[j];PB.bab[j]=x;var o=PBO[i];PBO[i]=PBO[j];PBO[j]=o;render()}
-function pjPos(a,b){b=String(b||'').trim();if(!b||a===b)return render();PJ.forEach(function(r){if(r[0]===a)r[0]=b});if(PSET[a]!=null){PSET[b]=PSET[a];delete PSET[a]}render()}
+function pjPos(a,b){b=String(b||'').trim();if(!b||a===b)return render();
+  if(b!=='Semua posisi'&&posAda(b,a))return yakin('Nama bagian sudah ada','"'+esc(b)+'" sudah dipakai bagian lain. Gabungkan tugas "'+esc(a)+'" ke "'+esc(b)+'"?','Gabungkan').then(function(ok){if(ok)pjPosJadi(a,b);else render()});
+  var mr=posMirip(b,a);if(mr)return yakin('Nama mirip "'+esc(mr)+'"','Sudah ada bagian <b>'+esc(mr)+'</b>. Tetap pakai nama "'+esc(b)+'"?','Tetap pakai').then(function(ok){if(ok)pjPosJadi(a,b);else render()});
+  pjPosJadi(a,b)}
+function pjPosJadi(a,b){PJ.forEach(function(r){if(r[0]===a)r[0]=b});if(PSET[a]!=null){if(PSET[b]==null)PSET[b]=PSET[a];delete PSET[a]}
+  /* karyawan berposisi lama ikut berganti saat Simpan (rantai: A→B lalu B→C = A→C) */
+  var asal=Object.keys(PREN).filter(function(o){return PREN[o]===a});if(asal.length)asal.forEach(function(o){PREN[o]=b});else PREN[a]=b;Object.keys(PREN).forEach(function(o){if(o===PREN[o])delete PREN[o]});
+  if(PEB===a)PEB=b;render();peUbah()}
+/* nama bagian sama / mirip (abaikan huruf besar-kecil & tanda baca; mis. "Potong & Gudang" ~ "Pemotong & Gudang") */
+function posKey(p){return String(p||'').toLowerCase().replace(/[^a-z0-9]/g,'')}
+function posAda(n,kecuali){var k=posKey(n);return [...new Set(PJ.map(function(r){return r[0]}))].some(function(p){return p!==kecuali&&posKey(p)===k})}
+function lev(a,b){var m=a.length,n=b.length,d=[],i,j;for(i=0;i<=m;i++)d[i]=[i];for(j=0;j<=n;j++)d[0][j]=j;for(i=1;i<=m;i++)for(j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n]}
+function posMirip(n,kecuali,daftar){var k=posKey(n);if(k.length<4)return '';var L=daftar||[...new Set(PJ.map(function(r){return r[0]}))];
+  return L.filter(function(p){var q=posKey(p);return p!==kecuali&&p!=='Semua posisi'&&q!==k&&(q.indexOf(k)>=0||k.indexOf(q)>=0||lev(q,k)<=Math.max(2,Math.floor(Math.min(q.length,k.length)/5)))})[0]||''}
+/* hapus bagian: tanpa karyawan → langsung; ada karyawan → pilih bagian tujuan, dipindah saat Simpan */
+async function pjPosHapus(p){var an=angOf(p),n=PJ.filter(function(r){return r[0]===p}).length,tuju='';
+  if(an.length){var lain=[...new Set(PJ.map(function(r){return r[0]}))].filter(function(x){return x!==p&&x!=='Semua posisi'});
+    if(!lain.length)return toast('Tambah bagian lain dulu — '+an.map(function(k){return k.nama}).join(', ')+' perlu dipindah ke bagian lain.',1);
+    var d=$('dlg');tuju=await new Promise(function(res){d.innerHTML='<h3>Hapus bagian '+esc(p)+'</h3><p class="mu" style="margin:0 0 10px">'+n+' tugas ikut terhapus. Karyawan di bagian ini: <b>'+esc(an.map(function(k){return k.nama}).join(', '))+'</b> — pindahkan ke:</p>'
+      +'<label class="f">Bagian tujuan<select id="pht">'+lain.map(function(x){return '<option>'+esc(x)+'</option>'}).join('')+'</select></label>'
+      +'<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" id="tn">Batal</button><button class="btn pri" id="ty" style="background:var(--rd);border-color:var(--rd)">Hapus &amp; pindahkan</button></div>';
+      d.showModal();$('tn').onclick=function(){d.close();res('')};$('ty').onclick=function(){var v=$('pht').value;d.close();res(v)}});
+    if(!tuju)return}
+  else if(!(await yakin('Hapus bagian '+esc(p)+'?','Bagian ini tidak punya karyawan. '+n+' tugas beserta SOP-nya ikut dihapus dari jobdesk.','Hapus')))return;
+  PJ=PJ.filter(function(r){return r[0]!==p});delete PSET[p];
+  Object.keys(PREN).forEach(function(o){if(PREN[o]===p){if(tuju)PPINDAH[o]=tuju;delete PREN[o]}});if(tuju)PPINDAH[p]=tuju;else PPINDAH[p]=PPINDAH[p]||'';
+  PSOPO={};render();peUbah();toast('Bagian '+p+' dihapus'+(tuju?' — '+an.map(function(k){return k.nama}).join(', ')+' dipindah ke '+tuju:'')+'. Tekan Simpan.')}
 function pjTambahP(p){PJ.push([p,'','Harian','','','']);render();var L=document.querySelectorAll('.jed');L.forEach(function(sx){var n=sx.querySelector('.jpn');if(n&&n.value===p){var r=sx.querySelectorAll('.jtr input');if(r.length)r[r.length-3].focus()}})}
-async function pjPosBaru(){var n=await tanya('Nama posisi baru','');n=String(n||'').trim();if(!n)return;PJ.push([n,'','Harian','','']);render()}
+async function pjPosBaru(){var n=await tanya('Nama bagian baru','');n=String(n||'').trim();if(!n)return;
+  if(posAda(n))return toast('Bagian "'+n+'" sudah ada',1);var mr=posMirip(n);if(mr&&!(await yakin('Nama mirip "'+esc(mr)+'"','Sudah ada bagian <b>'+esc(mr)+'</b>. Tetap buat bagian baru "'+esc(n)+'"?','Tetap buat')))return;
+  PJ.push([n,'','Harian','','']);if(PEB!=null)PEB=n;render()}
+/* tombol Tambah bagian di halaman Jobdesk & SOP */
+async function jbBaru(){if(!DOC)return;var n=await tanya('Nama bagian baru','');n=String(n||'').trim();if(!n)return;
+  var L=[...new Set((DOC.jobs||[]).map(function(r){return r[0]}))],ada=L.filter(function(p){return posKey(p)===posKey(n)})[0];
+  if(ada){toast('Bagian "'+ada+'" sudah ada — dibuka untuk diubah');return perUbah(ada)}
+  var mr=posMirip(n,'',L);if(mr){var ok=await yakin('Nama mirip "'+esc(mr)+'"','Sudah ada bagian <b>'+esc(mr)+'</b>. Buka bagian itu saja?','Buka '+esc(mr));if(ok)return perUbah(mr);if(!(await yakin('Buat bagian baru?','Bagian "'+esc(n)+'" dibuat terpisah dari "'+esc(mr)+'".','Buat baru')))return}
+  perUbah(n);PJ.push([n,'','Harian','','']);render();peUbah()}
 /* v12: rutinitas yang dulu tertulis di kode Jadwal Harian → baris Jobdesk per posisi (sekali, lalu dirapikan Owner) */
 var RUTIN_JH={spv:[['08.30','Briefing 10 menit: bacakan pekerjaan TELAT dan deadline HARI INI'],['08.35','Cek hasil rekap order otomatis di Rekap Order'],['','Buat / cek rencana potong dari Kritis tanpa restok (Produksi Kaos & Jersey)'],['','Catat stok masuk (penambahan stok) lewat kasir'],['13.00','Cek pekerjaan Arif: paket datang, unboxing, stok masuk rak, retur'],['13.30','Tutup hari: pastikan semua tahap di aplikasi sudah dipindah, setujui setoran jahit, cek Riwayat']],
  serab:[['08.30','Paket retur: cek & scan paket yang datang, unboxing (rekam video), lalu masukkan ke daftar Retur'],['08.45','Paket belanja bahan baku yang datang: cek, unboxing, masukkan rak'],['10.00','Cek Stok Bahan Baku: bahan habis/menipis, order belanja yang berjalan, cocokkan stok fisik bila ada selisih']],
@@ -1745,7 +1786,8 @@ async function perSimpan(btn){var md=PB?pbMd():DOC.md;
   if(jobs.length<PJ.length&&!(await yakin('Ada baris jobdesk yang belum lengkap','Baris tanpa posisi atau tugas tidak ikut disimpan.','Lanjut simpan')))return;
   var st={};[...new Set(jobs.map(function(r){return r[0]}))].forEach(function(p){st[p]=PSET[p]!=null?PSET[p]:((kerjaPos(p).k||[])[0]||'')});
   var sopUbah=JSON.stringify(PSO)!==PSO0;/* 10 Des 2026: SOP hanya dikirim bila diubah (dulu selalu ikut selama masih isi bawaan) → simpan cukup 1 kali kirim */
-  var kirim={md:md,jobs:jobs,meta:{nomor:$('pn').value,status:$('ps').value,berlaku:$('pb').value,setor:st}},r=null;
+  var m0=DOC.meta||{},kirim={md:md,jobs:jobs,meta:{nomor:$('pn')?$('pn').value:(m0.nomor||''),status:$('ps')?$('ps').value:(m0.status||'draf'),berlaku:$('pb')?$('pb').value:(m0.berlaku||''),setor:st}},r=null;
+  var pindah=Object.assign({},PREN);Object.keys(PPINDAH).forEach(function(o){if(PPINDAH[o])pindah[o]=PPINDAH[o]});
   /* tidak lewat run() supaya waktu habis bisa dicek: kadang server sudah menyimpan tapi jawabannya terlambat */
   var lbl=btn?btn.innerHTML:'';if(btn){btn.disabled=true;btn.innerHTML='Menyimpan…'}sync(1);ldOn('Menyimpan peraturan & jobdesk…');
   try{r=await kj('docSave',kirim);if(!sopUbah)toast('✓ Peraturan & jobdesk tersimpan. Halaman karyawan ikut berubah.')}
@@ -1760,7 +1802,17 @@ async function perSimpan(btn){var md=PB?pbMd():DOC.md;
     var r2=await run('sopSave',S,'Peraturan, jobdesk & SOP tersimpan. Halaman karyawan ikut berubah.',btn);if(r2&&r2.sop){D.sop=r2.sop;simpanCache()}}
   /* server HRD lama (< v18) membuang kolom SOP & pembagian tim */
   if(r&&r.doc&&jobs.some(function(x){return x[6].length||x[7]||x[8]})&&!(r.doc.jobs||[]).some(function(x){return x&&x.length>6}))toast('Jobdesk tersimpan, tapi SOP & pembagian tim BELUM ikut tersimpan: server HRD perlu diperbarui ke v18 (Hrd.gs).',1);
-  if(r&&r.doc){DOC=r.doc;DOCF=1;try{localStorage.setItem('kj_doc',JSON.stringify(DOC));localStorage.removeItem('kj_draf_doc')}catch(e){};PE=false;PB=null;render();scrollTo(0,0)}}
+  if(r&&r.doc){DOC=r.doc;DOCF=1;try{localStorage.setItem('kj_doc',JSON.stringify(DOC));localStorage.removeItem('kj_draf_doc')}catch(e){};var b0=PEB;PE=false;PB=null;PEB=null;PREN={};PPINDAH={};
+    if(b0&&JOPEN){JOPEN[pindah[b0]||b0]=1}render();scrollTo(0,0);await karIkutBagian(pindah)}}
+/* 13 Des 2026 (3): posisi karyawan ikut nama bagian — ganti nama / hapus bagian langsung memperbarui Data karyawan */
+async function karIkutBagian(pindah){var L=(D.kar||[]).filter(function(k){return k.on!==false&&pindah[k.posisi]});if(!L.length)return;
+  ldOn('Menyesuaikan posisi karyawan…');var n=0,gagal=[];
+  try{for(var i=0;i<L.length;i++){var k=L[i],P=pindah[k.posisi],sp=setorPos(P);ldTeks('Memindah '+k.nama+' ke '+P+'…');
+    try{var r=await kj('karSave',{id:k.id,nama:k.nama,cid:k.cid||'',posisi:P,bagian:(!k.bagian||k.bagian===k.posisi)?P:k.bagian,kerja:sp?[sp]:[],hasil:sp==='hasil'?P:'',satuan:/stiker|cetak/i.test(P)?'lembar':(k.satuan||'pcs'),area:k.area||'',gud:k.gud||'',unit:k.unit||'',
+      upah:k.upah||0,sistem:k.sistem||'',target:k.target||0,pin:'',akun:k.akun||'',jobdesk:k.jobdesk||'',cek:k.cek||[],jam:k.jam||{},urut:k.urut});
+      if(r&&r.kar){var j=D.kar.findIndex(function(x){return x.id===r.kar.id});if(j>=0)D.kar[j]=r.kar}n++}catch(e){gagal.push(k.nama)}}}
+  finally{ldOff();prep();simpanCache();render()}
+  toast(gagal.length?'Posisi '+gagal.join(', ')+' gagal disesuaikan — ubah manual di Data karyawan.':'✓ Posisi '+n+' karyawan ikut disesuaikan',gagal.length?1:0)}
 
 /* =================== ATUR =================== */
 var SEED=[['18','ALFI','Penjahit',['jahit'],'','pcs','Jahit',0],['16','NIKMAH','Penjahit',['jahit'],'','pcs','Jahit',7000],['5','CHOIR','Penjahit',['jahit'],'','pcs','Jahit',7000],['6','ROPIK','Penjahit',['jahit'],'','pcs','Jahit',7000],['17','MUDAH','Penjahit',['jahit'],'','pcs','Jahit',0],
@@ -1785,7 +1837,7 @@ function aturKar(){var own=!!D.me.gaji,h='';
   if(!D.kar.length)return h+'<div class="card mu">Belum ada karyawan di '+esc(gN(WS))+'. Tekan <b>+ Karyawan</b>.</div>';
   if(own&&bag13Calon().some(function(k){return J13_GANTI.indexOf(k.posisi)>=0}))h+='<div class="card" style="margin-bottom:12px;border-color:var(--ac)"><b>Penempatan bagian 13 Des belum diterapkan.</b> <span class="mu" style="font-size:13px">Pasang posisi hasil rapat (Arif & Aris Pemotong & Gudang, Jaka Kantor & Belanja, Iam & Angga DTF & Packing, Ipul Stiker, Im Jersey, Desi Supervisor, lainnya Penjahit) dan kosongkan jobdesk per orang supaya semua ikut jobdesk bagian.</span><div style="margin-top:10px"><button class="btn pri" onclick="karPreset13()">Terapkan bagian 13 Des</button></div></div>';
   return h+'<div class="scroll"><table style="min-width:820px"><tr><th>ID CEKLOK</th><th>NAMA</th><th>AKUN POS</th><th>POSISI</th><th>SETORAN</th><th>UNIT</th>'+(own?'<th class="num">UPAH/JAM</th>':'')+'<th class="num">TARGET/MINGGU</th><th>CHECKLIST</th><th>PIN</th><th></th></tr>'
-   +D.kar.map(function(k){return '<tr><td class="mu">'+esc(k.cid||'-')+'</td><td><b>'+esc(k.nama)+'</b></td><td class="'+(k.akun?'':'mu')+'" style="font-size:13px">'+(k.akun?'@'+esc(k.akun):'—')+'</td><td'+(k.posisi?'':' class="warn"')+'>'+esc(k.posisi||'belum dipilih')+'</td><td style="font-size:13px">'+(k.kerja.map(function(x){return SETOR_L[x]||x}).join(', ')||'<span class="mu">—</span>')+'</td><td>'+esc(k.unit||'-')+'</td>'
+   +D.kar.map(function(k){return '<tr><td class="mu">'+esc(k.cid||'-')+'</td><td><b>'+esc(k.nama)+'</b></td><td class="'+(k.akun?'':'mu')+'" style="font-size:13px">'+(k.akun?'@'+esc(k.akun):'—')+'</td><td'+(k.posisi?'':' class="warn"')+'>'+esc(k.posisi||'belum dipilih')+(k.posisi&&DOCF&&!/kedawung/i.test(gN(WS))&&posisiList().indexOf(k.posisi)<0?'<span class="pwarn" title="Nama posisi ini tidak ada di Jobdesk &amp; SOP — tekan Ubah untuk memilih bagian">tidak ada di jobdesk</span>':'')+'</td><td style="font-size:13px">'+(k.kerja.map(function(x){return SETOR_L[x]||x}).join(', ')||'<span class="mu">—</span>')+'</td><td>'+esc(k.unit||'-')+'</td>'
      +(own?'<td class="num'+(k.upah||sistemOf(k)==='borongan'?'':' warn')+'">'+(sistemOf(k)==='borongan'?'<span class="pill">borongan</span>':k.upah?rp(k.upah):'isi')+'</td>':'')+'<td class="num'+(k.target?'':' mu')+'">'+(k.target?nf(k.target)+' '+((k.kerja.indexOf('jahit')>=0||k.kerja.indexOf('potong')>=0)?'poin':esc(k.satuan)):'uji coba')+'</td><td class="mu">'+(k.cek||[]).length+'</td><td>'+(k.pin?'<span class="ok"><span class=mi>check</span></span>':'<span class="warn">belum</span>')+'</td><td><button class="btn" onclick="karEdit(\''+k.id+'\')">Ubah</button></td></tr>'}).join('')+'</table></div>'}
 function aturGaji(){var c=D.cfg,a=aturan(),pt=Object.keys(c.poin||{}),hk=HKD(),HR=['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
   var tx=function(id,v,ph){var n=String(v||'').split('\n').length;return '<textarea id="'+id+'" rows="'+Math.max(3,n+1)+'" oninput="this.rows=Math.max(3,this.value.split(\'\\n\').length+1)" style="resize:vertical"'+(ph?' placeholder="'+esc(ph)+'"':'')+'>'+esc(v)+'</textarea>'};
