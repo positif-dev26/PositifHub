@@ -1,7 +1,7 @@
 /* TEMA: pastikan tema.js (mode terang/gelap bersama) termuat sedini mungkin */
 (function(){if(window.POSTHEME)return;try{if(document.readyState==='loading'){document.write('<script src="tema.js?v=3"><\/script>')}else{var s=document.createElement('script');s.src='tema.js?v=3';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
 /* IKON MENU: ikon menu atas dibaca dari ikon-menu.js (satu tempat untuk semua halaman) */
-(function(){if(window.MENUIKON)return;try{if(document.readyState==='loading'){document.write('<script src="ikon-menu.js?v=2"><\/script>')}else{var s=document.createElement('script');s.src='ikon-menu.js?v=2';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
+(function(){if(window.MENUIKON)return;try{if(document.readyState==='loading'){document.write('<script src="ikon-menu.js?v=4"><\/script>')}else{var s=document.createElement('script');s.src='ikon-menu.js?v=4';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
 /* =====================================================================
    POSBAR — menu atas Positif POS untuk aplikasi terpisah
    (Stok Bahan Baku, Rekap Order Custom). Memakai login Positif POS yang
@@ -96,6 +96,7 @@
       ['produksi', 'factory', 'Produksi', 'produksi.html', prd.length > 0, prd],
       ['pesanan', 'kaoscustom', 'Kaos Custom', 'pesanan-custom.html', can('pesanan')],
       ['rekap', 'rekap', 'Rekap order', 'rekap-order-custom.html', any(['rekap_kedawung', 'rekap_wonodadi'])],
+      ['ordermp', 'ordermp', 'Order Marketplace', 'order-marketplace.html', !!me() && ['owner', 'admin', 'supervisor'].indexOf(me().role) >= 0], /* 13 Des 2026: unggah 5 toko, paket per hari */
       ['retur', 'retur', 'Retur', 'retur.html', any(['retur', 'retur_kelola']), [['Retur', 'retur.html', 'Retur', ''], ['Reject', 'retur.html?m=reject', 'Reject', '?m=reject', 'block']]], /* dropdown: Retur & Reject */
       ['kinerja', 'users', 'Karyawan', 'kinerja.html', kin.length > 0, kin],
       ['makloon', 'payments', 'Makloon', 'makloon.html', !!me() && (me().role === 'owner' || can('makloon_posisi') || can('makloon_ambil'))] /* non-Owner: sub menu sesuai izin */
