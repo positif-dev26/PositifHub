@@ -74,8 +74,38 @@ tr:hover td{background:rgba(255,255,255,.025)}
 .ld i{width:26px;height:26px;border-radius:50%;border:3px solid rgba(212,255,63,.2);border-top-color:var(--acc);animation:sp .8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:420;background:rgba(15,15,15,.92);border:1px solid rgba(212,255,63,.35);padding:10px 16px;border-radius:12px;font-size:14px;backdrop-filter:blur(8px)}
+/* ---- Riwayat ---- */
+.views{display:flex;gap:6px}
+.rwbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.rwbar .chips{margin-right:auto}
+.inp{background:var(--card2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:500 14px Barlow,sans-serif;color-scheme:dark}
+.inp:focus{outline:none;border-color:rgba(212,255,63,.55)}
+#rwCari{width:190px}
+.st{display:inline-block;font-size:13px;white-space:nowrap}
+.st.no{color:var(--muted)}
+.st.warn{color:var(--mid);font-weight:600}
+.del{width:34px;height:32px;border-radius:10px;border:1px solid rgba(255,107,107,.35);background:transparent;color:var(--bad);cursor:pointer;font-size:15px}
+.del:hover{background:rgba(255,107,107,.12)}
+.chip.red{border-color:rgba(255,107,107,.4)}
+.chip .badge.r{background:rgba(255,107,107,.2);color:var(--bad)}
+#tbRiwayat th{position:sticky;top:0;background:var(--card);z-index:1}
+.mod{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.mod .box{position:relative;width:min(460px,100%);max-height:calc(100vh - 32px);overflow:auto;background:#101010;border:1px solid rgba(212,255,63,.3);border-radius:20px;padding:20px 18px 16px;box-shadow:0 20px 60px rgba(0,0,0,.7)}
+.mod .box.lebar{width:min(760px,100%)}
+.mod h3{margin:0 34px 4px 0;font:700 22px "Barlow Condensed",sans-serif}
+.mod .x{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:#1a1a1a;color:var(--text);font-size:18px;cursor:pointer}
+.mod .x:hover{border-color:var(--acc)}
+.mod .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px;margin:12px 0;padding:10px 12px;border-radius:12px;background:var(--card2)}
+.mod .kv span{color:var(--muted)}
+.mod .lbl{font-size:13px;color:var(--muted);margin:10px 0 6px}
+.mod .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.btn{border:1px solid var(--line);background:var(--card2);color:var(--text);font:600 15px Barlow,sans-serif;padding:10px 16px;border-radius:12px;cursor:pointer}
+.btn.merah{background:var(--bad);border-color:var(--bad);color:#140606}
+.btn.lime{background:var(--acc);border-color:var(--acc);color:var(--acc-t)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.kecil{padding:6px 11px;font-size:13px;border-radius:10px}
 @media (max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.grid2{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:560px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi .v{font-size:28px}.top h1{font-size:24px;width:100%}.rng input{width:132px}td,th{padding:6px 5px}}
+@media (max-width:560px){#rwCari{width:100%}.rwbar .chips{margin-right:0}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi .v{font-size:28px}.top h1{font-size:24px;width:100%}.rng input{width:132px}td,th{padding:6px 5px}}
 </style>
 </head>
 <body>
@@ -83,6 +113,10 @@ tr:hover td{background:rgba(255,255,255,.025)}
 <main>
   <div class="top">
     <h1>Laporan Resi</h1>
+    <div class="views" id="views">
+      <button class="chip on" data-v="laporan">📊 Laporan</button>
+      <button class="chip" data-v="riwayat">🗂 Riwayat</button>
+    </div>
     <div class="chips" id="chips">
       <button class="chip" data-p="hari">Hari ini</button>
       <button class="chip" data-p="kemarin">Kemarin</button>
@@ -95,6 +129,7 @@ tr:hover td{background:rgba(255,255,255,.025)}
     </div>
     <button class="ibtn" id="btnMuat" title="Muat ulang" aria-label="Muat ulang">↻</button>
   </div>
+  <div id="vLaporan">
   <div class="upd" id="upd" style="margin:-6px 0 12px"></div>
   <div class="alert" id="alertSrv" hidden></div>
 
@@ -148,7 +183,58 @@ tr:hover td{background:rgba(255,255,255,.025)}
       </section>
     </div>
   </div>
+  </div><!-- /vLaporan -->
+
+  <div id="vRiwayat" hidden>
+    <div class="alert" id="rwAlert" hidden></div>
+    <section class="card">
+      <div class="rwbar">
+        <div class="chips" id="rwChips">
+          <button class="chip" data-p="hari">Hari ini</button>
+          <button class="chip" data-p="kemarin">Kemarin</button>
+          <button class="chip on" data-p="7">7 hari</button>
+          <button class="chip" data-p="30">30 hari</button>
+          <button class="chip" data-p="semua">Semua</button>
+          <button class="chip red" data-p="tanpa">Tanpa tanggal<span class="badge r" id="nTanpa">0</span></button>
+        </div>
+        <input class="inp" id="rwCari" type="search" placeholder="Cari nomor resi…" aria-label="Cari nomor resi">
+        <select class="inp" id="rwStatus" aria-label="Status">
+          <option value="">Semua status</option>
+          <option value="pack">Belum packing</option>
+          <option value="pick">Belum pickup</option>
+          <option value="selesai">Sudah pickup</option>
+        </select>
+        <button class="chip" id="rwBtnTerhapus">🗑 Terhapus<span class="badge" id="nTerhapus">0</span></button>
+      </div>
+      <div class="sub" id="rwInfo"></div>
+      <div class="tscroll" style="max-height:calc(100vh - 250px)"><table id="tbRiwayat"></table></div>
+    </section>
+  </div>
 </main>
+
+<div class="mod" id="modHapus" hidden><div class="box">
+  <button class="x" data-tutup="modHapus" aria-label="Tutup">✕</button>
+  <h3>Hapus resi?</h3>
+  <div class="sub" style="font-size:13px;color:var(--muted)">Resi dipindah ke sheet <b>Terhapus</b> dan masih bisa dipulihkan.</div>
+  <div class="kv" id="hpInfo"></div>
+  <div class="lbl">Alasan</div>
+  <div class="chips" id="hpAlasan">
+    <button class="chip" data-a="Salah scan">Salah scan</button>
+    <button class="chip" data-a="Resi dobel">Resi dobel</button>
+    <button class="chip" data-a="Data tanpa tanggal">Data tanpa tanggal</button>
+    <button class="chip" data-a="Pesanan batal">Pesanan batal</button>
+    <button class="chip" data-a="Lainnya">Lainnya</button>
+  </div>
+  <input class="inp" id="hpKet" placeholder="Keterangan (wajib untuk Lainnya)" style="width:100%;margin-top:8px">
+  <div class="acts"><button class="btn" data-tutup="modHapus">Batal</button><button class="btn merah" id="hpOk" disabled>Pindahkan ke Terhapus</button></div>
+</div></div>
+
+<div class="mod" id="modTerhapus" hidden><div class="box lebar">
+  <button class="x" data-tutup="modTerhapus" aria-label="Tutup">✕</button>
+  <h3>Resi terhapus</h3>
+  <div class="sub" style="font-size:13px;color:var(--muted)">Isi sheet Terhapus, terbaru di atas.</div>
+  <div class="tscroll" style="max-height:60vh;margin-top:10px"><table id="tbTerhapus"></table></div>
+</div></div>
 <div class="ld" id="ld" hidden><div><i></i><span id="ldTxt">Memuat laporan…</span></div></div>
 <div class="tip" id="tip" hidden></div>
 
@@ -351,14 +437,167 @@ $('chips').addEventListener('click', e => {
 });
 function setChips() { document.querySelectorAll('#chips .chip').forEach(c => c.classList.toggle('on', c.dataset.p === periode)); $('rng').hidden = periode !== 'rentang'; }
 ['dDari', 'dSampai'].forEach(id => $(id).addEventListener('change', () => { if ($('dDari').value && $('dSampai').value) muat(); }));
-$('btnMuat').addEventListener('click', muat);
+$('btnMuat').addEventListener('click', () => view === 'riwayat' ? rwMuat() : muat());
 document.querySelectorAll('.tabs .chip').forEach(b => b.addEventListener('click', () => { tabTinggal = b.dataset.t; renderTinggal(); }));
 $('kpis').addEventListener('click', e => { const k = e.target.closest('[data-link]'); if (!k) return; tabTinggal = k.dataset.link; renderTinggal(); $('tbTinggal').closest('.card').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
 document.addEventListener('click', e => {
   const r = e.target.closest('.resi'); if (!r) return;
   const t = r.dataset.resi; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Resi ' + t + ' disalin'), () => toast(t));
 });
-let rzT = null; addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(render, 200); });
+let rzT = null; addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { if (view === 'laporan') render(); }, 200); });
+
+// ================= RIWAYAT =================
+const ME = (() => { try { return JSON.parse(localStorage.getItem('positif_me') || 'null') || {}; } catch (e) { return {}; } })();
+const BOLEH_HAPUS = ['owner', 'admin'].indexOf(String(ME.role || '').toLowerCase()) >= 0;
+const RW_MAKS = 500;
+let view = 'laporan', RW = null, RW_HAPUS = [], rwSrvSiap = false, rwPer = '7', rwDipilih = null, rwAlasan = '';
+const BLN_ALL = { januari: 0, january: 0, februari: 1, february: 1, maret: 2, march: 2, april: 3, mei: 4, may: 4, juni: 5, june: 5, juli: 6, july: 6, agustus: 7, august: 7, september: 8, oktober: 9, october: 9, november: 10, desember: 11, december: 11 };
+function waktuKe(s) { // "12 December 2026 - 14:16" -> {tgl:'2026-12-12', ms}
+  const m = String(s || '').match(/(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})(?:\s*-\s*(\d{1,2}):(\d{2}))?/);
+  if (!m) return null; const b = BLN_ALL[m[2].toLowerCase()]; if (b === undefined) return null;
+  const d = new Date(+m[3], b, +m[1], +(m[4] || 0), +(m[5] || 0));
+  return { tgl: ymd(d), ms: d.getTime() };
+}
+function tahap(isi, waktu) { const w = waktuKe(waktu); return { ada: String(isi || '').trim() !== '', waktu: waktu || '', tgl: w ? w.tgl : '', ms: w ? w.ms : 0 }; }
+function bangunRiwayat(rows) {
+  const out = [];
+  rows.forEach(r => {
+    const a = String(r.colA || '').trim(), b = String(r.colB || '').trim(), c = String(r.colC || '').trim();
+    const resi = a || (b !== 'Sudah' ? b : '') || (c !== 'Sudah' ? c : '');
+    if (!resi) return;
+    const p = tahap(a, r.timeA), k = tahap(b, r.timeB), u = tahap(c, r.timeC);
+    out.push({ resi, p, k, u, tanpa: (p.ada && !p.tgl) || (k.ada && !k.tgl) || (u.ada && !u.tgl), tgl: p.tgl || k.tgl || u.tgl, ms: Math.max(p.ms, k.ms, u.ms) });
+  });
+  out.sort((x, y) => y.ms - x.ms);
+  return out;
+}
+function rentangRw() {
+  const t = new Date(), h = ymd(t);
+  if (rwPer === 'hari') return [h, h];
+  if (rwPer === 'kemarin') { t.setDate(t.getDate() - 1); return [ymd(t), ymd(t)]; }
+  if (rwPer === '7' || rwPer === '30') { const k = new Date(); k.setDate(k.getDate() - (+rwPer - 1)); return [ymd(k), h]; }
+  return null;
+}
+async function rwMuat() {
+  $('ld').hidden = false; $('ldTxt').textContent = 'Memuat riwayat resi…';
+  $('rwAlert').hidden = true;
+  try {
+    const ambil = async url => { const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), 45000); try { const r = await fetch(url, { signal: ctrl.signal }); return await r.json(); } finally { clearTimeout(tm); } };
+    const [j, h] = await Promise.all([ambil(WEB_APP_URL), ambil(WEB_APP_URL + '?terhapus=1').catch(() => null)]);
+    if (!j || j.status !== 'SUCCESS' || !Array.isArray(j.data)) throw new Error((j && j.message) || 'Balasan server tidak dikenal');
+    RW = bangunRiwayat(j.data);
+    rwSrvSiap = !!(h && h.status === 'SUCCESS' && Array.isArray(h.terhapus));
+    RW_HAPUS = rwSrvSiap ? h.terhapus : [];
+    if (!rwSrvSiap && BOLEH_HAPUS) {
+      $('rwAlert').innerHTML = '<b>Hapus resi belum aktif.</b> Pasang file server <b>ResiRiwayat.gs</b> di Apps Script server Resi, lalu Deploy versi baru. Riwayat tetap bisa dilihat.';
+      $('rwAlert').hidden = false;
+    }
+    rwRender();
+  } catch (e) {
+    $('rwAlert').innerHTML = '<b>Gagal memuat riwayat.</b> ' + esc(e.name === 'AbortError' ? 'Server terlalu lama menjawab.' : e.message) + ' Coba tekan ↻.';
+    $('rwAlert').hidden = false;
+  } finally { $('ld').hidden = true; }
+}
+function selTahap(t) {
+  if (!t.ada) return '<span class="st no">–</span>';
+  if (!t.tgl) return '<span class="st warn" title="Ada di sheet tapi waktunya kosong">✓ tanpa waktu</span>';
+  return '<span class="st">' + esc(waktuPendek(t.waktu)) + '</span>';
+}
+function rwRender() {
+  if (!RW) return;
+  document.querySelectorAll('#rwChips .chip').forEach(c => c.classList.toggle('on', c.dataset.p === rwPer));
+  $('nTanpa').textContent = RW.filter(x => x.tanpa).length;
+  $('nTerhapus').textContent = RW_HAPUS.length;
+  $('rwBtnTerhapus').hidden = !rwSrvSiap;
+  const q = cleanQ($('rwCari').value), st = $('rwStatus').value, rg = rentangRw();
+  const list = RW.filter(x => {
+    if (q && cleanQ(x.resi).indexOf(q) < 0) return false;
+    if (rwPer === 'tanpa') { if (!x.tanpa) return false; }
+    else if (rg && !q) { if (!x.tgl || x.tgl < rg[0] || x.tgl > rg[1]) return false; }
+    if (st === 'pack' && !(x.p.ada && !x.k.ada)) return false;
+    if (st === 'pick' && !(x.k.ada && !x.u.ada)) return false;
+    if (st === 'selesai' && !x.u.ada) return false;
+    return true;
+  });
+  const tampil = list.slice(0, RW_MAKS);
+  $('rwInfo').textContent = fmtN(list.length) + ' resi' + (q ? ' cocok dengan pencarian (semua tanggal)' : '') + (list.length > RW_MAKS ? ' · ditampilkan ' + RW_MAKS + ' terbaru, persempit dengan pencarian' : '') + '. Ketuk nomor resi untuk menyalin.';
+  const aksi = BOLEH_HAPUS && rwSrvSiap;
+  $('tbRiwayat').innerHTML = tampil.length ? '<thead><tr><th>Resi</th><th>Print</th><th>Packing</th><th>Pickup</th>' + (aksi ? '<th class="n"></th>' : '') + '</tr></thead><tbody>' +
+    tampil.map(x => '<tr><td><span class="resi" data-resi="' + esc(x.resi) + '">' + esc(x.resi) + '</span></td><td>' + selTahap(x.p) + '</td><td>' + selTahap(x.k) + '</td><td>' + selTahap(x.u) + '</td>' +
+      (aksi ? '<td class="n"><button class="del" data-hapus="' + esc(x.resi) + '" title="Hapus resi" aria-label="Hapus resi ' + esc(x.resi) + '">🗑</button></td>' : '') + '</tr>').join('') + '</tbody>'
+    : '<tr><td class="empty">' + (rwPer === 'tanpa' ? 'Tidak ada resi tanpa tanggal.' : 'Tidak ada resi pada periode ini.') + '</td></tr>';
+}
+function cleanQ(s) { return String(s || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase(); }
+function bukaMod(id) { $(id).hidden = false; }
+function tutupMod(id) { $(id).hidden = true; }
+document.addEventListener('click', e => { const t = e.target.closest('[data-tutup]'); if (t) tutupMod(t.dataset.tutup); });
+
+function bukaHapus(resi) {
+  const x = RW.find(r => r.resi === resi); if (!x) return;
+  rwDipilih = x; rwAlasan = x.tanpa ? 'Data tanpa tanggal' : '';
+  const t = s => s.ada ? (s.tgl ? waktuPendek(s.waktu) : 'ada, tanpa waktu') : 'belum';
+  $('hpInfo').innerHTML = '<span>Resi</span><b class="resi">' + esc(x.resi) + '</b><span>Print</span><div>' + esc(t(x.p)) + '</div><span>Packing</span><div>' + esc(t(x.k)) + '</div><span>Pickup</span><div>' + esc(t(x.u)) + '</div>';
+  $('hpKet').value = ''; setAlasan(); bukaMod('modHapus');
+}
+function setAlasan() {
+  document.querySelectorAll('#hpAlasan .chip').forEach(c => c.classList.toggle('on', c.dataset.a === rwAlasan));
+  $('hpOk').disabled = !rwAlasan || (rwAlasan === 'Lainnya' && !$('hpKet').value.trim());
+}
+$('hpAlasan').addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c) return; rwAlasan = c.dataset.a; setAlasan(); });
+$('hpKet').addEventListener('input', setAlasan);
+
+async function kirimRw(action, resi, alasan, teksLd) {
+  $('ld').hidden = false; $('ldTxt').textContent = teksLd;
+  try {
+    const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), 45000);
+    const res = await fetch(WEB_APP_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: ctrl.signal,
+      body: JSON.stringify({ action, resi, alasan: alasan || '', u: ME.u || '', role: ME.role || '', oleh: ME.name || ME.u || '' }) });
+    clearTimeout(tm);
+    const j = await res.json();
+    if (!j || j.status !== 'SUCCESS') throw new Error((j && j.message) || 'Balasan server tidak dikenal');
+    return true;
+  } catch (e) {
+    $('ld').hidden = true;
+    toast('Gagal: ' + (e.name === 'AbortError' ? 'server terlalu lama menjawab' : e.message));
+    return false;
+  }
+}
+$('hpOk').addEventListener('click', async () => {
+  if (!rwDipilih || $('hpOk').disabled) return;
+  const ket = $('hpKet').value.trim(), alasan = rwAlasan + (ket ? ': ' + ket : '');
+  const resi = rwDipilih.resi;
+  tutupMod('modHapus');
+  if (await kirimRw('hapus_resi', resi, alasan, 'Menghapus resi ' + resi + '…')) { await rwMuat(); toast('Resi ' + resi + ' dipindah ke Terhapus'); }
+});
+
+function renderTerhapus() {
+  $('tbTerhapus').innerHTML = RW_HAPUS.length ? '<thead><tr><th>Dihapus</th><th>Resi</th><th>Oleh</th><th>Alasan</th>' + (BOLEH_HAPUS ? '<th class="n"></th>' : '') + '</tr></thead><tbody>' +
+    RW_HAPUS.map(x => '<tr><td>' + esc(waktuPendek(x.waktu)) + '</td><td><span class="resi" data-resi="' + esc(x.resi) + '">' + esc(x.resi) + '</span></td><td>' + esc(x.oleh || '-') + '</td><td style="white-space:normal">' + esc(x.alasan || '-') + '</td>' +
+      (BOLEH_HAPUS ? '<td class="n"><button class="btn kecil" data-pulih="' + esc(x.resi) + '">Pulihkan</button></td>' : '') + '</tr>').join('') + '</tbody>'
+    : '<tr><td class="empty">Belum ada resi yang dihapus.</td></tr>';
+}
+$('rwBtnTerhapus').addEventListener('click', () => { renderTerhapus(); bukaMod('modTerhapus'); });
+$('tbTerhapus').addEventListener('click', async e => {
+  const b = e.target.closest('[data-pulih]'); if (!b) return;
+  if (!b.classList.contains('yakin')) { b.classList.add('yakin', 'lime'); b.textContent = 'Yakin pulihkan?'; return; }
+  const resi = b.dataset.pulih;
+  tutupMod('modTerhapus');
+  if (await kirimRw('pulihkan_resi', resi, '', 'Memulihkan resi ' + resi + '…')) { await rwMuat(); toast('Resi ' + resi + ' dipulihkan'); }
+});
+$('tbRiwayat').addEventListener('click', e => { const b = e.target.closest('[data-hapus]'); if (b) bukaHapus(b.dataset.hapus); });
+$('rwChips').addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c) return; rwPer = c.dataset.p; rwRender(); });
+let rwT = null; $('rwCari').addEventListener('input', () => { clearTimeout(rwT); rwT = setTimeout(rwRender, 150); });
+$('rwStatus').addEventListener('change', rwRender);
+
+function setView(v) {
+  view = v;
+  document.querySelectorAll('#views .chip').forEach(c => c.classList.toggle('on', c.dataset.v === v));
+  $('vLaporan').hidden = v !== 'laporan'; $('vRiwayat').hidden = v !== 'riwayat';
+  $('chips').hidden = v !== 'laporan'; $('rng').hidden = v !== 'laporan' || periode !== 'rentang';
+  if (v === 'riwayat' && !RW) rwMuat();
+  if (v === 'laporan') render();
+}
+$('views').addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) setView(c.dataset.v); });
 
 // tampilkan cache dulu (cepat), lalu ambil data terbaru
 try { const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); if (c && c.data && Array.isArray(c.data.harian) && c.periode === 'hari') { DATA = c.data; } } catch (e) {}

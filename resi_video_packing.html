@@ -573,7 +573,7 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
     }
 
     function parseDateString(timeStr) {
-        if (!timeStr) return getTodayString();
+        if (!timeStr) return '';   // tanpa tanggal: JANGAN dianggap hari ini
         // Apps Script menulis bulan bahasa Inggris ("7 November 2026 - 14:30"); bulan Indonesia tetap didukung
         const monthMap = {
             januari: "01", january: "01", februari: "02", february: "02", maret: "03", march: "03",
@@ -588,7 +588,7 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
             const year = parts[2];
             if (m && /^\d{4}$/.test(year)) return `${year}-${m}-${day}`;
         }
-        return getTodayString();
+        return '';   // tanggal tidak terbaca: tanpa tanggal
     }
 
     function saveMasterToStorage() {
@@ -885,6 +885,7 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
         const out = [];
         masterRecords.forEach(r => {
             if (r.colA === "" || r.colB !== "" || r.colC !== "") return;
+            if (!r.dateA) return;                                  // tanpa tanggal print: abaikan
             const h = selisihHari(r.dateA);
             if (h < 0 || h >= BELUM_HARI) return;
             const al = alasanMap[cleanCode(r.colA)];

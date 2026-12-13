@@ -780,7 +780,7 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
     }
 
     function parseDateString(timeStr) {
-        if (!timeStr) return getTodayString();
+        if (!timeStr) return '';   // tanpa tanggal: JANGAN dianggap hari ini
         // Apps Script menulis bulan bahasa Inggris ("7 November 2026 - 14:30"); bulan Indonesia tetap didukung
         const monthMap = {
             januari: "01", january: "01", februari: "02", february: "02", maret: "03", march: "03",
@@ -795,7 +795,7 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
             const year = parts[2];
             if (m && /^\d{4}$/.test(year)) return `${year}-${m}-${day}`;
         }
-        return getTodayString();
+        return '';   // tanggal tidak terbaca: tanpa tanggal
     }
 
     function getFormattedDateTimePickup(date = new Date()) {
@@ -1075,6 +1075,7 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
         const out = [];
         masterRecords.forEach(r => {
             if (r.colB === "" || r.colC !== "") return;          // belum di-packing / sudah di-pickup
+            if (!r.dateB) return;                                  // tanpa tanggal packing: abaikan
             const h = selisihHari(r.dateB);
             if (h < 0 || h >= BELUM_HARI) return;
             out.push({ resi: r.colA || r.colB, hari: h });
