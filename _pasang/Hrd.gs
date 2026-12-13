@@ -12,7 +12,8 @@
  * lalu Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone).
  * Setiap kode diubah: Deploy > Manage deployments > Edit > Version: New.
  */
-const HRD_V = 17; // v17 (11 Des 2026): data jahit menyimpan "Boleh bantu" (bb)
+const HRD_V = 18; // v18 (13 Des 2026): jobdesk per bagian menyimpan SOP (langkah), mode tim (siapa duluan) & petugas tetap
+// v17 (11 Des 2026): data jahit menyimpan "Boleh bantu" (bb)
 const KJ_V = 3; /* versi kontrak dengan kinerja.html */
 const POS_API = 'https://script.google.com/macros/s/AKfycbwUEqf4lS9mn3Gdyo3vpDmTl3u9gxQzIEIf83dJMeopMDDQpHu_-pcG9puoPFHfMOOBkA/exec';
 
@@ -1273,7 +1274,10 @@ function kjDocSave_(p, u) {
     /* v12: kolom ke-5 = jam (HH.MM, boleh kosong) untuk urutan di Jadwal Harian */
     /* v14: jam boleh rentang "09.00-13.30" (Blok kerja); kolom ke-6 = hari tugas Mingguan (0 Minggu … 6 Sabtu, kosong = Sabtu) */
     const j2 = kjJamOk_(r[4]), hr = String(r[5] == null ? '' : r[5]).trim(), h2 = /^[0-6]$/.test(hr) ? hr : '';
-    return [String(r[0] || '').trim().slice(0, 60), String(r[1] || '').trim().slice(0, 160), String(r[2] || 'Harian').trim().slice(0, 30), String(r[3] || '').trim().slice(0, 160), j2, h2];
+    /* v18: kolom ke-7 = langkah SOP (panduan, maks. 12 langkah), ke-8 = mode tim ('D' = siapa duluan, kosong = tiap orang), ke-9 = id karyawan petugas tetap */
+    const sop = (Array.isArray(r[6]) ? r[6] : []).map(function (l) { return String(l || '').trim().slice(0, 300); }).filter(Boolean).slice(0, 12);
+    const md = r[7] === 'D' ? 'D' : '', pt = String(r[8] || '').trim().slice(0, 24);
+    return [String(r[0] || '').trim().slice(0, 60), String(r[1] || '').trim().slice(0, 160), String(r[2] || 'Harian').trim().slice(0, 30), String(r[3] || '').trim().slice(0, 160), j2, h2, sop, md, pt];
   }).filter(function (r) { return r[0] && r[1]; });
   if (JSON.stringify(jobs).length > 45000) throw new Error('Daftar jobdesk terlalu panjang.');
   const m = p.meta || {};
