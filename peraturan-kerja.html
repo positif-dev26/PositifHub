@@ -67,6 +67,7 @@ td:first-child{font-weight:600}
 .job .kp.h{background:var(--ac);color:var(--ac2)}
 .job .bb{grid-column:1/-1;font-size:14px;color:var(--ink2)}
 .job .bb b{font-family:-apple-system,Segoe UI,Roboto,sans-serif;font-size:12px;color:var(--ink)}
+.job .bb.sp ol{margin:4px 0 0;padding-left:20px}.job .bb.sp li{margin:2px 0}.job .md{color:var(--mu);font-size:13px}
 .scale{display:flex;gap:8px;flex-wrap:wrap;font:600 12px/1 -apple-system,Segoe UI,Roboto,sans-serif;margin:4px 0 6px}
 .scale span{padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:#fff}
 .hukum{font-size:14px;color:var(--ink2);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:40px}
@@ -317,7 +318,7 @@ html tr:first-child:not(:has(> td)) > th:where(:not(.ia th):not(#nota th):not(.s
 <p>Peraturan ini berlaku sejak ditandatangani dan ditinjau ulang paling lambat setiap 2 tahun, atau lebih cepat bila ada perubahan cara kerja. Perubahan diumumkan dan ditandatangani ulang. Hal yang belum diatur diputuskan Owner setelah mendengar supervisor dan karyawan yang bersangkutan.</p>
 <p>Setiap karyawan menandatangani lembar persetujuan yang menyatakan sudah membaca, memahami, dan menyetujui peraturan ini, termasuk cara penilaian dan tunjangan di Bab 3 dan Bab 4. Lembar persetujuan disimpan Owner.</p>
 </div>
-    <h2 id="lampA">Lampiran A — Jobdesk per posisi</h2>
+    <h2 id="lampA">Lampiran A — Jobdesk &amp; SOP per bagian</h2>
     <p>Setiap tugas dinilai supervisor setiap minggu. Kolom <em>Baik bila</em> adalah patokannya: sebagian terpenuhi berarti Cukup, tidak dikerjakan atau berulang salah berarti Kurang.</p>
     <div class="scale"><span>Baik</span><span>Cukup</span><span>Kurang</span></div>
     <div class="chips" id="chips"></div>
@@ -349,7 +350,11 @@ function isi(s){return esc(s).replace(/\[isi([^\]]*)\]/g,'<span class="isi">[isi
 function draw(){
   document.getElementById('chips').innerHTML=P.map(function(p){return '<button class="chip'+(p===cur?' on':'')+'" data-p="'+esc(p)+'">'+esc(p)+'</button>'}).join('');
   document.getElementById('jobs').innerHTML=J.filter(function(r){return cur==='Semua'||r[0]===cur}).map(function(r){
-    return '<div class="job"><div><div class="ps">'+esc(r[0])+'</div><div class="tg">'+esc(r[1])+'</div></div><span class="kp'+(r[2]==='Harian'?' h':'')+'">'+esc(r[2])+'</span><div class="bb"><b>Baik bila:</b> '+isi(r[3])+'</div></div>'}).join('');
+    return '<div class="job"><div><div class="ps">'+esc(r[0])+'</div><div class="tg">'+esc(r[1])+'</div></div><span class="kp'+(r[2]==='Harian'?' h':'')+'">'+esc(r[2])+'</span><div class="bb"><b>Baik bila:</b> '+isi(r[3])+(r[7]==='D'?' <span class="md">· tim, siapa duluan</span>':'')+'</div>'
+     +(Array.isArray(r[6])&&r[6].length?'<div class="bb sp"><b>SOP:</b><ol>'+r[6].map(function(l){return '<li>'+isi(l)+'</li>'}).join('')+'</ol></div>':'')+'</div>'}).join('');
+  /* 13 Des 2026: SOP sudah di bawah tiap jobdesk → Lampiran B (SOP lama per divisi) disembunyikan */
+  var adaSop=J.some(function(r){return Array.isArray(r[6])&&r[6].length});['lampB','tjL','sopL'].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display=adaSop?'none':''});
+  var lb=document.getElementById('lampB');if(lb&&lb.nextElementSibling)lb.nextElementSibling.style.display=adaSop?'none':'';var tc=document.querySelector('#toc a[href="#lampB"]');if(tc)tc.style.display=adaSop?'none':'';
 }
 document.getElementById('chips').addEventListener('click',function(e){var b=e.target.closest('.chip');if(!b)return;cur=b.dataset.p;draw()});
 try{var h=decodeURIComponent((location.hash.match(/posisi=([^&]+)/)||[])[1]||'');if(P.indexOf(h)>0)cur=h}catch(e){}
