@@ -106,6 +106,16 @@ td .sch{font-size:12px;padding:1px 8px}
 .tgi{width:70px}
 /* ===== menu Cetak versi HP: tab + kartu produk ===== */
 .ctb,.cbar,.ctbar,.thf{display:none}
+ /* v23: judul kolom Rak Reject tetap di atas saat di-scroll (HP & komputer) */
+ .thf.on.krf{display:block;position:fixed;z-index:5;overflow:hidden;background:var(--card);border-bottom:1px solid var(--line);box-shadow:0 8px 12px -8px rgba(0,0,0,.85)}
+ .thf.krf>div{will-change:transform}.thf.krf table{margin:0!important}.thf.krf th{background-color:var(--card)}
+ .krsr{display:flex;gap:8px;align-items:stretch;margin-bottom:8px}.krsr input{flex:1;min-width:0;box-sizing:border-box}.krcu{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.krcu .ms{font-size:18px}
+ @media(max-width:560px){.krcu span{display:none}}
+ .krbh{display:inline-block;padding:2px 10px;border-radius:999px;border:1px solid rgba(124,183,255,.5);color:#7cb7ff;font-weight:600;font-size:13px}.krbn{color:var(--muted);font-size:13px;font-style:italic}
+ .krmb{display:flex;gap:6px;flex-wrap:wrap}.krmb .btn{flex:1;justify-content:center;text-align:center}
+ .kcg{margin:12px 0 4px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-left:4px solid #7cb7ff;padding:4px 10px;background:rgba(124,183,255,.07);border-radius:6px}.kcg b{font-size:16px}.kcg.kcn{border-left-color:#ff9f6b;background:rgba(255,159,107,.08)}.kcg small{color:var(--muted)}
+ .kct{width:100%}.kct th,.kct td{text-align:center;padding:6px 4px}.kct td:first-child,.kct th:first-child{text-align:left}.kct td.kcz{color:var(--muted)}.kct td.kcv{color:#ff9f6b;font-weight:700}
+ #ppc.kcw{max-width:min(760px,96vw)}
 @media(max-width:860px){
  .ctb{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px;margin:0 0 10px}
  .ctb button{position:relative;border:0;background:transparent;color:var(--muted);font:600 14px Barlow,sans-serif;padding:9px 0;border-radius:9px;cursor:pointer}
@@ -914,7 +924,7 @@ function kbInit(){if(!kbOn){kbOn=true;const q=()=>{if(!kbR)kbR=requestAnimationF
 /* ---------- header kolom tabel Selesai (HP): ikut kegulung, setelah menyentuh bar tipis jadi terkunci ---------- */
 let thOn=false,thR=0;
 function thUpd(){thR=0;let f=document.querySelector('.thf');
- const tb=(pst==='selesai'&&matchMedia('(max-width:760px)').matches&&!document.querySelector('.modal.on'))?[...document.querySelectorAll('#pbody .vkw table')]:[];
+ const mo=!!document.querySelector('.modal.on'),tb=mo?[]:(pst==='selesai'&&matchMedia('(max-width:760px)').matches)?[...document.querySelectorAll('#pbody .vkw table')]:[...document.querySelectorAll('#krl table.krt')];
  if(!tb.length){if(f)f.classList.remove('on');return}
  const kb=document.querySelector('.kbar.on'),top=Math.round(kbTop())+(kb?kbH:0);let t=null;
  for(const x of tb){const r0=x.rows[0];if(!r0)continue;const a=r0.getBoundingClientRect();if(a.top<top&&x.getBoundingClientRect().bottom>top+a.height+8){t=x;break}}
@@ -925,11 +935,11 @@ function thUpd(){thR=0;let f=document.querySelector('.thf');
  if(f._sig!==sig||f._t!==t){f._sig=sig;f._t=t;const c=t.cloneNode(false);['data-vt','data-vi','id'].forEach(a=>c.removeAttribute(a));c.style.width=t.offsetWidth+'px';c.style.tableLayout='fixed';
   const tr=r0.cloneNode(true);[...tr.cells].forEach((x,i)=>{x.style.width=r0.cells[i].getBoundingClientRect().width+'px'});tr.querySelectorAll('.rzh').forEach(e=>e.remove());
   const tbd=document.createElement('tbody');tbd.appendChild(tr);c.appendChild(tbd);f.firstChild.innerHTML='';f.firstChild.appendChild(c)}
- f.style.top=top+'px';f.style.left=wr.left+'px';f.style.width=w.clientWidth+'px';f.firstChild.style.transform='translateX('+(-w.scrollLeft)+'px)';f.classList.add('on')}
+ f.classList.toggle('krf',t.classList.contains('krt'));f.style.top=top+'px';f.style.left=wr.left+'px';f.style.width=w.clientWidth+'px';f.firstChild.style.transform='translateX('+(-w.scrollLeft)+'px)';f.classList.add('on')}
 function thInit(){if(!thOn){thOn=true;const q=()=>{if(!thR)thR=requestAnimationFrame(thUpd)};addEventListener('scroll',q,{passive:true,capture:true});addEventListener('resize',q);addEventListener('click',()=>setTimeout(q,60),true)}thUpd()}
 /* ---------- popup proses: muncul saat jumlah diklik ---------- */
 const XIC='<span class="ms" style="font-size:20px" aria-hidden="true">close</span>';
-function ppOpen(k){const G=groups().find(x=>x.k===k);if(!G)return;if(isV(G))return toast('Masih menyimpan, tunggu sebentar.',1);
+function ppOpen(k){const G=groups().find(x=>x.k===k);if(!G)return;$('ppc').classList.remove('kcw');if(isV(G))return toast('Masih menyimpan, tunggu sebentar.',1);
  psel=k;rcLihat(G);ppPj=null;pjaV=[];{const L=pjGrp(G),me=L.length===1?L[0]:L.find(x=>x.n&&String(ME||'').toLowerCase()===x.n.toLowerCase());if(me)ppPj=me.n}$('ppc').innerHTML=panel(G,warn(G));$('pp').classList.add('on');if($('sisa'))prc(k);if($('pjh')||$('pth')){pjhFill();ptFill();if(isAdm&&!pjhTried)pjhSync()}
  document.querySelectorAll('.vr.on').forEach(b=>b.classList.remove('on'));}
 function ppClose(){const m=$('pp');if(m&&m.classList.contains('on')){m.classList.remove('on');psel='';document.querySelectorAll('.vr.on,.sb.cur').forEach(b=>b.classList.remove('on','cur'))}}
@@ -1443,6 +1453,11 @@ function fillRj(){const q=rjq.trim().toLowerCase(),r=rejRows().filter(x=>(!rjf||
    - otomatis: tiap reject "Kurang komponen" menambah komponen yang ADA (jumlah ditambahkan, tidak menimpa)
    - manual: staf menambah bila menemukan barang reject; "Pakai" mengurangi saat komponen dipakai/dirangkai
    ===================================================================== */
+/* v23 (13 Des 2026): bahan jersey per baris rak (produk + ukuran). Disimpan di catatan sebagai e.m,
+   dan juga ditulis di keterangan ("Bahan: Milano") sebagai cadangan bila server tidak menyimpan kolom m. */
+const KRM=['Milano','Brazil','Embos'];
+function krjM(e){if(!e)return '';if(e.m)return String(e.m);const x=/\bBahan:?\s*(Milano|Brazil|Embos)\b/i.exec(String(e.ket||''));return x?KRM.find(b=>b.toLowerCase()===x[1].toLowerCase()):''}
+const krjRef=()=>{if(pst==='reject'||pst==='krj')krjView()};
 const KRC=[['d','Depan','Badan depan'],['bl','Belakang','Badan belakang'],['lka','Lengan kanan','Lengan kanan'],['lki','Lengan kiri','Lengan kiri'],['k','Krah','Krah']];
 const krjL=()=>{const v=PJ(((S.jobs||[]).find(x=>x.id==='pcfg')||{}).krj);return (Array.isArray(v)?v:[]).concat(KRP)};
 /* v22: catatan yang baru disimpan langsung tampil (KRP) sambil menunggu server & sinkron */
@@ -1450,10 +1465,10 @@ let KRP=[];
 function ppBusy(){$('pp').classList.add('on');ppWait();const w=PPW;PPW=0;return w}
 /* panggil server; popup "Menyimpan… → Berhasil"; tabel diperbarui dulu, sinkron penuh di belakang layar */
 async function krjCall(x,msg,tmp){const w=ppBusy();if(!(await chkSrv())){ppDone(w,0,'Server belum siap.');return false}
- if(tmp){KRP.push(tmp);if(pst==='reject')krjView()}
+ if(tmp){KRP.push(tmp);krjRef()}
  let err='';busyW++;setSync('Menyimpan...');try{await api('jobAdvance','__krj__','','','',{},x)}catch(e){err=e.message}busyW--;
- if(err){KRP=KRP.filter(e=>e!==tmp);if(pst==='reject')krjView();ppDone(w,0,err);setSync('Gagal menyimpan',1);return false}
- ppDone(w,1,msg);load(false).catch(()=>setSync('Gagal menyinkronkan',1)).then(()=>{KRP=KRP.filter(e=>e!==tmp);if(pst==='reject')krjView()});return true}
+ if(err){KRP=KRP.filter(e=>e!==tmp);krjRef();ppDone(w,0,err);setSync('Gagal menyimpan',1);return false}
+ ppDone(w,1,msg);load(false).catch(()=>setSync('Gagal menyinkronkan',1)).then(()=>{KRP=KRP.filter(e=>e!==tmp);krjRef()});return true}
 /* v18: ditulis lewat server (Produksi.gs v17) supaya Staf juga bisa mencatat */
 async function krjPush(e,msg){if(!(await needV(17)))return false;return krjCall({act:'catat',e},msg,{...e,id:'tmp:'+Date.now(),t:new Date().toISOString(),by:ME})}
 /* dari teks reject: "...; ada: Badan depan 2, Lengan kanan 2" -> {d:2,lka:2} */
@@ -1465,12 +1480,12 @@ function krjRejs(){const o=[],VL=vLine();realJ().forEach(j=>{if(!j.items.some(i=
 function krjAll(){const L=krjL(),ids=new Set(L.map(e=>e.id).filter(Boolean));return L.concat(krjRejs().filter(e=>!ids.has(e.id)))}
 const krjCan=()=>can('prod_lihat'),krjCanJ=()=>can(permSt('cutting')),krjCanH=()=>isAdm||ROLE==='owner'||ROLE==='admin'||ROLE==='supervisor';
 
-function krjTot(){const m={};krjAll().forEach(e=>{const k=e.b+'|'+e.s,o=m[k]=m[k]||{b:e.b,s:e.s,q:{},t:''};KRC.forEach(([c])=>o.q[c]=(o.q[c]||0)+(+((e.q||{})[c])||0));if(e.t>o.t)o.t=e.t});
+function krjTot(){const m={};krjAll().forEach(e=>{const k=e.b+'|'+e.s,o=m[k]=m[k]||{b:e.b,s:e.s,q:{},t:'',m:'',mt:''};KRC.forEach(([c])=>o.q[c]=(o.q[c]||0)+(+((e.q||{})[c])||0));if(e.t>o.t)o.t=e.t;const bm=krjM(e),et=String(e.t||'');if(bm&&(!o.mt||et>=o.mt)){o.m=bm;o.mt=et}});
  return Object.values(m).filter(o=>KRC.some(([c])=>o.q[c]>0)).sort((a,b)=>a.b.localeCompare(b.b,'id')||a.s.localeCompare(b.s,'id',{numeric:true}))}
 let krq='';
 function krjView(){const el=$('rkr')||$('pbody');if(!el)return;el.innerHTML='<div class="card vkcard" data-kn="Rak Reject" style="--sc:#ff9f6b"><h2 style="margin:0 0 4px">Rak Reject</h2>'
  +'<p class="muted" style="margin:0 0 10px">Komponen yang masih ada dari barang reject. Bertambah otomatis dari reject "Kurang komponen"; jumlah dari tanggal berbeda dijumlahkan. Ketuk baris atau tombol edit untuk mengubah jumlah.</p>'
- +'<input placeholder="Cari produk / ukuran" value="'+esc(krq)+'" oninput="krq=this.value;krjFill()" style="width:100%;box-sizing:border-box;margin-bottom:8px"><div id="krl"></div></div>';krjFill()}
+ +'<div class="krsr"><input placeholder="Cari produk / ukuran / bahan" value="'+esc(krq)+'" oninput="krq=this.value;krjFill()"><button class="btn sec krcu" onclick="krjCU()" title="Daftar komponen yang perlu dicetak ulang, per bahan">'+MS('print')+'<span>Daftar cetak ulang</span></button></div><div id="krl"></div></div>';krjFill()}
 /* v19: Tindak lanjut otomatis per baris.
    Proses restok   = ada order cetak ulang komponen (kk) produk+ukuran ini yang masih Rencana / di vendor
    Siap jahit      = komponen lengkap minimal 1 pcs dan tidak ada yang kurang
@@ -1481,35 +1496,68 @@ function krjTL(o,RS){const set=krjSet(o),mx=Math.max(...KRC.map(([c])=>o.q[c]||0
  if(r)return{c:'krr',t:'Proses restok',x:r.rc?'Rencana cetak':'di vendor'+(r.es?' · ±'+fds(r.es):'')};
  if(kur)return{c:'krw',t:'Perlu cetak ulang',x:set>0?set+' pcs sudah lengkap':''};
  return{c:'krk',t:'Siap jahit',x:''}}
-function krjFill(){const q=krq.trim().toLowerCase(),R=krjTot().filter(o=>!q||(o.b+' '+o.s).toLowerCase().includes(q)),RS=krjRestok(),cj=krjCanJ();
+function krjFill(){const q=krq.trim().toLowerCase(),R=krjTot().filter(o=>!q||(o.b+' '+o.s+' '+o.m).toLowerCase().includes(q)),RS=krjRestok(),cj=krjCanJ();
  const A=krjAll().sort((a,b)=>a.t<b.t?-1:1),H=A.slice(-40).reverse();
- $('krl').innerHTML=(R.length?'<div class="scroll vkw"><table class="hv krt" data-vt="krj" data-vw="krj"><tr><th>Produk</th><th>Ukuran</th>'+KRC.map(c=>'<th>'+c[1]+'</th>').join('')+'<th>Tindak lanjut</th><th>Jahit</th>'+(krjCan()?'<th>Aksi</th>':'')+'</tr>'
-  +R.map((o,i)=>{const n=krjSet(o),tl=krjTL(o,RS);return '<tr class="krrow"'+(krjCan()?' onclick="krjOpen('+i+',\'edit\')" title="Ketuk untuk edit"':'')+'><td data-s="'+esc(o.b.toLowerCase())+'">'+esc(o.b)+'</td><td data-s="'+esc(o.s)+'">'+esc(o.s||'-')+'</td>'
+ $('krl').innerHTML=(R.length?'<div class="scroll vkw"><table class="hv krt" data-vt="krj" data-vw="krj"><tr><th>Produk</th><th>Ukuran</th><th>Bahan</th>'+KRC.map(c=>'<th>'+c[1]+'</th>').join('')+'<th>Tindak lanjut</th><th>Jahit</th>'+(krjCan()?'<th>Aksi</th>':'')+'</tr>'
+  +R.map((o,i)=>{const n=krjSet(o),tl=krjTL(o,RS);return '<tr class="krrow"'+(krjCan()?' onclick="krjOpen('+i+',\'edit\')" title="Ketuk untuk edit"':'')+'><td data-s="'+esc(o.b.toLowerCase())+'">'+esc(o.b)+'</td><td data-s="'+esc(o.s)+'">'+esc(o.s||'-')+'</td>'+krjBhTd(o)
    +KRC.map(([c])=>'<td data-s="'+(o.q[c]||0)+'" class="'+(o.q[c]>0?'kro':'krz')+'">'+(o.q[c]||0)+'</td>').join('')
    +'<td data-s="'+esc(tl.t)+'"><span class="krtl '+tl.c+'">'+tl.t+'</span>'+(tl.x?'<small class="krtx">'+esc(tl.x)+'</small>':'')+'</td>'
    +'<td><button class="btn'+(cj&&n>0?'':' sec')+'"'+(cj&&n>0?' onclick="event.stopPropagation();kjOpen('+i+')"':' disabled onclick="event.stopPropagation()"')+' title="'+(n>0?'Rangkai '+n+' pcs utuh lalu masuk Jahit':'Belum ada pcs yang lengkap')+'">Masuk Jahit'+(n>0?' ('+n+')':'')+'</button></td>'+(krjCan()?'<td class="krak"><button class="ib" onclick="event.stopPropagation();krjOpen('+i+',\'tambah\')" title="Tambah komponen '+esc(o.b+' '+o.s)+'" aria-label="Tambah komponen">'+MS('add')+'</button><button class="ib" onclick="event.stopPropagation();krjOpen('+i+',\'edit\')" title="Edit jumlah '+esc(o.b+' '+o.s)+'" aria-label="Edit jumlah">'+MS('edit')+'</button>'+(krjCanH()?'<button class="ib krdel" onclick="event.stopPropagation();krjDel('+i+')" title="Hapus dari rak reject" aria-label="Hapus dari rak reject">'+MS('trash')+'</button>':'')+'</td>':'')+'</tr>'}).join('')
   +'</table></div>':'<p class="muted">'+(q?'Tidak ada yang cocok.':'Rak reject kosong.')+'</p>')
   +(krjCan()?'<div class="krft"><button class="btn sec" onclick="krjOpen(null,\'tambah\')">+ Produk baru ke rak</button></div>':'')
-  +(H.length?'<details style="margin-top:10px"><summary>Riwayat catatan ('+A.length+')</summary><div class="scroll vkw"><table class="hv"><tr><th>Tanggal</th><th>Produk</th><th>Perubahan</th><th>Oleh</th><th>Keterangan</th></tr>'+H.map(e=>'<tr><td>'+fmt(e.t)+'</td><td>'+esc(e.b+(e.s?' ('+e.s+')':''))+'</td><td>'+KRC.filter(([c])=>+((e.q||{})[c])).map(([c,l])=>{const v=+e.q[c];return '<span style="color:'+(v>0?'#7bd88f':'#ff6b6b')+'">'+l+' '+(v>0?'+':'')+v+'</span>'}).join(', ')+'</td><td>'+esc(e.by||'-')+'</td><td>'+esc(e.ket||'')+'</td></tr>').join('')+'</table></div></details>':'');
- KR_ROWS=R;vtInit()}
+  +(H.length?'<details style="margin-top:10px"><summary>Riwayat catatan ('+A.length+')</summary><div class="scroll vkw"><table class="hv"><tr><th>Tanggal</th><th>Produk</th><th>Perubahan</th><th>Oleh</th><th>Keterangan</th></tr>'+H.map(e=>'<tr><td>'+fmt(e.t)+'</td><td>'+esc(e.b+(e.s?' ('+e.s+')':''))+'</td><td>'+KRC.filter(([c])=>+((e.q||{})[c])).map(([c,l])=>{const v=+e.q[c];return '<span style="color:'+(v>0?'#7bd88f':'#ff6b6b')+'">'+l+' '+(v>0?'+':'')+v+'</span>'}).concat(e.m?['<span style="color:#7cb7ff">Bahan '+esc(e.m)+'</span>']:[]).join(', ')+'</td><td>'+esc(e.by||'-')+'</td><td>'+esc(e.ket||'')+'</td></tr>').join('')+'</table></div></details>':'');
+ KR_ROWS=R;vtInit();thInit()}
+function krjBhTd(o){return '<td data-s="'+esc(o.m||'~')+'">'+(o.m?'<span class="krbh">'+esc(o.m)+'</span>':'<span class="krbn">Belum diisi</span>')+'</td>'}
+/* v23: Daftar cetak ulang — baris "Perlu cetak ulang" dikelompokkan per bahan.
+   Jumlah per komponen = yang perlu dicetak supaya semua komponen di rak bisa dirangkai jadi pcs utuh
+   (komponen terbanyak dikurangi komponen yang ada). Tampil daftar dulu, cetak lewat tombol. */
+let KCU=null;
+function krjCUData(){const RS=krjRestok(),G={};krjTot().forEach(o=>{if(RS[o.b+'|'+o.s])return;const mx=Math.max(...KRC.map(([c])=>Math.max(0,o.q[c]||0)));if(!(mx>krjSet(o)))return;
+  const n={};let t=0;KRC.forEach(([c])=>{const v=mx-Math.max(0,o.q[c]||0);n[c]=v;t+=v});const k=o.m||'';(G[k]=G[k]||[]).push({b:o.b,s:o.s,n,t})});
+ const ord=[''].concat(KRM,Object.keys(G).filter(k=>k&&!KRM.includes(k)).sort());
+ return ord.filter(k=>G[k]&&G[k].length).map(k=>{const r=G[k],tot={};let all=0;KRC.forEach(([c])=>{tot[c]=r.reduce((a,x)=>a+x.n[c],0);all+=tot[c]});return{m:k,r,tot,all}})}
+function krjCU(){KCU=krjCUData();const c=$('ppc'),n=KCU.reduce((a,g)=>a+g.r.length,0);c.classList.add('kcw');
+ c.innerHTML='<div class="pph"><b class="edt">Daftar cetak ulang</b><span class="ppa"><button class="ppx" onclick="krjCUClose()" title="Tutup" aria-label="Tutup">'+XIC+'</button></span></div>'
+ +'<p class="muted" style="margin:2px 0 6px">Komponen yang perlu dicetak supaya barang di rak reject bisa dirangkai utuh, dikelompokkan per bahan. '+n+' baris. Barang yang cetak ulangnya sudah diproses tidak ikut.</p>'
+ +(KCU.length?KCU.map(g=>'<div class="kcg'+(g.m?'':' kcn')+'"><b>'+(g.m?esc(g.m):'Bahan belum diisi')+'</b><small>'+g.r.length+' baris · '+g.all+' komponen</small></div>'
+   +'<div class="scroll"><table class="kct"><tr><th>Produk</th><th>Ukuran</th>'+KRC.map(([,l])=>'<th>'+l+'</th>').join('')+'</tr>'
+   +g.r.map(x=>'<tr><td>'+esc(x.b)+'</td><td>'+esc(x.s||'-')+'</td>'+KRC.map(([c])=>'<td class="'+(x.n[c]?'kcv':'kcz')+'">'+(x.n[c]||'–')+'</td>').join('')+'</tr>').join('')
+   +'<tr><th style="text-align:right" colspan="2">Total</th>'+KRC.map(([c])=>'<th>'+(g.tot[c]||'–')+'</th>').join('')+'</tr></table></div>'
+   +(g.m?'':'<p class="muted" style="margin:4px 0 0;font-size:13px">Isi bahannya lewat tombol edit di tabel Rak Reject.</p>')).join('')
+  :'<p class="muted">Tidak ada barang yang perlu dicetak ulang.</p>')
+ +'<div class="krsb"><button class="btn sec" onclick="krjCUClose()">Tutup</button>'+(KCU.length?'<button class="btn" onclick="krjCUPrint()">'+MS('print')+' Cetak</button>':'')+'</div>';
+ $('pp').classList.add('on')}
+function krjCUClose(){$('ppc').classList.remove('kcw');$('pp').classList.remove('on')}
+function krjCUPrint(){if(!KCU||!KCU.length)return;const tg=new Date().toLocaleDateString('id-ID',{dateStyle:'full'});
+ const H=KRC.map(([,l])=>'<th class="n">'+esc(l)+'</th>').join('');
+ const html='<!doctype html><html><head><meta charset="utf-8"><title>Daftar Cetak Ulang</title><style>@page{size:A4 portrait;margin:12mm}*{box-sizing:border-box}body{font:11pt Arial,sans-serif;color:#000;margin:0}img{height:11mm;display:block;margin-bottom:3mm}h1{font-size:17pt;margin:0 0 1.5mm}.m{color:#333;font-size:10pt;margin-bottom:4mm}h2{font-size:13pt;margin:6mm 0 2mm;padding:1.5mm 3mm;background:#000;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}table{width:100%;border-collapse:collapse;page-break-inside:auto}th,td{border:1px solid #000;padding:1.8mm 2mm;font-size:10pt;text-align:left}th{background:#eee;-webkit-print-color-adjust:exact;print-color-adjust:exact}.n{text-align:center;width:17mm}tr{page-break-inside:avoid}.ck{width:12mm}.sg{display:flex;justify-content:space-between;margin-top:16mm}.sg div{width:55mm;text-align:center;border-top:1px solid #000;padding-top:2mm;font-size:10pt}</style></head><body><img src="'+LOGO+'" alt=""><h1>Daftar Cetak Ulang · Produksi Jersey</h1><div class="m">'+esc(tg)+' · komponen dari Rak Reject yang perlu dicetak ulang, per bahan</div>'
+  +KCU.map(g=>'<h2>'+(g.m?'Bahan '+esc(g.m):'Bahan belum diisi')+' — '+g.all+' komponen</h2><table><tr><th>Produk</th><th>Ukuran</th>'+H+'<th class="ck">Cek</th></tr>'
+   +g.r.map(x=>'<tr><td>'+esc(x.b)+'</td><td>'+esc(x.s||'-')+'</td>'+KRC.map(([c])=>'<td class="n">'+(x.n[c]||'')+'</td>').join('')+'<td></td></tr>').join('')
+   +'<tr><th colspan="2" style="text-align:right">Total</th>'+KRC.map(([c])=>'<th class="n">'+(g.tot[c]||'')+'</th>').join('')+'<th></th></tr></table>').join('')
+  +'<div class="sg"><div>Dibuat oleh</div><div>Bagian cetak</div></div></body></html>';
+ const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';f.onload=()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){toast('Menu cetak tidak bisa dibuka di perangkat ini.',1)}setTimeout(()=>f.remove(),60000)};f.srcdoc=html;document.body.appendChild(f)}
 let KR_ROWS=[],KR=null;
 /* popup tambah / pakai. i = baris tabel (Ubah) atau kosong (Tambah manual) */
-function krjOpen(i,m){const o=i!=null?KR_ROWS[i]:null;KR={b:o?o.b:'',s:o?o.s:'',m:m==='edit'&&o?'edit':'tambah',fix:!!o,ed:false};krjDraw();$('pp').classList.add('on')}
+function krjOpen(i,m){const o=i!=null?KR_ROWS[i]:null;$('ppc').classList.remove('kcw');KR={b:o?o.b:'',s:o?o.s:'',m:m==='edit'&&o?'edit':'tambah',fix:!!o,ed:false,bh:o?o.m:'',bhU:false};krjDraw();$('pp').classList.add('on')}
 function krjProds(){return [...S.products].filter(p=>p.variants&&p.variants.length&&lineCat(p.cat)===LN()).sort((a,b)=>a.name.localeCompare(b.name,'id'))}
-function krjDraw(){if(!KR)return;const T0=krjTot(),P=KR.ed?[...new Set(T0.map(o=>o.b))].map(n=>krjProds().find(x=>x.name===n)||{name:n,variants:[]}):krjProds(),p=P.find(x=>x.name===KR.b),sz=KR.ed?T0.filter(o=>o.b===KR.b).map(o=>o.s).filter(Boolean):p&&p.variants.length>1?p.variants.map(v=>vl(v)).filter(Boolean):[],cur=krjTot().find(o=>o.b===KR.b&&o.s===KR.s),tb=KR.m==='tambah';
+function krjDraw(){if(!KR)return;const T0=krjTot(),P=KR.ed?[...new Set(T0.map(o=>o.b))].map(n=>krjProds().find(x=>x.name===n)||{name:n,variants:[]}):krjProds(),p=P.find(x=>x.name===KR.b),sz=KR.ed?T0.filter(o=>o.b===KR.b).map(o=>o.s).filter(Boolean):p&&p.variants.length>1?p.variants.map(v=>vl(v)).filter(Boolean):[],cur=krjTot().find(o=>o.b===KR.b&&o.s===KR.s),tb=KR.m==='tambah';if(!KR.bhU)KR.bh=cur?cur.m:(KR.fix?KR.bh:'');
  $('ppc').innerHTML='<div class="pph"><b class="edt">'+(KR.m==='edit'?'Edit jumlah di rak reject':'Tambah ke rak reject')+'</b><span class="ppa"><button class="ppx" onclick="krjClose()" title="Tutup" aria-label="Tutup">'+XIC+'</button></span></div>'
  +(KR.fix?'<div class="pn" style="margin:2px 0 8px">'+esc(KR.b+(KR.s?' ('+KR.s+')':''))+'</div>':'<label class="ppl" for="krp">Produk</label><select id="krp" onchange="KR.b=this.value;KR.s=\'\';krjDraw()"><option value="">Pilih produk…</option>'+(KR.b&&!p?'<option selected>'+esc(KR.b)+'</option>':'')+P.map(x=>'<option'+(x.name===KR.b?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select>'
  +'<label class="ppl" for="krs">Ukuran</label>'+(sz.length?'<select id="krs" onchange="KR.s=this.value;krjDraw()"><option value="">Pilih ukuran…</option>'+sz.map(s=>'<option'+(s===KR.s?' selected':'')+'>'+esc(s)+'</option>').join('')+'</select>':'<input id="krs" value="'+esc(KR.s)+'" placeholder="Ukuran" onchange="KR.s=this.value">'))
+ +'<label class="ppl">Bahan'+(cur&&!cur.m?' <small class="muted">(belum diisi)</small>':'')+'</label><div class="pjc krmb">'+KRM.map(b=>'<button type="button" class="btn sec'+(KR.bh===b?' on':'')+'" onclick="krjBh(this,\''+b+'\')">'+b+'</button>').join('')+'</div>'
  +'<label class="ppl">'+(tb?'Jumlah komponen yang ditambahkan (pcs)':'Jumlah komponen sekarang (pcs)')+'</label><div class="vst krv">'+KRC.map(([c,l])=>'<label>'+l+(cur&&tb?' <small class="muted">(ada '+(cur.q[c]||0)+')</small>':'')+'<input type="text" inputmode="numeric" data-n id="krq_'+c+'" '+(tb?'placeholder="0"':'value="'+((cur&&cur.q[c])||0)+'"')+'></label>').join('')+'</div>'
  +'<input id="krk" placeholder="'+(tb?'Keterangan (mis. ditemukan di rak jahit)':'Alasan edit (mis. hitung ulang, dipakai merangkai)')+'" style="margin-top:8px">'
  +'<div class="krsb"><button class="btn sec" onclick="krjClose()">Batal</button><button class="btn" onclick="krjSave()">'+(KR.m==='edit'?'Simpan perubahan':'Simpan')+'</button></div>'}
 
+function krjBh(el,b){if(!KR)return;KR.bh=b;KR.bhU=true;el.parentNode.querySelectorAll('.btn').forEach(x=>x.classList.toggle('on',x===el))}
 function krjClose(){KR=null;$('pp').classList.remove('on')}
 async function krjSave(){if(!KR)return;if(!krjCan())return toast('Akun ini tidak bisa menyimpan.',1);const b=KR.b,s=String((($('krs')||{}).value)||KR.s||'').trim();if(!b)return toast('Pilih produk dulu.',1);{const pp=krjProds().find(x=>x.name===b);if(!s&&(!pp||pp.variants.length>1))return toast('Pilih ukuran dulu.',1)}
  const tb=KR.m==='tambah',q={},cur=(krjTot().find(o=>o.b===b&&o.s===s)||{q:{}}).q;let any=0;
  for(const [c,l] of KRC){const v=Math.max(0,Math.floor(+$('krq_'+c).value||0));const dlt=tb?v:v-(cur[c]||0);if(!dlt)continue;q[c]=dlt;any=1}
- if(!any)return toast(tb?'Isi jumlah komponen dulu.':'Tidak ada angka yang berubah.',1);
- const e={b,s,q,ket:($('krk').value||'').trim()||(tb?'Ditambah manual':'Diedit'),src:Object.values(q).some(v=>v<0)?'pakai':'manual'};KR=null;await krjPush(e,(tb?'Ditambahkan ke rak reject: ':'Rak reject diperbarui: ')+b+(s?' ('+s+')':''))}
+ const bh=KR.bh||'',curM=(krjTot().find(o=>o.b===b&&o.s===s)||{}).m||'',bc=!!bh&&bh!==curM;
+ if(tb&&!bh)return toast('Pilih bahannya dulu (Milano, Brazil, atau Embos).',1);
+ if(!any&&!bc)return toast(tb?'Isi jumlah komponen dulu.':'Tidak ada yang berubah.',1);
+ const kt=($('krk').value||'').trim()||(tb?'Ditambah manual':any?'Diedit':''),e={b,s,q,ket:[kt,bc?'Bahan: '+bh:''].filter(Boolean).join(' · '),src:Object.values(q).some(v=>v<0)?'pakai':'manual'};if(bc)e.m=bh;KR=null;await krjPush(e,(tb?'Ditambahkan ke rak reject: ':'Rak reject diperbarui: ')+b+(s?' ('+s+')':''))}
 /* hapus satu baris dari rak: dicatat sebagai pengurangan semua komponen yang tersisa (riwayat tetap ada) */
 async function krjDel(i){const o=KR_ROWS[i];if(!o||!krjCanH())return;const al=await uiPrompt('Hapus '+o.b+(o.s?' ('+o.s+')':'')+' dari rak reject? Semua komponennya dihitung 0 dan tercatat di riwayat. Tulis alasannya:','',{ok:'Hapus',danger:true});if(al===null)return;
  if(!String(al).trim())return toast('Alasan hapus wajib diisi.',1);const q={};KRC.forEach(([c])=>{const v=o.q[c]||0;if(v)q[c]=-v});if(!Object.keys(q).length)return;
@@ -1519,7 +1567,7 @@ const krjSet=o=>Math.min(...KRC.map(([c])=>Math.max(0,o.q[c]||0)));
 function krjVid(b,s){const p=S.products.find(x=>x.name===b);if(!p||!p.variants||!p.variants.length)return null;const v=p.variants.length>1?p.variants.find(v=>vl(v)===s):p.variants[0];return v?{vid:v.id,name:cn(p,v)}:null}
 /* popup Jahit: rangkai komponen barang reject jadi pcs utuh, lalu masuk tahap Jahit */
 let KJ=null;
-function kjOpen(i){const o=KR_ROWS[i];if(!o)return;const gl=GL();KJ={b:o.b,s:o.s,max:krjSet(o),q:krjSet(o),loc:pg!=='Semua'?pg:(myWs()!=='Semua'?myWs():(gl[0]?gl[0].id:'')),pj:''};kjDraw();$('pp').classList.add('on')}
+function kjOpen(i){const o=KR_ROWS[i];if(!o)return;$('ppc').classList.remove('kcw');const gl=GL();KJ={b:o.b,s:o.s,max:krjSet(o),q:krjSet(o),loc:pg!=='Semua'?pg:(myWs()!=='Semua'?myWs():(gl[0]?gl[0].id:'')),pj:''};kjDraw();$('pp').classList.add('on')}
 function kjDraw(){if(!KJ)return;if($('kjq'))KJ.q=Math.max(1,Math.min(KJ.max,Math.floor(+$('kjq').value||KJ.q)));const gl=GL(),O=pjhOpts(KJ.loc);
  $('ppc').innerHTML='<div class="pph">'+schip('jahit')+'<b class="edt">Rangkai &amp; jahit</b><span class="ppa"><button class="ppx" onclick="kjClose()" title="Tutup" aria-label="Tutup">'+XIC+'</button></span></div>'
  +'<div class="pn">'+esc(KJ.b+(KJ.s?' ('+KJ.s+')':''))+'</div><p class="muted" style="margin:4px 0 8px">Komponen barang reject dirangkai jadi pcs utuh, lalu masuk tahap <b>Jahit</b>. Tiap pcs memakai 1 depan, 1 belakang, 2 lengan, 1 krah. Bisa dirangkai maksimal <b>'+KJ.max+' pcs</b>.</p>'
