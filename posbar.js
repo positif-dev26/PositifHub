@@ -78,11 +78,14 @@
     /* izin buka menu: sub menu hanya yang boleh dibuka */
     var prd = any(['prod_lihat', 'prod_buat']) ? [['Produksi Jersey', 'produksi.html#produksi', 'Jersey', '', 'prod_jersey'], ['Produksi Kaos', 'produksi.html#produksiK', 'Kaos', '', 'prod_kaos']].filter(function (x) { return can(x[4]); }) : [];
     /* Des 2026: menu Kinerja → Karyawan (3 sub-menu). Workshop dipilih di dalam halaman. Staf HP area: Setor hasil + Peraturan. */
-    var kws = any(['kinerja_r', 'kinerja_k']), kcek = any(['kinerja_cek', 'kinerja_gaji']), kin = kws && any(['kinerja_input', 'kinerja_cek', 'kinerja_gaji']) ? [
+    /* 13 Des 2026: cukup izin workshop — Jobdesk saya (karyawan), Peraturan & Jobdesk & SOP terbuka untuk semua; Setor hasil butuh izin setor */
+    var kws = any(['kinerja_r', 'kinerja_k']), kcek = any(['kinerja_cek', 'kinerja_gaji']), kin = kws ? [
+      ['Jobdesk saya', 'kinerja.html#saya', 'Jobdesk saya', 'saya', !kcek],
       ['Hasil kerja', 'kinerja.html#hasil', 'Hasil kerja', 'hasil', kcek],
       ['Setor hasil', 'kinerja.html#jobdesk', 'Setor hasil', 'jobdesk', !kcek && can('kinerja_input')],
       /* 10 Des 2026: Peraturan jadi sub-menu sendiri untuk semua peran (mengubah tetap hanya Owner) */
       ['Peraturan', 'kinerja.html#peraturan', 'Peraturan', 'peraturan', true],
+      ['Jobdesk & SOP', 'kinerja.html#jsop', 'Jobdesk & SOP', 'jsop', true],
       ['Kehadiran', 'kinerja.html#hadir', 'Kehadiran', 'hadir', kcek],
       ['Data karyawan', 'kinerja.html#atur', 'Data karyawan', 'atur', kcek]].filter(function (x) { return x[4]; }) : [];
     return [
@@ -239,13 +242,29 @@
       (m ? '<button class="pb-acc" data-pbm="acc" aria-label="Akun" title="' + esc(m.name) + '"><span class="pb-an">' + esc(m.name) + '</span> <span class="pb-acr mi" style="font-size:18px">arrow_drop_down</span><span class="pb-aci">' + ic('account_circle') + '</span></button>' : '');
   }
 
+  /* 13 Des 2026: izin akun diambil ulang dari server (paling sering 1× per menit). Dulu izin hanya diperbarui saat membuka aplikasi utama,
+     jadi izin baru dari Pengaturan tidak muncul di halaman lain sebelum login ulang. Bila izin berubah, halaman dimuat ulang sekali. */
+  function segarIzin() {
+    var c = cred(); if (!c) return; var now = Date.now(), at = 0;
+    try { at = +(sessionStorage.getItem('positif_me_at') || 0); } catch (e) { }
+    if (now - at < 60000) return;
+    try { sessionStorage.setItem('positif_me_at', String(now)); } catch (e) { }
+    fetch(POS_API, { method: 'POST', body: JSON.stringify({ fn: 'whoami', tok: c.t }) }).then(function (r) { return r.json(); }).then(function (j) {
+      var d = j && j.ok && j.data; if (!d || !d.user || String(d.user).toLowerCase() !== String(c.u).toLowerCase()) return;
+      var m = me() || {}, n = { u: c.u, name: d.name || m.name || c.u, role: d.role || m.role || '', perm: Array.isArray(d.perm) ? d.perm : (m.perm || []), ss: m.ss || '' };
+      var beda = JSON.stringify([m.role || '', (m.perm || []).slice().sort()]) !== JSON.stringify([n.role, n.perm.slice().sort()]);
+      try { localStorage.setItem('positif_me', JSON.stringify(n)); } catch (e) { }
+      if (beda) { var g = 0; try { g = +(sessionStorage.getItem('positif_me_rl') || 0); } catch (e) { } if (now - g > 300000) { try { sessionStorage.setItem('positif_me_rl', String(now)); } catch (e) { } location.reload(); } }
+    }).catch(function () { });
+  }
+
   var POSBAR = {
     cred: cred, me: me, can: can, hub: hub, logout: logout, setSync: setSync, setSyncing: setSyncing, setStatus: setStatus, hint: hint,
     /* pasang menu atas. o.active = kunci menu yang menyala, o.replace = elemen yang diganti (opsional), o.tools = elemen yang dipindah ke kanan */
     mount: function (o) {
       o = o || {}; style();
       var bar = document.createElement('div'); bar.className = 'pbar noprint'; if (o.id) bar.id = o.id;
-      bar.innerHTML = html(o.active, o);
+      bar.innerHTML = html(o.active, o); segarIzin();
       var old = o.replace && (typeof o.replace === 'string' ? document.querySelector(o.replace) : o.replace);
       var tools = (o.tools || []).map(function (t) { return typeof t === 'string' ? document.querySelector(t) : t; });
       if (old) old.parentNode.replaceChild(bar, old); else document.body.insertBefore(bar, document.body.firstChild);
