@@ -96,7 +96,7 @@
       ['produksi', 'factory', 'Produksi', 'produksi.html', prd.length > 0, prd],
       ['pesanan', 'kaoscustom', 'Kaos Custom', 'pesanan-custom.html', can('pesanan')],
       ['rekap', 'rekap', 'Rekap order', 'rekap-order-custom.html', any(['rekap_kedawung', 'rekap_wonodadi'])],
-      ['retur', 'retur', 'Retur', 'retur.html', any(['retur', 'retur_kelola']), [['Retur', 'retur.html', 'Retur', ''], ['Reject', 'retur.html?m=reject', 'Reject', '']]], /* dropdown: Retur & Reject */
+      ['retur', 'retur', 'Retur', 'retur.html', any(['retur', 'retur_kelola']), [['Retur', 'retur.html', 'Retur', ''], ['Reject', 'retur.html?m=reject', 'Reject', '?m=reject', 'block']]], /* dropdown: Retur & Reject */
       ['kinerja', 'users', 'Karyawan', 'kinerja.html', kin.length > 0, kin],
       ['makloon', 'payments', 'Makloon', 'makloon.html', !!me() && (me().role === 'owner' || can('makloon_posisi') || can('makloon_ambil'))] /* non-Owner: sub menu sesuai izin */
     ];
@@ -226,8 +226,9 @@
     var ws = (new URLSearchParams(location.search).get('ws') || '');
     var nav = MENU().filter(function (m) { return m[4]; }).map(function (m) {
       if (m[5]) {
-        var on = !!active && active.indexOf(m[0]) === 0, cur = on && m[5].filter(function (x) { return x[3] && (x[3] === ws || '#' + x[3] === location.hash); })[0];
-        return '<button class="pb-nv pb-grp' + (on ? ' on' : '') + '" data-pbm="g:' + m[0] + '" title="' + m[2] + '" aria-label="' + m[2] + '" aria-haspopup="true">' + ic(MIK(m[0], m[1])) + '<span class="pb-nl">' + m[2] + (cur ? ' · ' + cur[2] : '') + '</span><span class="pb-grc mi">arrow_drop_down</span></button>';
+        var on = !!active && active.indexOf(m[0]) === 0, cur = on && m[5].filter(function (x) { return x[3] && (x[3] === ws || '#' + x[3] === location.hash || (x[3].charAt(0) === '?' && location.search.indexOf(x[3].slice(1)) >= 0)); })[0],
+          sw = cur && cur[4]; /* sub menu "ganti": tulisan & ikon tombol atas ikut sub menu (mis. Reject) */
+        return '<button class="pb-nv pb-grp' + (on ? ' on' : '') + '" data-pbm="g:' + m[0] + '" title="' + (sw ? cur[2] : m[2]) + '" aria-label="' + (sw ? cur[2] : m[2]) + '" aria-haspopup="true">' + ic(sw ? cur[4] : MIK(m[0], m[1])) + '<span class="pb-nl">' + (sw ? cur[2] : m[2] + (cur ? ' · ' + cur[2] : '')) + '</span><span class="pb-grc mi">arrow_drop_down</span></button>';
       }
       return '<a class="pb-nv' + (m[0] === active ? ' on' : '') + '" href="' + m[3] + '" title="' + m[2] + '" aria-label="' + m[2] + '">' + ic(MIK(m[0], m[1])) + '<span class="pb-nl">' + m[2] + '</span></a>';
     }).join('');
@@ -275,7 +276,7 @@
         var tm = e.target.closest('[data-pbt]'); if (tm) { if (o.onTheme) o.onTheme(); else if (window.POSTHEME) window.POSTHEME.toggle(); else hint('Mode terang/gelap belum tersedia di halaman ini'); return; }
         var b = e.target.closest('[data-pbm]'); if (!b) return; e.stopPropagation();
         if (menuEl && menuEl.classList.contains('on') && menuEl.dataset.k === b.dataset.pbm) { closeMenu(); return; }
-        if (b.dataset.pbm.indexOf('g:') === 0) { var G = MENU().filter(function (x) { return x[0] === b.dataset.pbm.slice(2); })[0]; openMenu(b, G[5].map(function (x) { var hx = x[1].indexOf('kinerja.html#') === 0 && /kinerja\.html$/.test(location.pathname) ? x[1].slice(12) : x[1]; return '<a href="' + hx + '"' + (x[3] && (x[3] === (new URLSearchParams(location.search).get('ws') || '') || '#' + x[3] === location.hash) ? ' class="cur"' : '') + '>' + x[0] + '</a>'; }).join('')); }
+        if (b.dataset.pbm.indexOf('g:') === 0) { var G = MENU().filter(function (x) { return x[0] === b.dataset.pbm.slice(2); })[0]; openMenu(b, G[5].map(function (x) { var hx = x[1].indexOf('kinerja.html#') === 0 && /kinerja\.html$/.test(location.pathname) ? x[1].slice(12) : x[1]; return '<a href="' + hx + '"' + (x[3] && (x[3] === (new URLSearchParams(location.search).get('ws') || '') || '#' + x[3] === location.hash || (x[3].charAt(0) === '?' && location.search.indexOf(x[3].slice(1)) >= 0)) ? ' class="cur"' : '') + '>' + x[0] + '</a>'; }).join('')); }
         else if (b.dataset.pbm === 'hub') openMenu(b, HUB.filter(function (h) { return can(h[2]); }).map(function (h) { return '<a href="' + h[1] + '"' + (h[2] === o.active ? ' class="cur"' : '') + '>' + h[0] + '</a>'; }).join(''));
         else {
           var m = me(), RL = { admin: 'Admin', supervisor: 'Supervisor', staf: 'Staf' };

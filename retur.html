@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
-<script src="posbar.js?v=20261213a"></script>
+<script src="posbar.js?v=20261213b"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
 <style>
 :root{--bg:#060606;--card:#0f0f0f;--card2:#141414;--text:#f4f4f2;--muted:#8f8f8a;--line:rgba(255,255,255,.1);--acc:#d4ff3f;--acc-t:#0a0a0a;--ok:#4ddf9a;--bad:#ff6b6b;--mid:#ffc247;--rail:rgba(15,15,15,.7)}
@@ -190,6 +190,15 @@ html[data-theme="light"] .rwbar b{color:#4b6300!important}
 .chp b.bad{color:var(--bad)}
 .chp.on b.bad{color:var(--acc-t)}
 .flt{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));gap:8px;margin:0 0 12px}
+.modal .card:has(.rjl){width:min(780px,100%)}.modal .card:has(.rjp.solo){width:min(620px,100%)}
+.rjr{min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}.rjnm{margin-right:4px}
+.chip.rjd{color:var(--acc);border-color:rgba(212,255,63,.5)}.chip.rjc{color:var(--mid);border-color:rgba(255,194,71,.5);white-space:normal}.chip.rjb{color:var(--muted);border-style:dashed}
+.rjn{font-style:normal;font-weight:400;opacity:.8;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rjl{display:grid;gap:8px;max-height:52vh;overflow:auto;margin-top:8px}
+.rjp{display:grid;grid-template-columns:52px 1fr 1fr 1.4fr;gap:6px;align-items:center}.rjp.kaos{grid-template-columns:52px 1.2fr 1fr 1fr 1.4fr}.rjp.solo{grid-template-columns:1fr 1fr 1.4fr;margin-top:4px}.rjp.solo.kaos{grid-template-columns:1.2fr 1fr 1fr 1.4fr}
+.rjp select,.rjp input:not([type=checkbox]){min-width:0;width:100%}.rjno{font-weight:700;white-space:nowrap}
+.ck{display:inline-flex;align-items:center;gap:6px;cursor:pointer}.rjsel{justify-content:flex-start;gap:12px;margin-top:6px}.rjact{justify-content:flex-end;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);flex-wrap:wrap}
+@media(max-width:700px){.rjp,.rjp.kaos{grid-template-columns:1fr 1fr;padding-bottom:8px;border-bottom:1px solid var(--line)}.rjp .rjno{grid-column:1/-1}.rjp input:not([type=checkbox]){grid-column:1/-1}.rjp.solo,.rjp.solo.kaos{grid-template-columns:1fr 1fr}}
 .dsn{color:var(--acc)}
 :root[data-theme="light"] .dsn{color:#4d6300}
 /* peta SKU: 1 baris per SKU */
@@ -799,7 +808,8 @@ function rkOpen(k){const x=RKL[k];if(!x)return;const v=VM[x.vid]||{},p=PRD[v.pid
  +'<div class="row kact">'+(pos?ib('pos','Ke stok POS','rakAct('+k+',\'pos\')','acc'):'')+ib('edit','Edit warna / ukuran / desain','rakDs('+k+')')+ib('ban','Pindah ke reject','rakAct('+k+',\'reject\')','dgt')+'</div>')}
 function rakAct(k,t){if(waitUpd())return;const x=RKL[k];if(!x)return;
  mOpen('<h2>'+(t==='pos'?'Pindah ke stok POS':'Pindah ke reject')+'</h2><p style="margin:0 0 4px"><b>'+esc(x.name)+'</b>'+(x.desain?' &middot; <span class="dsn">'+esc(dLabel(x.desain))+'</span>':'')+'</p><p class="muted" style="margin:0 0 12px">'+(t==='pos'?'Barang sudah di rak barang dan siap dijual. Stok POS bertambah.':'Barang ternyata cacat. Pindah ke stok reject.')+' Di rak retur: '+x.stock+' pcs.</p>'
- +'<label class="f">Jumlah (pcs)<input id="rq_" inputmode="numeric" value="'+x.stock+'"></label><label class="f" style="margin-top:8px">Catatan<input id="rn_" placeholder="Opsional"></label>'
+ +'<label class="f">Jumlah (pcs)<input id="rq_" inputmode="numeric" value="'+x.stock+'"></label>'
+ +(t==='reject'?'<div class="f" style="margin-top:8px">Keterangan cacat (berlaku untuk semua pcs yang dipindah, bisa diubah per pcs di Stok reject)<div class="rjp solo" id="rk_">'+ketForm(0,{},null)+'</div></div>':'<label class="f" style="margin-top:8px">Catatan<input id="rn_" placeholder="Opsional"></label>')
  +'<div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn sec" onclick="mClose()">Batal</button><button class="btn" id="rgo" onclick="rakGo('+k+',\''+t+'\')">'+(t==='pos'?'Masukkan ke stok POS':'Pindah ke reject')+'</button></div>')}
 /* SIMPAN CEPAT: tampilan langsung berubah, data dikirim ke server di belakang layar.
    Kalau server menolak, muncul pesan dan data dimuat ulang dari server. */
@@ -811,9 +821,10 @@ function rakKurang(x,q){x.stock-=q;if(x.stock<=0)D.rak=D.rak.filter(r=>r!==x)}
 function rakLokal(v,ds,jenis,q,since){const r=D.rak.find(o=>o.vid===v.id&&(o.desain||'')===(ds||''));if(r){if(r.stock<=0&&since)r.since=since;r.stock+=q}else D.rak.push({vid:v.id,name:v.name,price:v.price,jenis:jenis||'Lainnya',stock:q,since:since||new Date().toISOString(),desain:ds||''})}
 function mrakLokal(x,type,q,note,ds){D.mrak.unshift({date:new Date().toISOString(),vid:x.vid,name:x.name,type,qty:q,by:D.me,note:note||'',desain:ds||''})}
 function rakGo(k,t){const q=Math.floor(+$('rq_').value||0),x=RKL[k];if(!x)return;if(q<1||q>x.stock){toast('Jumlah 1 sampai '+x.stock+'.',1);return}
- const note=$('rn_').value,p={vid:x.vid,desain:x.desain||'',type:t,qty:q,note};mClose();
+ const ket=t==='reject'&&$('rk_')?(ketBaca($('rk_'))[0]||{}):{},note=t==='reject'?'':$('rn_').value,p={vid:x.vid,desain:x.desain||'',type:t,qty:q,note,ket};mClose();
  rakKurang(x,q);mrakLokal(x,t==='pos'?'Pindah ke stok POS':'Pindah ke reject',q,note,x.desain);
- if(t==='reject'){const r=D.reject.find(o=>o.vid===x.vid);if(r)r.stock+=q;else D.reject.push({vid:x.vid,name:x.name,price:x.price,stock:q})}
+ if(t==='reject'){const r=D.reject.find(o=>o.vid===x.vid)||(D.reject.push({vid:x.vid,name:x.name,price:x.price,stock:0,pcs:[]}),D.reject[D.reject.length-1]);r.stock+=q;r.pcs=r.pcs||[];
+  if(kIsi(ket)||x.desain)for(let i=0;i<q;i++)r.pcs.push({id:'',bagian:ket.bagian||'',cacat:ket.cacat||'',catatan:ket.catatan||'',desain:x.desain||''})}
  ORD=null;vRak();bg(()=>R('rak',p),t==='pos'?q+' pcs masuk stok POS':q+' pcs pindah ke reject')}
 /* kaos polos di rak: beri / ganti desain supaya bisa dicocokkan dengan order */
 const isKaos=x=>/kaos/i.test(((VM[x.vid]||{}).cat||'')+' '+x.name);
@@ -854,31 +865,67 @@ function atJenis(){mOpen('<h2>Jenis produk</h2><p class="muted" style="margin:0 
 async function atJenisGo(){const L=$('jn_').value.split('\n').map(x=>x.trim()).filter(Boolean);if(!L.length){toast('Isi minimal 1 jenis.',1);return}
  busy(1,'Menyimpan...');try{const r=await R('jenis',{jenis:L});D.jenisList=r.jenis;mClose();busy(0);toast('Jenis disimpan');vRak()}catch(e){fail(e)}}
 
-/* ---------- STOK REJECT ---------- */
+/* ---------- STOK REJECT (v2.8: keterangan cacat per pcs + desain kaos) ---------- */
+const BAGIAN=()=>D.bagianList||['Depan','Belakang','Lengan kiri','Lengan kanan','Krah','Lainnya'];
+const CACAT=()=>D.cacatList||['Cetak/sablon cacat','Noda','Bolong/sobek','Jahitan lepas','Salah ukuran','Lainnya'];
+const kIsi=k=>!!(k&&(k.bagian||k.cacat||k.catatan));
+/* chip di samping nama: desain (kaos), keterangan cacat (digabung bila sama), pcs yang belum diberi keterangan */
+function rjChips(x){const P=(x.pcs||[]).slice(0,x.stock),G={},kaos=isKaos(x);let ok=0;
+ P.forEach(k=>{const ds=kaos?k.desain||'':'',isi=kIsi(k);if(!isi&&!ds)return;if(isi)ok++;const key=ds+'|'+k.bagian+'|'+k.cacat;(G[key]=G[key]||{ds,t:[k.bagian,k.cacat].filter(Boolean).join(' – '),isi,n:[]}).n.push(k.catatan||'')});
+ const n=v=>v>1?' <b>×'+v+'</b>':'',bl=x.stock-ok;
+ return Object.values(G).map(g=>{const nt=g.n.filter(Boolean);return '<span class="chip '+(g.isi?'rjc':'rjb')+'"'+(nt.length?' title="'+esc(nt.join(' · '))+'"':'')+'>'+(g.ds?'<b class="dsn">'+esc(dLabel(g.ds))+'</b>'+(g.t||g.isi?' &middot; ':''):'')+esc(g.t||(g.isi?'Catatan':'belum ada keterangan'))+n(g.n.length)+(nt.length?' <i class="rjn">'+esc(nt[0])+(nt.length>1?' …':'')+'</i>':'')+'</span>'}).join('')
+  +(()=>{const sisa=bl-Object.values(G).filter(g=>!g.isi).reduce((a,g)=>a+g.n.length,0);return sisa>0?'<span class="chip rjb">Belum ada keterangan'+n(sisa)+'</span>':''})()}
 function vReject(){const L=D.reject.slice().sort((a,b)=>a.name.localeCompare(b.name,'id')),tot=L.reduce((a,x)=>a+x.stock,0);
- $('view').innerHTML='<div class="ph1"><div><h1 class="pt">Stok reject</h1><p class="muted">Barang cacat. Jual obral dicatat di sini, <b>bukan lewat Kasir</b>. Barang retur yang cacat dipindah dari menu Retur &gt; Stok retur.</p></div><div class="row"><span class="muted">'+nf(tot)+' pcs</span>'+(D.kel?'<button class="btn sec" onclick="rjTambah()">'+IC('plus')+' Tambah manual</button>':'')+'</div></div>'
- +'<div class="card">'+(L.length?L.map(x=>'<div class="rr">'+TH((VM[x.vid]||{}).img)+'<div style="min-width:0">'+esc(x.name)+'<div class="muted sm">'+rp(x.price)+'</div></div><div class="q midc">'+nf(x.stock)+'</div>'
-  +(D.kel?'<div class="ac"><button class="btn sec sm" onclick="rjAct(\''+x.vid+'\',\'perbaiki\')">Perbaiki &rarr; POS</button><button class="btn sec sm" onclick="rjAct(\''+x.vid+'\',\'obral\')">Jual obral</button><button class="btn dg sm" onclick="rjAct(\''+x.vid+'\',\'buang\')">Buang</button></div>':'')+'</div>').join('')
-  +(D.kel?'':'<p class="muted sm" style="margin:10px 0 0">Tindakan reject hanya untuk Supervisor dan Admin.</p>'):'<p class="empty">Stok reject kosong.</p>')+'</div>'
- +'<details class="more"><summary>Riwayat stok reject</summary><div class="scroll" style="padding-bottom:12px">'+(D.mutasi.length?'<table><tr><th>Waktu</th><th>Produk</th><th>Jenis</th><th class="r">Jumlah</th><th class="r">Harga</th><th>Petugas</th><th>Catatan</th></tr>'+D.mutasi.slice(0,200).map(m=>'<tr><td style="white-space:nowrap">'+fmt(m.date)+'</td><td>'+esc(m.name)+'</td><td>'+esc(m.type)+'</td><td class="r">'+nf(m.qty)+'</td><td class="r">'+rp(m.price)+'</td><td>'+esc(m.by)+'</td><td>'+esc(m.note||'-')+'</td></tr>').join('')+'</table>':'<p class="empty">Belum ada riwayat.</p>')+'</div></details>'}
-/* tambah manual ke reject: dicatat lewat rak retur lalu langsung dipindah ke reject (server tidak perlu diubah) */
-function rjTambah(){mOpen('<h2>Tambah manual ke reject</h2><p class="muted" style="margin:0 0 12px">Untuk barang cacat di luar paket retur.</p>'
- +'<label class="f">Produk<input id="tp_" list="vl3" autocomplete="off" placeholder="Ketik nama / barcode"></label><datalist id="vl3">'+D.vars.map(v=>'<option value="'+esc(v.name)+'">').join('')+'</datalist>'
- +'<label class="f" style="margin-top:8px">Jumlah (pcs)<input id="tq_" inputmode="numeric" value="1"></label><label class="f" style="margin-top:8px">Keterangan (wajib)<input id="tn_" placeholder="mis. sablon luntur, ditemukan saat packing"></label>'
+ $('view').innerHTML='<div class="ph1"><div><h1 class="pt">Stok reject</h1><p class="muted">Barang cacat. <b>Ketuk barang</b> untuk mengisi keterangan cacat per pcs, perbaiki, jual obral (bukan lewat Kasir), atau buang.</p></div><div class="row"><span class="muted">'+nf(tot)+' pcs</span>'+(D.kel?'<button class="btn sec" onclick="atCacat()">Atur jenis cacat</button><button class="btn sec" onclick="rjTambah()">'+IC('plus')+' Tambah manual</button>':'')+'</div></div>'
+ +'<div class="card">'+(L.length?L.map(x=>'<button type="button" class="rr rrk" onclick="rjOpen(\''+esc(x.vid)+'\')">'+TH((VM[x.vid]||{}).img)+'<div class="rjr"><span class="rjnm">'+esc(x.name)+'</span>'+rjChips(x)+'</div><div class="q midc">'+nf(x.stock)+'</div></button>').join('')
+  +(D.kel?'':'<p class="muted sm" style="margin:10px 0 0">Perbaiki, jual obral, dan buang hanya untuk Supervisor dan Admin.</p>'):'<p class="empty">Stok reject kosong.</p>')+'</div>'
+ +'<details class="more"><summary>Riwayat stok reject</summary><div class="scroll" style="padding-bottom:12px">'+(D.mutasi.length?'<table><tr><th>Waktu</th><th>Produk</th><th>Jenis</th><th class="r">Jumlah</th><th class="r">Harga</th><th>Petugas</th><th>Keterangan</th></tr>'+D.mutasi.slice(0,200).map(m=>'<tr><td style="white-space:nowrap">'+fmt(m.date)+'</td><td>'+esc(m.name)+'</td><td>'+esc(m.type)+'</td><td class="r">'+nf(m.qty)+'</td><td class="r">'+rp(m.price)+'</td><td>'+esc(m.by)+'</td><td>'+esc(m.note||'-')+'</td></tr>').join('')+'</table>':'<p class="empty">Belum ada riwayat.</p>')+'</div></details>'}
+/* isian 1 keterangan (dipakai di popup barang, tambah manual, pindah dari rak retur) */
+function ketForm(i,k,dl){k=k||{};const o=(L,v,ph)=>'<option value="">'+ph+'</option>'+[...new Set([...L,...(v&&!L.includes(v)?[v]:[])])].map(a=>'<option'+(a===v?' selected':'')+'>'+esc(a)+'</option>').join('');
+ return (dl?'<select data-k="desain" data-i="'+i+'" class="rjds"><option value="">Polos / tanpa desain</option>'+dl.map(p=>'<option value="'+esc(p.sku)+'"'+(p.sku===k.desain?' selected':'')+'>'+esc(p.desain||p.sku)+'</option>').join('')+(k.desain&&!dl.some(p=>p.sku===k.desain)?'<option value="'+esc(k.desain)+'" selected>'+esc(dLabel(k.desain))+'</option>':'')+'</select>':'')
+ +'<select data-k="bagian" data-i="'+i+'">'+o(BAGIAN(),k.bagian,'Bagian rusak')+'</select><select data-k="cacat" data-i="'+i+'">'+o(CACAT(),k.cacat,'Jenis cacat')+'</select><input data-k="catatan" data-i="'+i+'" placeholder="Catatan (opsional)" value="'+esc(k.catatan||'')+'">'}
+function ketBaca(box){const o=[];box.querySelectorAll('[data-k]').forEach(e=>{const i=+e.dataset.i;o[i]=o[i]||{bagian:'',cacat:'',catatan:'',desain:''};o[i][e.dataset.k]=e.value.trim()});return o}
+let RJ={};
+function rjOpen(vid,lagi){if(!lagi&&waitUpd())return;const x=D.reject.find(r=>r.vid===vid);if(!x)return;const v=VM[x.vid]||{},dl=isKaos(x)?(dOpts(v)||[]):null;
+ const P=(x.pcs||[]).slice(0,x.stock).map(k=>Object.assign({},k));while(P.length<x.stock)P.push({bagian:'',cacat:'',catatan:'',desain:''});
+ if(lagi&&RJ.vid===vid&&RJ.L)RJ.L.forEach((k,i)=>{if(P[i])P[i]=k});else RJ={vid,P0:JSON.stringify(P.map(k=>[k.bagian,k.cacat,k.catatan,k.desain]))};const kaos=!!dl;
+ mOpen('<div class="row" style="justify-content:flex-start;gap:12px;margin-bottom:6px">'+TH(v.img)+'<div style="min-width:0"><h2 style="margin:0">'+esc(x.name)+'</h2><span class="muted sm">Stok reject '+x.stock+' pcs'+(kaos?' &middot; kaos: isi desain tiap pcs':'')+'</span></div></div>'
+ +(D.kel?'<div class="row rjsel"><label class="ck"><input type="checkbox" onchange="document.querySelectorAll(\'#rjl .rjck\').forEach(c=>c.checked=this.checked)"> Pilih semua</label><span class="muted sm">Centang pcs yang mau diperbaiki / diobral / dibuang.</span></div>':'')
+ +'<div id="rjl" class="rjl">'+P.map((k,i)=>'<div class="rjp'+(kaos?' kaos':'')+'">'+(D.kel?'<label class="ck rjno"><input type="checkbox" class="rjck" value="'+i+'"> #'+(i+1)+'</label>':'<span class="rjno muted">#'+(i+1)+'</span>')+ketForm(i,k,dl)+'</div>').join('')+'</div>'
+ +(kaos&&!dl.length?'<p class="sm muted" style="margin:6px 0 0">Belum ada desain di Peta SKU untuk bahan ini.</p>':'')
+ +'<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn" onclick="rjSimpan()">Simpan keterangan</button></div>'
+ +(D.kel?'<div class="row rjact"><button class="btn sec" onclick="rjAksi(\'perbaiki\')">Perbaiki &rarr; '+(kaos?'rak retur':'stok POS')+'</button><button class="btn sec" onclick="rjAksi(\'obral\')">Jual obral</button><button class="btn dg" onclick="rjAksi(\'buang\')">Buang</button></div>':''))}
+function rjBaca(){const L=ketBaca($('rjl'));return{L,ch:JSON.stringify(L.map(k=>[k.bagian,k.cacat,k.catatan,k.desain]))!==RJ.P0}}
+function rjSimpan(){const x=D.reject.find(r=>r.vid===RJ.vid);if(!x)return;const{L,ch}=rjBaca();if(!ch){mClose();return}
+ const isi=L.filter(k=>kIsi(k)||k.desain);x.pcs=isi.map(k=>Object.assign({id:''},k));mClose();vReject();
+ bg(()=>R('rjKet',{vid:x.vid,pcs:isi}),'Keterangan disimpan')}
+const RJL={perbaiki:['Perbaiki barang reject','Perbaiki'],obral:['Jual obral','Catat penjualan obral'],buang:['Buang barang reject','Buang']};
+function rjAksi(t){const x=D.reject.find(r=>r.vid===RJ.vid);if(!x)return;const pil=[...document.querySelectorAll('#rjl .rjck:checked')].map(c=>+c.value);
+ if(!pil.length){toast('Centang pcs yang mau di'+(t==='obral'?'jual obral':t)+'.',1);return}
+ RJ.L=rjBaca().L;RJ.pil=pil;RJ.t=t;const kaos=isKaos(x),Lb=RJL[t];
+ const ket=t==='perbaiki'?(kaos?'Kaos kembali ke rak retur (sesuai desain tiap pcs), tidak masuk stok POS.':'Barang kembali ke stok Positif POS.'):t==='obral'?'Barang keluar dari stok reject.':'Barang keluar dan dihitung sebagai kerugian.';
+ mOpen('<h2>'+Lb[0]+'</h2><p style="margin:0 0 4px"><b>'+esc(x.name)+'</b> &middot; '+pil.length+' pcs</p><p class="muted" style="margin:0 0 12px">'+ket+'</p>'
+ +(t==='obral'?'<label class="f">Harga obral per pcs (Rp)<input id="rpz" inputmode="numeric" placeholder="0" oninput="const n=num(this.value);this.value=n?nf(n):\'\'"></label>':'')
+ +'<label class="f" style="margin-top:8px">Catatan<input id="rn_" placeholder="Opsional"></label><div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn sec" onclick="rjOpen(RJ.vid,1)">Kembali</button><button class="btn'+(t==='buang'?' dg':'')+'" id="rgo" onclick="rjGo()">'+Lb[1]+'</button></div>')}
+async function rjGo(){const t=RJ.t,q=RJ.pil.length,kaos=isKaos(D.reject.find(r=>r.vid===RJ.vid)||{});$('rgo').disabled=true;busy(1,'Menyimpan...');
+ try{await R('reject',{vid:RJ.vid,type:t,pcs:RJ.L,pilih:RJ.pil,price:t==='obral'?num(($('rpz')||{}).value):0,note:$('rn_').value});mClose();
+  await reload(t==='perbaiki'?q+' pcs kembali ke '+(kaos?'rak retur':'stok POS'):t==='obral'?q+' pcs dicatat jual obral':q+' pcs dibuang')}
+ catch(e){const b=$('rgo');if(b)b.disabled=false;fail(e)}}
+/* tambah manual langsung ke reject + keterangan (1 keterangan untuk semua pcs, bisa diubah per pcs setelahnya) */
+function rjTambah(){mOpen('<h2>Tambah manual ke reject</h2><p class="muted" style="margin:0 0 12px">Untuk barang cacat di luar paket retur. Keterangan berlaku untuk semua pcs; bisa diubah per pcs setelahnya.</p>'
+ +'<label class="f">Produk<input id="tp_" list="vl3" autocomplete="off" placeholder="Ketik nama / barcode" onchange="rjTpDs()"></label><datalist id="vl3">'+D.vars.map(v=>'<option value="'+esc(v.name)+'">').join('')+'</datalist>'
+ +'<label class="f" style="margin-top:8px">Jumlah (pcs)<input id="tq_" inputmode="numeric" value="1"></label>'
+ +'<div class="f" style="margin-top:8px">Keterangan cacat<div class="rjp solo" id="tk_">'+ketForm(0,{},null)+'</div></div>'
  +'<div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn sec" onclick="mClose()">Batal</button><button class="btn" id="tgo" onclick="rjTambahGo()">Tambah ke reject</button></div>')}
-async function rjTambahGo(){const v=$('tp_').value.trim(),x=D.vars.find(a=>a.name===v||a.bc===v),q=Math.floor(+$('tq_').value||0),n=$('tn_').value.trim();
- if(!x){toast('Pilih produk dari daftar.',1);return}if(q<1){toast('Isi jumlah.',1);return}if(!n){toast('Isi keterangan.',1);return}
+function rjTpDs(){const v=$('tp_').value.trim(),x=D.vars.find(a=>a.name===v||a.bc===v),box=$('tk_');if(!box)return;const k=ketBaca(box)[0]||{};const dl=x?dOpts(x):null;box.className='rjp solo'+(dl?' kaos':'');box.innerHTML=ketForm(0,k,dl)}
+async function rjTambahGo(){const v=$('tp_').value.trim(),x=D.vars.find(a=>a.name===v||a.bc===v),q=Math.floor(+$('tq_').value||0),k=ketBaca($('tk_'))[0]||{};
+ if(!x){toast('Pilih produk dari daftar.',1);return}if(q<1){toast('Isi jumlah.',1);return}if(!kIsi(k)){toast('Isi bagian rusak / jenis cacat / catatan.',1);return}
  $('tgo').disabled=true;busy(1,'Menyimpan...');
- try{await R('rakTambah',{vid:x.id,qty:q,note:'Reject manual: '+n})}catch(e){const b=$('tgo');if(b)b.disabled=false;fail(e);return}
- try{await R('rak',{vid:x.id,type:'reject',qty:q,note:'Reject manual: '+n});mClose();await reload(q+' pcs ditambahkan ke reject')}
- catch(e){mClose();await reload();if(!authErr(e))toast('Barang sudah masuk Stok retur, tapi gagal dipindah ke reject. Pindahkan dari Retur > Stok retur.',1)}}
-const RJL={perbaiki:['Perbaiki barang reject','Barang yang sudah diperbaiki kembali ke stok Positif POS.','Kembalikan ke stok POS'],obral:['Jual obral','Barang keluar dari stok reject.','Catat penjualan obral'],buang:['Buang barang reject','Barang keluar dan dihitung sebagai kerugian.','Buang']};
-function rjAct(vid,t){if(waitUpd())return;const x=D.reject.find(r=>r.vid===vid);if(!x)return;const L=RJL[t];
- mOpen('<h2>'+L[0]+'</h2><p style="margin:0 0 4px"><b>'+esc(x.name)+'</b></p><p class="muted" style="margin:0 0 12px">'+L[1]+' Stok reject: '+x.stock+' pcs.</p><label class="f">Jumlah (pcs)<input id="rq_" inputmode="numeric" value="'+x.stock+'"></label>'
- +(t==='obral'?'<label class="f" style="margin-top:8px">Harga obral per pcs (Rp)<input id="rpz" inputmode="numeric" placeholder="0" oninput="const n=num(this.value);this.value=n?nf(n):\'\'"></label>':'')
- +'<label class="f" style="margin-top:8px">Catatan<input id="rn_" placeholder="Opsional"></label><div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn sec" onclick="mClose()">Batal</button><button class="btn'+(t==='buang'?' dg':'')+'" id="rgo" onclick="rjGo(\''+vid+'\',\''+t+'\')">'+L[2]+'</button></div>')}
-async function rjGo(vid,t){const q=Math.floor(+$('rq_').value||0),x=D.reject.find(r=>r.vid===vid);if(q<1||q>x.stock){toast('Jumlah 1 sampai '+x.stock+'.',1);return}
- $('rgo').disabled=true;busy(1,'Menyimpan...');try{await R('reject',{vid,type:t,qty:q,price:t==='obral'?num(($('rpz')||{}).value):0,note:$('rn_').value});mClose();await reload(t==='perbaiki'?q+' pcs kembali ke stok POS':'Tersimpan')}catch(e){const b=$('rgo');if(b)b.disabled=false;fail(e)}}
+ try{await R('rjTambah',{vid:x.id,qty:q,pcs:Array.from({length:q},()=>k),note:''});mClose();await reload(q+' pcs ditambahkan ke reject')}
+ catch(e){const b=$('tgo');if(b)b.disabled=false;fail(e)}}
+function atCacat(){mOpen('<h2>Jenis cacat</h2><p class="muted" style="margin:0 0 10px">Satu jenis per baris. Dipakai sebagai pilihan keterangan barang reject.</p><textarea id="jc_" rows="8">'+esc(CACAT().join('\n'))+'</textarea><div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn sec" onclick="mClose()">Batal</button><button class="btn" onclick="atCacatGo()">Simpan</button></div>')}
+async function atCacatGo(){const L=$('jc_').value.split('\n').map(x=>x.trim()).filter(Boolean);if(!L.length){toast('Isi minimal 1 jenis.',1);return}
+ busy(1,'Menyimpan...');try{const r=await R('cacat',{cacat:L});D.cacatList=r.cacat;mClose();busy(0);toast('Jenis cacat disimpan');vReject()}catch(e){fail(e)}}
 
 /* ---------- LAPORAN ---------- */
 let lp='30',lf='',lt='',SOLD=null,SOLDK='';
