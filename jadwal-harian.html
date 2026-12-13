@@ -759,7 +759,7 @@ function jdOf(k,day){if(!JD_ADA()||!k||!k.id)return[];const JM=k.jam||{},L=[],se
   const jn=jenisKapan(rb?rb[2]:(kp||r[2])),o=JM[t]||{},jam=o.j||r[4]||'',/* v19: kapan ikut Jobdesk posisi */hari=o.h!=null&&o.h!==''?+o.h:(r[5]!=null&&r[5]!==''?+r[5]:6);
   if(jn==='oto')return;if(jn==='mingguan'&&!jatuhW({kapan:'mingguan',hari},day))return;
   const rr=rb||[];L.push({jenis:'tugas',jn,item:t,jam,hari,kapan:jn==='mingguan'?'mingguan':'',baik:r[3]||'',link:jdLink(t),
-   sopL:Array.isArray(rr[6])?rr[6].filter(Boolean):[],mode:ganti||rr[7]==='D'?'D':'',pt:rr[8]||'',ganti,bag:rr[0]||''})});
+   sopL:Array.isArray(rr[6])?rr[6].map(l=>String(l||'').replace(/^\s*(?:\d{1,2}\s*[.)]|[-•*])\s*/,'').trim()).filter(Boolean):[],mode:ganti||rr[7]==='D'?'D':'',pt:rr[8]||'',ganti,bag:rr[0]||''})});
  (D.tim.tj||[]).filter(t=>(t.orang||[]).includes(k.id)).forEach(t=>(t.kerja||[]).forEach(w=>{if(!jatuhW(w,day)||seen['tj:'+w.id])return;seen['tj:'+w.id]=1;
   L.push({jenis:'tj',jn:w.kapan==='mingguan'?'mingguan':'harian',item:w.nama,tj:t.id,ref:w.id,kapan:w.kapan,hari:w.hari,sop:w.sop||'',baik:w.baik||'',grup:t.nama,jam:'',link:jdLink(w.nama)})}));
  L.forEach(x=>x.done=x.jn==='harian'||x.jn==='mingguan'?jdDone(k,x,day):null);

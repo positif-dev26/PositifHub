@@ -351,7 +351,7 @@ function draw(){
   document.getElementById('chips').innerHTML=P.map(function(p){return '<button class="chip'+(p===cur?' on':'')+'" data-p="'+esc(p)+'">'+esc(p)+'</button>'}).join('');
   document.getElementById('jobs').innerHTML=J.filter(function(r){return cur==='Semua'||r[0]===cur}).map(function(r){
     return '<div class="job"><div><div class="ps">'+esc(r[0])+'</div><div class="tg">'+esc(r[1])+'</div></div><span class="kp'+(r[2]==='Harian'?' h':'')+'">'+esc(r[2])+'</span><div class="bb"><b>Baik bila:</b> '+isi(r[3])+(r[7]==='D'?' <span class="md">· tim, siapa duluan</span>':'')+'</div>'
-     +(Array.isArray(r[6])&&r[6].length?'<div class="bb sp"><b>SOP:</b><ol>'+r[6].map(function(l){return '<li>'+isi(l)+'</li>'}).join('')+'</ol></div>':'')+'</div>'}).join('');
+     +(Array.isArray(r[6])&&r[6].length?'<div class="bb sp"><b>SOP:</b><ol>'+r[6].map(function(l){return String(l||'').replace(/^\s*(?:\d{1,2}\s*[.)]|[-•*])\s*/,'').trim()}).filter(Boolean).map(function(l){return '<li>'+isi(l)+'</li>'}).join('')+'</ol></div>':'')+'</div>'}).join('');
   /* 13 Des 2026: SOP sudah di bawah tiap jobdesk → Lampiran B (SOP lama per divisi) disembunyikan */
   var adaSop=J.some(function(r){return Array.isArray(r[6])&&r[6].length});['lampB','tjL','sopL'].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display=adaSop?'none':''});
   var lb=document.getElementById('lampB');if(lb&&lb.nextElementSibling)lb.nextElementSibling.style.display=adaSop?'none':'';var tc=document.querySelector('#toc a[href="#lampB"]');if(tc)tc.style.display=adaSop?'none':'';
