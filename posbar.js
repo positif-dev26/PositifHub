@@ -91,7 +91,7 @@
     return [
       ['kasir', 'receipt', 'Kasir', 'kasir.html', can('kasir')],
       ['penjualan', 'chart', 'Penjualan', jual, any(['riwayat', 'laporan'])],
-      ['produk', 'box', 'Produk', 'produk.html', any(['produk_edit', 'harga_edit', 'stok_ubah', 'kasir'])],
+      ['produk', 'box', 'Produk', 'produk.html', any(['produk_edit', 'harga_edit', 'stok_ubah', 'stok_lihat', 'kasir'])],
       ['bahan', 'stacks', 'Stok bahan baku', 'stok-bahan-baku-v9.html', can('bahan_buka')],
       ['produksi', 'factory', 'Produksi', 'produksi.html', prd.length > 0, prd],
       ['pesanan', 'kaoscustom', 'Kaos Custom', 'pesanan-custom.html', can('pesanan')],
