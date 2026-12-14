@@ -676,10 +676,12 @@ async function kmAmbil(G,KM,d){const rid='prd-'+G.parts.map(p=>p.j.id+'.'+((p.j.
 
 /* ---------- halaman Sesi potong ---------- */
 let sesNew='';
+/* 14 Des 2026: Sesi potong boleh diubah Supervisor (hapus jenis tetap Owner/Admin) */
+const sesEd=()=>isAdm||ROLE==='supervisor';
 function sesSave(D){setPC({ses:D});sesView()}
 const sesCp=()=>JSON.parse(JSON.stringify(SES()));
-function sesView(){const D=SES(),ed=isAdm,dis=ed?'':' disabled',ni='type="text" inputmode="numeric" data-n',cats=lineCats();
- const tb=(J,i)=>'<div class="card sec ses"><div class="sesh">'+(ed?'<input class="sesn" value="'+esc(J.n)+'" aria-label="Nama jenis" onchange="sesJ('+i+',this.value)">':'<h2>'+esc(J.n)+'</h2>')+(ed?'<button class="ib" title="Hapus jenis '+esc(J.n)+'" aria-label="Hapus jenis" onclick="sesJDel('+i+')">'+MS('delete')+'</button>':'')+'</div>'
+function sesView(){const D=SES(),ed=sesEd(),dis=ed?'':' disabled',ni='type="text" inputmode="numeric" data-n',cats=lineCats();
+ const tb=(J,i)=>'<div class="card sec ses"><div class="sesh">'+(ed?'<input class="sesn" value="'+esc(J.n)+'" aria-label="Nama jenis" onchange="sesJ('+i+',this.value)">':'<h2>'+esc(J.n)+'</h2>')+(isAdm?'<button class="ib" title="Hapus jenis '+esc(J.n)+'" aria-label="Hapus jenis" onclick="sesJDel('+i+')">'+MS('delete')+'</button>':'')+'</div>'
   +'<div class="scroll"><table class="sest"><tr><th>Ukuran</th><th>Pcs / sesi</th><th>Meter / sesi</th><th>Sisa bahan jadi</th><th>Pcs</th>'+(ed?'<th></th>':'')+'</tr>'
   +J.r.map((r,ri)=>'<tr><td><input value="'+esc(r.u)+'" onchange="sesC('+i+','+ri+',\'u\',this.value)"'+dis+' aria-label="Ukuran"></td><td><input '+ni+' value="'+(r.q||'')+'" onchange="sesC('+i+','+ri+',\'q\',this.value)"'+dis+' aria-label="Pcs per sesi"></td><td><input type="text" inputmode="decimal" value="'+(r.m?String(r.m).replace('.',','):'')+'" placeholder="-" onchange="sesC('+i+','+ri+',\'m\',this.value)"'+dis+' aria-label="Meter per sesi"></td><td><input value="'+esc(r.su||'')+'" placeholder="-" onchange="sesC('+i+','+ri+',\'su\',this.value)"'+dis+' aria-label="Ukuran dari sisa bahan"></td><td><input '+ni+' value="'+(r.sq||'')+'" placeholder="-" onchange="sesC('+i+','+ri+',\'sq\',this.value)"'+dis+' aria-label="Pcs dari sisa bahan"></td>'+(ed?'<td><button class="ib" title="Hapus baris" aria-label="Hapus baris '+esc(r.u)+'" onclick="sesRDel('+i+','+ri+')">'+XIC+'</button></td>':'')+'</tr>').join('')+'</table></div>'
   +(ed?'<button class="btn sec" style="margin-top:8px" onclick="sesRAdd('+i+')">+ Ukuran</button>':'')
@@ -697,16 +699,16 @@ function kainH(cats,ed,dis){const N=kainNames();
  return '<div class="card sec"><h2 style="margin:0 0 6px">Kategori produk → kain</h2><p class="muted" style="margin:0 0 10px">Kain yang dipakai tiap kategori (dari menu Stok Bahan Baku, divisi Kain). Warna kain dicocokkan dengan warna produk. Saat pindah Rencana → Cutting, pemakaian (meter/sesi di tabel) dicatat sebagai pengambilan di Stok Bahan Baku; kalau stok kurang, pindah diblokir.</p><div class="lnl">'
   +cats.map((c,ci)=>{const cur=kainNm(c),man=(SES().kain||{})[c]!==undefined;return '<div class="lnr"><span>'+esc(c)+(man||!cur?'':' <small class="muted">(otomatis)</small>')+'</span><select'+dis+' onchange="kainSet('+ci+',this.value)"><option value="">— tidak memakai kain —</option>'+N.map(n=>'<option'+(n===cur?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select></div>'}).join('')+'</div>'
   +(used.length?'<h3 style="margin:14px 0 6px;font-size:15px">Meter per kg</h3><p class="muted" style="margin:0 0 8px;font-size:13px">Untuk kain yang stoknya dicatat dalam kg (1 roll ± 25 kg). Bawaan 2,4 m/kg.</p>'+used.map(n=>'<div class="lnr"><span>'+esc(n)+'</span><input type="text" inputmode="decimal" style="max-width:110px" value="'+f1(mPer(n))+'"'+dis+' onchange="mkgSet(\''+esc(n)+'\',this.value)" aria-label="Meter per kg '+esc(n)+'"></div>').join(''):'')+'</div>'}
-function kainSet(ci,v){if(!isAdm)return;const c=lineCats()[ci];if(!c)return;const D=sesCp();D.kain=D.kain||{};D.kain[c]=v;sesSave(D)}
-function mkgSet(n,v){if(!isAdm)return;const x=parseFloat(String(v).replace(',','.'));if(!(x>0))return toast('Isi angka meter per kg.',1);const D=sesCp();D.mkg=D.mkg||{};D.mkg[n]=x;sesSave(D)}
-function sesC(i,ri,f,v){if(!isAdm)return;const D=sesCp(),r=D.j[i]&&D.j[i].r[ri];if(!r)return;v=String(v).trim();r[f]=f==='u'||f==='su'?v:f==='m'?(parseFloat(v.replace(',','.'))||0):(Math.floor(+v.replace(/\D/g,''))||0);sesSave(D)}
-function sesRAdd(i){if(!isAdm)return;const D=sesCp();D.j[i].r.push(sesR(['',0]));sesSave(D)}
-function sesRDel(i,ri){if(!isAdm)return;const D=sesCp();D.j[i].r.splice(ri,1);sesSave(D)}
-function sesJ(i,v){if(!isAdm||!String(v).trim())return;const D=sesCp();D.j[i].n=String(v).trim();sesSave(D)}
-function sesJAdd(){if(!isAdm)return;const n=sesNew.trim();if(!n)return toast('Isi nama jenis produk.',1);const D=sesCp();if(D.j.some(x=>x.n.toLowerCase()===n.toLowerCase()))return toast('Jenis sudah ada.',1);
+function kainSet(ci,v){if(!sesEd())return;const c=lineCats()[ci];if(!c)return;const D=sesCp();D.kain=D.kain||{};D.kain[c]=v;sesSave(D)}
+function mkgSet(n,v){if(!sesEd())return;const x=parseFloat(String(v).replace(',','.'));if(!(x>0))return toast('Isi angka meter per kg.',1);const D=sesCp();D.mkg=D.mkg||{};D.mkg[n]=x;sesSave(D)}
+function sesC(i,ri,f,v){if(!sesEd())return;const D=sesCp(),r=D.j[i]&&D.j[i].r[ri];if(!r)return;v=String(v).trim();r[f]=f==='u'||f==='su'?v:f==='m'?(parseFloat(v.replace(',','.'))||0):(Math.floor(+v.replace(/\D/g,''))||0);sesSave(D)}
+function sesRAdd(i){if(!sesEd())return;const D=sesCp();D.j[i].r.push(sesR(['',0]));sesSave(D)}
+function sesRDel(i,ri){if(!sesEd())return;const D=sesCp();D.j[i].r.splice(ri,1);sesSave(D)}
+function sesJ(i,v){if(!sesEd()||!String(v).trim())return;const D=sesCp();D.j[i].n=String(v).trim();sesSave(D)}
+function sesJAdd(){if(!sesEd())return;const n=sesNew.trim();if(!n)return toast('Isi nama jenis produk.',1);const D=sesCp();if(D.j.some(x=>x.n.toLowerCase()===n.toLowerCase()))return toast('Jenis sudah ada.',1);
  D.j.push({id:'j'+Date.now().toString(36),n,r:[['S anak',0],['M anak',0],['L anak',0],['XL anak',0],['S',0],['M',0],['L',0],['XL',0]].map(sesR)});sesNew='';sesSave(D)}
 async function sesJDel(i){if(!isAdm)return;const D=sesCp(),J=D.j[i];if(!J)return;if(!(await uiBox({title:'Hapus jenis '+esc(J.n)+'?',msg:'Tabel sesi jenis ini ikut terhapus. Berlaku setelah Simpan.',ok:'Hapus',cancel:'Batal',danger:true})))return;D.j.splice(i,1);sesSave(D)}
-function sesMap(ci,id){if(!isAdm)return;const c=lineCats()[ci];if(!c)return;const D=sesCp();D.map=D.map||{};D.map[c]=id;sesSave(D)}
+function sesMap(ci,id){if(!sesEd())return;const c=lineCats()[ci];if(!c)return;const D=sesCp();D.map=D.map||{};D.map[c]=id;sesSave(D)}
 
 /* ---------- menu samping ---------- */
 let pst='alur',pq='',pOnly=true,pKrit=false,tgt=0,draft=[],pday='',pdue='';
@@ -1372,7 +1374,7 @@ function aturView(){const P=PC(),ed=can('prod_buat'),dis=ed?'':' disabled';
    ===================================================================== */
 const PZV=['gudang','atur','sesi'];
 const pzIn=()=>typeof isProdT==='function'&&isProdT()&&PZV.includes(pst);
-function pzBegin(){if(DR&&DR.pz)return true;if(DR||!isAdm)return false;const cf=(S.jobs||[]).find(x=>x.id==='pcfg'),loc={};realJ().forEach(j=>loc[j.id]=j.loc);
+function pzBegin(){if(DR&&DR.pz)return true;if(DR||!pzEd())return false;const cf=(S.jobs||[]).find(x=>x.id==='pcfg'),loc={};realJ().forEach(j=>loc[j.id]=j.loc);
  DR={pz:1,view:pst,n:0,g:JSON.stringify(S.gudang||[]),cf:cf?JSON.stringify(cf):null,loc,u:JSON.stringify(USERS),pj:{}};addEventListener('beforeunload',pzUnload);return true}
 function pzMark(){if(!DR||!DR.pz)return;DR.n++;pzBar()}
 function pzUnload(e){if(DR&&DR.pz&&DR.n){e.preventDefault();e.returnValue=''}}
@@ -1385,7 +1387,8 @@ function pzDrop(quiet){if(!DR||!DR.pz)return;const d=DR;S.gudang=JSON.parse(d.g)
  removeEventListener('beforeunload',pzUnload);DR=null;wsDone=false;toast('Perubahan dibatalkan');pzBar();if(!quiet)render()}
 async function pzAskDrop(){if(!DR||!DR.pz)return;if(await askC('Buang '+DR.n+' perubahan yang belum disimpan?','Buang'))pzDrop()}
 async function pzLeave(){const r=await uiBox({title:'Ada '+DR.n+' perubahan belum disimpan',msg:'Simpan dulu sebelum pindah menu? Pilih Buang untuk membatalkan semua perubahan.',ok:'Simpan',cancel:'Buang'});if(r)await pzSave(1);else pzDrop(1)}
-function pzBar(){let b=$('pzb');if(!(pzIn()&&isAdm)){if(b)b.remove();return}
+const pzEd=()=>isAdm||(pst==='sesi'&&ROLE==='supervisor');
+function pzBar(){let b=$('pzb');if(!(pzIn()&&pzEd())){if(b)b.remove();return}
  if(!b){b=document.createElement('div');b.id='pzb';b.className='pzb';b.setAttribute('role','toolbar');b.setAttribute('aria-label','Simpan perubahan');document.body.appendChild(b)}
  const n=DR&&DR.pz?DR.n:0;b.classList.toggle('dirty',!!n);
  pzPos();b.innerHTML=(n?'<button class="btn sec" onclick="pzAskDrop()">Batal</button>':'')+'<button class="btn pzs" onclick="pzSave()"'+(n?'':' aria-disabled="true" title="Belum ada perubahan"')+'>'+MS('check')+'<span>Simpan'+(n?' ('+n+')':'')+'</span></button>'}
