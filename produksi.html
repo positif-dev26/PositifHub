@@ -983,6 +983,7 @@ function panel(G,W){if(G.st==='rencana'&&LN()!=='kaos')return panelR(G,W);
   +(npt?'<label class="ppl" for="pth">Pemotong <small class="muted">(wajib)</small></label><div class="pjw"><select id="pth" data-loc="'+esc(G.loc)+'"></select>'+(isAdm?'<button type="button" class="ib pjr" onclick="pjhSync(1)" title="Perbarui daftar dari data karyawan" aria-label="Perbarui daftar pemotong">'+LKI('refresh')+'</button>':'')+'</div>':'')
   +(npj&&pjAkun(G)?pjaH(G,k):'')+(npj&&!pjAkun(G)?'<label class="ppl" for="pjh">Unit jahit <small class="muted">(wajib)</small></label><div class="pjw"><select id="pjh" data-loc="'+esc(G.loc)+'"></select>'+(isAdm?'<button type="button" class="ib pjr" onclick="pjhSync(1)" title="Perbarui daftar dari data karyawan" aria-label="Perbarui daftar unit jahit">'+LKI('refresh')+'</button>':'')+'</div>':'')
   +(G.st==='rencana'&&LN()==='kaos'&&GL().length>1?'<label class="ppl" for="tgr">Masuk ke workshop <small class="muted">(asal rencana: '+esc(gname(G.loc))+')</small></label><select id="tgr">'+GL().map(g=>'<option value="'+esc(g.id)+'"'+(g.id===wdDef()?' selected':'')+'>'+esc(g.name)+'</option>').join('')+'</select>':'')
+  +(G.st==='jahit'&&nxSt(G.st)==='finishing'&&pjAkun(G)&&LN()==='kaos'?'<p class="muted" style="margin:8px 0 0;font-size:12.5px">Masa uji coba: Jahit → Finishing kaos bisa lewat setor jahit di menu Kinerja, atau pindah manual di sini.</p>':'')
   +'<input id="nt" placeholder="'+(jk?'Alasan pindah manual (wajib)':'Catatan (opsional)')+'" aria-label="Catatan" style="margin-top:8px">'+rjBox('Reject')
   +(isMk(G.loc)?'<label class="ppl" for="tg2">Diterima dari makloon di workshop</label><select id="tg2">'+GL().map(g=>'<option value="'+esc(g.id)+'">'+esc(g.name)+'</option>').join('')+'</select>':'')
   +'<button class="btn wide go" style="'+scv(nx)+'" onclick="padv(\''+k+'\')">'+(jk?'Pindah manual ke Finishing':nx==='selesai'?'Selesai: masuk stok POS':'Pindahkan ke '+STL[nx])+'</button>'
@@ -1068,7 +1069,8 @@ const isKdw=l=>/kedawung/i.test(String(gname(l)||''));
 const isWno=l=>/wonodadi/i.test(String(gname(l)||''));
 /* v15 (9 Des 2026): Workshop Wonodadi, lini Jersey — pindah Cutting → Jahit wajib memilih penjahit.
    Pilihan berupa tombol, diambil dari AKUN pengguna kelompok Staf Jahit di Workshop Wonodadi (Pengaturan → Pengguna). */
-const pjAkun=G=>!isKdw(G.loc)&&isWno(G.loc)&&LN()!=='kaos';
+/* v25 (15 Des 2026): tombol "Dijahit oleh" berlaku juga di Produksi Kaos Wonodadi. Jahit → Finishing kaos tetap boleh setor jahit di Kinerja atau pindah manual (masa uji coba). */
+const pjAkun=G=>!isKdw(G.loc)&&isWno(G.loc);
 const needPj=G=>G.st==='cutting'&&nxSt(G.st)==='jahit'&&(isKdw(G.loc)||pjAkun(G));
 function akunPj(loc){const P=(S.jobs||[]).find(x=>x.id==='pcfg')||{},K=PJ(P.kel),UK=PJ(P.ukel)||{},UW=PJ(P.uws)||{},KL=Array.isArray(K)?K:[];
  return (USERS||[]).filter(u=>{if(!u||!u.on||u.r!=='staf')return false;const k=KL.find(x=>x&&x.id===UK[u.u]);if(!k||!/jahit/i.test(String(k.n||'')))return false;
@@ -1102,7 +1104,7 @@ async function pjhFetch(){const t=(typeof TOK!=='undefined'&&TOK)||(getCred()||{
 const kJ=k=>k.j===undefined||!!k.j,kP=k=>!!k.p;
 const needPt=G=>nxSt(G.st)==='cutting'&&G.st!=='cetak'&&isKdw(G.loc);
 /* v15: Wonodadi (lini Jersey) ikut aturan Kedawung — Jahit → Finishing lewat setor jahit di menu Kinerja yang disetujui supervisor */
-const jhKdw=G=>G.st==='jahit'&&nxSt(G.st)==='finishing'&&(isKdw(G.loc)||pjAkun(G));
+const jhKdw=G=>G.st==='jahit'&&nxSt(G.st)==='finishing'&&(isKdw(G.loc)||(pjAkun(G)&&LN()!=='kaos'));
 /* pindah manual Jahit → Finishing di Kedawung: Owner, Admin, atau akun berizin prod_jahit_manual */
 const manOk=()=>isAdm||can('prod_jahit_manual');
 function ptOpts(loc){const L=pjhList().l.filter(kP),w=L.filter(k=>k.gud===String(loc));return (w.length?w:L).map(k=>({v:'k:'+k.id,pj:k.nama,id:k.id,lab:k.nama}))}
