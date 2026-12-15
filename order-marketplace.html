@@ -44,6 +44,13 @@ main{padding:16px clamp(10px,2.2vw,28px) 40px;max-width:1400px;margin:0 auto}
 .tk .up{margin-top:auto;border:1px dashed rgba(212,255,63,.45);background:transparent;color:var(--acc);font:600 14px Barlow,sans-serif;padding:9px;border-radius:12px;cursor:pointer}
 .tk .up:hover{background:rgba(212,255,63,.08)}
 .tk.done{border-color:rgba(77,223,154,.35)}
+.tk .hk{font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}.tk .hk b{color:var(--text)}
+.tk .hk .st{font-weight:700;font-size:11px;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:7px;background:rgba(212,255,63,.12);color:var(--acc)}
+.tk .hk .st.tt{background:rgba(255,255,255,.08);color:var(--muted)}
+.tk .tb{display:flex;gap:6px}.tk .tb button{flex:1;border:1px solid var(--line);background:#1a1a1a;color:var(--text);font:600 13px Barlow,sans-serif;padding:7px 8px;border-radius:10px;cursor:pointer}
+.tk .tb button.tp{border-color:rgba(212,255,63,.45);color:var(--acc)}
+.tk .ke{font-size:12px;color:var(--mid)}
+.uhd{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px}.uhd .btn{padding:8px 13px;font-size:14px;border-color:rgba(212,255,63,.45);color:var(--acc)}
 /* ringkasan */
 .kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:14px}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;min-width:0}
@@ -111,18 +118,20 @@ td.n,th.n{text-align:right}tr.tot td{font-weight:700;border-top:1px solid var(--
   <div class="top">
     <h1>Order Marketplace</h1>
     <div class="chips" id="hari">
-      <button class="chip on" data-h="0">Hari ini</button>
-      <button class="chip" data-h="1">Kemarin</button>
+      <button class="chip" data-h="-1">Sebelumnya</button>
+      <button class="chip on" data-h="0">Kirim hari ini</button>
+      <button class="chip" data-h="1">Besok</button>
     </div>
-    <input class="inp" type="date" id="tgl" aria-label="Pilih tanggal">
+    <input class="inp" type="date" id="tgl" aria-label="Pilih hari kirim">
     <button class="ibtn" id="btnMuat" title="Muat ulang" aria-label="Muat ulang">↻</button>
   </div>
   <div class="sub0" id="sub0"></div>
   <div class="alert" id="alert" hidden></div>
 
   <section class="card" id="cardUnggah">
-    <h2>Unggah file "Perlu dikirim"</h2>
-    <div class="sub">Pilih toko, lalu pilih file export-nya. Unggahan ke-2 hanya menambah pesanan yang belum ada di unggahan ke-1.</div>
+    <div class="uhd"><div><h2>Unggah file "Perlu dikirim"</h2>
+    <div class="sub">Pilih toko, lalu pilih file export-nya. Setelah print resi terakhir, tekan <b>Tutup</b>: order yang dibuat sesudah order terakhir otomatis masuk hari kirim berikutnya. Minggu libur (masuk Senin).</div></div>
+    <button class="btn" id="btnTutupSemua" hidden>Tutup semua toko</button></div>
     <div class="tokos" id="tokos"></div>
     <input type="file" id="file" hidden accept=".xlsx,.xls,.csv">
   </section>
@@ -137,7 +146,7 @@ td.n,th.n{text-align:right}tr.tot td{font-weight:700;border-top:1px solid var(--
     </section>
     <section class="card">
       <h2>Per kurir</h2>
-      <div class="sub">Paket hari ini menurut jasa kirim.</div>
+      <div class="sub">Paket hari kirim ini menurut jasa kirim.</div>
       <div class="bars" id="kurir"></div>
     </section>
   </div>
@@ -171,6 +180,13 @@ td.n,th.n{text-align:right}tr.tot td{font-weight:700;border-top:1px solid var(--
   <div class="acts"><button class="btn" id="rkTidak">Jangan sembunyikan</button><button class="btn merah" id="rkYa">Ya, lanjutkan</button></div>
 </div></div>
 
+<div class="mod" id="modTutup" hidden><div class="box">
+  <button class="x" data-tutup aria-label="Tutup">✕</button>
+  <h3 id="tpJudul">Tutup hari kirim?</h3>
+  <p id="tpTeks"></p>
+  <div class="acts"><button class="btn" data-tutup>Batal</button><button class="btn" id="tpOk" style="background:var(--acc);border-color:var(--acc);color:var(--acc-t)">Tutup hari kirim</button></div>
+</div></div>
+
 <div class="mod" id="modBatal" hidden><div class="box">
   <button class="x" data-tutup aria-label="Tutup">✕</button>
   <h3>Batalkan unggahan?</h3>
@@ -200,8 +216,13 @@ const BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt
 const tglPanjang = k => { const [y, m, d] = k.split('-').map(Number); const t = new Date(y, m - 1, d); return HARI[t.getDay()] + ', ' + d + ' ' + BLN[m - 1] + ' ' + y; };
 const tglPendek = k => { const [y, m, d] = String(k).split('-').map(Number); return d ? d + ' ' + BLN[m - 1] : k; };
 const jam = s => String(s || '').slice(11, 16);
+/* hari kirim: Minggu libur -> Senin */
+const tglD = k => { const [y, m, d] = String(k).split('-').map(Number); return new Date(y, m - 1, d); };
+const hkGeser = (k, n) => { const d = tglD(k), st = n < 0 ? -1 : 1; for (let i = 0; i < Math.abs(n); i++) { do { d.setDate(d.getDate() + st); } while (d.getDay() === 0); } return ymd(d); };
+const hkLokal = () => { const d = new Date(); if (d.getDay() === 0) d.setDate(d.getDate() + 1); return ymd(d); };
+const wkt = (s, k) => !s ? '-' : String(s).slice(0, 10) === (k || TGL) ? jam(s) : tglPendek(String(s).slice(0, 10)) + ' ' + jam(s);
 
-let TOK = '', ME = null, TGL = ymd(new Date()), DATA = null, fToko = '', fJenis = '', q = '', batas = MAKS, tokoUp = -1, batalX = null;
+let TOK = '', ME = null, TGL = hkLokal(), tutupX = null, DATA = null, fToko = '', fJenis = '', q = '', batas = MAKS, tokoUp = -1, batalX = null;
 
 /* ---------- koneksi (pola sama dengan retur.html) ---------- */
 async function call(act, p) {
@@ -250,11 +271,11 @@ function pesanan(rows) { // gabung item menjadi pesanan (1 pesanan = 1 paket)
 
 function render() {
   if (!DATA) return;
-  const hariIni = TGL === (DATA.hariIni || ymd(new Date()));
-  document.querySelectorAll('#hari .chip').forEach(c => { const d = new Date(); d.setDate(d.getDate() - +c.dataset.h); c.classList.toggle('on', ymd(d) === TGL); });
+  const H0 = DATA.hariIni || hkLokal(), hariIni = TGL === H0;
+  document.querySelectorAll('#hari .chip').forEach(c => c.classList.toggle('on', hkGeser(H0, +c.dataset.h) === TGL));
   $('tgl').value = TGL;
-  $('sub0').textContent = tglPanjang(TGL) + (hariIni ? '' : ' · data tersimpan (unggah hanya untuk hari ini)');
-  $('cardUnggah').hidden = !hariIni;
+  $('sub0').textContent = 'Kirim ' + tglPanjang(TGL) + (hariIni ? '' : TGL > H0 ? ' · order yang dibuat sesudah toko ditutup hari ini' : ' · data tersimpan');
+  $('cardUnggah').hidden = TGL < H0;
 
   const P = pesanan(DATA.rows || []);
   const baru = P.filter(o => !o.sisa), sisa = P.filter(o => o.sisa);
@@ -291,15 +312,30 @@ function render() {
 function kpi(l, v, s, cls) { return '<div class="kpi ' + (cls || '') + '"><div class="l">' + l + '</div><div class="v">' + nf(v) + '</div><div class="s">' + s + '</div></div>'; }
 
 function renderToko() {
-  const U = (DATA && DATA.unggah) || [], bolehBatal = ['owner', 'admin'].includes(ME.role);
+  const U = (DATA && DATA.unggah) || [], S = (DATA && DATA.status) || [], H0 = DATA.hariIni || hkLokal(), adm = ['owner', 'admin'].includes(ME.role);
+  let bisaTutup = 0;
   $('tokos').innerHTML = TOKO.map(([t, pf], i) => {
-    const L = U.filter(u => u.toko === t).sort((a, b) => a.gel - b.gel);
+    const L = U.filter(u => u.toko === t).sort((a, b) => a.gel - b.gel), s = S.find(x => x.toko === t) || {};
     const gl = L.length ? L.map(u => '<div><b>Gel. ' + u.gel + '</b> ' + jam(u.waktu) + ' · ' + nf(u.baru) + ' baru' + (u.sisa ? ', ' + nf(u.sisa) + ' sisa' : '') +
-      (bolehBatal ? '<button class="x" title="Batalkan unggahan ini" aria-label="Batalkan unggahan Gel. ' + u.gel + ' ' + esc(t) + '" data-batal="' + i + '|' + u.gel + '">✕</button>' : '') + '</div>').join('')
+      (adm ? '<button class="x" title="Batalkan unggahan ini" aria-label="Batalkan unggahan Gel. ' + u.gel + ' ' + esc(t) + '" data-batal="' + i + '|' + u.gel + '">✕</button>' : '') + '</div>').join('')
       : '<div class="belum">Belum diunggah</div>';
-    return '<div class="tk' + (L.length ? ' done' : '') + '"><div class="nm"><i style="background:' + WARNA_TOKO[i] + '"></i>' + esc(t) + '</div><div class="gl">' + gl + '</div>' +
-      '<button class="up" data-up="' + i + '">⇪ Unggah ' + (L.length ? 'Gel. ' + (L[L.length - 1].gel + 1) : 'Gel. 1') + '</button></div>';
+    /* status hari kirim toko ini */
+    let hk = '', tb = '';
+    if (s.tutup) {
+      hk = '<span class="st tt">' + (s.tutup.cara === 'otomatis' ? 'Ditutup otomatis' : 'Ditutup') + '</span> order terakhir <b>' + esc(wkt(s.tutup.batas)) + '</b>';
+      if (adm && TGL === H0 && s.open === hkGeser(H0, 1)) tb = '<button data-buka="' + i + '" title="Buka lagi hari kirim ini (salah tekan)">Buka lagi</button>';
+    } else if (s.open === TGL) {
+      hk = '<span class="st">Terbuka</span>' + (s.akhir ? ' order terakhir <b>' + esc(wkt(s.akhir)) + '</b>' : '');
+      if (TGL === H0) { tb = '<button class="tp" data-tutupk="' + i + '">Tutup hari kirim</button>'; bisaTutup++; }
+    } else if (TGL > H0) hk = '<span class="st tt">Belum dibuka</span> Kirim ' + esc(tglPendek(H0)) + ' belum ditutup';
+    const ke = s.open && s.open !== TGL && TGL >= H0 ? '<div class="ke">Unggahan berikutnya masuk Kirim ' + esc(tglPendek(s.open)) + '</div>' : '';
+    const naik = s.open === TGL ? (L.length ? 'Gel. ' + (L[L.length - 1].gel + 1) : 'Gel. 1') : 'ke Kirim ' + tglPendek(s.open || TGL);
+    return '<div class="tk' + (L.length ? ' done' : '') + '"><div class="nm"><i style="background:' + WARNA_TOKO[i] + '"></i>' + esc(t) + '</div>' +
+      (hk ? '<div class="hk">' + hk + '</div>' : '') + '<div class="gl">' + gl + '</div>' + ke +
+      (tb ? '<div class="tb">' + tb + '</div>' : '') +
+      '<button class="up" data-up="' + i + '">⇪ Unggah ' + esc(naik) + '</button></div>';
   }).join('');
+  $('btnTutupSemua').hidden = bisaTutup < 2;
 }
 
 function renderList(P) {
@@ -366,7 +402,7 @@ function bacaFile(ws) {
         harga: sub ? Math.round(sub / q) : (C.unit ? uang(r[C.unit]) : 0), total: C.total ? uang(r[C.total]) : 0, note: C.note ? T(r[C.note]) : '', user: C.user ? T(r[C.user]) : '' }; });
     return { pf: 'TikTok', rk, rows: ok.map(r => {
       const resi = C.resi ? T(r[C.resi]) : '', sku = C.sku ? T(r[C.sku]) : '', nama = T(r[C.nama]);
-      return { pf: 'TikTok', no: T(r[C.no]), resi, kurir: kurirDari(C.kur ? r[C.kur] : '', resi), batas: C.bt ? tglTT(r[C.bt]) : '', sku, nama, var: C.vr ? T(r[C.vr]) : '', qty: Math.max(1, parseInt(T(r[C.qty])) || 1), jenis: jenisDari(sku, nama) };
+      return { pf: 'TikTok', dibuat: C.dibuat ? rkTgl(tglTT(r[C.dibuat])) : '', no: T(r[C.no]), resi, kurir: kurirDari(C.kur ? r[C.kur] : '', resi), batas: C.bt ? tglTT(r[C.bt]) : '', sku, nama, var: C.vr ? T(r[C.vr]) : '', qty: Math.max(1, parseInt(T(r[C.qty])) || 1), jenis: jenisDari(sku, nama) };
     }) };
   }
   const C = { no: H('No. Pesanan'), st: H('Status Pesanan'), resi: H('No. Resi'), kur: H('Opsi Pengiriman'), skuR: H('Nomor Referensi SKU'), skuI: H('SKU Induk'), nama: H('Nama Produk'), vr: H('Nama Variasi'), qty: H('Jumlah'), dl: H('Pesanan Harus Dikirimkan Sebelum'),
@@ -378,7 +414,7 @@ function bacaFile(ws) {
     .filter(r => r.no && !/batal/i.test(r.st)).map(r => { delete r.st; return r; });
   return { pf: 'Shopee', rk, rows: raw.map(r => {
     const resi = C.resi ? T(r[C.resi]) : '', sku = (C.skuR && T(r[C.skuR])) || (C.skuI && T(r[C.skuI])) || '', nama = T(r[C.nama]);
-    return { pf: 'Shopee', no: T(r[C.no]).replace(/\s+/g, '').toUpperCase(), st: C.st ? T(r[C.st]) : '', resi, kurir: kurirDari(C.kur ? r[C.kur] : '', resi), batas: C.dl ? T(r[C.dl]).slice(0, 16) : '', sku, nama, var: C.vr ? T(r[C.vr]) : '', qty: C.qty ? Math.max(1, parseInt(T(r[C.qty])) || 1) : 1, jenis: jenisDari(sku, nama) };
+    return { pf: 'Shopee', dibuat: C.dibuat ? rkTgl(T(r[C.dibuat])) : '', no: T(r[C.no]).replace(/\s+/g, '').toUpperCase(), st: C.st ? T(r[C.st]) : '', resi, kurir: kurirDari(C.kur ? r[C.kur] : '', resi), batas: C.dl ? T(r[C.dl]).slice(0, 16) : '', sku, nama, var: C.vr ? T(r[C.vr]) : '', qty: C.qty ? Math.max(1, parseInt(T(r[C.qty])) || 1) : 1, jenis: jenisDari(sku, nama) };
   }).filter(r => r.no && !/batal/i.test(r.st)).map(r => { delete r.st; return r; }) };
 }
 
@@ -396,10 +432,13 @@ async function unggah(f) {
     busy(1, 'Menyimpan pesanan ' + toko + '…');
     const r = await call('mpUpload', { toko, rows: P.rows });
     busy(0);
-    $('hsJudul').textContent = r.kosong ? toko + ' · tidak ada pesanan baru' : toko + ' · Gel. ' + r.gel;
-    $('hsSub').textContent = r.kosong ? 'Semua pesanan di file ini sudah tercatat hari ini, jadi tidak ada gelombang baru.' : 'Unggahan tersimpan.';
-    $('hsRes').innerHTML = '<span>Pesanan di file</span><b>' + nf(r.orderFile) + '</b><span>Pesanan baru</span><b>' + nf(r.baru) + '</b>' +
-      '<span>Sisa hari sebelumnya</span><b' + (r.sisa ? ' style="color:var(--bad)"' : '') + '>' + nf(r.sisa) + '</b><span>Sudah ada (dilewati)</span><b>' + nf(r.lewat) + '</b>';
+    const hkT = r.hk ? 'Kirim ' + tglPendek(r.hk) : '';
+    $('hsJudul').textContent = r.kosong ? toko + ' · tidak ada pesanan baru' : toko + ' · ' + hkT + ' · Gel. ' + r.gel;
+    $('hsSub').textContent = r.kosong ? 'Semua pesanan di file ini sudah tercatat, jadi tidak ada gelombang baru.' : 'Unggahan tersimpan' + (r.hk && r.hk !== (DATA && DATA.hariIni) ? ' ke ' + hkT + ' (hari kirim ini sudah ditutup).' : '.');
+    const sus = (r.hari || []).filter(x => x.hk !== r.hk);
+    $('hsRes').innerHTML = '<span>Pesanan di file</span><b>' + nf(r.orderFile) + '</b><span>Pesanan baru' + (hkT ? ' (' + hkT + ')' : '') + '</span><b>' + nf(r.baru) + '</b>' +
+      sus.map(x => '<span>Susulan Kirim ' + esc(tglPendek(x.hk)) + '</span><b>' + nf(x.baru) + '</b>').join('') +
+      '<span>Sisa hari kirim sebelumnya</span><b' + (r.sisa ? ' style="color:var(--bad)"' : '') + '>' + nf(r.sisa) + '</b><span>Sudah ada (dilewati)</span><b>' + nf(r.lewat) + '</b>';
     $('hsRk').innerHTML = '';
     $('modHasil').hidden = false;
     rkUlang = { toko, pf: P.pf, rows: P.rk || [], fname: f.name };
@@ -531,6 +570,18 @@ document.addEventListener('click', e => {
   const t = e.target;
   if (t.closest('[data-tutup]')) { t.closest('.mod').hidden = true; return; }
   const up = t.closest('[data-up]'); if (up) { tokoUp = +up.dataset.up; $('file').click(); return; }
+  const tk = t.closest('[data-tutupk]'), ts = t.closest('#btnTutupSemua');
+  if (tk || ts) {
+    const i = tk ? +tk.dataset.tutupk : -1, s = i >= 0 ? (DATA.status || []).find(x => x.toko === TOKO[i][0]) || {} : null;
+    tutupX = i >= 0 ? { toko: TOKO[i][0] } : { semua: 1 };
+    $('tpJudul').textContent = i >= 0 ? 'Tutup Kirim ' + tglPendek(TGL) + ' · ' + TOKO[i][0] + '?' : 'Tutup Kirim ' + tglPendek(TGL) + ' semua toko?';
+    $('tpTeks').innerHTML = (i >= 0 ? 'Batasnya order terakhir <b>' + esc(s.akhir ? wkt(s.akhir) : 'sekarang') + '</b>. ' : 'Batas tiap toko = order terakhir di unggahan toko itu. ') +
+      'Tekan setelah print resi terakhir. Order yang dibuat sesudahnya masuk <b>Kirim ' + esc(tglPendek(hkGeser(TGL, 1))) + '</b>.';
+    $('modTutup').hidden = false; return;
+  }
+  const bk = t.closest('[data-buka]');
+  if (bk) { const toko = TOKO[+bk.dataset.buka][0]; busy(1, 'Membuka lagi hari kirim…');
+    call('mpBuka', { toko }).then(() => { toast(toko + ' dibuka lagi'); return muat(); }, e => { busy(0); toast(pesanError(e), 1); }); return; }
   const bt = t.closest('[data-batal]');
   if (bt) { const [i, g] = bt.dataset.batal.split('|').map(Number); batalX = { toko: TOKO[i][0], gel: g, tgl: TGL };
     $('btTeks').innerHTML = 'Semua pesanan dari unggahan <b>' + esc(batalX.toko) + ' Gel. ' + g + '</b> akan dihapus. Pakai ini bila salah pilih toko atau salah file, lalu unggah ulang.'; $('modBatal').hidden = false; return; }
@@ -539,13 +590,19 @@ document.addEventListener('click', e => {
   const sl = t.closest('[data-salin]'); if (sl) { const v = sl.dataset.salin; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => toast(v + ' disalin'), () => toast(v)); }
 });
 $('file').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f && tokoUp >= 0) unggah(f); });
+$('tpOk').addEventListener('click', async () => {
+  if (!tutupX) return; $('modTutup').hidden = true;
+  busy(1, 'Menutup hari kirim…');
+  try { const r = await call('mpTutup', tutupX); const n = (r.hasil || []).filter(x => !x.sudah).length; toast(n ? 'Kirim ' + tglPendek(r.hk) + ' ditutup · ' + n + ' toko' : 'Sudah ditutup sebelumnya'); await muat(); }
+  catch (e) { busy(0); toast(pesanError(e), 1); }
+});
 $('btOk').addEventListener('click', async () => {
   if (!batalX) return; $('modBatal').hidden = true;
   busy(1, 'Membatalkan unggahan…');
   try { const r = await call('mpBatal', batalX); toast('Unggahan dibatalkan · ' + nf(r.hapus) + ' baris dihapus'); await muat(); }
   catch (e) { busy(0); toast(pesanError(e), 1); }
 });
-$('hari').addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c) return; const d = new Date(); d.setDate(d.getDate() - +c.dataset.h); TGL = ymd(d); bukaTgl(); });
+$('hari').addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c) return; TGL = hkGeser((DATA && DATA.hariIni) || hkLokal(), +c.dataset.h); bukaTgl(); });
 $('tgl').addEventListener('change', () => { if ($('tgl').value) { TGL = $('tgl').value; bukaTgl(); } });
 $('btnMuat').addEventListener('click', muat);
 $('more').addEventListener('click', () => { batas += MAKS; renderList(); });
