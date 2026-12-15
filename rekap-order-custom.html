@@ -909,6 +909,28 @@ html,body{max-width:100%;overflow-x:clip}
 .palm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .pord{display:flex;gap:6px;flex-wrap:wrap}
 .pord .tg{cursor:pointer;font:500 12px Barlow,sans-serif}
+.mplrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:6px}
+.mpl{height:34px;max-width:320px;border-radius:10px}
+.mplag{display:inline-flex;align-items:center;gap:6px}
+.pllist{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:12px;padding:6px 0}
+@media(max-width:520px){.pllist{grid-template-columns:minmax(0,1fr)}}
+.plcard{gap:8px}
+.plh{display:flex;align-items:center;gap:8px}.plh h3{margin:0;flex:1;font-size:16px}
+.pltab{width:100%;border-collapse:collapse;font-size:13px}
+.pltab th{background:#1a1a1a;color:#fff;text-align:left;padding:7px 8px;font-size:11px;text-transform:uppercase;letter-spacing:.3px}
+.pltab td{padding:7px 8px;border-bottom:1px solid var(--line)}
+.pltab .r{text-align:right}
+.pled{margin:6px 0 12px}
+.plg{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.pled label{display:flex;flex-direction:column;gap:4px}
+.pled input,.pled select{height:36px;box-sizing:border-box;width:100%}
+.plsc{overflow-x:auto}
+.pledt th{background:none;color:var(--muted);text-transform:none;font-size:12px;vertical-align:bottom;padding:4px}
+.pledt td{padding:4px;border:0}
+.pledt td:first-child{min-width:150px}.pledt td input.r{text-align:right;min-width:80px}
+.plmin{display:flex;align-items:center;gap:4px;margin-top:4px;white-space:nowrap}.plmin input{width:52px!important;height:30px!important}
+.plbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.plag{flex-direction:row!important;align-items:center;margin-left:auto}.plag input{width:auto!important;height:auto!important}
 #notaPrint{display:none}
 @media print{
  @page{size:A4;margin:0}
@@ -1003,7 +1025,7 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
    POSITIF — REKAP ORDER CUSTOM
    Database: Google Sheet + Apps Script (lihat Code.gs & PANDUAN)
    ===================================================================== */
-const APP_VER = '1.5';
+const APP_VER = '1.6';
 const API_URL_DEFAULT = 'https://script.google.com/macros/s/AKfycbzws96uZeH4gZ0XMW7jI2spZsQdia7xSQ5Y5AmmyslZ3MKivzJIFUODB1DZSWsz7gvx/exec'; // URL Web App Apps Script (…/exec)
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -1030,13 +1052,14 @@ const isWAo = o => !!o && (o.toko === 'WA/Offline' || o.sumber === 'WA' || o.pla
 const diambil = o => !!o && (o.status === 'AMBIL' || (isWAo(o) && o.serah !== 'KIRIM'));
 const alurOf = o => diambil(o) ? ALUR_AMBIL : ALUR;
 const PERAN = { OWNER: 'Owner', KEDAWUNG: 'Admin Kedawung', WONODADI: 'Admin Wonodadi' };
-const BAHAN = ['VINYL', 'BONTAK', 'SATIN', 'MESH', 'BANNER', 'TOPI', 'JORAN', 'LAIN'];
+const BAHAN = ['VINYL', 'BONTAK', 'SATIN', 'TC', 'MESH', 'BANNER', 'TOPI', 'JORAN', 'LAIN'];
 const POTONG = { KOTAK: 'Kotak', KISSCUT: 'KissCut', DIECUT: 'DieCut' };
 const PRINTABLE = ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'gif'];
 const SEMUA = ['OWNER', 'KEDAWUNG', 'WONODADI'];
 const VIEWS = [
   { id: 'produksi', l: 'Produksi', s: 'Produksi', i: 'board', r: SEMUA },
   { id: 'pelanggan', l: 'Pelanggan order manual', s: 'Pelanggan', i: 'user', r: SEMUA },
+  { id: 'pricelist', l: 'Pricelist non-kaos', s: 'Pricelist', i: 'sell', r: SEMUA },
   { id: 'laporan', l: 'Laporan', s: 'Laporan', i: 'chart', r: SEMUA },
   { id: 'atur', l: 'Pengaturan', s: 'Atur', i: 'gear', r: SEMUA }
 ];
@@ -1051,7 +1074,11 @@ const DEF_CFG = {
   hapusHari: 30,
   hargaTelasih: {},
   posUrl: '',
-  intervalSync: 30
+  intervalSync: 30,
+  pricelist: [
+    { id: 'uu-tc', nama: 'Umbul-umbul', jenis: 'TC', bahan: 'TC', satuan: 'pcs', cat: 'Ukuran = ukuran kain dan jumlah potongan.', kolom: [{ l: '1-5 pcs', min: 1 }, { l: '6+ pcs', min: 6 }], agen: false, rows: [{ u: '90x400 jadi 2', h: [67500, 62500], a: 0 },{ u: '90x500 jadi 2', h: [82000, 75500], a: 0 },{ u: '120x400 jadi 2', h: [86500, 79500], a: 0 },{ u: '120x500 jadi 2', h: [105000, 97000], a: 0 },{ u: '150x400 jadi 2', h: [105000, 97000], a: 0 },{ u: '150x500 jadi 2', h: [128500, 118500], a: 0 },{ u: '150x400 jadi 3', h: [74000, 68000], a: 0 },{ u: '150x500 jadi 3', h: [89500, 82500], a: 0 },{ u: '180x400 jadi 3', h: [86500, 79500], a: 0 },{ u: '180x500 jadi 3', h: [105000, 97000], a: 0 },{ u: '180x400 jadi 4', h: [67500, 62500], a: 0 },{ u: '180x500 jadi 4', h: [82000, 75500], a: 0 }] },
+    { id: 'uu-satin', nama: 'Umbul-umbul', jenis: 'Satin', bahan: 'SATIN', satuan: 'pcs', cat: 'Ukuran = ukuran kain dan jumlah potongan.', kolom: [{ l: '1-5 pcs', min: 1 }, { l: '6+ pcs', min: 6 }], agen: false, rows: [{ u: '90x400 jadi 2', h: [146500, 135000], a: 0 },{ u: '90x500 jadi 2', h: [180000, 166000], a: 0 },{ u: '120x400 jadi 2', h: [191500, 176000], a: 0 },{ u: '120x500 jadi 2', h: [236500, 217500], a: 0 },{ u: '150x400 jadi 2', h: [236500, 217500], a: 0 },{ u: '150x500 jadi 2', h: [292500, 269500], a: 0 },{ u: '150x400 jadi 3', h: [161500, 148500], a: 0 },{ u: '150x500 jadi 3', h: [199000, 183000], a: 0 },{ u: '180x400 jadi 3', h: [191500, 176000], a: 0 },{ u: '180x500 jadi 3', h: [236500, 217500], a: 0 },{ u: '180x400 jadi 4', h: [146500, 135000], a: 0 },{ u: '180x500 jadi 4', h: [180000, 166000], a: 0 }] }
+  ]
 };
 
 /* ---------- tanggal & angka ---------- */
@@ -1741,6 +1768,140 @@ VW.pelanggan = {
       : `<div class="mempty">${q ? 'Tidak ada pelanggan yang cocok dengan pencarian.' : 'Belum ada pelanggan. Pelanggan tercatat otomatis setiap ada order manual.'}</div>`;
   }
 };
+/* =====================================================================
+   PRICELIST non-kaos (umbul-umbul, stiker, topi, bendera, banner, dll)
+   disimpan di pengaturan (ST.cfg.pricelist) · harga per kolom jumlah + harga agen opsional
+   ===================================================================== */
+let PLW = null; // salinan produk yang sedang diubah
+const plList = () => (Array.isArray(ST.cfg.pricelist) ? ST.cfg.pricelist : []).filter(p => p && p.id);
+const plBaru = () => ({ id: 'pl' + Date.now().toString(36), nama: '', jenis: '', bahan: 'LAIN', satuan: 'pcs', cat: '', kolom: [{ l: '1-5 pcs', min: 1 }, { l: '6+ pcs', min: 6 }], agen: false, rows: [{ u: '', h: [0, 0], a: 0 }] });
+const plJudul = p => (p.nama || '(tanpa nama)') + (p.jenis ? ' · ' + p.jenis : '');
+/* 67500 → 67,5rb · 62000 → 62rb */
+const rb = n => { n = Math.round(+n || 0); if (!n) return '—'; return n >= 1000 && n % 100 === 0 ? (n / 1000).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + 'rb' : rp(n); };
+/* terima 67500, 67.500, 67,5rb, 67.5rb, 67k */
+const plAngka = v => { const t = String(v ?? '').trim().toLowerCase().replace(/\s/g, ''); if (!t) return 0; const m = t.match(/^([\d.,]+)(rb|k|ribu)$/); if (m) { const x = /^\d+\.\d{1,2}$/.test(m[1]) ? m[1] : m[1].replace(/\./g, '').replace(',', '.'); return Math.round(parseFloat(x) * 1000) || 0; } return num(t); };
+const plUrut = p => p.kolom.map((k, i) => ({ ...k, i })).sort((a, b) => (+a.min || 0) - (+b.min || 0));
+function plTabelHTML(p) {
+  const ag = p.agen;
+  return `<table class="pltab"><thead><tr><th>Ukuran</th>${p.kolom.map(k => `<th class="r">${esc(k.l || '')}</th>`).join('')}${ag ? '<th class="r">Agen</th>' : ''}</tr></thead>
+    <tbody>${p.rows.map(r => `<tr><td>${esc(r.u)}</td>${p.kolom.map((k, i) => `<td class="r">${rb(r.h[i])}</td>`).join('')}${ag ? `<td class="r">${rb(r.a)}</td>` : ''}</tr>`).join('')}</tbody></table>`;
+}
+function plEditHTML(p) {
+  const o = isOwner();
+  return `<div class="pcard plcard pled">
+    <div class="plg"><label>Nama produk<input id="plNama" value="${esc(p.nama)}" placeholder="mis. Umbul-umbul"></label>
+      <label>Jenis / bahan kain<input id="plJenis" value="${esc(p.jenis)}" placeholder="mis. TC"></label>
+      <label>Bahan di order<select id="plBahan">${BAHAN.map(b => `<option ${b === p.bahan ? 'selected' : ''}>${b}</option>`).join('')}</select></label>
+      <label>Satuan<input id="plSat" value="${esc(p.satuan)}" placeholder="pcs / stel / lembar / meter"></label></div>
+    <label class="sm">Catatan di bawah tabel<input id="plCat" value="${esc(p.cat)}" placeholder="mis. Harga grosir mulai 6 pcs"></label>
+    <div class="sm muted">Kolom harga: tulis nama kolom dan mulai jumlah berapa harga itu berlaku. Harga boleh ditulis 67500 atau 67,5rb.</div>
+    <div class="plsc"><table class="pltab pledt"><thead><tr><th>Ukuran</th>
+      ${p.kolom.map((k, i) => `<th><input data-k="l" data-i="${i}" value="${esc(k.l)}" placeholder="nama kolom"><span class="plmin">mulai <input data-k="min" data-i="${i}" inputmode="numeric" value="${esc(k.min || '')}"> ${esc(p.satuan || 'pcs')}</span></th>`).join('')}
+      ${p.agen ? '<th>Agen</th>' : ''}<th></th></tr></thead>
+      <tbody>${p.rows.map((r, j) => `<tr><td><input data-r="u" data-j="${j}" value="${esc(r.u)}" placeholder="mis. 90x400 jadi 2"></td>
+        ${p.kolom.map((k, i) => `<td><input class="r" data-r="h" data-j="${j}" data-i="${i}" inputmode="decimal" value="${r.h[i] ? r.h[i] : ''}" placeholder="0"></td>`).join('')}
+        ${p.agen ? `<td><input class="r" data-r="a" data-j="${j}" inputmode="decimal" value="${r.a ? r.a : ''}" placeholder="0"></td>` : ''}
+        <td><button class="x" data-act="plrowdel" data-i="${j}" title="Hapus baris"><span class=mi>close</span></button></td></tr>`).join('')}</tbody></table></div>
+    <div class="plbar"><button class="lnk0" data-act="plrow">+ Tambah baris</button>
+      <span class="muted sm">Kolom harga</span><button class="btn sec sm" data-act="plkol" data-v="-" ${p.kolom.length < 2 ? 'disabled' : ''}>−</button><button class="btn sec sm" data-act="plkol" data-v="+" ${p.kolom.length > 3 ? 'disabled' : ''}>+</button>
+      <label class="sm plag"><input type="checkbox" id="plAgen" ${p.agen ? 'checked' : ''}> Ada harga agen</label></div>
+    <div class="ed-ft">${o && plList().some(x => x.id === p.id) ? '<button class="lnkred" data-act="plhapus">Hapus produk ini</button>' : '<span></span>'}
+      <div class="mbtn"><button class="btn sec" data-act="plbatal">Batal</button><button class="btn" data-act="plsimpan">${ic('check')}Simpan</button></div></div></div>`;
+}
+/* baca isian form ke PLW */
+function plBaca() {
+  if (!PLW || !$('.pled')) return;
+  const v = id => ($(id)?.value || '').trim();
+  PLW.nama = v('#plNama'); PLW.jenis = v('#plJenis'); PLW.bahan = v('#plBahan') || 'LAIN'; PLW.satuan = v('#plSat') || 'pcs'; PLW.cat = v('#plCat');
+  const ag = !!$('#plAgen')?.checked;
+  $$('.pled [data-k]').forEach(el => { const k = PLW.kolom[+el.dataset.i]; if (k) k[el.dataset.k] = el.dataset.k === 'min' ? num(el.value) : el.value.trim(); });
+  $$('.pled [data-r]').forEach(el => { const r = PLW.rows[+el.dataset.j]; if (!r) return; if (el.dataset.r === 'u') r.u = el.value.trim(); else if (el.dataset.r === 'a') r.a = plAngka(el.value); else r.h[+el.dataset.i] = plAngka(el.value); });
+  PLW.agen = ag;
+}
+async function plSimpan() {
+  if (!isOwner()) return toast('Hanya Owner yang bisa mengubah pricelist', 1);
+  plBaca();
+  if (!PLW.nama) return toast('Nama produk belum diisi', 1);
+  PLW.rows = PLW.rows.filter(r => r.u || r.h.some(Boolean) || r.a);
+  if (!PLW.rows.length) return toast('Isi minimal 1 baris ukuran', 1);
+  PLW.kolom.forEach((k, i) => { if (!k.l) k.l = i ? 'Harga ' + (i + 1) : 'Harga'; if (!k.min) k.min = i ? 0 : 1; });
+  const l = plList().slice(), i = l.findIndex(p => p.id === PLW.id);
+  if (i >= 0) l[i] = PLW; else l.push(PLW);
+  await plKirim(l, 'Pricelist tersimpan');
+}
+async function plHapus() {
+  if (!isOwner() || !PLW) return;
+  if (!await dlg({ title: 'Hapus produk dari pricelist?', msg: plJudul(PLW) + ' akan dihapus dari pricelist. Order yang sudah ada tidak berubah.', ok: 'Hapus', danger: true })) return;
+  await plKirim(plList().filter(p => p.id !== PLW.id), 'Produk dihapus dari pricelist');
+}
+async function plKirim(pricelist, pesan) {
+  try { const j = await api('saveConfig', { config: { pricelist } }); ST.cfg = { ...DEF_CFG, ...j.config }; if (!Array.isArray(j.config?.pricelist)) throw new Error('Server belum menyimpan pricelist. Cek Code.gs bagian saveConfig.'); ST.plEdit = null; PLW = null; toast(pesan); VW.pricelist.body(); }
+  catch (e) { toast(e.message, 1); }
+}
+function plCetak() {
+  const l = plList(); if (!l.length) return toast('Pricelist masih kosong', 1);
+  const w = window.open('', '_blank'); if (!w) return toast('Izinkan pop-up untuk mencetak', 1);
+  const tgl = fDL(), nota = notaCfg(), logo = new URL('logo-positif.png', location.href).href;
+  w.document.write(`<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Pricelist ${esc(tgl)}</title><style>
+    body{font-family:Arial,Helvetica,sans-serif;color:#111;margin:28px}h1{margin:0;font-size:28px;letter-spacing:3px}.hd{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #111;padding-bottom:12px;margin-bottom:18px}
+    .g{display:grid;grid-template-columns:1fr 1fr;gap:22px}.p{break-inside:avoid}h2{font-size:16px;margin:0 0 8px}h2 span{font-weight:400;color:#666}
+    table{width:100%;border-collapse:collapse;font-size:13px}th{background:#1a1a1a;color:#fff;text-align:left;padding:7px 8px;font-size:11px;text-transform:uppercase}td{padding:7px 8px;border-bottom:1px solid #ddd}.r{text-align:right}.c{font-size:11px;color:#555;margin-top:6px}.s{font-size:12px;color:#444}
+    @media print{body{margin:10mm}}</style></head><body>
+    <div class="hd"><div><img src="${esc(logo)}" alt="Positif" style="height:56px"><div class="s">${esc(nota.kontak || '')}${nota.kontak && nota.sosmed ? ' · ' : ''}${esc(nota.sosmed || '')}</div><div class="s">${esc(String(nota.alamat || '').replace(/\s*\n\s*/g, ' · '))}</div></div>
+    <div style="text-align:right"><h1>PRICELIST</h1><div class="s">Berlaku mulai ${esc(tgl)}</div><div class="s">Harga dalam Rupiah</div></div></div>
+    <div class="g">${l.map(p => `<div class="p"><h2>${esc(p.nama)}${p.jenis ? ` <span>· ${esc(p.jenis)}</span>` : ''}</h2>${plTabelHTML(p).replace('class="pltab"', '')}${p.cat ? `<div class="c">${esc(p.cat)}</div>` : ''}</div>`).join('')}</div>
+    <script>setTimeout(function(){print()},300)<\/script></body></html>`);
+  w.document.close();
+}
+VW.pricelist = {
+  live: false,
+  mount() {
+    return `<div class="tbar"><span class="muted sm" style="flex:1">Harga produk selain kaos. Saat membuat order manual, pilih dari pricelist dan harga satuan terisi sendiri.</span>
+      <button class="btn sec" data-act="plcetak">${ic('printer')}Cetak / PDF</button>${isOwner() ? `<button class="btn" data-act="pltambah">${ic('plus')}Tambah produk</button>` : ''}</div>
+      <div id="plbody"></div>`;
+  },
+  body() {
+    if (!$('#plbody')) return;
+    const l = plList(), o = isOwner();
+    const baru = PLW && ST.plEdit && !l.some(p => p.id === ST.plEdit);
+    $('#plbody').innerHTML = (baru ? plEditHTML(PLW) : '') + (l.length ? `<div class="pllist">${l.map(p => ST.plEdit === p.id && PLW ? plEditHTML(PLW) : `<div class="pcard plcard">
+        <div class="plh"><h3>${esc(p.nama)}${p.jenis ? ` <span class="muted">· ${esc(p.jenis)}</span>` : ''}</h3><span class="tg">${esc(p.bahan)}</span>${o ? `<button class="btn sec sm" data-act="pledit" data-id="${esc(p.id)}">${ic('edit')}Ubah</button>` : ''}</div>
+        ${plTabelHTML(p)}${p.cat ? `<div class="muted sm">${esc(p.cat)}</div>` : ''}</div>`).join('')}</div>`
+      : (baru ? '' : '<div class="mempty">Pricelist masih kosong. Tekan Tambah produk untuk mulai.</div>'));
+    if ($('#plAgen')) $('#plAgen').onchange = () => { plBaca(); VW.pricelist.body(); };
+  }
+};
+/* ---------- pricelist di form order manual ---------- */
+function plPickHTML() {
+  const l = plList().filter(p => p.rows.length); if (!l.length) return '';
+  return `<select id="mPl" class="mpl" title="Tambah item dari pricelist"><option value="">+ Dari pricelist…</option>${l.map(p => `<optgroup label="${esc(plJudul(p))}">${p.rows.map((r, i) => `<option value="${esc(p.id)}|${i}">${esc(r.u)} · ${rb(r.h[0])}</option>`).join('')}</optgroup>`).join('')}</select>
+    ${l.some(p => p.agen) ? '<label class="sm mplag"><input type="checkbox" id="mAgen"> Harga agen</label>' : ''}`;
+}
+function plKeOrder(v) {
+  const [id, i] = v.split('|'), p = plList().find(x => x.id === id), r = p && p.rows[+i]; if (!r) return;
+  let row = $$('#mItems .mrow').find(d => !d.dataset.pl && !['ukuran', 'variasi', 'harga'].some(k => ($(`[data-m="${k}"]`, d)?.value || '').trim()));
+  if (!row) { addManualItem(); row = $$('#mItems .mrow').pop(); }
+  const bs = $('[data-m="bahan"]', row), bl = $('[data-m="bahanLain"]', row);
+  if ([...bs.options].some(o => o.value === p.bahan || o.textContent === p.bahan)) { bs.value = p.bahan; bl.hidden = true; } else { bs.value = '__LAIN'; bl.hidden = false; bl.value = p.bahan; }
+  $('[data-m="ukuran"]', row).value = r.u;
+  $('[data-m="variasi"]', row).value = plJudul(p).replace(' · ', ' ');
+  row.dataset.pl = v; delete row.dataset.hm;
+  hitungManual(); simpanDrafNanti();
+  $('[data-m="jumlah"]', row).select();
+}
+/* isi harga satuan sesuai kolom jumlah (total jumlah 1 produk di order ini) */
+function plHargaOtomatis() {
+  const rows = $$('#mItems .mrow').filter(d => d.dataset.pl); if (!rows.length) return;
+  const agen = !!$('#mAgen')?.checked, tot = {};
+  rows.forEach(d => { const id = d.dataset.pl.split('|')[0]; tot[id] = (tot[id] || 0) + (num($('[data-m="jumlah"]', d).value) || 0); });
+  rows.forEach(d => {
+    if (d.dataset.hm) return;
+    const [id, i] = d.dataset.pl.split('|'), p = plList().find(x => x.id === id), r = p && p.rows[+i]; if (!r) return;
+    let k = plUrut(p)[0]?.i || 0; plUrut(p).forEach(c => { if ((tot[id] || 0) >= (+c.min || 0)) k = c.i; });
+    const h = agen && p.agen && r.a ? r.a : (r.h[k] || r.h[0] || 0);
+    const el = $('[data-m="harga"]', d); if (h && String(el.value) !== String(h)) el.value = h;
+  });
+}
 function orderLagi(k) {
   const p = PEL.get(k) || (daftarPelanggan(), PEL.get(k)); if (!p) return toast('Data pelanggan tidak ditemukan', 1);
   isiPelanggan(p);
@@ -2247,7 +2408,7 @@ function manualForm(mode) {
     ${wa ? `<div class="mex mk1"><div class="kbox">${mKirimHTML()}</div></div>` : ''}
     <div class="sec"><h3>Item</h3>
       <div class="mhead"><span>Bahan</span><span>Potong</span><span>Ukuran</span><span>Keterangan / variasi</span><span>Jumlah</span><span>Harga satuan</span><span class="r">Subtotal</span><span></span></div>
-      <div id="mItems"></div><button class="lnk0" data-act="mitem" style="margin-top:6px">+ Tambah item</button></div>
+      <div id="mItems"></div><div class="mplrow"><button class="lnk0" data-act="mitem">+ Tambah item</button>${plPickHTML()}</div></div>
     <div class="mpay" id="mPay"></div>
     <div class="ed-ft"><span></span><div class="mbtn"><button class="btn sec" data-act="close">Batal</button>
       ${wa ? `<button class="btn sec" data-act="msave" data-nota="1">${ic('nota')}Simpan &amp; cetak nota</button>` : ''}
@@ -2282,6 +2443,7 @@ function addManualItem() {
 /* hitung subtotal per item, total, DP minimal 60%, sisa bayar */
 function hitungManual() {
   if (!$('#mItems')) return;
+  plHargaOtomatis();
   let sub = 0;
   $$('#mItems .mrow').forEach(r => { const q = num($('[data-m="jumlah"]', r).value) || 0, h = num($('[data-m="harga"]', r).value); sub += q * h; $('[data-m="sub"]', r).textContent = rp(q * h); });
   const box = $('#mPay'); if (!box) return;
@@ -2308,10 +2470,14 @@ document.addEventListener('input', e => {
   simpanDrafNanti();
   if (t.id === 'mTgl') { if (!MAN.dlManual) $('#mDl').value = plus3(t.value); if ($('#mNoWa')) $('#mNoWa').textContent = noWaBaru(t.value); }
   if (t.id === 'mDl') MAN.dlManual = true;
+  if (t.dataset.m === 'harga') { const r = t.closest('.mrow'); if (r && r.dataset.pl) r.dataset.hm = '1'; }
   hitungManual();
 });
 document.addEventListener('change', e => {
-  const t = e.target; if (!t.closest || !t.closest('.mform') || t.dataset.m !== 'bahan') return;
+  const t = e.target; if (!t.closest || !t.closest('.mform')) return;
+  if (t.id === 'mPl') { if (t.value) plKeOrder(t.value); t.value = ''; return; }
+  if (t.id === 'mAgen') { $$('#mItems .mrow').forEach(r => delete r.dataset.hm); hitungManual(); return; }
+  if (t.dataset.m !== 'bahan') return;
   const l = $('[data-m="bahanLain"]', t.closest('.mrow')); l.hidden = t.value !== '__LAIN'; if (!l.hidden) l.focus();
 });
 async function simpanManual(cetak) {
@@ -3006,6 +3172,16 @@ const ACT = {
   manual: b => manualForm(b.dataset.v || (ST.f.src === 'MAN' ? 'WA' : 'MP')),
   mmode: b => manualForm(b.dataset.v),
   orderlagi: b => orderLagi(b.dataset.k),
+  pledit: b => { if (!isOwner()) return; PLW = JSON.parse(JSON.stringify(plList().find(p => p.id === b.dataset.id) || plBaru())); ST.plEdit = PLW.id; VW.pricelist.body(); },
+  pltambah: () => { if (!isOwner()) return; PLW = plBaru(); ST.plEdit = PLW.id; VW.pricelist.body(); setTimeout(() => $('#plNama')?.focus(), 30); },
+  plbatal: () => { ST.plEdit = null; PLW = null; VW.pricelist.body(); },
+  plsimpan: () => plSimpan(),
+  plhapus: () => plHapus(),
+  plrow: () => { plBaca(); PLW.rows.push({ u: '', h: PLW.kolom.map(() => 0), a: 0 }); VW.pricelist.body(); const l = $$('.pled [data-r="u"]').pop(); l && l.focus(); },
+  plrowdel: b => { plBaca(); PLW.rows.splice(+b.dataset.i, 1); VW.pricelist.body(); },
+  plkol: b => { plBaca(); if (b.dataset.v === '+' && PLW.kolom.length < 4) { PLW.kolom.push({ l: '', min: 0 }); PLW.rows.forEach(r => r.h.push(0)); } else if (b.dataset.v === '-' && PLW.kolom.length > 1) { PLW.kolom.pop(); PLW.rows.forEach(r => r.h.pop()); } VW.pricelist.body(); },
+  plcetak: () => plCetak(),
+  plorder: () => { manualForm('WA'); },
   mitem: () => addManualItem(),
   mdel: b => { if ($$('#mItems .mrow').length > 1) { b.closest('.mrow').remove(); hitungManual(); } },
   msave: b => simpanManual(!!b.dataset.nota),
