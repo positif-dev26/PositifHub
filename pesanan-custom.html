@@ -2061,7 +2061,7 @@ function editorView() {
   ${pfhS((isNew ? 'Pesanan baru' : esc(o.no)) + `<span class="hsz" id="hdrSz">${szChips(o)}</span>`, (isNew ? '' : esc(o.pelanggan.nama || '') + (o.tglOrder ? ' · ' + esc(fmtPendek(o.tglOrder)) : '') + ' · ') + '<span id="sumBar"></span>',
     ibc('backList', 'back', 'Kembali') + (isNew ? `<label class="f" style="min-width:150px"><span>Status</span><select data-b="status">${opts(STATUS, o.status)}</select></label>` : '') +
     ibc('preview', 'file', 'Faktur', 'data-d="faktur"') + ibc('preview', 'clipboard', 'PO', 'data-d="po"') + ibc('preview', 'archive', 'Arsip', 'data-d="arsip"') + (posHub() ? ibc('ddWa', 'wa', 'WA') : '') +
-    (isNew ? '' : ibc('reorder', 'copy', 'Ulang') + ibc('delOrder', 'trash', 'Hapus', '', 'danger')) + ibc('saveOrder', 'save', 'Simpan', 'data-sv="1"', isNew || S.editDirty ? 'pri' + (isNew ? '' : ' dirty') : 'saved'))}
+    (isNew ? '' : ibc('keRekap', 'sticker', 'Stiker dll', 'title="Tambah order stiker, satin, bendera, banner, topi dll untuk pelanggan ini (dicatat di Rekap Order)"') + ibc('reorder', 'copy', 'Ulang') + ibc('delOrder', 'trash', 'Hapus', '', 'danger')) + ibc('saveOrder', 'save', 'Simpan', 'data-sv="1"', isNew || S.editDirty ? 'pri' + (isNew ? '' : ' dirty') : 'saved'))}
   ${prodCard(o)}
   <div class="card cust custh">
       <div class="custrow">
@@ -4516,6 +4516,8 @@ const ACT = {
   print: el => printDoc(docHTML(el.dataset.d, S.edit)),
   ddoc: el => { S.ui.ddoc = el.dataset.d; rerenderMain(); },
   wa: () => openWA((S.edit.pelanggan || {}).telp, waOrderText(S.edit)),
+  /* order tambahan stiker, satin, bendera, banner, topi dll → form order manual di Rekap Order, data pelanggan terisi */
+  keRekap: () => { const o = S.edit || {}, p = o.pelanggan || {}; const q = new URLSearchParams({ pesan: 'manual', nama: p.nama || '', wa: p.telp || '', ref: o.no || '' }); window.open('rekap-order-custom.html?' + q.toString(), '_blank'); },
   ddWa: el => { const o = S.edit, sr = o.id ? waSaran(o) : ''; dropMenu(el, `<a href="#" data-act="waTpl" data-k="rincian">${ic('receipt')} Rincian &amp; tagihan</a>${o.id ? '<hr>' + WA_TPL.map(([k, l]) => `<a href="#" data-act="waTpl" data-k="${k}">${ic('chat')} ${esc(l)}${k === sr ? ' <span class="chip lime" style="margin-left:auto">disarankan</span>' : ''}</a>`).join('') : ''}${S.user.role === 'pemilik' ? '<hr><a href="#" data-act="nav" data-v="nota">' + ic('gear') + ' Ubah template</a>' : ''}`); },
   waTpl: el => { closeDrop(); const o = S.edit, k = el.dataset.k; openWA((o.pelanggan || {}).telp, k === 'rincian' ? waOrderText(o) : waFill(k, o)); },
   // pelanggan

@@ -868,6 +868,47 @@ html,body{max-width:100%;overflow-x:clip}
 .thi2.sm .thx{width:20px;height:20px;line-height:20px;font-size:14px;top:2px;right:2px}
 @media(max-width:620px){.dtop2{grid-template-columns:minmax(0,1fr)}.gal{min-height:0}.gbig{flex:none;height:260px}}
 @media(max-width:520px){.kgrid{grid-template-columns:minmax(0,1fr)}.mlist{grid-template-columns:minmax(0,1fr)}}
+/* Des 2026 · revisi Rekap Order: kartu order manual, chip filter 1 baris, menu ⋯, gambar order marketplace */
+.mcard .mmain{flex-direction:column;align-items:stretch;gap:8px}
+.mcard .mth{width:100%;height:auto;aspect-ratio:4/3;border-radius:12px}
+.mcard .mth:has(img){background:#fff}
+.mcard .mth img{object-fit:contain;border-radius:11px}
+.mcard .mth .ico.ms{font-size:42px}
+.mcard .mth b{right:8px;bottom:8px}
+.mcard .mtx .nm{white-space:normal}
+.mact{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:6px}
+.mact .btn{min-height:0;padding:6px 12px;font-size:13px;border-radius:9px;gap:4px}
+.mact .btn .ico{width:15px;height:15px;font-size:16px}
+.mact .btn:only-child{grid-column:auto}
+.chs1{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;align-items:center;gap:6px!important;padding-bottom:2px}
+.chs1::-webkit-scrollbar{display:none}
+.chs1 .chp{flex:none;padding:5px 11px;font-size:13px}
+.chs1 .chp.z{opacity:.45}
+.chs1 .chp.z:hover{opacity:.8}
+.bsel{flex:none;height:32px;border-radius:999px;padding:0 10px;font:600 13px Barlow,sans-serif;background:var(--bg);color:var(--text);border:1px solid var(--line);cursor:pointer}
+.bsel.on{border-color:var(--acc);color:var(--acc)}
+.ftrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.more{position:relative}
+.more summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:36px;height:32px;border:1px solid var(--line);border-radius:9px;color:var(--muted)}
+.more summary::-webkit-details-marker{display:none}
+.more[open] summary{border-color:var(--acc);color:var(--acc)}
+.morebox{position:absolute;bottom:calc(100% + 6px);left:0;z-index:5;display:flex;flex-direction:column;gap:6px;min-width:220px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.morebox .btn{text-align:left}
+.dtop1{max-width:340px}
+.dtop1 .gal{min-height:0}
+.dtop1 .gbig{flex:none;height:220px}
+.mex.mtopg{grid-template-columns:minmax(0,340px)}
+.mform .mpay{border-top:1px solid var(--line);padding-top:10px}
+.tth{width:44px;height:44px;border-radius:8px;border:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--muted)}
+.tth img{width:100%;height:100%;object-fit:contain;display:block}
+.tth.kos{background:transparent}
+@media(max-width:620px){.dtop1{max-width:none}.mex.mtopg{grid-template-columns:minmax(0,1fr)}}
+.pcard{border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:6px;background:var(--card);min-width:0}
+.pnm{display:flex;align-items:center;gap:8px;font-size:16px}
+.pnm b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.palm{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pord{display:flex;gap:6px;flex-wrap:wrap}
+.pord .tg{cursor:pointer;font:500 12px Barlow,sans-serif}
 #notaPrint{display:none}
 @media print{
  @page{size:A4;margin:0}
@@ -962,7 +1003,7 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
    POSITIF — REKAP ORDER CUSTOM
    Database: Google Sheet + Apps Script (lihat Code.gs & PANDUAN)
    ===================================================================== */
-const APP_VER = '1.4';
+const APP_VER = '1.5';
 const API_URL_DEFAULT = 'https://script.google.com/macros/s/AKfycbzws96uZeH4gZ0XMW7jI2spZsQdia7xSQ5Y5AmmyslZ3MKivzJIFUODB1DZSWsz7gvx/exec'; // URL Web App Apps Script (…/exec)
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -995,10 +1036,9 @@ const PRINTABLE = ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'gif'];
 const SEMUA = ['OWNER', 'KEDAWUNG', 'WONODADI'];
 const VIEWS = [
   { id: 'produksi', l: 'Produksi', s: 'Produksi', i: 'board', r: SEMUA },
-  { id: 'cetak', l: 'Antrean Cetak', s: 'Cetak', i: 'printer', r: SEMUA },
+  { id: 'pelanggan', l: 'Pelanggan order manual', s: 'Pelanggan', i: 'user', r: SEMUA },
   { id: 'laporan', l: 'Laporan', s: 'Laporan', i: 'chart', r: SEMUA },
-  { id: 'atur', l: 'Pengaturan', s: 'Atur', i: 'gear', r: SEMUA },
-  { id: 'nota', l: 'Pengaturan nota', s: 'Nota', i: 'nota', r: SEMUA }
+  { id: 'atur', l: 'Pengaturan', s: 'Atur', i: 'gear', r: SEMUA }
 ];
 const DEF_CFG = {
   toko: ['soundbalapblitar', 'positif kids', 'jrsy project'],
@@ -1410,7 +1450,7 @@ function renderNav() {
   if (!SES) return;
   const n = $('#rail'); if (!n) return;
   const c = counts();
-  const bg = { produksi: c.late, cetak: c.siapPos };
+  const bg = { produksi: c.late };
   n.innerHTML = VIEWS.filter(v => can(v.id)).map(v => `<button class="${ST.view === v.id ? 'on' : ''}" data-act="go" data-v="${v.id}" title="${v.l}">${ic(v.i)}<span>${v.s}</span>${bg[v.id] ? `<span class="bgn">${bg[v.id]}</span>` : ''}</button>`).join('');
 }
 function counts() {
@@ -1424,7 +1464,7 @@ function counts() {
   return { late, siapPos };
 }
 function go(v) {
-  if (!can(v)) v = SES?.peran === 'WONODADI' ? 'cetak' : 'produksi';
+  if (!can(v)) v = 'produksi';
   ST.view = v; LS.set('view', v);
   shell(); renderNav();
   const V = VW[v];
@@ -1575,13 +1615,12 @@ VW.produksi = {
   mount() {
     const tk = ST.cfg.toko || [], man = ST.f.src === 'MAN';
     return `<div class="sk2 sk-free"><div class="seg srcsw" role="group" aria-label="Sumber order"><button class="${man ? '' : 'on'}" data-act="fsrc" data-v="MP">${ic('storefront')}Marketplace</button><button class="${man ? 'on' : ''}" data-act="fsrc" data-v="MAN">${ic('chat')}Order Manual</button></div><div class="tbar">
-        ${man ? '' : `<a class="btn" style="text-decoration:none" href="order-marketplace.html" title="File “Perlu Dikirim” Shopee &amp; TikTok Shop diunggah di menu Order Marketplace, order custom otomatis masuk ke sini">${ic('upload')}Unggah di Order Marketplace</a>
-        <div class="upinfo" id="upinfo"></div>`}
         <input class="srch" id="q" type="search" name="cari-order" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-form-type="other" role="searchbox" data-live="1" placeholder="Cari no. pesanan, username, nama desain…" value="${esc(ST.f.q)}">
         ${man ? '' : `<select id="ftoko" data-live="1"><option value="">Semua toko</option>${tk.map(t => `<option ${ST.f.toko === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`}
-        ${man ? `<button class="btn" data-act="manual" data-v="WA" title="Tambah order manual (WA / datang langsung)">${ic('plus')}Order manual</button>` : `<button class="btn sec" data-act="manual" data-v="MP" title="Tambah order marketplace di luar export">${ic('plus')}Manual</button>`}
+        ${man ? `<button class="btn" data-act="manual" data-v="WA" title="Tambah order manual (WA / datang langsung)">${ic('plus')}Order manual</button>` : `<button class="btn sec" data-act="manual" data-v="MP" title="Tambah order marketplace di luar export">${ic('plus')}Manual</button>
+        <div class="upinfo" id="upinfo" title="File “Perlu Dikirim” diunggah di menu Order Marketplace"></div>`}
       </div>
-      <div class="chr bar" id="chips"></div><div class="chr bar" id="chips2"></div></div>
+      <div class="chr bar chs1" id="chips"></div><div class="chr bar" id="chips2" hidden></div></div>
       <div class="stats" id="pstats"></div>
       <div class="card" style="padding:4px 8px"><div id="plist"><div class="empty">Memuat data…</div></div></div>`;
   },
@@ -1620,10 +1659,12 @@ VW.produksi = {
     const act = all.filter(aktif);
     const cnt = s => all.filter(o => o.status === s).length;
     const chips = [['AKTIF', 'Aktif', act.length], ...['BARU', 'PROSES', 'PENDING', 'SIAP', 'CETAK', 'AMBIL'].map(s => [s, STAT[s], cnt(s)]), ['KIRIM', 'Dikirim', cnt('KIRIM')], ['BATAL', 'Batal', cnt('BATAL')], ['SEMUA', 'Semua', all.length]];
-    $('#chips').innerHTML = chips.map(([v, l, n]) => `<button class="chp ${ST.f.st === v ? 'on' : ''}" data-act="fst" data-v="${v}">${l}<b>${n}</b></button>`).join('');
     const bcount = {};
     act.forEach(o => itemsOf(o.no).forEach(i => { if (!i.tglCetak) bcount[i.bahan] = (bcount[i.bahan] || 0) + (num(i.jumlah) || 1); }));
-    $('#chips2').innerHTML = `<span class="muted sm" style="align-self:center">Bahan:</span><button class="chp ${!ST.f.bahan ? 'on' : ''}" data-act="fbh" data-v="">Semua</button>` + BAHAN.filter(b => bcount[b] || ST.f.bahan === b).map(b => `<button class="chp ${ST.f.bahan === b ? 'on' : ''}" data-act="fbh" data-v="${b}">${b}<b>${bcount[b] || 0} pcs</b></button>`).join('');
+    /* satu baris: pilihan bahan (dropdown) di kiri, lalu chip status; chip yang isinya 0 diredupkan */
+    const bsel = `<select class="bsel${ST.f.bahan ? ' on' : ''}" id="fbahan" title="Filter bahan (pcs belum dicetak)"><option value="">Semua bahan</option>${BAHAN.filter(b => bcount[b] || ST.f.bahan === b).map(b => `<option value="${b}" ${ST.f.bahan === b ? 'selected' : ''}>${b} · ${bcount[b] || 0} pcs</option>`).join('')}</select>`;
+    $('#chips').innerHTML = bsel + chips.map(([v, l, n]) => `<button class="chp ${ST.f.st === v ? 'on' : ''}${n || ST.f.st === v ? '' : ' z'}" data-act="fst" data-v="${v}">${l}<b>${n}</b></button>`).join('');
+    $('#fbahan').addEventListener('change', e => { ST.f.bahan = e.target.value; this.body(); });
 
     let late = 0, today = 0, tmr = 0, desain = 0, siap = 0;
     act.forEach(o => { const d = dlInfo(o); if (d.late) late++; else if (d.today) today++; else if (d.tmr) tmr++; if (['BARU', 'PROSES', 'PENDING'].includes(o.status)) desain++; if (o.status === 'SIAP') siap++; });
@@ -1638,7 +1679,9 @@ VW.produksi = {
     if (!shown.length) { $('#plist').innerHTML = `<div class="empty">Tidak ada order${ST.f.q ? ' yang cocok dengan pencarian' : ''}. ${Object.keys(ST.orders).length ? '' : 'Mulai dengan menu <b>Import</b>.'}</div>`; return; }
     const dl = o => pd(o.deadline)?.getTime() ?? 9e15;
     const its0 = o => itemsOf(o.no);
+    const tth = o => { const t = thumbsOf(o); return t[0] ? `<div class="tth"><img src="${t[0]}" alt="" loading="lazy"></div>` : `<div class="tth kos" title="Belum ada gambar — tempel screenshot di detail order">${ic('image')}</div>`; };
     const cols = [
+      { k: 'th', l: 'Gambar', w: 70, wm: 62, v: o => thumbsOf(o).length, h: tth },
       { k: 'dl', l: 'Deadline', w: 130, wm: 96, v: dl, h: o => `${dlb(o)}<div class="muted sm">${fD(o.deadline)}</div>` },
       { k: 'no', l: 'No. Pesanan', w: 150, wm: 112, v: o => o.no5 || '', h: o => { const lg = langganan(o); return `<div class="no5">${esc(o.no5)}</div><div class="muted sm">${esc(o.toko || '')}${lg > 1 ? `<span class="lgn" title="Pelanggan ini sudah ${lg}× order">×${lg}</span>` : ''}</div>`; } },
       { k: 'item', l: 'Item', w: 340, wm: 240, v: o => its0(o).reduce((a, i) => a + (num(i.jumlah) || 1), 0), h: o => { const its = its0(o); return `${its.map(i => `<div class="il">${bh(i.bahan)} <b>${esc(i.jumlah)}×</b> <span class="sm">${varS(i.variasi)}</span>${i.tglCetak ? ' <span class="ok sm"><span class=mi>check</span></span>' : ''}</div>`).join('') || '<span class="muted sm">(tanpa item)</span>'}${o.jasaDesain ? '<div class="sm" style="color:var(--acc)">+ jasa desain</div>' : ''}${o.catatanPembeli ? `<div class="sm muted" title="${esc(o.catatanPembeli)}"><span class=mi>edit</span> ${esc(o.catatanPembeli.slice(0, 50))}${o.catatanPembeli.length > 50 ? '…' : ''}</div>` : ''}`; } },
@@ -1652,6 +1695,81 @@ VW.produksi = {
   }
 };
 
+/* ---------------- PELANGGAN (khusus order manual / WA) ----------------
+   Dibentuk otomatis dari order manual: patokan No. WA (tanpa WA = nama pemesan).
+   Nama, WA, alamat & kurir diambil dari order terbaru. "Order lagi" membuka form order manual yang sudah terisi. */
+const PEL = new Map();
+const pelKey = o => { const w = waNum(o.noWa); return w.length >= 8 ? 'wa:' + w : 'nm:' + String(o.username || '').trim().toLowerCase(); };
+function daftarPelanggan() {
+  PEL.clear();
+  const tgl = o => pd(o.dibuat || o.deadline)?.getTime() ?? 0;
+  Object.values(ST.orders).filter(isWAo).sort((a, b) => tgl(a) - tgl(b)).forEach(o => {
+    const k = pelKey(o); if (k === 'nm:') return;
+    const p = PEL.get(k) || { k, nama: '', noWa: '', alamat: '', kirimNama: '', kirimHp: '', kurir: '', serah: 'AMBIL', n: 0, batal: 0, last: 0, orders: [] };
+    if (o.username) p.nama = o.username;
+    if (o.noWa) p.noWa = o.noWa;
+    if (o.kirimAlamat) { p.alamat = o.kirimAlamat; p.kirimNama = o.kirimNama || ''; p.kirimHp = o.kirimHp || ''; p.kurir = o.kurir || ''; }
+    if (o.status === 'BATAL') p.batal++; else { p.n++; p.serah = o.serah === 'KIRIM' ? 'KIRIM' : 'AMBIL'; }
+    p.last = Math.max(p.last, tgl(o)); p.orders.push(o);
+    PEL.set(k, p);
+  });
+  return [...PEL.values()];
+}
+VW.pelanggan = {
+  live: true,
+  mount() {
+    return `<div class="tbar"><input class="srch" id="pq" type="search" autocomplete="off" data-live="1" placeholder="Cari nama, No. WA, alamat…" value="${esc(ST.f.pq || '')}"><button class="btn" data-act="manual" data-v="WA">${ic('plus')}Order manual</button></div>
+      <div class="muted sm" style="margin:-2px 0 10px">Tersimpan otomatis dari setiap order manual. Klik <b>Order lagi</b> untuk membuat order baru dengan data pelanggan yang sama.</div>
+      <div id="pelbody"><div class="empty">Memuat data…</div></div>`;
+  },
+  after() { let t; $('#pq').addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => { ST.f.pq = e.target.value; this.body(); }, 150); }); },
+  body() {
+    if (!$('#pelbody') || !ST.loaded) return;
+    const q = String(ST.f.pq || '').trim().toLowerCase(), qd = q.replace(/\D/g, '');
+    let arr = daftarPelanggan().sort((a, b) => b.last - a.last);
+    if (q) arr = arr.filter(p => (p.nama + ' ' + p.alamat + ' ' + p.kirimNama).toLowerCase().includes(q) || (qd.length >= 3 && waNum(p.noWa).includes(qd.replace(/^0/, ''))));
+    const hub = hubOK();
+    $('#pelbody').innerHTML = arr.length ? `<div class="mlist">${arr.slice(0, 300).map(p => {
+      const ak = p.orders.filter(aktif).length;
+      return `<div class="pcard"><div class="pnm"><b>${esc(p.nama || '(tanpa nama)')}</b>${p.n > 1 ? `<span class="lgn">×${p.n}</span>` : ''}</div>
+        ${p.noWa ? `<div class="sm">${hub ? `<a class="lnk0 wal" href="https://wa.me/${esc(waNum(p.noWa))}" target="_blank" rel="noopener">${ic('wa')}${esc(p.noWa)}</a>` : `<span class="muted">WA ${esc(maskHp(p.noWa))}</span>`}</div>` : '<div class="muted sm">Tanpa No. WA</div>'}
+        <div class="sm palm">${p.alamat ? esc(p.alamat.replace(/\s*\n\s*/g, ', ')) : '<span class="muted">Belum ada alamat kirim</span>'}</div>
+        <div class="muted sm">${p.n} order${p.batal ? ` · ${p.batal} batal` : ''} · ${p.last ? 'terakhir ' + esc(fD(nowStr(new Date(p.last)), false)) : ''}${ak ? ` · <span style="color:var(--acc)">${ak} masih proses</span>` : ''}</div>
+        <div class="pord">${p.orders.slice(-3).reverse().map(o => `<button class="tg" data-act="open" data-no="${esc(o.no)}" title="Buka order">${esc(o.no)}</button>`).join('')}</div>
+        <div class="mact"><button class="btn" data-act="orderlagi" data-k="${esc(p.k)}">${ic('refresh')}Order lagi</button></div></div>`;
+    }).join('')}</div>${arr.length > 300 ? '<div class="empty">Menampilkan 300 pelanggan terbaru. Persempit dengan pencarian.</div>' : ''}`
+      : `<div class="mempty">${q ? 'Tidak ada pelanggan yang cocok dengan pencarian.' : 'Belum ada pelanggan. Pelanggan tercatat otomatis setiap ada order manual.'}</div>`;
+  }
+};
+function orderLagi(k) {
+  const p = PEL.get(k) || (daftarPelanggan(), PEL.get(k)); if (!p) return toast('Data pelanggan tidak ditemukan', 1);
+  isiPelanggan(p);
+}
+/* dari Kaos Custom: rekap-order-custom.html?pesan=manual&nama=…&wa=…&ref=… → form order manual langsung terisi */
+function dariKaosCustom() {
+  const u = new URLSearchParams(location.search);
+  if (u.get('pesan') !== 'manual') return;
+  history.replaceState(null, '', location.pathname + (CONF.demo ? '?demo' : ''));
+  const nama = (u.get('nama') || '').slice(0, 60), wa = (u.get('wa') || '').replace(/[^\d+ -]/g, '').slice(0, 20), ref = (u.get('ref') || '').slice(0, 40);
+  daftarPelanggan();
+  const ada = wa ? PEL.get(pelKey({ noWa: wa, username: nama })) : PEL.get(pelKey({ username: nama }));
+  isiPelanggan(ada ? { ...ada, nama: nama || ada.nama, noWa: wa || ada.noWa } : { nama, noWa: wa, alamat: '' });
+  if (ref && $('#mNote') && !$('#mNote').value) $('#mNote').value = 'Tambahan dari order Kaos Custom ' + ref;
+  simpanDrafNanti();
+}
+function isiPelanggan(p) {
+  manualForm('WA');
+  const set = (id, v) => { const el = document.getElementById(id); if (el && v) el.value = v; };
+  set('mNama', p.nama); set('mWa', p.noWa);
+  if (p.alamat) {
+    set('mkNama', p.kirimNama); set('mkHp', p.kirimHp); set('mkAlamat', p.alamat);
+    const ks = $('#mkKurir'); if (ks && p.kurir && [...ks.options].some(x => x.value === p.kurir)) ks.value = p.kurir;
+    if (p.serah === 'KIRIM') { const b = $('[data-act="mserah"][data-v="KIRIM"]'); if (b) ACT.mserah(b); }
+  }
+  simpanDrafNanti();
+  toast(`Data ${p.nama || 'pelanggan'} sudah diisi`);
+}
+
 /* ---------------- DETAIL ORDER (popup) ---------------- */
 function openOrder(no) {
   const o = ST.orders[no]; if (!o) return;
@@ -1664,8 +1782,8 @@ function closeMd() { $('#md').classList.remove('on'); DET = null; PEND.clear(); 
 function upInfoHTML() {
   const l = (ST.imports || []).filter(x => x.file && (!ST.f.toko || x.toko === ST.f.toko));
   const x = l[l.length - 1];
-  if (!x) return '<b>Belum ada upload</b><small>Upload file export Shopee</small>';
-  return `<b title="${esc(x.file)}">${esc(x.file)}</b><small title="${esc(x.toko)}">${fD(parseAny(x.waktu))} · ${esc(x.user)} · ${num(x.baru)} baru${num(x.hilang) ? ` · ${num(x.hilang)} disembunyikan` : ''}</small>`;
+  if (!x) return '<b>Belum ada unggahan</b><small>Unggah di menu Order Marketplace</small>';
+  return `<b title="${esc(x.file)}">${esc(x.file)}</b><small title="${esc(x.toko)}">Terakhir diunggah ${fD(parseAny(x.waktu))} · ${esc(x.user)} · ${num(x.baru)} baru${num(x.hilang) ? ` · ${num(x.hilang)} disembunyikan` : ''}</small>`;
 }
 const OPEN = new Set(); // item yang bagian "ubah detail"-nya terbuka
 const ND_OPEN = new Set(); // item yang isian nama desainnya sedang dibuka (ikon edit)
@@ -1686,11 +1804,12 @@ function detHTML(o) {
   return `<div class="dB">
     <div class="dL">
       <div class="dH"><span class="no5 big">${esc(o.no5)}</span><span class="muted sm">${esc(o.no)}</span><button class="lnk0" data-act="copy" data-t="${esc(o.no)}">salin</button></div>
-      ${isWAo(o) ? `<div class="dtop2"><div id="dThumb">${thumbDetHTML(o)}</div><div id="dPay">${payHTML(o)}</div></div>` : ''}
+      <div class="dtop1"><div id="dThumb">${thumbDetHTML(o)}</div></div>
       <div class="jbox" id="dJenis">${jenisHTML(o)}</div>
       <div id="dItems">${its.map((i, n) => itemHTML(o, i, n, its.length)).join('')}</div>
       <div><button class="lnk0" data-act="additem">+ Tambah item</button></div>
-      ${isWAo(o) ? `<div id="dKirim">${kirimHTML(o)}</div>` : `<div id="dPay">${payHTML(o)}</div>`}
+      <div id="dPay">${payHTML(o)}</div>
+      ${isWAo(o) ? `<div id="dKirim">${kirimHTML(o)}</div>` : ''}
       <div><div class="fhd2"><span class="lab">File cetak</span><button class="lnk0" data-act="pickfile">+ Upload file</button></div>
         <div id="dFiles" class="dropz">${filesHTML(o, true)}</div></div>
       ${o.catatanPembeli ? `<div class="note sm"><b>Catatan pembeli:</b> ${esc(o.catatanPembeli)}</div>` : ''}
@@ -1722,10 +1841,11 @@ function detFoot(o) {
   if (o.status === 'BATAL') return `<span class="sbg s-BATAL" style="align-self:flex-start">Batal</span><button class="btn sec" data-act="setst" data-st="BARU">Aktifkan lagi</button>`;
   /* order manual: aksi status ada di kartu (Sudah jadi, Sudah diambil, Isi no. resi) — di sini cukup Batalkan */
   if (isWAo(o)) return `<button class="lnkred" data-act="setst" data-st="BATAL">Batalkan order</button>`;
-  return `${diambil(o) && o.status === 'CETAK' ? `<button class="btn" data-act="setst" data-st="AMBIL">Sudah jadi, menunggu diambil</button>` : ''}
-    ${o.status !== 'KIRIM' ? `<button class="btn${diambil(o) && o.status === 'CETAK' ? ' sec' : ''}" data-act="setst" data-st="KIRIM">${diambil(o) ? 'Tandai sudah diambil' : 'Tandai dikirim'}</button>` : ''}
-    ${o.status === 'PENDING' ? `<button class="btn sec" data-act="setst" data-st="${liveFiles(o).length ? 'SIAP' : 'PROSES'}">Lanjutkan (keluar dari Pending)</button>` : o.status !== 'KIRIM' ? `<button class="btn sec" data-act="setst" data-st="PENDING" title="Tunggu file / konfirmasi pembeli">Pending</button>` : ''}
-    <button class="lnkred" data-act="setst" data-st="BATAL">Batalkan order</button>`;
+  /* order marketplace: status dikirim otomatis dari unggahan Order Marketplace — aksi lain disimpan di menu ⋯ */
+  const lain = `${diambil(o) && o.status === 'CETAK' ? `<button class="btn sec sm" data-act="setst" data-st="AMBIL">Sudah jadi, menunggu diambil</button>` : ''}
+    ${o.status !== 'KIRIM' ? `<button class="btn sec sm" data-act="setst" data-st="KIRIM">${diambil(o) ? 'Tandai sudah diambil' : 'Tandai dikirim'}</button>` : ''}
+    ${o.status === 'PENDING' ? `<button class="btn sec sm" data-act="setst" data-st="${liveFiles(o).length ? 'SIAP' : 'PROSES'}">Lanjutkan (keluar dari Pending)</button>` : o.status !== 'KIRIM' ? `<button class="btn sec sm" data-act="setst" data-st="PENDING" title="Tunggu file / konfirmasi pembeli">Pending</button>` : ''}`;
+  return `<div class="ftrow">${lain.trim() ? `<details class="more"><summary title="Aksi lainnya">${ic('more_horiz')}</summary><div class="morebox">${lain}</div></details>` : ''}<button class="lnkred" data-act="setst" data-st="BATAL">Batalkan order</button></div>`;
 }
 function detStatusBadges(o) { return sbg(o.status); }
 function detSteps(o) {
@@ -1768,7 +1888,7 @@ function filesHTML(o, del) {
     const when = done ? `<small>${fDT(f.printedAt)}${f.printedBy ? ' · ' + esc(f.printedBy) : ''}</small>` : '';
     let btn;
     if (pr && !done) btn = `<button class="btn fb" data-act="fprint" ${a}>Cetak</button><button class="btn sec fb lime" data-act="fdl" ${a}>Download</button>`;
-    else if (pr) btn = `<div class="pbtn"><button class="btn sec fb okb" data-act="fprint" ${a} title="Sudah dicetak — klik untuk cetak ulang"><span class=mi>check</span> Sudah dicetak</button>${when}</div><button class="btn sec fb lime" data-act="fdl" ${a}>Download</button>`;
+    else if (pr) btn = `<div class="pbtn"><button class="btn sec fb lime" data-act="fprint" ${a} title="Sudah dicetak — klik untuk cetak lagi"><span class=mi>check</span> Cetak</button>${when}</div><button class="btn sec fb lime" data-act="fdl" ${a}>Download</button>`;
     else if (!done) btn = `<button class="btn sec fb dis" disabled title="File ${esc(e.toUpperCase())} dicetak dari CorelDraw — klik Download">Cetak</button><button class="btn fb" data-act="fdl" ${a} title="Download lalu cetak dari CorelDraw">Download</button>`;
     else btn = `<div class="pbtn"><span class="fb okb sp"><span class=mi>check</span> Sudah dicetak</span>${when}</div><button class="btn sec fb lime" data-act="fdl" ${a}>Download</button>`;
     return `<div class="fch${done ? ' done' : ''}"><div class="fnm"><b title="${esc(f.name)}">${esc(f.name)}</b><small>${esc(e.toUpperCase())}${f.size ? ' · ' + mb(+f.size) : ''}${pr ? '' : ' · cetak lewat CorelDraw'} · upload ${esc(f.by || '')}, ${fDT(f.at)}</small></div>
@@ -2122,16 +2242,16 @@ function manualForm(mode) {
       <label>Deadline<input type="datetime-local" id="mDl" value="${plus3(tgl)}"><small class="hint">Otomatis 3 hari dari tanggal pesan · bisa diubah</small></label>
     </div>
     ${wa ? `<p class="muted sm" style="margin:2px 0 0">No. order dibuat otomatis: <b id="mNoWa">${esc(noWaBaru(tgl))}</b></p>
-    <div class="mex mtopg"><div class="kbox" id="mThumbs"></div><div class="kbox"><div class="lab" style="font-size:14px;color:var(--text);font-weight:700">Pembayaran</div><div class="mpay" id="mPay"></div></div></div>` : ''}
+    <div class="mex mtopg"><div class="kbox" id="mThumbs"></div></div>` : ''}
     <label class="sm muted mnote">Catatan pembeli<textarea id="mNote" placeholder="mis. atas plong per 50 cm"></textarea></label>
     ${wa ? `<div class="mex mk1"><div class="kbox">${mKirimHTML()}</div></div>` : ''}
     <div class="sec"><h3>Item</h3>
       <div class="mhead"><span>Bahan</span><span>Potong</span><span>Ukuran</span><span>Keterangan / variasi</span><span>Jumlah</span><span>Harga satuan</span><span class="r">Subtotal</span><span></span></div>
       <div id="mItems"></div><button class="lnk0" data-act="mitem" style="margin-top:6px">+ Tambah item</button></div>
-    ${wa ? '' : '<div class="mpay" id="mPay"></div>'}
+    <div class="mpay" id="mPay"></div>
     <div class="ed-ft"><span></span><div class="mbtn"><button class="btn sec" data-act="close">Batal</button>
-      <button class="btn ${wa ? 'sec' : ''}" data-act="msave">${ic('check')}Simpan order</button>
-      ${wa ? `<button class="btn" data-act="msave" data-nota="1">${ic('nota')}Simpan &amp; cetak nota</button>` : ''}</div></div>`;
+      ${wa ? `<button class="btn sec" data-act="msave" data-nota="1">${ic('nota')}Simpan &amp; cetak nota</button>` : ''}
+      <button class="btn" data-act="msave">${ic('check')}Simpan order</button></div></div>`;
   addManualItem();
   if (wa) { pulihkanDraf(); mThumbsRender(); }
   $('#md').classList.add('on');
@@ -2171,10 +2291,11 @@ function hitungManual() {
   const warn = !total ? '' : !dp ? '<span class=mi>warning</span> Belum ada DP. Order tetap bisa disimpan.' : dp < min ? '<span class=mi>warning</span> DP masih kurang dari 60%. Order tetap bisa disimpan.' : '';
   if (!dIn) {
     box.innerHTML = `<div class="prow"><span>Subtotal</span><b id="mSub"></b></div>
+      <label class="prow"><span>DP</span><input id="mDp" inputmode="numeric" placeholder="0"></label>
+      <div class="hint r" id="mMin"></div>
       <label class="prow"><span>Diskon <small class="muted">(opsional)</small></span><input id="mDisk" inputmode="numeric" placeholder="0"></label>
       <div class="prow tot"><span>Total bayar</span><b id="mTot" class="acc"></b></div>
-      <label class="prow"><span>DP</span><input id="mDp" inputmode="numeric" placeholder="0"></label>
-      <div class="hint r" id="mMin"></div><div class="pwarn" id="mWarn"></div>
+      <div class="pwarn" id="mWarn"></div>
       <div class="prow sisa"><span>Sisa bayar</span><b id="mSisa"></b></div>`;
   }
   $('#mSub').textContent = rp(sub); $('#mTot').textContent = rp(total);
@@ -2300,9 +2421,9 @@ function payHTML(o) {
   const warn = b.lunasOk || !b.total ? '' : !b.dp ? '<span class=mi>warning</span> Belum ada DP. Order tetap bisa diproses.' : b.dp < b.min ? `<span class=mi>warning</span> DP kurang dari 60% (minimal ${rp(b.min)}). Order tetap bisa diproses.` : '';
   return `<div class="pay"><div class="phd"><span class="lab" style="font-size:14px;color:var(--text);font-weight:700">Pembayaran</span>${b.total ? `<span class="pst ${b.lunasOk ? 'ok' : ''}">${b.lunasOk ? '<span class=mi>check</span> Lunas' : 'Belum lunas'}</span>` : ''}</div>
     <div class="prow"><span>Subtotal</span><span>${rp(b.sub)}</span></div>
+    <div class="prow"><span>DP${b.dp && o.dpAt ? ` <small class="muted">· ${esc(fD(o.dpAt))} · ${esc(o.dpBy || '')}</small>` : ''}</span><span>${rp(b.dp)}</span></div>
     ${b.disk ? `<div class="prow"><span>Diskon</span><span>− ${rp(b.disk)}</span></div>` : ''}
     <div class="prow tot"><span>Total bayar</span><b>${rp(b.total)}</b></div>
-    <div class="prow"><span>DP${b.dp && o.dpAt ? ` <small class="muted">· ${esc(fD(o.dpAt))} · ${esc(o.dpBy || '')}</small>` : ''}</span><span>${rp(b.dp)}</span></div>
     ${b.lunas ? `<div class="prow"><span>Pelunasan <small class="muted">· ${esc(fD(o.lunasAt))} · ${esc(o.lunasBy || '')}</small></span><span>${rp(b.lunas)}</span></div>` : ''}
     ${warn ? `<div class="pwarn">${warn}</div>` : ''}
     <div class="prow sisa ${b.sisa ? '' : 'nol'}"><span>Sisa bayar</span><b>${rp(b.sisa)}</b></div>
@@ -2327,8 +2448,8 @@ async function ubahBayar(no) {
   const b = bayarOf(o);
   const ok = await dlg({ title: 'Ubah DP / diskon', ok: 'Simpan',
     html: `<div class="ubm">Subtotal item <b>${rp(b.sub)}</b>. Harga per item diubah lewat "ubah detail" di tiap item.</div>
-      <label class="dlab">Diskon<input class="ubi2" id="pDisk" inputmode="numeric" value="${b.disk || ''}" placeholder="0"></label>
-      <label class="dlab">DP<input class="ubi2" id="pDp" inputmode="numeric" value="${b.dp || ''}" placeholder="0"></label>` });
+      <label class="dlab">DP<input class="ubi2" id="pDp" inputmode="numeric" value="${b.dp || ''}" placeholder="0"></label>
+      <label class="dlab">Diskon<input class="ubi2" id="pDisk" inputmode="numeric" value="${b.disk || ''}" placeholder="0"></label>` });
   if (!ok) return;
   const disk = Math.min(num($('#pDisk')?.value), b.sub), dp = num($('#pDp')?.value), total = Math.max(0, b.sub - disk);
   const p = { no, diskon: disk ? String(disk) : '', dp: dp ? String(dp) : '', totalBayar: String(total) };
@@ -2600,14 +2721,14 @@ function notaHTML(o, its, c, oleh) {
   const rek = (c.rekening || []).filter(r => r.bank || r.no);
   return `<div class="nota">
     <div class="nhd"><div><img class="nlogo" src="logo-positif.png" alt="Positif">
-      <div class="nalm">${esc(c.alamat || '[Alamat toko — isi di menu Nota]').replace(/\n/g, '<br>')}${c.kontak || c.sosmed ? `<br>${c.kontak ? 'WA ' + esc(c.kontak) : ''}${c.kontak && c.sosmed ? ' · ' : ''}${esc(c.sosmed || '')}` : ''}</div></div>
+      <div class="nalm">${esc(c.alamat || '[Alamat toko — isi di Atur › Data nota]').replace(/\n/g, '<br>')}${c.kontak || c.sosmed ? `<br>${c.kontak ? 'WA ' + esc(c.kontak) : ''}${c.kontak && c.sosmed ? ' · ' : ''}${esc(c.sosmed || '')}` : ''}</div></div>
       <div class="nttl"><div>NOTA PESANAN</div><small>No. <b>${esc(o.no)}</b></small></div></div>
     <div class="nmeta"><div><span>Pemesan</span><b class="big">${esc(o.username || '-')}</b>${o.noWa ? `<div>WA ${esc(hubOK() ? o.noWa : maskHp(o.noWa))}</div>` : ''}</div>
       <div class="r"><span>Tanggal</span><div>Pesan: <b>${esc(fD(o.dibuat, false))} ${o.dibuat ? (pd(o.dibuat)?.getFullYear() || '') : ''}</b></div><div>Batas kirim: <b>${esc(fD(o.deadline, false))} ${o.deadline ? (pd(o.deadline)?.getFullYear() || '') : ''}</b></div></div></div>
     <table class="ntb"><thead><tr><th>No</th><th>Item</th><th class="r">Jumlah</th><th class="r">Harga satuan</th><th class="r">Subtotal</th></tr></thead><tbody>
       ${its.map((i, n) => `<tr><td>${n + 1}</td><td><b>${esc(String(i.bahan || '').charAt(0) + String(i.bahan || '').slice(1).toLowerCase())}</b> ${esc(i.ukuran || '')}${i.potong ? ', potong ' + esc((POTONG[i.potong] || i.potong).toLowerCase()) : ''}${i.variasi ? `<div class="nsm">${esc(i.variasi)}</div>` : ''}</td><td class="r">${esc(i.jumlah)}</td><td class="r">${num(i.harga) ? rp(num(i.harga)) : '-'}</td><td class="r">${rp(subtotal(i))}</td></tr>`).join('')}
     </tbody></table>
-    <div class="nbot"><div class="nrek">${rek.length ? `<b>Pembayaran transfer</b>${rek.map(r => `<div>${esc(r.bank)} · ${esc(r.no)}${r.an ? `<br><span class="nsm">a.n. ${esc(r.an)}</span>` : ''}</div>`).join('')}` : '<b>Pembayaran transfer</b><div class="nsm">[Rekening — isi di menu Nota]</div>'}</div>
+    <div class="nbot"><div class="nrek">${rek.length ? `<b>Pembayaran transfer</b>${rek.map(r => `<div>${esc(r.bank)} · ${esc(r.no)}${r.an ? `<br><span class="nsm">a.n. ${esc(r.an)}</span>` : ''}</div>`).join('')}` : '<b>Pembayaran transfer</b><div class="nsm">[Rekening — isi di Atur › Data nota]</div>'}</div>
       <div class="nsum"><div><span>Subtotal</span><span>${rp(b.sub)}</span></div>${b.disk ? `<div><span>Diskon</span><span>− ${rp(b.disk)}</span></div>` : ''}
         <div class="t tt"><span>Total bayar</span><span>${rp(b.total)}</span></div><div><span>DP dibayar</span><span>${rp(b.dp)}</span></div>
         ${b.lunas ? `<div><span>Pelunasan</span><span>${rp(b.lunas)}</span></div>` : ''}<div class="t"><span>Sisa bayar</span><span>${b.sisa ? rp(b.sisa) : 'LUNAS'}</span></div></div></div>
@@ -2665,7 +2786,7 @@ VW.nota = {
   after() { notaPreview(); }
 };
 document.addEventListener('input', e => { if (e.target.closest && e.target.closest('#notaForm')) notaPreview(); });
-addEventListener('resize', () => { if (ST.view === 'nota') notaPreview(); });
+addEventListener('resize', () => { if (ST.view === 'atur') notaPreview(); });
 async function simpanNota() {
   const nota = notaForm();
   try { const j = await api('saveConfig', { config: { nota } }); ST.cfg = { ...DEF_CFG, ...j.config }; toast('Data nota tersimpan'); }
@@ -2738,13 +2859,15 @@ VW.atur = {
         <label>URL Web App Apps Script<input id="cApi" value="${esc(CONF.api)}" placeholder="https://script.google.com/macros/s/…/exec"></label>
         <div class="row"><span class="muted sm">${CONF.demo ? '<b style="color:#ffd24a">Sedang mode demo</b> — data hanya di browser ini.' : 'Terhubung ke Google Sheet.'}</span><button class="btn sec sm" data-act="apisave">Simpan URL & muat ulang</button></div></div>
     </div>
+    <div class="card sec" id="aturNota"><h3 style="margin-top:0">Data nota</h3>${VW.nota.mount()}</div>
     <div class="card sec"><h3 style="margin-top:0">Import data lama</h3>
       <p class="muted sm">Pindahkan riwayat dari Google Sheet lama: buka ORDER 2026 › File › Download › Microsoft Excel (.xlsx), lalu pilih sheet DASHBOARD PRODUKSI / DASBOARD PRODUKSI. Order yang sudah ada dilewati.</p>
       <div class="tbar"><label class="sm">Toko <select id="lToko">${(c.toko || []).map(t => `<option ${t === c.tokoDefault ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label><button class="btn sec" data-act="lamapick">${ic('upload')}Pilih file .xlsx</button></div>
       <div id="iprev"></div></div>
     <div class="card sec"><div class="row" style="margin-top:0"><h3 style="margin:0">Log aktivitas</h3><button class="btn sec sm" data-act="logload">Tampilkan 300 terakhir</button></div><div id="logbox" class="scroll"></div></div>
     <p class="muted sm">Rekap Order Custom v${APP_VER}</p>`;
-  }
+  },
+  after() { notaPreview(); }
 };
 async function simpanCfg() {
   const L = id => $(id).value.split('\n').map(s => s.trim()).filter(Boolean);
@@ -2831,8 +2954,10 @@ async function cetakFile(no, id) {
   const f = fileOf(no, id); if (!f) return;
   const e = ext(f.name);
   if (!PRINTABLE.includes(e)) return toast('File ' + e.toUpperCase() + ' tidak bisa dicetak dari browser. Gunakan Download.', 1);
+  /* sudah pernah dicetak: tanya dulu sebelum file diambil */
+  if (f.printedAt && !await dlg({ title: 'Yakin cetak lagi?', ok: 'Ya, cetak lagi', html: `<div class="ubm"><b>${esc(f.name)}</b>\n<span style="color:#ffc247">Desain ini sudah dicetak ${fDT(f.printedAt)}${f.printedBy ? ' oleh ' + esc(f.printedBy) : ''}.</span>\n\nBenar mau mencetak lagi?</div>` })) return;
   let v; try { v = await ambilFile(id); } catch (err) { return toast('Gagal mengambil file: ' + err.message, 1); }
-  const ok = await dlg({ title: f.printedAt ? 'Cetak ulang?' : 'Siap mencetak', html: `<div class="ubm"><b>${esc(f.name)}</b>${f.printedAt ? `\n<span style="color:#ffc247">File ini sudah dicetak ${fDT(f.printedAt)}${f.printedBy ? ' oleh ' + esc(f.printedBy) : ''}.</span>` : ''}\n\nDi jendela cetak, pastikan:\n• Ukuran kertas: <b>A3</b>\n• Skala: <b>Ukuran sebenarnya / Actual size (100%)</b> — bukan "Fit to page"\n• Margin: <b>None / Tidak ada</b></div>`, ok: f.printedAt ? 'Cetak ulang' : 'Buka & Cetak' });
+  const ok = await dlg({ title: 'Siap mencetak', html: `<div class="ubm"><b>${esc(f.name)}</b>\n\nDi jendela cetak, pastikan:\n• Ukuran kertas: <b>A3</b>\n• Skala: <b>Ukuran sebenarnya / Actual size (100%)</b> — bukan "Fit to page"\n• Margin: <b>None / Tidak ada</b></div>`, ok: f.printedAt ? 'Cetak ulang' : 'Buka & Cetak' });
   if (!ok) return;
   if (e === 'pdf') {
     const w = window.open(v.url, '_blank');
@@ -2880,6 +3005,7 @@ const ACT = {
   lapcsv: () => csvOrders(VW.laporan.data(), `rekap-order-${ST.lap.bulan}.csv`),
   manual: b => manualForm(b.dataset.v || (ST.f.src === 'MAN' ? 'WA' : 'MP')),
   mmode: b => manualForm(b.dataset.v),
+  orderlagi: b => orderLagi(b.dataset.k),
   mitem: () => addManualItem(),
   mdel: b => { if ($$('#mItems .mrow').length > 1) { b.closest('.mrow').remove(); hitungManual(); } },
   msave: b => simpanManual(!!b.dataset.nota),
@@ -3018,6 +3144,7 @@ async function start() {
   await sync(true);
   legacyHide();
   startTimers();
+  dariKaosCustom();
 }
 function boot() {
   if (window.POSBAR) POSBAR.mount({ active: 'rekap', replace: '#hd', id: 'hd', tools: ['#sync', '#btnRef', '#btnTheme'] });
