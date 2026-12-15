@@ -9,16 +9,19 @@
  *  - ambil bahan dipotong per baris saat bayar; kalau bahan > upah, sisanya otomatis jadi kasbon
  *  - staf cutting boleh mencatat ambil bahan (harga diambil dari Master bahan, bukan dari layar)
  *  - kegagalan mencatat dari Produksi disimpan di log dan tampil di menu Bayar Makloon
+ * v18b (15 Des 2026):
+ *  - kolom baru 'mj' di Makloon Catatan (dibuat otomatis): jenis pilihan per baris '<idJenis>:<a|d>'
+ *  - aksi 'baris' (Owner): atur jenis / harga khusus baris tagihan yang berasal dari Produksi
  */
 const MK_SH_ = {
-  cat: ['Makloon Catatan', ['id', 'date', 'jenis', 'mk', 'no', 'jid', 'vid', 'name', 'q', 'by', 'note', 'src', 'hrg', 'alasan', 'st', 'at']],
+  cat: ['Makloon Catatan', ['id', 'date', 'jenis', 'mk', 'no', 'jid', 'vid', 'name', 'q', 'by', 'note', 'src', 'hrg', 'alasan', 'st', 'at', 'mj']],
   byr: ['Makloon Bayar', ['id', 'date', 'mk', 'no', 'data', 'st', 'by']],
   ksb: ['Makloon Kasbon', ['id', 'date', 'mk', 'jml', 'ket', 'by', 'st']],
   tf: ['Makloon Tarif', ['id', 'date', 'data', 'by']],
   set: ['Makloon Atur', ['id', 'data']],
   bhn: ['Makloon Bahan', ['id', 'date', 'mk', 'bid', 'nama', 'sat', 'q', 'hrg', 'jml', 'ket', 'by', 'st']]
 };
-const MK_CACHE_ = 'mk_load_v17';
+const MK_CACHE_ = 'mk_load_v18b';
 function mkSh_(k) {
   const d = MK_SH_[k], s = ss_();
   let sh = s.getSheetByName(d[0]);
@@ -280,6 +283,7 @@ function mkApi_(ex, u) {
     }
     if (act === 'setor') return mkSetor_(ex, u, now);
     if (act === 'manual' || act === 'manualHapus') return mkManual_(act, ex, u, now);
+    if (act === 'baris') return mkBaris_(ex, u, now);
     throw new Error('Aksi makloon tidak dikenal.');
   } finally { lock.releaseLock(); }
 }
@@ -339,4 +343,20 @@ function mkManual_(act, ex, u, now) {
   }
   if (rj > 0) mkAdd_('cat', [Object.assign({id: newId_() + 'r', jenis: 'reject', jid: id, q: rj, hrg: '', alasan: '', st: ''}, base)]);
   return {id: id};
+}
+
+/** atur jenis / harga khusus satu baris tagihan dari Produksi (Owner). Jumlah & tanggal tidak diubah. Kosongkan mj+hrg = kembali otomatis. */
+function mkBaris_(ex, u, now) {
+  const id = String(ex.id || ''), mk = String(ex.mk || ''), mj = String(ex.mj || '');
+  const r = mkRows_('cat').filter(function (x) { return x.id === id; })[0];
+  if (!r || r.jenis !== 'terima' || r.mk !== mk || r.st === 'hapus') throw new Error('Baris tagihan tidak ditemukan. Muat ulang halaman.');
+  if (r.src === 'manual') throw new Error('Setoran manual diubah lewat form setoran manual.');
+  let paid = '';
+  mkRows_('byr').forEach(function (b) { if (b.st === 'batal') return; (mkJ_(b.data, {}).baris || []).forEach(function (x) { if (String(x.rid) === id) paid = b.no; }); });
+  if (paid) throw new Error('Baris ini sudah dibayar di nota ' + paid + '.');
+  if (mj && !/^[\w-]+:[ad]$/.test(mj)) throw new Error('Jenis tidak dikenal.');
+  const hrg = Math.max(0, Math.round(+ex.hrg || 0)), alasan = String(ex.alasan || '').trim().slice(0, 160);
+  if (hrg && !alasan) throw new Error('Tulis alasan harga berbeda dari Master harga.');
+  mkUpd_('cat', id, {mj: mj, hrg: hrg || '', alasan: hrg ? alasan : '', at: now});
+  return {ok: 1};
 }
