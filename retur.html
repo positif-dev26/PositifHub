@@ -272,6 +272,21 @@ table.kt td.rs{font-variant-numeric:tabular-nums}.kt .lama{color:var(--mid);font
 :root[data-theme="light"] .sug .new{color:#4d6300}
 .nkpv{margin-top:14px;padding:12px;border-radius:12px;background:var(--card);border:1px dashed rgba(212,255,63,.45);font-size:14px}.nkpv code{font:600 15px ui-monospace,Menlo,monospace;color:var(--acc)}
 @media(min-width:761px){.rail button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:68px;height:auto;min-height:58px;padding:8px 2px 7px;font:500 11.5px/1.1 Barlow,sans-serif}.rail .lb{display:block;white-space:nowrap}.rail button.on{font-weight:700}.rail .bgn{top:2px;right:5px}}
+.vcard{max-width:1100px}
+.vcbox{position:relative;background:#000;border-radius:10px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,.8);min-height:200px}
+.vcx{position:relative;width:100%;background:#000}.vcx video{width:100%;display:block;aspect-ratio:16/9;object-fit:cover;max-height:72vh;transition:transform .2s ease}
+.vcx.isrec video{object-fit:contain}
+.vbadge{position:absolute;top:15px;left:15px;z-index:10;background:rgba(0,0,0,.8);padding:8px 14px;border-radius:6px;font-size:.95rem;font-weight:600;color:#ffeb3b;border:1px solid rgba(255,255,255,.15)}
+.vbadge.rec{color:#ff4d4d;animation:bl 1s infinite}
+.vmask{position:absolute;inset:0;z-index:4;pointer-events:none;display:flex;align-items:center;justify-content:center}.vcx.isrec .vmask{display:none}
+.vwin{position:relative;width:75%;height:50%;box-shadow:0 0 0 9999px rgba(0,0,0,.65)}
+.vwin .c{position:absolute;width:24px;height:24px;border:0 solid #fff}.vwin .tl{top:0;left:0;border-top-width:4px;border-left-width:4px}.vwin .tr{top:0;right:0;border-top-width:4px;border-right-width:4px}.vwin .bl{bottom:0;left:0;border-bottom-width:4px;border-left-width:4px}.vwin .br{bottom:0;right:0;border-bottom-width:4px;border-right-width:4px}
+.vwin .laser{position:absolute;left:0;width:100%;height:2px;background:#ff3333;box-shadow:0 0 8px #f00;animation:vlaser 3s infinite ease-in-out}@keyframes vlaser{0%{top:0}50%{top:95%}100%{top:0}}
+.vctl{margin-top:15px;display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.vb{padding:10px 18px;font:600 .9rem Barlow,sans-serif;border-radius:6px;cursor:pointer;background:#2c2c2c;color:#fff;border:1px solid #444}.vb:hover{background:#3d3d3d;border-color:#666}.vb.on{background:#d32f2f;border-color:#d32f2f}
+.vb.ul{background:#ff9800;border-color:#ff9800;color:#0a0a0a}.vb.st{background:#d32f2f;border-color:#d32f2f}
+.vinfo{margin-top:10px;font-size:.9rem;color:#aaa;text-align:center}
+.vcerr{padding:40px 20px;text-align:center;color:#ddd}.vcerr a{color:var(--acc)}
 </style></head>
 <body>
 <header id="hd"><a class="brand" href="#">Positif <b id="hdb">Retur</b></a></header><script>if(/[?&]m=reject/.test(location.search))document.getElementById('hdb').textContent='Reject'</script>
@@ -280,7 +295,8 @@ table.kt td.rs{font-variant-numeric:tabular-nums}.kt .lama{color:var(--mid);font
 <div id="ld" class="ld"><div id="ldt">Memuat...</div></div>
 <div id="toasts"></div><div id="upd" class="upd" hidden><i></i>Memperbarui data...</div>
 <script>
-/* Retur v3.4 (16 Des 2026): Terima retur: pilihan barang (bahan-warna-ukuran-desain) langsung tampil di kartu Barang; alasan & banding pindah ke Detail tambahan (alasan tidak wajib).
+/* Retur v3.5 (16 Des 2026): Terima retur langsung membuka kamera pemindai seperti Resi Video Packing (kotak + laser, mirror, scanner tangan, Spasi = stop, teks resi/jam/durasi di video); tombol Batal di kanan atas.
+   Retur v3.4 (16 Des 2026): Terima retur: pilihan barang (bahan-warna-ukuran-desain) langsung tampil di kartu Barang; alasan & banding pindah ke Detail tambahan (alasan tidak wajib).
    Retur v3.3 (16 Des 2026): Stok retur berupa tabel per Jersey / Kaos PE / Kaos Katun; Order dimuat di belakang layar + disimpan di perangkat, tombol unggah & muat ulang disembunyikan.
    Retur v3.2 (16 Des 2026): perbaikan pratinjau kamera hitam saat rekam unboxing (video diputar setelah tampil di layar).
    Retur v3.1 (16 Des 2026): cari resi lewat server orderCari (lebih ringan); Staf boleh membuat SKU lokal (perlu Retur.gs v3.0).
@@ -369,7 +385,7 @@ let TABS=TABS0;
 let PRD={};
 function prep(){VM={};D.vars.forEach(v=>VM[v.id]=v);PRD={};(D.prods||[]).forEach(p=>PRD[p.id]=p);D.peta=D.peta||[];TABS=TABS0.filter(t=>t[0]!=='peta'||D.kel);if(!TABS.some(t=>t[0]===tab))tab=TABS[0][0]}
 function start(){prep();const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h))tab=h;render();ordLokal();setTimeout(()=>{if(ORDX&&!ORDW)ordGet().catch(()=>{})},1500)}
-function go(t){camStop();tab=t;render();scrollTo(0,0)}
+function go(t){if(REC&&t!=='terima'){toast('Selesaikan atau batalkan rekaman dulu.',1);return}camStop();if(t!=='terima')vcOff();tab=t;render();scrollTo(0,0)}
 render.nav=function(){
  const nb=D.retur.filter(r=>r.status==='keranjang').length,nr=D.rak.filter(x=>days(x.since)>7).length;
 $('nav').hidden=TABS.length<2;$('nav').innerHTML=TABS.map(([k,l,i,s])=>{const n=k==='daftar'?nb:k==='rak'?nr:0;return '<button class="'+(k===tab?'on':'')+'" title="'+l+'" aria-label="'+l+'" onclick="go(\''+k+'\')">'+IC(i)+'<span class="ms" aria-hidden="true">'+MSN[k]+'</span><span class="lb">'+(s||l)+'</span>'+(n?'<span class="bgn">'+n+'</span>':'')+'</button>'}).join('');};
@@ -403,7 +419,7 @@ async function camOpen(boxId,title,onCode){if(REC){toast('Selesaikan rekaman vid
     if(txt){cnt=txt===last?cnt+1:1;last=txt;if(cnt>=2||det){camStop();beep();onCode(txt);return}}}}catch(e){}
   me.timer=setTimeout(loop,90)};loop()}
 function camStop(){const c=CAM;CAM=null;if(!c)return;c.live=false;clearTimeout(c.timer);try{c.stream.getTracks().forEach(t=>t.stop())}catch(e){}if(c.box)c.box.innerHTML=''}
-addEventListener('pagehide',()=>{camStop();recStop()});document.addEventListener('visibilitychange',()=>{if(document.hidden){camStop();recStop()}});
+addEventListener('pagehide',()=>{camStop();recStop();vcOff()});document.addEventListener('visibilitychange',()=>{if(document.hidden){camStop();recStop();if(!REC)vcOff()}});
 
 /* ---------- TERIMA RETUR ---------- */
 let F=null;
@@ -413,17 +429,18 @@ const opt=(L,cur,ph)=>(ph!=null?'<option value="">'+esc(ph)+'</option>':'')+L.ma
 const lastToko=()=>{try{const t=localStorage.getItem('retur_toko')||'';return D.toko.includes(t)?t:''}catch(e){return''}};
 function vTerima(){if(!F)fNew(D.toko.length===1?D.toko[0]:lastToko());
  /* v3.0: alur 4 langkah. 0 = scan resi, 1 = rekam unboxing, 3 = form barang (edit langsung ke form) */
- const ed=!!F.editId,st=ed?3:REC?1:F.video.length?3:0,k=st===3?2:st;
+ const ed=!!F.editId,st=tStage(),k=st===3?2:st;
  let h=ed?'<div class="ph1"><div><h1 class="pt">Edit paket retur</h1><p class="muted">Paket masih di keranjang. Perbaiki barang / warna / ukuran, lalu simpan.</p></div><div class="row"><button class="btn sec" onclick="kBatalEdit()">Batal edit</button></div></div>'
-  :'<div class="ph1"><div><h1 class="pt">Terima retur</h1><p class="muted">Scan resi &rarr; rekam video unboxing (wajib) &rarr; cek barang &rarr; simpan ke keranjang.</p></div>'+(st===3?'<button class="btn sec" onclick="tBaru()">Paket baru</button>':'')+'</div>'
+  :'<div class="ph1"><div><h1 class="pt">Terima retur</h1><p class="muted">Scan resi &rarr; rekam video unboxing (wajib) &rarr; cek barang &rarr; simpan ke keranjang.</p></div>'+(st>0?'<button class="btn dg" onclick="tBatal()">'+IC('x')+' Batal</button>':'')+'</div>'
   +'<div class="stp">'+['Scan resi','Rekam unboxing','Cek barang','Simpan'].map((s,i)=>'<span class="'+(i<k?'done':i===k?'on':'')+'">'+(i<k?'&#10003; ':'')+(i+1)+'. '+s+'</span>').join('')+'</div>';
- if(st===0){h+='<div class="card inm2"><div class="ct">Paket retur</div>'
-  +'<button class="btn big" type="button" onclick="scanResi()">'+IC('cam')+' Scan resi &amp; mulai rekam</button><div id="cam_resi"></div>'
-  +'<p class="muted sm" style="margin:10px 2px 0">Setelah resi terbaca, <b>rekaman unboxing langsung mulai</b>. Buka paket di depan kamera. Tanpa video, paket tidak bisa disimpan.</p>'
-  +'<div class="row" style="margin-top:12px"><input id="f_resi" value="'+esc(F.resi)+'" autocomplete="off" placeholder="Resi tidak terbaca? Ketik no. resi" onkeydown="if(event.key===\'Enter\'){event.preventDefault();resiKetik()}"><button class="btn sec" type="button" onclick="resiKetik()">'+IC('camera')+' Rekam</button></div></div>';
-  $('view').innerHTML=h;return}
- if(st===1){h+='<div class="card inm2"><div class="ct">'+esc(F.resi||'Tanpa resi')+'<span class="muted sm" style="font:500 13px Barlow,sans-serif">form barang muncul setelah rekaman selesai</span></div><div id="recbox"></div></div>';
-  $('view').innerHTML=h;if(REC&&REC.el){$('recbox').appendChild(REC.el);const v=REC.el.querySelector('video');if(v&&v.paused)v.play().catch(()=>{})}return}
+ if(st<3){
+  h+='<div class="card vcard"><div id="vcbox" class="vcbox"></div><div class="vctl">'
+  +(REC?'<button type="button" class="vb ul" onclick="recUlangNow()" title="Buang rekaman ini dan mulai lagi dari awal">&#8635; Ulang</button><button type="button" class="vb st" onclick="recStop()">Stop Rekam</button>'
+   :'<button type="button" class="vb" id="vc_sw" onclick="vcSwitch()"'+(VC&&VC.multi?'':' hidden')+'>Switch Kamera</button><button type="button" class="vb'+(VP.lr?' on':'')+'" id="vc_lr" onclick="vcMir(\'lr\')">Mirror Kanan-Kiri: '+(VP.lr?'ON':'OFF')+'</button><button type="button" class="vb'+(VP.ud?' on':'')+'" id="vc_ud" onclick="vcMir(\'ud\')">Mirror Atas-Bawah: '+(VP.ud?'ON':'OFF')+'</button>')
+  +'</div><div class="vinfo">'+(REC?'Tekan <b>Spasi</b> atau tombol Stop Rekam untuk berhenti. Tombol <b>&#8635; Ulang</b> membuang rekaman ini dan mulai lagi.':'Pindai barcode resi di dalam kotak untuk mulai merekam otomatis. Scanner tangan juga bisa.')+'</div>'
+  +(st===0?'<div class="row" style="margin-top:12px"><input id="f_resi" value="'+esc(F.resi)+'" autocomplete="off" placeholder="Resi tidak terbaca? Ketik no. resi" onkeydown="if(event.key===\'Enter\'){event.preventDefault();resiKetik()}"><button class="btn sec" type="button" onclick="resiKetik()">'+IC('camera')+' Rekam</button></div>':'')
+  +'</div>';
+  $('view').innerHTML=h;if(st===0)vcOn();else vcAttach();return}
  const BL=b=>b==='Diajukan'?'Proses banding (diajukan)':b?b:'Tidak banding';
  h+='<div class="tg"><div class="tgc">'
  +'<div class="card"><div class="ct">Paket</div>'
@@ -486,37 +503,101 @@ function riShow(){const e=$('ri');if(!e)return;const k=F.kirim;if(!k){e.innerHTM
 function kirimNote(){const k=F.kirim;if(!k||k.resi!==F.resi)return'';if(k.st==='no')return'Data kirim: tidak tercatat';if(k.st!=='ok')return'';
  const p=[];if(k.print)p.push('cetak '+tTxt(k.print));if(k.packing)p.push('packing '+tTxt(k.packing));if(k.pickup)p.push('pickup '+tTxt(k.pickup));return p.length?'Data kirim: '+p.join(' · '):''}
 
-/* ---------- REKAM VIDEO UNBOXING (v3.0: wajib, mulai otomatis setelah scan resi; diunduh ke perangkat) ---------- */
-const VMAX=180;let REC=null;
+/* ---------- v3.5 KAMERA UNBOXING: sama dengan Resi Video Packing ----------
+   Kamera langsung menyala saat Terima retur dibuka, kotak pindai + laser, scan resi (kamera atau scanner tangan)
+   langsung merekam dengan kamera yang sama. Teks resi, tanggal-jam, dan durasi ditempel di video. Spasi = stop. */
+const VMAX=180;let REC=null,VC=null;
+let VP=(()=>{const d={lr:true,ud:false,front:false};try{return Object.assign(d,JSON.parse(localStorage.getItem('retur_cam')||'{}'))}catch(e){return d}})();
+const vpSave=()=>{try{localStorage.setItem('retur_cam',JSON.stringify(VP))}catch(e){}};
 const tRender=()=>{if(tab==='terima')vTerima()};
-function tBaru(){const go=()=>{camStop();fNew(F.toko);vTerima();scrollTo(0,0)};if(!F.items.length&&!F.video.length){go();return}ask('Tinggalkan paket ini tanpa disimpan? Video yang sudah diunduh tetap ada di perangkat.','Paket baru').then(y=>{if(y)go()})}
+const tStage=()=>!F||F.editId?3:REC?1:F.video.length?3:0;
+function vcWrapEl(){const w=document.createElement('div');w.className='vcx';
+ w.innerHTML='<div class="vbadge">Inisialisasi pemindai...</div><div class="vmask"><div class="vwin"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i><i class="laser"></i></div></div><video playsinline muted autoplay></video>';return w}
+function vcXform(){if(!VC)return;VC.v.style.transform='scale('+(VP.lr?-1:1)+','+(VP.ud?-1:1)+')'}
+function vcBadge(t,rec){if(!VC)return;const b=VC.wrap.querySelector('.vbadge');b.textContent=t;b.classList.toggle('rec',!!rec);VC.wrap.classList.toggle('isrec',!!rec)}
+function vcAttach(){const box=$('vcbox');if(!VC||!box)return;if(VC.wrap.parentNode!==box)box.appendChild(VC.wrap);if(VC.v.paused)VC.v.play().catch(()=>{})}
+async function vcOn(){if(VC&&VC.st&&VC.st.active){vcAttach();if(!REC)vcScan();return VC}
+ if(VC&&VC.wait)return VC.wait;
+ const me={st:null,wrap:vcWrapEl(),scan:false,timer:null};VC=me;me.v=me.wrap.querySelector('video');vcAttach();vcXform();
+ me.wait=(async()=>{const V={facingMode:VP.front?'user':'environment',width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30,max:30}};let st;
+  try{st=await navigator.mediaDevices.getUserMedia({video:V,audio:true})}catch(e){try{st=await navigator.mediaDevices.getUserMedia({video:V,audio:false})}catch(e2){
+   if(VC===me){VC=null;const b=$('vcbox');if(b)b.innerHTML='<div class="vcerr">Kamera tidak bisa dibuka. Izinkan akses kamera di browser, lalu <a href="#" onclick="vcOn();return false">coba lagi</a>.</div>'}return null}}
+  if(VC!==me){st.getTracks().forEach(t=>t.stop());return null}
+  me.st=st;me.v.srcObject=st;vcAttach();try{await me.v.play()}catch(e){}
+  me.wait=null;if(!REC)vcScan();
+  try{const D2=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');const b=$('vc_sw');if(b)b.hidden=D2.length<2;me.multi=D2.length>1}catch(e){}
+  return me})();
+ return me.wait}
+function vcOff(){const c=VC;VC=null;if(!c)return;c.scan=false;clearTimeout(c.timer);try{c.st&&c.st.getTracks().forEach(t=>t.stop())}catch(e){}c.wrap.remove()}
+/* pindai resi di kotak tengah (75% x 50%), sesekali seluruh layar; harus terbaca 2x berturut-turut */
+async function vcScan(){const me=VC;if(!me||!me.st||me.scan)return;me.scan=true;vcBadge('Memindai resi...');
+ let ok=true;try{await zxLoad()}catch(e){ok=false}
+ let det=null;if(!ok&&'BarcodeDetector' in window){try{det=new BarcodeDetector()}catch(e){}}
+ if(!ok&&!det){vcBadge('Pembaca barcode gagal dimuat. Ketik resi di bawah.');me.scan=false;return}
+ const v=me.v,cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});let last='',cnt=0,n=0;
+ const OPT={tryHarder:false,tryRotate:true,tryDownscale:true,maxNumberOfSymbols:1},OPT2={tryHarder:true,tryRotate:true,tryDownscale:true,maxNumberOfSymbols:1};
+ const loop=async()=>{if(!me.scan||VC!==me||REC)return;
+  try{if(v.readyState>=2&&v.videoWidth){let txt='';
+   if(det){const r=await det.detect(v);txt=r[0]&&r[0].rawValue||''}
+   else{const full=(n++%8===0),vw=v.videoWidth,vh=v.videoHeight,x=full?0:vw*.1,y=full?0:vh*.22,w=full?vw:vw*.8,h=full?vh:vh*.56,sc=Math.min(1,1600/w);
+    cv.width=Math.round(w*sc);cv.height=Math.round(h*sc);cx.drawImage(v,x,y,w,h,0,0,cv.width,cv.height);const img=cx.getImageData(0,0,cv.width,cv.height);
+    let r=await ZXingWASM.readBarcodes(img,OPT);if(!r.length&&full)r=await ZXingWASM.readBarcodes(img,OPT2);txt=(r.find(z=>z.text)||{}).text||''}
+   txt=String(txt||'').trim();
+   if(txt.length>=6){cnt=txt===last?cnt+1:1;last=txt;if(cnt>=2||det){me.scan=false;vcHit(txt);return}}}}catch(e){}
+  me.timer=setTimeout(loop,60)};loop()}
+function vcHit(code){if(REC||tStage()!==0)return;beep();F.resi=code;toast('Resi terbaca: '+code+' · rekaman dimulai');cekResi();oCari();recStart()}
+function vcMir(k){VP[k]=!VP[k];vpSave();vcXform();const b=$('vc_'+k);if(b){b.classList.toggle('on',VP[k]);b.textContent=(k==='lr'?'Mirror Kanan-Kiri: ':'Mirror Atas-Bawah: ')+(VP[k]?'ON':'OFF')}}
+function vcSwitch(){if(REC)return;VP.front=!VP.front;vpSave();vcOff();vcOn()}
+function tBatal(){const go=()=>{if(REC){REC.batal=true;recStop()}fNew(F.toko);vTerima();scrollTo(0,0)};
+ if(!F.items.length&&!F.video.length&&!REC){go();return}
+ ask(REC?'Batalkan rekaman ini? Video tidak disimpan.':'Batalkan paket ini tanpa disimpan? Video yang sudah diunduh tetap ada di perangkat.','Batal paket').then(y=>{if(y)go()})}
+const tBaru=tBatal;
 function resiKetik(){const v=($('f_resi').value||'').trim();if(clean(v).length<6){toast('Ketik no. resi dulu.',1);$('f_resi').focus();return}F.resi=v;cekResi();oCari();recStart()}
 function recUlang(){if(REC)return;ask('Rekam ulang video unboxing? Video lama tetap ada di perangkat, catatan memakai video baru.','Rekam ulang').then(y=>{if(y)recStart(true)})}
 function vName(ext){const d=new Date(),B=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
  const r=(F.resi||F.no||'TANPA-RESI').replace(/[\/\\?%*:|"<>]/g,'_');return 'RETUR '+r+' - '+d.getDate()+' '+B[d.getMonth()]+' '+d.getFullYear()+' '+String(d.getHours()).padStart(2,'0')+'.'+String(d.getMinutes()).padStart(2,'0')+'.'+ext}
+const BLN12=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+/* teks di video (sama dengan Video Packing): kiri bawah resi + tanggal jam, kanan bawah durasi */
+function recText(c,cv,resi,s){const W=cv.width,H=cv.height,px=20,py=14,f1=Math.max(16,Math.floor(H*.035)),f2=Math.floor(f1*.9),d=new Date();
+ const l1=('RETUR '+resi).toUpperCase(),l2=d.getDate()+' '+BLN12[d.getMonth()]+' '+d.getFullYear()+' '+[d.getHours(),d.getMinutes(),d.getSeconds()].map(x=>String(x).padStart(2,'0')).join(':'),l3=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+ c.save();c.textBaseline='top';c.font='bold '+f1+'px Arial';const m1=c.measureText(l1).width;c.font=f2+'px Arial';const m2=c.measureText(l2).width;
+ const bw=Math.max(m1,m2)+px*2,bh=f1+6+f2+py*2,bx=30,by=H-bh-30;c.fillStyle='rgba(0,0,0,.5)';c.fillRect(bx,by,bw,bh);
+ c.fillStyle='#fff';c.font='bold '+f1+'px Arial';c.fillText(l1,bx+px,by+py);c.font=f2+'px Arial';c.fillText(l2,bx+px,by+py+f1+6);
+ const f3=Math.max(28,Math.floor(H*.065));c.font='bold '+f3+'px Arial';const w3=c.measureText(l3).width+px*2,h3=f3+py*2;c.fillStyle='rgba(0,0,0,.5)';c.fillRect(W-w3-30,H-h3-30,w3,h3);c.fillStyle='#fff';c.fillText(l3,W-w3-30+px,H-h3-30+py);c.restore()}
 async function recStart(ulang){if(REC)return;if(!window.MediaRecorder){toast('Perangkat ini belum bisa merekam video dari browser.',1);return}camStop();
  if(!F.resi&&!F.no)toast('Belum ada resi. Nama file memakai "TANPA-RESI".',1);
- const V={facingMode:'environment',width:{ideal:1280},height:{ideal:720},frameRate:{ideal:24,max:30}};let st;
- try{st=await navigator.mediaDevices.getUserMedia({video:V,audio:true})}catch(e){try{st=await navigator.mediaDevices.getUserMedia({video:V,audio:false})}catch(e2){toast('Kamera tidak bisa dibuka. Izinkan akses kamera di browser.',1);return}}
+ const me={ulang:!!ulang,buang:false,batal:false,mr:null,tm:null,raf:0,t0:Date.now()};REC=me;tRender();
+ const c=await vcOn();if(!c||!c.st||REC!==me){if(REC===me)REC=null;tRender();return}
+ c.scan=false;clearTimeout(c.timer);
+ const v=c.v,cv=document.createElement('canvas');cv.width=v.videoWidth||1280;cv.height=v.videoHeight||720;const cx=cv.getContext('2d',{alpha:false});
+ const resi=F.resi||F.no||'TANPA-RESI';let lastT=-1;
+ const draw=()=>{if(REC!==me)return;const s=Math.floor((Date.now()-me.t0)/1000);if(v.currentTime!==lastT||!lastT){lastT=v.currentTime;cx.drawImage(v,0,0,cv.width,cv.height);recText(cx,cv,resi,s)}me.raf=requestAnimationFrame(draw)};
+ me.t0=Date.now();draw();
+ const out=cv.captureStream(30);c.st.getAudioTracks().slice(0,1).forEach(t=>out.addTrack(t));
  let mt='';for(const t of['video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'])if(MediaRecorder.isTypeSupported(t)){mt=t;break}
- let mr;try{mr=new MediaRecorder(st,Object.assign({videoBitsPerSecond:2500000},mt?{mimeType:mt}:{}))}catch(e){try{mr=new MediaRecorder(st)}catch(e2){st.getTracks().forEach(t=>t.stop());toast('Perekam video tidak bisa dimulai.',1);return}}
- const el=document.createElement('div');el.className='rec';
- el.innerHTML='<video playsinline muted autoplay></video><div class="rtop"><span><span class="dot"></span>REKAM <span class="rt">0:00</span> / 3:00</span><span>'+esc(F.resi||'')+'</span></div><div class="rbot"><button type="button" class="bu">'+IC('refresh')+' Rekam ulang</button><button type="button" class="bs">&#9632; Selesai rekam</button></div>';
- const v=el.querySelector('video');v.srcObject=st;
- const ch=[],t0=Date.now(),me={mr,st,el,ch,t0,tm:null,ulang:!!ulang,buang:false};REC=me;
+ let mr;try{mr=new MediaRecorder(out,Object.assign({videoBitsPerSecond:4000000},mt?{mimeType:mt}:{}))}catch(e){try{mr=new MediaRecorder(out)}catch(e2){REC=null;cancelAnimationFrame(me.raf);toast('Perekam video tidak bisa dimulai.',1);tRender();return}}
+ me.mr=mr;const ch=[];
  mr.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
- mr.onstop=()=>{const typ=(mr.mimeType||mt||'video/webm').split(';')[0],ext=/mp4/.test(typ)?'mp4':'webm',bl=new Blob(ch,{type:typ});
-  st.getTracks().forEach(t=>t.stop());clearInterval(me.tm);if(REC===me)REC=null;
+ mr.onstop=()=>{cancelAnimationFrame(me.raf);clearInterval(me.tm);if(REC===me)REC=null;
+  if(me.batal){toast('Rekaman dibatalkan');tRender();return}
   if(me.buang){recStart(me.ulang);return}
+  const typ=(mr.mimeType||mt||'video/webm').split(';')[0],ext=/mp4/.test(typ)?'mp4':'webm',bl=new Blob(ch,{type:typ});
   if(!bl.size){toast('Rekaman kosong, coba lagi.',1);tRender();return}
   const nm=vName(ext),u=URL.createObjectURL(bl),a=document.createElement('a');a.href=u;a.download=nm;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
   if(me.ulang&&F.video.length){F.video=[nm];F.ulang=(F.ulang||0)+1}else F.video.push(nm);
-  beep();toast('Video diunduh: '+nm);tRender()};
- el.querySelector('.bs').onclick=()=>recStop();
- el.querySelector('.bu').onclick=()=>{me.buang=true;recStop()};
- me.tm=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000),x=el.querySelector('.rt');if(x)x.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(s>=VMAX)recStop()},500);
- mr.start(1000);tRender();scrollTo(0,0);try{await v.play()}catch(e){}}
-function recStop(){if(!REC)return;try{if(REC.mr.state!=='inactive')REC.mr.stop()}catch(e){}}
+  vcOff();beep();toast('Video diunduh: '+nm);tRender()};
+ me.tm=setInterval(()=>{const s=Math.floor((Date.now()-me.t0)/1000);vcBadge('● REKAM '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+' / 3:00',1);if(s>=VMAX)recStop()},500);
+ vcBadge('● REKAM 0:00 / 3:00',1);mr.start(1000);tRender();scrollTo(0,0)}
+function recStop(){if(!REC)return;if(!REC.mr){const me=REC;REC=null;if(!me.batal)tRender();return}try{if(REC.mr.state!=='inactive')REC.mr.stop()}catch(e){}}
+function recUlangNow(){if(!REC)return;REC.buang=true;recStop()}
+/* scanner tangan (ketik cepat + Enter) dan Spasi untuk stop rekam */
+let KB='',KBT=null;
+addEventListener('keydown',e=>{if(tab!=='terima'||!F||F.editId)return;const t=e.target,tg=t&&t.tagName,typing=tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT';
+ if(REC){if((e.code==='Space'||e.key===' ')&&!typing&&tg!=='BUTTON'){e.preventDefault();recStop()}return}
+ if(tStage()!==0||typing)return;
+ if(e.key==='Enter'){const c=KB.trim();KB='';if(c.length>=6){e.preventDefault();vcHit(c)}return}
+ if(e.key&&e.key.length===1){KB+=e.key;clearTimeout(KBT);KBT=setTimeout(()=>KB='',100)}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tab==='terima'&&tStage()===0)vcOn()});
 
 /* ---------- v3.0: isi paket dari data Order Marketplace (riwayat 90 hari) berdasarkan no. resi ---------- */
 function tokoCocok(t){t=lw(t);if(!t)return'';return D.toko.find(x=>lw(x)===t)||D.toko.find(x=>lw(x)&&(t.includes(lw(x))||lw(x).includes(t)))||''}
