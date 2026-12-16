@@ -1,5 +1,6 @@
 /**
- * Server Nota Langganan — Positif Clothing  (v1.0)
+ * Server Nota Langganan — Positif Clothing  (v1.1)
+ * v1.1: ambil data cepat — nomor versi data + cache, baca tanpa antre kunci, Sheet hanya dibaca setelah ada perubahan.
  * Dipasang di spreadsheet "BAMBANG - KAOS GUS IQDAM" (Ekstensi → Apps Script).
  * Tab lama "PAK BAMBANG 2026" TIDAK disentuh. Server membuat tab baru:
  *   NOTA_PELANGGAN, NOTA_HARGA, NOTA_ORDER, NOTA_ITEM, NOTA_BAYAR
@@ -21,34 +22,86 @@ const TABEL = {
 };
 
 function doGet() {
-  return json_({ ok: true, app: 'Nota Langganan', versi: '1.0' });
+  return json_({ ok: true, app: 'Nota Langganan', versi: '1.1' });
 }
 
 function doPost(e) {
+  let req;
+  try { req = JSON.parse(e.postData.contents || '{}'); } catch (err) { return json_({ ok: false, error: 'Permintaan tidak valid' }); }
+  if (req.kunci !== KUNCI) return json_({ ok: false, error: 'Kunci server salah' });
+
+  /* BACA: tanpa antre kunci. Versi sama → jawab "sama" tanpa membuka Sheet. Ada cache → pakai cache. */
+  if (req.aksi === 'ambilSemua') {
+    try {
+      const ver = verNow_();
+      if (req.ver && req.ver === ver) return json_({ ok: true, sama: true, ver: ver });
+      let data = cacheGet_(ver);
+      if (!data) { siapkan_(); data = ambilSemua_(); cachePut_(ver, data); }
+      return json_({ ok: true, data: data, ver: ver });
+    } catch (err) { return json_({ ok: false, error: String(err && err.message || err) }); }
+  }
+
+  /* TULIS: antre satu per satu, lalu nomor versi dinaikkan */
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    const req = JSON.parse(e.postData.contents || '{}');
-    if (req.kunci !== KUNCI) return json_({ ok: false, error: 'Kunci server salah' });
     siapkan_();
+    const verLama = verNow_();
     const p = req.data || {};
+    let hasil;
     switch (req.aksi) {
-      case 'ambilSemua':     return json_({ ok: true, data: ambilSemua_() });
-      case 'simpanPelanggan':return json_(simpanBaris_('NOTA_PELANGGAN', p));
-      case 'hapusPelanggan': hapusBaris_('NOTA_PELANGGAN', 'id', p.id); return json_({ ok: true });
-      case 'simpanHarga':    return json_(simpanHarga_(p));
-      case 'simpanNota':     return json_(simpanNota_(p));
-      case 'hapusNota':      hapusBaris_('NOTA_ORDER', 'id', p.id); hapusBaris_('NOTA_ITEM', 'nota_id', p.id); return json_({ ok: true });
-      case 'simpanBayar':    return json_(simpanBaris_('NOTA_BAYAR', p));
-      case 'hapusBayar':     hapusBaris_('NOTA_BAYAR', 'id', p.id); return json_({ ok: true });
-      case 'impor':          return json_(impor_(p));
+      case 'simpanPelanggan':hasil = simpanBaris_('NOTA_PELANGGAN', p); break;
+      case 'hapusPelanggan': hapusBaris_('NOTA_PELANGGAN', 'id', p.id); hapusBaris_('NOTA_HARGA', 'pelanggan_id', p.id); hasil = { ok: true }; break;
+      case 'simpanHarga':    hasil = simpanHarga_(p); break;
+      case 'simpanNota':     hasil = simpanNota_(p); break;
+      case 'hapusNota':      hapusBaris_('NOTA_ORDER', 'id', p.id); hapusBaris_('NOTA_ITEM', 'nota_id', p.id); hasil = { ok: true }; break;
+      case 'simpanBayar':    hasil = simpanBaris_('NOTA_BAYAR', p); break;
+      case 'hapusBayar':     hapusBaris_('NOTA_BAYAR', 'id', p.id); hasil = { ok: true }; break;
+      case 'impor':          hasil = impor_(p); break;
       default:               return json_({ ok: false, error: 'Aksi tidak dikenal: ' + req.aksi });
     }
+    SpreadsheetApp.flush();
+    hasil.verLama = verLama;
+    hasil.ver = verNaik_();
+    return json_(hasil);
   } catch (err) {
     return json_({ ok: false, error: String(err && err.message || err) });
   } finally {
     lock.releaseLock();
   }
+}
+
+/* ---------- versi & cache ---------- */
+function verNow_() {
+  const pr = PropertiesService.getScriptProperties();
+  let v = pr.getProperty('NL_VER');
+  if (!v) { v = String(Date.now()); pr.setProperty('NL_VER', v); }
+  return v;
+}
+function verNaik_() {
+  const v = String(Date.now());
+  PropertiesService.getScriptProperties().setProperty('NL_VER', v);
+  return v;
+}
+// cache dipecah per 90 ribu karakter (batas cache Google 100KB per isi), berlaku 6 jam
+function cachePut_(ver, data) {
+  try {
+    const s = JSON.stringify(data), c = CacheService.getScriptCache(), o = {}, n = Math.ceil(s.length / 90000) || 1;
+    if (n > 80) return; // data sangat besar: lewati cache
+    for (let i = 0; i < n; i++) o['nl_' + ver + '_' + i] = s.substr(i * 90000, 90000);
+    o['nl_' + ver + '_n'] = String(n);
+    c.putAll(o, 21600);
+  } catch (e) { }
+}
+function cacheGet_(ver) {
+  try {
+    const c = CacheService.getScriptCache(), n = +c.get('nl_' + ver + '_n');
+    if (!n) return null;
+    const keys = []; for (let i = 0; i < n; i++) keys.push('nl_' + ver + '_' + i);
+    const got = c.getAll(keys); let s = '';
+    for (let i = 0; i < n; i++) { if (got[keys[i]] == null) return null; s += got[keys[i]]; }
+    return JSON.parse(s);
+  } catch (e) { return null; }
 }
 
 /* ---------- dasar ---------- */
@@ -57,6 +110,8 @@ function json_(o) {
 }
 function ss_() { return SpreadsheetApp.getActiveSpreadsheet(); }
 function siapkan_() {
+  const pr = PropertiesService.getScriptProperties();
+  if (pr.getProperty('NL_SIAP') === '2' && ss_().getSheetByName('NOTA_BAYAR')) return;
   Object.keys(TABEL).forEach(function (nama) {
     let sh = ss_().getSheetByName(nama);
     if (!sh) {
@@ -65,6 +120,7 @@ function siapkan_() {
       sh.setFrozenRows(1);
     }
   });
+  pr.setProperty('NL_SIAP', '2');
 }
 function baca_(nama) {
   const sh = ss_().getSheetByName(nama);

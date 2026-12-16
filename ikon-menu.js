@@ -17,6 +17,7 @@ window.MENUIKON = {
   pesanan:   'kaoscustom',            /* Kaos Custom */
   rekap:     'assignment_turned_in',  /* Rekap order */
   retur:     'assignment_return',     /* Retur */
+  nota:      'receipt_long',          /* Nota Langganan */
   ordermp:   'storefront',            /* Order Marketplace */
   kinerja:   'badge',                 /* Kinerja */
   makloon:   'moped_package',         /* Makloon */
