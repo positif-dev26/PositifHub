@@ -23,5 +23,5 @@ window.MENUIKON = {
   makloon:   'moped_package',         /* Makloon */
   hub:       'qr_code_scanner',       /* Positif Hub (aplikasi lain) */
   design:    'design_services',       /* Design (dropdown: Mockup, Layout Jersey, Layout Stiker) */
-  stiker:    'auto_awesome_mosaic'    /* Layout Stiker */
+  stiker:    'palette'                /* Layout Stiker */
 };
