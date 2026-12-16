@@ -1,7 +1,7 @@
 /* TEMA: pastikan tema.js (mode terang/gelap bersama) termuat sedini mungkin */
 (function(){if(window.POSTHEME)return;try{if(document.readyState==='loading'){document.write('<script src="tema.js?v=3"><\/script>')}else{var s=document.createElement('script');s.src='tema.js?v=3';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
 /* IKON MENU: ikon menu atas dibaca dari ikon-menu.js (satu tempat untuk semua halaman) */
-(function(){if(window.MENUIKON)return;try{if(document.readyState==='loading'){document.write('<script src="ikon-menu.js?v=7"><\/script>')}else{var s=document.createElement('script');s.src='ikon-menu.js?v=7';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
+(function(){if(window.MENUIKON)return;try{if(document.readyState==='loading'){document.write('<script src="ikon-menu.js?v=8"><\/script>')}else{var s=document.createElement('script');s.src='ikon-menu.js?v=8';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
 /* =====================================================================
    POSBAR — menu atas Positif POS untuk aplikasi terpisah
    (Stok Bahan Baku, Rekap Order Custom). Memakai login Positif POS yang
@@ -238,7 +238,7 @@
       return '<a class="pb-nv' + (m[0] === active ? ' on' : '') + '" href="' + m[3] + '" title="' + m[2] + '" aria-label="' + m[2] + '">' + ic(MIK(m[0], m[1])) + '<span class="pb-nl">' + m[2] + '</span></a>';
     }).join('');
     if (HUB.some(function (h) { return can(h[2]); })) { var hc = HUB.filter(function (h) { return h[2] === active; })[0]; nav += '<button class="pb-nv pb-hub' + (hc ? ' pb-grp on' : '') + '" data-pbm="hub" title="Aplikasi lain" aria-label="Aplikasi lain" aria-haspopup="true">' + ic(MIK('hub', 'grid')) + (hc ? '<span class="pb-nl">' + hc[0] + '</span>' : '') + '<span class="pb-grc mi">arrow_drop_down</span></button>'; }
-    if (DES.some(function (h) { return can(h[2]); })) { var dc = DES.filter(function (h) { return h[2] === active; })[0]; nav += '<button class="pb-nv pb-hub' + (dc ? ' pb-grp on' : '') + '" data-pbm="des" title="Design" aria-label="Design" aria-haspopup="true">' + ic(dc && dc[2] === 'app_layout' ? MIK('stiker', 'palette') : MIK('design', 'design_services')) + (dc ? '<span class="pb-nl">' + dc[0] + '</span>' : '') + '<span class="pb-grc mi">arrow_drop_down</span></button>'; }
+    if (DES.some(function (h) { return can(h[2]); })) { var dc = DES.filter(function (h) { return h[2] === active; })[0]; nav += '<button class="pb-nv pb-hub' + (dc ? ' pb-grp on' : '') + '" data-pbm="des" title="Design" aria-label="Design" aria-haspopup="true">' + ic(MIK('design', 'palette')) + (dc ? '<span class="pb-nl">' + dc[0] + '</span>' : '') + '<span class="pb-grc mi">arrow_drop_down</span></button>'; }
     var m = me();
     return '<a class="pb-logo" href="index.html#beranda" title="Beranda"><img src="' + LOGO + '" alt="Positif"></a>' +
       '<nav class="pb-nav">' + nav + '</nav><span class="pb-clk" id="pbclk"></span><span class="pb-tools">' +

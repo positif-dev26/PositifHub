@@ -22,6 +22,6 @@ window.MENUIKON = {
   kinerja:   'badge',                 /* Kinerja */
   makloon:   'moped_package',         /* Makloon */
   hub:       'qr_code_scanner',       /* Positif Hub (aplikasi lain) */
-  design:    'design_services',       /* Design (dropdown: Mockup, Layout Jersey, Layout Stiker) */
+  design:    'palette'        ,       /* Design (dropdown: Mockup, Layout Jersey, Layout Stiker) */
   stiker:    'palette'                /* Layout Stiker */
 };
