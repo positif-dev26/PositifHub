@@ -279,7 +279,8 @@ table.kt td.rs{font-variant-numeric:tabular-nums}.kt .lama{color:var(--mid);font
 <div id="ld" class="ld"><div id="ldt">Memuat...</div></div>
 <div id="toasts"></div><div id="upd" class="upd" hidden><i></i>Memperbarui data...</div>
 <script>
-/* Retur v3.0 (16 Des 2026): scan resi -> rekam video unboxing wajib; bukti foto disembunyikan; isi paket dari Order Marketplace;
+/* Retur v3.1 (16 Des 2026): cari resi lewat server orderCari (lebih ringan); Staf boleh membuat SKU lokal (perlu Retur.gs v3.0).
+   Retur v3.0 (16 Des 2026): scan resi -> rekam video unboxing wajib; bukti foto disembunyikan; isi paket dari Order Marketplace;
    pilih/buat SKU bertahap (bahan -> warna -> ukuran -> desain; jersey tanpa warna); keranjang berupa tabel; nama di bawah ikon menu. */
 /* Alamat server Positif POS (sama dengan posbar.js). */
 const API_URL='https://script.google.com/macros/s/AKfycbwUEqf4lS9mn3Gdyo3vpDmTl3u9gxQzIEIf83dJMeopMDDQpHu_-pcG9puoPFHfMOOBkA/exec';
@@ -512,24 +513,18 @@ async function recStart(ulang){if(REC)return;if(!window.MediaRecorder){toast('Pe
 function recStop(){if(!REC)return;try{if(REC.mr.state!=='inactive')REC.mr.stop()}catch(e){}}
 
 /* ---------- v3.0: isi paket dari data Order Marketplace (riwayat 90 hari) berdasarkan no. resi ---------- */
-let ORDQ=null;
-function ordLoad(){if(ORDP)return Promise.resolve(ORDP);if(!ORDQ)ORDQ=getOrd(1).then(L=>{ORDP=L;return L},e=>{ORDQ=null;throw e});return ORDQ}
 function tokoCocok(t){t=lw(t);if(!t)return'';return D.toko.find(x=>lw(x)===t)||D.toko.find(x=>lw(x)&&(t.includes(lw(x))||lw(x).includes(t)))||''}
-/* baris order -> varian POS lewat Peta SKU */
-function oVar(o){const pt=D.peta.find(p=>p.sku===skuK(o.sku));if(!pt)return null;const jer=pt.jenis==='Jersey',x=pisah(o['var']),L=D.vars.filter(v=>v.pid===pt.pid);
- const sz=ukCocok([...new Set(L.map(v=>v.size).filter(Boolean))],x.u);
- const v=L.find(a=>(a.size||'')===(sz||'')&&(jer||!x.w||lw(a.color)===lw(x.w)))||(jer?L.find(a=>(a.size||'')===(sz||'')):null);if(!v)return null;
- let v2=null;if(pt.jenis==='Setelan'&&pt.pid2){const K=D.vars.filter(a=>a.pid===pt.pid2),s2=ukCocok([...new Set(K.map(a=>a.size))],v.size||x.u);v2=K.find(a=>a.size===s2)||null}
- return{v,v2,ds:jer?'':pt.sku}}
+/* v3.1: cari resi lewat server (orderCari: riwayat 90 hari Order Marketplace, sudah diterjemahkan ke varian POS) */
 async function oCari(){const r=clean(F.resi);if(r.length<6){F.oinfo=null;oShow();return}if(F.oinfo&&F.oinfo.resi===r&&F.oinfo.st!=='err')return;
- F.oinfo={st:'load',resi:r};oShow();let L;
- try{L=await ordLoad()}catch(e){if(F.oinfo&&F.oinfo.resi===r){F.oinfo={st:'err',resi:r};oShow()}return}
- if(clean(F.resi)!==r)return;const O=L.filter(o=>clean(o.resi)===r);
- if(!O.length){F.oinfo={st:'no',resi:r};oShow();return}
- const o=O[0];if(!F.no)F.no=o.no||'';const tk=tokoCocok(o.toko);if(tk)F.toko=tk;
+ F.oinfo={st:'load',resi:r};oShow();let o;
+ try{o=await R('orderCari',{q:r})}catch(e){if(authErr(e))return;if(F.oinfo&&F.oinfo.resi===r){F.oinfo={st:'err',resi:r};oShow()}return}
+ if(clean(F.resi)!==r)return;
+ if(!o||!o.found){F.oinfo={st:'no',resi:r};oShow();return}
+ if(!F.no)F.no=o.no||'';const tk=tokoCocok(o.toko);if(tk)F.toko=tk;
  let n=0;const miss=[];
- if(!F.items.length)O.forEach(x=>{const m=oVar(x),q=Math.max(1,+x.qty||1);if(m){addVar(m.v,q,m.ds);if(m.v2)addVar(m.v2,q,'');n++}else miss.push((x.sku||'?')+(x['var']?' ('+x['var']+')':''))});
- F.oinfo={st:'ok',resi:r,toko:o.toko||'',no:o.no||'',n,miss,tot:O.length,isi:n||!F.items.length?1:0};
+ if(!F.items.length)(o.items||[]).forEach(x=>{const t=x.t||{},v=VM[t.vid],v2=t.vid2?VM[t.vid2]:null,q=Math.max(1,+x.qty||1);
+  if(v){addVar(v,q,t.desain||'');if(v2)addVar(v2,q,'');n++}else miss.push((x.sku||'?')+(x['var']?' ('+x['var']+')':''))});
+ F.oinfo={st:'ok',resi:r,toko:o.toko||'',no:o.no||'',n,miss,tot:(o.items||[]).length};
  if(tab==='terima'&&$('f_toko')){const a=$('f_no');if(a&&!a.value)a.value=F.no;$('f_toko').innerHTML=tokoChips();fItems()}oShow()}
 function oShow(){const e=$('oi');if(!e)return;const o=F.oinfo;if(!o){e.innerHTML='';return}
  if(o.st==='load'){e.innerHTML='<div class="ri muted">Mencari resi di Order Marketplace...</div>';return}
@@ -828,7 +823,7 @@ async function nkGo(){const d=nkData(),v=d.v;if(!v){toast('Lengkapi pilihan dulu
   if(NK.mode==='terima'){addVar(v,q,ds);mClose();toast(q+' pcs '+(d.jer?v.name:(NK.ds.desain||v.name))+' ditambahkan');return}
   busy(1,'Menyimpan...');await R('rakTambah',{vid:v.id,qty:q,note:n,desain:ds});mClose();ORD=null;await reload(q+' pcs masuk rak retur')}
  catch(e){const g=$('nk_go');if(g)g.disabled=false;busy(0);if(authErr(e))return;
-  toast(/akses|izin|ditolak/i.test(e.message)?'SKU baru belum bisa dibuat dari akun ini. Minta Supervisor / Admin.':e.message,1)}}
+  toast(/Hanya Supervisor/i.test(e.message)?'SKU baru belum bisa dibuat dari akun ini (server Retur.gs belum v3.0). Minta Supervisor / Admin.':e.message,1)}}
 
 /* ---------- popup ---------- */
 function mOpen(h){$('mdc').innerHTML='<button class="ib mx" onclick="mClose()" aria-label="Tutup">'+IC('x')+'</button>'+h;$('md').classList.add('on')}
