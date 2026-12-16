@@ -279,7 +279,8 @@ table.kt td.rs{font-variant-numeric:tabular-nums}.kt .lama{color:var(--mid);font
 <div id="ld" class="ld"><div id="ldt">Memuat...</div></div>
 <div id="toasts"></div><div id="upd" class="upd" hidden><i></i>Memperbarui data...</div>
 <script>
-/* Retur v3.2 (16 Des 2026): perbaikan pratinjau kamera hitam saat rekam unboxing (video diputar setelah tampil di layar).
+/* Retur v3.3 (16 Des 2026): Stok retur berupa tabel per Jersey / Kaos PE / Kaos Katun; Order dimuat di belakang layar + disimpan di perangkat, tombol unggah & muat ulang disembunyikan.
+   Retur v3.2 (16 Des 2026): perbaikan pratinjau kamera hitam saat rekam unboxing (video diputar setelah tampil di layar).
    Retur v3.1 (16 Des 2026): cari resi lewat server orderCari (lebih ringan); Staf boleh membuat SKU lokal (perlu Retur.gs v3.0).
    Retur v3.0 (16 Des 2026): scan resi -> rekam video unboxing wajib; bukti foto disembunyikan; isi paket dari Order Marketplace;
    pilih/buat SKU bertahap (bahan -> warna -> ukuran -> desain; jersey tanpa warna); keranjang berupa tabel; nama di bawah ikon menu. */
@@ -365,7 +366,7 @@ const TABS0=MODE==='reject'?[['reject','Stok reject','ban','Reject']]:[['terima'
 let TABS=TABS0;
 let PRD={};
 function prep(){VM={};D.vars.forEach(v=>VM[v.id]=v);PRD={};(D.prods||[]).forEach(p=>PRD[p.id]=p);D.peta=D.peta||[];TABS=TABS0.filter(t=>t[0]!=='peta'||D.kel);if(!TABS.some(t=>t[0]===tab))tab=TABS[0][0]}
-function start(){prep();const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h))tab=h;render()}
+function start(){prep();const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h))tab=h;render();ordLokal();setTimeout(()=>{if(ORDX&&!ORDW)ordGet().catch(()=>{})},1500)}
 function go(t){camStop();tab=t;render();scrollTo(0,0)}
 render.nav=function(){
  const nb=D.retur.filter(r=>r.status==='keranjang').length,nr=D.rak.filter(x=>days(x.since)>7).length;
@@ -607,12 +608,17 @@ const oCls=o=>o.t.st!=='ok'?(o.t.st==='peta'?'peta':'beda'):o.rak>0?'rak':'ok';
 let oFull=false,otk='semua';
 const TKW=['#ff7a45','#ffb347','#ff5f8a','#38d3e6','#7aa8ff'];
 const tkList=()=>(ORDM&&ORDM.toko)||[...new Set((ORD||[]).map(o=>o.toko).filter(String))];
-function vOrder(){
- $('view').innerHTML='<div class="ph1"><div><h1 class="pt">Order Marketplace</h1><p class="muted">Order jersey &amp; kaos <b>hari ini</b> dari menu <b>Order Marketplace</b> (5 toko). Yang tampil di sini hanya order yang barangnya <b>ada di rak retur</b>, siap dipacking dari barang retur.</p></div>'
- +'<div class="row"><a class="btn sec" href="order-marketplace.html">'+IC('upload')+' Unggah di Order Marketplace</a><button class="ib" title="Muat ulang" aria-label="Muat ulang" onclick="ORD=null;vOrder()">'+IC('refresh')+'</button></div></div>'
+/* v3.3: order dimuat di belakang layar sejak menu Retur dibuka, disimpan di perangkat, dan langsung tampil saat dibuka */
+let ORDX=1,ORDT=0,ORDW=null;
+function ordStale(){ORDX=1}
+function ordGet(){if(ORDW)return ORDW;ORDW=getOrd(0).then(L=>{ORD=L;ORDX=0;ORDT=Date.now();ORDW=null;try{localStorage.setItem(CK+'_ord',JSON.stringify(ORDM))}catch(e){}return L},e=>{ORDW=null;throw e});return ORDW}
+function ordLokal(){if(ORD)return;try{const m=JSON.parse(localStorage.getItem(CK+'_ord')||'null');if(m&&Array.isArray(m.orders)){ORDM=m;ORD=m.orders;ORDX=1}}catch(e){}}
+function vOrder(){ordLokal();
+ $('view').innerHTML='<div class="ph1"><div><h1 class="pt">Order Marketplace</h1><p class="muted">Order jersey &amp; kaos <b>hari ini</b> dari menu <b>Order Marketplace</b> (5 toko). Yang tampil di sini hanya order yang barangnya <b>ada di rak retur</b>, siap dipacking dari barang retur.</p></div><span class="muted sm" id="o_st"></span></div>'
  +'<div id="o_main"><p class="empty">Memuat order...</p></div>';
- if(ORD){oFill();return}
- getOrd(0).then(L=>{ORD=L;if(tab==='order')oFill()},e=>{if(!authErr(e)){const l=$('o_main');if(l)l.innerHTML='<div class="card"><p class="empty">Gagal memuat: '+esc(e.message)+'</p></div>'}})}
+ if(ORD)oFill();
+ if(ORDX||Date.now()-ORDT>120000){const st=$('o_st');if(st&&ORD)st.textContent='Memperbarui...';
+  ordGet().then(()=>{if(tab==='order')oFill();const s2=$('o_st');if(s2)s2.textContent=''},e=>{if(authErr(e))return;const s2=$('o_st');if(s2)s2.textContent='';if(!ORD){const l=$('o_main');if(l)l.innerHTML='<div class="card"><p class="empty">Gagal memuat: '+esc(e.message)+'</p></div>'}else toast('Order belum terbaru: '+e.message,1)})}}
 const tkChip=o=>{const i=tkList().indexOf(o.toko),w=TKW[i]||'#9aa';return '<span class="chip" style="border-color:'+w+'88;color:'+w+'">'+esc(o.toko||o.pf||'Shopee')+'</span>'};
 const pfChip=o=>'<span class="chip pf'+(o.pf==='TikTok'?' tt':'')+'">'+esc(o.pf||'Shopee')+'</span>';
 function oCard(o){const c=oCls(o),t=o.t;
@@ -715,10 +721,10 @@ async function pSave(i){const x=PL[i];if(!x)return;const v=pVals(x);
  if(x.j==='Setelan'&&!v.pid2){toast('Pilih kolor.',1);return}
  const b=$('pg'+i);if(b)b.disabled=true;busy(1,'Menyimpan peta...');
  try{const r=await R('petaSimpan',{sku:x.sku,jenis:x.j,pid:v.pid,pid2:x.j==='Setelan'?v.pid2:'',desain:String(v.desain||'').trim()});
-  D.peta=D.peta.filter(p=>p.sku!==r.peta.sku).concat([r.peta]);delete PE[x.sku];delete PED[x.sku];cachePut();ORD=null;busy(0);toast(x.raw+' dipetakan');pFill()}
+  D.peta=D.peta.filter(p=>p.sku!==r.peta.sku).concat([r.peta]);delete PE[x.sku];delete PED[x.sku];cachePut();ordStale();busy(0);toast(x.raw+' dipetakan');pFill()}
  catch(e){if(b)b.disabled=false;fail(e)}}
 async function pDel(i){const x=PL[i];if(!x||!x.peta)return;if(!await ask('Hapus peta '+x.raw+'? Order dengan SKU ini tidak akan dicocokkan sampai dipetakan lagi.','Hapus'))return;
- busy(1,'Menghapus...');try{await R('petaHapus',{sku:x.sku});D.peta=D.peta.filter(p=>p.sku!==x.sku);delete PE[x.sku];delete PED[x.sku];cachePut();ORD=null;busy(0);toast('Peta dihapus');pFill()}catch(e){fail(e)}}
+ busy(1,'Menghapus...');try{await R('petaHapus',{sku:x.sku});D.peta=D.peta.filter(p=>p.sku!==x.sku);delete PE[x.sku];delete PED[x.sku];cachePut();ordStale();busy(0);toast('Peta dihapus');pFill()}catch(e){fail(e)}}
 
 /* ---------- PILIH DARI SKU: masuk rak retur (Supervisor/Admin) atau ke daftar Terima retur ---------- */
 let SK={};
@@ -751,7 +757,7 @@ async function skGo(){const pt=D.peta.find(p=>p.sku===SK.sku);if(!pt){toast('Pil
  if(SK.mode==='terima'){addVar(v,q,ds);if(v2)addVar(v2,q,'');mClose();toast(v.name+(v2?' + kolor':'')+' ditambahkan');return}
  const n=String(SK.n||'').trim();if(!n){toast('Isi keterangan asal barang.',1);return}
  $('sk_go').disabled=true;busy(1,'Menyimpan...');
- try{await R('rakSku',{sku:pt.sku,warna:SK.w,ukuran:SK.u,qty:q,kolor:!!v2,note:n});mClose();ORD=null;await reload(q+' pcs '+(jer?v.name:(pt.desain||pt.sku))+(v2?' + kolor':'')+' masuk rak retur')}
+ try{await R('rakSku',{sku:pt.sku,warna:SK.w,ukuran:SK.u,qty:q,kolor:!!v2,note:n});mClose();ordStale();await reload(q+' pcs '+(jer?v.name:(pt.desain||pt.sku))+(v2?' + kolor':'')+' masuk rak retur')}
  catch(e){const b=$('sk_go');if(b)b.disabled=false;fail(e)}}
 
 /* ---------- v3.0: PILIH / BUAT SKU bertahap (Terima retur + Tambah manual Stok retur) ----------
@@ -820,9 +826,9 @@ async function nkGo(){const d=nkData(),v=d.v;if(!v){toast('Lengkapi pilihan dulu
  try{
   if(!d.jer&&NK.ds.baru){busy(1,'Membuat SKU baru...');
    const r=await R('petaSimpan',{sku:NK.ds.sku,jenis:NK.b,pid:v.pid,pid2:'',desain:NK.ds.desain});
-   D.peta=D.peta.filter(p=>p.sku!==r.peta.sku).concat([r.peta]);ds=r.peta.sku;cachePut();ORD=null;busy(0);NK.ds={sku:ds,desain:NK.ds.desain}}
+   D.peta=D.peta.filter(p=>p.sku!==r.peta.sku).concat([r.peta]);ds=r.peta.sku;cachePut();ordStale();busy(0);NK.ds={sku:ds,desain:NK.ds.desain}}
   if(NK.mode==='terima'){addVar(v,q,ds);mClose();toast(q+' pcs '+(d.jer?v.name:(NK.ds.desain||v.name))+' ditambahkan');return}
-  busy(1,'Menyimpan...');await R('rakTambah',{vid:v.id,qty:q,note:n,desain:ds});mClose();ORD=null;await reload(q+' pcs masuk rak retur')}
+  busy(1,'Menyimpan...');await R('rakTambah',{vid:v.id,qty:q,note:n,desain:ds});mClose();ordStale();await reload(q+' pcs masuk rak retur')}
  catch(e){const g=$('nk_go');if(g)g.disabled=false;busy(0);if(authErr(e))return;
   toast(/Hanya Supervisor/i.test(e.message)?'SKU baru belum bisa dibuat dari akun ini (server Retur.gs belum v3.0). Minta Supervisor / Admin.':e.message,1)}}
 
@@ -878,7 +884,7 @@ function kOpen(k){const r=KL[k];if(!r)return;const st=KST(r),kr=r.status==='kera
 async function kKirim(id){if(waitUpd())return;const r=D.retur.find(x=>x.id===id);if(!r)return;
  const s=k=>r.items.filter(i=>i.dec===k).reduce((a,i)=>a+i.qty,0),rk=s('rak'),jl=s('jual'),rj=s('reject');
  if(!(await ask('Kirim barang paket '+(r.resi||r.no)+' ke stok?'+(rk?' '+rk+' pcs ke rak retur.':'')+(jl?' '+jl+' pcs ke stok POS.':'')+(rj?' '+rj+' pcs ke reject.':'')+' Pastikan barang sudah dicek.','Kirim')))return;
- busy(1,'Mengirim ke stok...');try{await R('kirim',{id});mClose();ORD=null;await reload('Masuk stok'+(rk?' · '+rk+' pcs rak retur':'')+(jl?' · '+jl+' pcs stok POS':'')+(rj?' · '+rj+' pcs reject':''))}catch(e){fail(e)}}
+ busy(1,'Mengirim ke stok...');try{await R('kirim',{id});mClose();ordStale();await reload('Masuk stok'+(rk?' · '+rk+' pcs rak retur':'')+(jl?' · '+jl+' pcs stok POS':'')+(rj?' · '+rj+' pcs reject':''))}catch(e){fail(e)}}
 function kEdit(id){const r=D.retur.find(x=>x.id===id);if(!r)return;mClose();camStop();
  F={editId:id,band:r.banding||'',ulang:0,oinfo:null,resi:r.resi||'',no:r.no||'',toko:r.toko,alasan:r.alasan||'',jenis:r.jenis||D.jenis[0],sumber:r.sumber||'',penjahit:r.penjahit||'',ongkir:r.ongkir||0,note:r.note||'',
   items:r.items.map(i=>({vid:i.vid,name:i.name,price:i.price,img:(VM[i.vid]||{}).img||'',qty:i.qty,dec:i.dec,desain:i.desain||''})),foto:[],video:[],kirim:null};
@@ -891,33 +897,35 @@ async function batal(id){if(waitUpd())return;const r=D.retur.find(x=>x.id===id);
  busy(1,'Membatalkan...');try{await R('batal',{id});mClose();await reload(r.status==='keranjang'?'Paket dihapus dari keranjang':'Retur dibatalkan')}catch(e){fail(e)}}
 
 /* ---------- STOK RETUR (rak retur) ---------- */
-let rj='Semua',rq='',rd='',rw='',ru='',RKL=[];
+let rj='',rq='',rd='',rw='',ru='',RKL=[];
 /* info saringan: desain (jersey = nama produk, kaos = desain dari Peta SKU / "Polos"), warna & ukuran dari varian POS */
 function rkInfo(x){const v=VM[x.vid]||{},p=PRD[v.pid];return{ds:x.desain?dLabel(x.desain):/kaos/i.test(v.cat||'')?'Polos':(p?p.name:x.name),w:v.color||'',u:v.size||''}}
 const uniq=a=>[...new Set(a.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id',{numeric:true}));
-function vRak(){const L=D.rak,J=[...D.jenisList,...[...new Set(L.map(x=>x.jenis))].filter(j=>!D.jenisList.includes(j))],cnt=j=>L.filter(x=>j==='Semua'||x.jenis===j).reduce((a,x)=>a+x.stock,0);
- if(rj!=='Semua'&&!J.includes(rj))rj='Semua';
- $('view').innerHTML='<div class="ph1"><div><h1 class="pt">Stok retur</h1><p class="muted">Barang retur yang masih di rak retur. <b>Ketuk barang</b> untuk rincian, edit, reject, atau pindah ke stok POS.</p></div>'
- +'<div class="row">'+(D.kel?'<button class="btn sec" onclick="nkOpen(\'rak\')">'+IC('plus')+' Tambah manual</button><button class="btn sec" onclick="atJenis()">Atur jenis</button>':'')+'</div></div>'
- +'<div class="row" style="flex-wrap:wrap;margin-bottom:12px"><div class="chs" style="flex:1">'+['Semua',...J].map(j=>'<button class="chp'+(rj===j?' on':'')+'" onclick="rj=\''+esc(j)+'\';vRak()">'+esc(j)+'<b>'+nf(cnt(j))+'</b></button>').join('')+'</div><input placeholder="Cari produk" value="'+esc(rq)+'" oninput="rq=this.value;rakFill()" style="max-width:240px"></div>'
+/* v3.3: Stok retur berupa tabel seperti Keranjang, dipisah Jersey / Kaos PE / Kaos Katun (1 baris = varian + desain) */
+const RKG=['Jersey','Kaos PE','Kaos Katun','Lainnya'];
+function rkGrp(x){const v=VM[x.vid]||{},p=PRD[v.pid]||{},s=(v.cat||'')+' '+(p.cat||'')+' '+(p.name||x.name||'');
+ return /jersey/i.test(s)?'Jersey':/\bpe\b/i.test(s)?'Kaos PE':/kaos|katun|combed|cotton|setelan/i.test(s)?'Kaos Katun':'Lainnya'}
+function vRak(){const cnt=g=>D.rak.filter(x=>rkGrp(x)===g).reduce((a,x)=>a+x.stock,0),G=RKG.filter(g=>g!=='Lainnya'||cnt(g));
+ if(!G.includes(rj))rj=G.find(g=>cnt(g))||G[0];
+ $('view').innerHTML='<div class="ph1"><div><h1 class="pt">Stok retur</h1><p class="muted">Barang di rak retur. <b>Ketuk baris</b> untuk rincian, edit, reject, atau pindah ke stok POS.</p></div>'
+ +'<div class="row">'+(D.kel?'<button class="btn sec" onclick="nkOpen(\'rak\')">'+IC('plus')+' Tambah manual</button>':'')+'<input placeholder="Cari desain, warna, ukuran" value="'+esc(rq)+'" oninput="rq=this.value;rakFill()" style="max-width:260px"></div></div>'
+ +'<div class="chs" style="margin-bottom:10px">'+G.map(g=>'<button class="chp'+(rj===g?' on':'')+'" onclick="rj=\''+g+'\';rd=rw=ru=\'\';vRak()">'+g+'<b>'+nf(cnt(g))+'</b></button>').join('')+'</div>'
  +'<div class="flt" id="rkf"></div><div id="rkl"></div>'
  +'<details class="more" style="margin-top:12px"><summary>Riwayat rak retur</summary><div class="scroll" style="padding-bottom:12px">'+(D.mrak.length?'<table><tr><th>Waktu</th><th>Produk</th><th>Mutasi</th><th class="r">Jumlah</th><th>Petugas</th><th>Catatan</th></tr>'+D.mrak.slice(0,200).map(m=>'<tr><td style="white-space:nowrap">'+fmt(m.date)+'</td><td>'+esc(m.name)+(m.desain?' &middot; <span class="dsn">'+esc(dLabel(m.desain))+'</span>':'')+'</td><td>'+esc(m.type)+'</td><td class="r">'+nf(m.qty)+'</td><td>'+esc(m.by)+'</td><td>'+esc(m.note||'-')+'</td></tr>').join('')+'</table>':'<p class="empty">Belum ada riwayat.</p>')+'</div></details>';
  rakFill()}
-function rakFill(){const q=rq.trim().toLowerCase(),base=D.rak.filter(x=>(rj==='Semua'||x.jenis===rj)&&(!q||(x.name+' '+dLabel(x.desain)).toLowerCase().includes(q))),by={};
- const I=new Map(base.map(x=>[x,rkInfo(x)])),D1=uniq(base.map(x=>I.get(x).ds)),W1=uniq(base.map(x=>I.get(x).w)),U1=uniq(base.map(x=>I.get(x).u));
+function rakFill(){const q=rq.trim().toLowerCase(),base=D.rak.filter(x=>rkGrp(x)===rj).map(x=>({x,c:itCols({vid:x.vid,desain:x.desain,dec:'rak',name:x.name})}));
+ const D1=uniq(base.map(o=>o.c[3])),W1=uniq(base.map(o=>o.c[1]).filter(w=>w!=='-')),U1=[...new Set(base.map(o=>o.c[2]).filter(u=>u!=='-'))].sort((a,b)=>ukIdx(a)-ukIdx(b));
  if(rd&&!D1.includes(rd))rd='';if(rw&&!W1.includes(rw))rw='';if(ru&&!U1.includes(ru))ru='';
- const sel=(id,lb,L,cur,set)=>'<label class="f">'+lb+'<select id="'+id+'" onchange="'+set+'=this.value;rakFill()"><option value="">Semua</option>'+L.map(o=>'<option'+(o===cur?' selected':'')+'>'+esc(o)+'</option>').join('')+'</select></label>';
- $('rkf').innerHTML=sel('rk_d','Desain',D1,rd,'rd')+sel('rk_w','Warna',W1,rw,'rw')+sel('rk_u','Ukuran',U1,ru,'ru');
- const L=base.filter(x=>{const f=I.get(x);return(!rd||f.ds===rd)&&(!rw||f.w===rw)&&(!ru||f.u===ru)});
- L.forEach(x=>(by[x.jenis]=by[x.jenis]||[]).push(x));RKL=[];
- const order=[...D.jenisList,...Object.keys(by).filter(j=>!D.jenisList.includes(j))].filter(j=>by[j]);
- $('rkl').innerHTML=order.length?'<div class="boxes">'+order.map(j=>{const it=by[j].sort((a,b)=>a.name.localeCompare(b.name,'id')||dLabel(a.desain).localeCompare(dLabel(b.desain),'id')),tot=it.reduce((a,x)=>a+x.stock,0);
-  return '<section class="bx"><div class="bxh"><b>'+esc(j)+'</b><span class="muted">'+it.length+' produk &middot; '+nf(tot)+' pcs</span></div>'+it.map(x=>{const d=days(x.since),im=(VM[x.vid]||{}).img,k=RKL.push(x)-1;
-   const v=VM[x.vid]||{},p=PRD[v.pid],dt=[x.desain?dLabel(x.desain):'',v.color||'',v.size||''].filter(Boolean);
-   return '<button type="button" class="rr rrk" onclick="rkOpen('+k+')">'+TH(im)+'<div style="min-width:0"><div>'+esc(p?p.name:x.name)+'</div>'
-   +(dt.length?'<div class="sm">'+(x.desain?'<b class="dsn">'+esc(dt[0])+'</b>'+(dt.length>1?' &middot; ':''):'')+esc((x.desain?dt.slice(1):dt).join(' · '))+'</div>':'')
-   +'<div class="sm">'+(x.since?'<span class="chip '+(d>7?'vold':d>3?'old':'')+'">'+(d?d+' hari di rak':'hari ini')+'</span>':'')+'</div></div><div class="q">'+nf(x.stock)+'</div></button>'}).join('')+'</section>'}).join('')+'</div>'
- :'<div class="card"><p class="empty">'+(D.rak.length?'Tidak ada barang yang cocok dengan saringan.':'Rak retur kosong.')+'</p></div>'}
+ const sel=(lb,L,cur,set)=>L.length<2?'':'<label class="f">'+lb+'<select onchange="'+set+'=this.value;rakFill()"><option value="">Semua</option>'+L.map(o=>'<option'+(o===cur?' selected':'')+'>'+esc(o)+'</option>').join('')+'</select></label>';
+ $('rkf').innerHTML=sel('Desain',D1,rd,'rd')+sel('Warna',W1,rw,'rw')+sel('Ukuran',U1,ru,'ru');
+ const L=base.filter(o=>(!rd||o.c[3]===rd)&&(!rw||o.c[1]===rw)&&(!ru||o.c[2]===ru)&&(!q||o.c.join(' ').toLowerCase().includes(q)))
+  .sort((a,b)=>a.c[3].localeCompare(b.c[3],'id')||a.c[1].localeCompare(b.c[1],'id')||ukIdx(a.c[2])-ukIdx(b.c[2]));
+ RKL=L.map(o=>o.x);const tot=L.reduce((a,o)=>a+o.x.stock,0);
+ $('rkl').innerHTML=L.length?'<div class="ktw"><table class="kt"><thead><tr><th>Jenis kaos</th><th>Warna</th><th>Ukuran</th><th>Desain</th><th class="r">Stok</th><th>Di rak sejak</th></tr></thead><tbody>'
+  +L.map((o,k)=>{const x=o.x,d=days(x.since);return '<tr onclick="rkOpen('+k+')"><td>'+esc(o.c[0])+'</td><td>'+esc(o.c[1])+'</td><td>'+esc(o.c[2])+'</td><td>'+(x.desain?'<span class="dsn">'+esc(o.c[3])+'</span>':esc(o.c[3]))+'</td><td class="r"><b>'+nf(x.stock)+'</b></td>'
+   +'<td>'+(x.since?fmtS(x.since)+' <span class="'+(d>7?'lama':'muted')+' sm">&middot; '+(d?d+' hari':'hari ini')+'</span>':'-')+'</td></tr>'}).join('')+'</tbody></table></div>'
+  +'<p class="muted sm" style="margin-top:8px">'+L.length+' baris &middot; '+nf(tot)+' pcs</p>'
+  :'<div class="card"><p class="empty">'+(base.length?'Tidak ada barang yang cocok dengan saringan.':'Belum ada '+rj+' di rak retur.')+'</p></div>'}
 /* rincian barang di rak + tombol aksi (ikon) */
 function rkOpen(k){const x=RKL[k];if(!x)return;const v=VM[x.vid]||{},p=PRD[v.pid],d=days(x.since),pos=!(x.desain||isKaos(x));
  const H=D.mrak.filter(m=>m.vid===x.vid&&(m.desain||'')===(x.desain||'')).slice(0,8);
@@ -950,7 +958,7 @@ function rakGo(k,t){const q=Math.floor(+$('rq_').value||0),x=RKL[k];if(!x)return
  rakKurang(x,q);mrakLokal(x,t==='pos'?'Pindah ke stok POS':'Pindah ke reject',q,note,x.desain);
  if(t==='reject'){const r=D.reject.find(o=>o.vid===x.vid)||(D.reject.push({vid:x.vid,name:x.name,price:x.price,stock:0,pcs:[]}),D.reject[D.reject.length-1]);r.stock+=q;r.pcs=r.pcs||[];
   if(kIsi(ket)||x.desain)for(let i=0;i<q;i++)r.pcs.push({id:'',bagian:ket.bagian||'',cacat:ket.cacat||'',catatan:ket.catatan||'',desain:x.desain||''})}
- ORD=null;vRak();bg(()=>R('rak',p),t==='pos'?q+' pcs masuk stok POS':q+' pcs pindah ke reject')}
+ ordStale();vRak();bg(()=>R('rak',p),t==='pos'?q+' pcs masuk stok POS':q+' pcs pindah ke reject')}
 /* kaos polos di rak: beri / ganti desain supaya bisa dicocokkan dengan order */
 const isKaos=x=>/kaos/i.test(((VM[x.vid]||{}).cat||'')+' '+x.name);
 /* edit barang di rak: warna / ukuran (varian produk yang sama), desain (kaos), jumlah yang diubah */
@@ -974,7 +982,7 @@ function rakDsGo(){const x=RKL[RE.k];if(!x)return;const q=Math.floor(+$('dq_').v
  if(v2.id===x.vid&&ke===(x.desain||'')){toast('Tidak ada yang diubah.',1);return}
  const p={vid:x.vid,desain:x.desain||'',vid2:v2.id,ke,qty:q};mClose();
  rakKurang(x,q);rakLokal(v2,ke,x.jenis,q,x.since);mrakLokal({vid:v2.id,name:v2.name},v2.id!==x.vid?'Edit barang':'Ubah desain',q,(v2.id!==x.vid?x.name+' → '+v2.name:'')+(ke!==(x.desain||'')?(v2.id!==x.vid?'; ':'')+(x.desain?dLabel(x.desain):'Polos')+' → '+(ke?dLabel(ke):'Polos'):''),ke);
- ORD=null;vRak();bg(()=>R('rakUbah',p),q+' pcs diubah jadi '+v2.name+(ke?' · '+dLabel(ke):''))}
+ ordStale();vRak();bg(()=>R('rakUbah',p),q+' pcs diubah jadi '+v2.name+(ke?' · '+dLabel(ke):''))}
 function rakJenis(k,j){const x=RKL[k];if(!x)return;const p={vid:x.vid,desain:x.desain||'',jenis:j};x.jenis=j;vRak();bg(()=>R('rakJenis',p),'Jenis diubah')}
 function rakTambah(){mOpen('<h2>Tambah manual ke rak retur</h2><p class="muted" style="margin:0 0 12px">Untuk barang yang masuk rak retur tanpa paket retur, mis. sisa pameran.</p>'
  +'<button class="btn sec" style="width:100%;margin:0 0 12px" onclick="mClose();skOpen(\'rak\')">'+IC('link')+' Pilih dari SKU (desain, warna, ukuran)</button>'
