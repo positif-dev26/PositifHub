@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<script src="akses.js" data-app="app_nota"></script>
+<script src="posbar.js?v=20261216b"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nota Langganan · Positif</title>
+<meta name="theme-color" content="#0d0f0c">
+<style>
+:root{
+  --bg:#0d0f0c;--panel:#161a15;--panel2:#1d221b;--line:#2a3027;--text:#eef2ea;--mute:#8c9688;
+  --lime:#c4f23a;--lime-d:#a6d11f;--red:#ff6b6b;--amber:#ffc24b;--blue:#6bc4ff;
+  --r:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.num{font-variant-numeric:tabular-nums}
+/* header */
+header{position:sticky;top:0;z-index:20;background:rgba(13,15,12,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.hbar{display:flex;align-items:center;gap:10px;padding:10px 16px;max-width:1180px;margin:0 auto}
+.logo{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.5px}
+.logo b{background:var(--lime);color:#111;border-radius:8px;padding:3px 7px;font-size:13px}
+.logo small{color:var(--mute);font-weight:500;letter-spacing:0}
+.sp{flex:1}
+.ico{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center}
+.ico svg{width:18px;height:18px}
+.sync{font-size:12px;color:var(--mute);display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mute)}
+.dot.on{background:var(--lime)} .dot.err{background:var(--red)}
+.cust{display:flex;gap:8px;overflow-x:auto;padding:10px 16px 10px;max-width:1180px;margin:0 auto;scrollbar-width:none}
+.chip{white-space:nowrap;border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 14px;font-weight:600}
+.chip.on{background:var(--lime);color:#111;border-color:var(--lime)}
+.tabs{display:flex;gap:4px;padding:0 16px;max-width:1180px;margin:0 auto;}
+header .pbar{position:relative;border-bottom:0}
+.tab{flex:1;max-width:160px;background:none;border:0;border-bottom:2px solid transparent;padding:10px 4px;color:var(--mute);font-weight:600}
+.tab.on{color:var(--text);border-color:var(--lime)}
+main{max-width:1180px;margin:0 auto;padding:16px 16px 100px}
+/* cards */
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.card .l{color:var(--mute);font-size:12px}
+.card .v{font-size:20px;font-weight:700;margin-top:2px}
+.card.big{background:linear-gradient(135deg,#1f2a10,#161a15);border-color:#3c4f17}
+.card.big .v{font-size:28px;color:var(--lime)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:9px 14px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.btn.pri{background:var(--lime);color:#111;border-color:var(--lime)}
+.btn.dk{background:#000;border-color:#333}
+.btn.del{color:var(--red)}
+.btn.sm{padding:6px 10px;font-size:13px}
+.btn:disabled{opacity:.4}
+h2{font-size:15px;margin:22px 0 10px;display:flex;align-items:center;gap:8px}
+h2 .sp{flex:1}
+/* table */
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--panel)}
+table{width:100%;border-collapse:collapse}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{position:sticky;top:0;background:var(--panel2);color:var(--mute);font-weight:600;font-size:12px}
+tr:last-child td{border-bottom:0}
+td.r,th.r{text-align:right}
+.plus{color:var(--amber)} .minus{color:var(--lime)}
+tr.click{cursor:pointer} tr.click:hover td{background:var(--panel2)}
+/* nota list */
+.nlist{display:grid;gap:10px}
+.ncard{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;cursor:pointer}
+.ncard:hover{border-color:#3c4630}
+.nno{font-weight:800;font-size:15px;min-width:44px;color:var(--mute)}
+.nt{font-weight:600}
+.ns{color:var(--mute);font-size:12px}
+.nr{text-align:right}
+.nr .v{font-weight:700}
+.badge{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px;margin-top:3px}
+.b-lunas{background:#24361a;color:var(--lime)}
+.b-sebagian{background:#3a2f12;color:var(--amber)}
+.b-belum{background:#3a1717;color:var(--red)}
+.b-arsip{background:#262a25;color:var(--mute)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.inp,select.inp,textarea.inp{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;outline:none;width:100%}
+.inp:focus{border-color:var(--lime)}
+.search{flex:1;min-width:180px}
+.empty{color:var(--mute);text-align:center;padding:30px}
+/* modal */
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);z-index:50;display:none;align-items:flex-start;justify-content:center;overflow-y:auto;padding:24px 12px}
+.mask.on{display:flex}
+.modal{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:18px;width:100%;max-width:760px;padding:20px;margin:auto}
+.modal.wide{max-width:1000px}
+.modal h3{margin:0 40px 14px 0;font-size:17px}
+.x{position:sticky;top:0;float:right;margin:-8px -8px 0 0;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:#000;display:grid;place-items:center;z-index:2}
+.x svg{width:16px;height:16px}
+.f{display:grid;gap:4px;margin-bottom:10px}
+.f label{font-size:12px;color:var(--mute)}
+.fg{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+/* form nota */
+.pblock{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px;background:var(--panel2)}
+.pblock.has{border-color:#4b6220}
+.ph{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.ph .nm{font-weight:700;flex:1}
+.ph .st{font-size:12px;color:var(--mute)}
+.sizes{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px}
+.sz{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:5px 6px;text-align:center}
+.sz .k{font-size:11px;color:var(--mute);display:flex;justify-content:space-between}
+.sz input{width:100%;background:none;border:0;outline:none;text-align:center;font-size:18px;font-weight:700;padding:2px 0}
+.sz.has{border-color:var(--lime)}
+.sz input::-webkit-inner-spin-button{display:none}
+.ket{margin-top:6px}
+.mrow{display:grid;grid-template-columns:2fr 70px 1.3fr 70px 100px 34px;gap:6px;margin-bottom:6px}
+.foot{position:sticky;bottom:-20px;margin:14px -20px -20px;padding:12px 20px;background:var(--panel);border-top:1px solid var(--line);border-radius:0 0 18px 18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.foot .tot{font-size:20px;font-weight:800;color:var(--lime)}
+.rek{width:100%}
+.rek td,.rek th{padding:6px 8px;text-align:center}
+.rek td:first-child,.rek th:first-child{text-align:left}
+/* harga */
+.htab input{width:78px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px;text-align:right}
+.htab input.pn{width:220px;text-align:left}
+.htab td{padding:6px 8px}
+.float-save{position:fixed;top:12px;right:16px;z-index:60;display:none;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.float-save.on{display:inline-flex}
+/* loading & toast */
+.load{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center}
+.load.on{display:flex}
+.lbox{background:rgba(20,23,19,.95);border:1px solid var(--line);border-radius:16px;padding:22px 28px;display:flex;flex-direction:column;align-items:center;gap:12px;min-width:220px}
+.spin{width:36px;height:36px;border-radius:50%;border:3px solid #2c3426;border-top-color:var(--lime);animation:sp 0.8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:rgba(15,17,14,.92);backdrop-filter:blur(8px);border:1px solid var(--line);color:var(--text);padding:10px 16px;border-radius:12px;z-index:110;display:none;font-weight:600}
+.toast.on{display:block}
+.toast.err{border-color:var(--red);color:var(--red)}
+.fab{position:fixed;right:18px;bottom:18px;z-index:30;display:flex;gap:8px}
+.fab .btn{box-shadow:0 8px 24px rgba(0,0,0,.5);padding:12px 16px}
+.note{font-size:12px;color:var(--mute)}
+.show-m{display:none;font-size:12px;font-weight:600}
+.warn{color:var(--amber)}
+@media (max-width:600px){
+  .mrow{grid-template-columns:1fr 60px 60px;}
+  .mrow .mk{grid-column:1/3}
+  .card.big .v{font-size:24px}
+  .hide-m{display:none}
+  .show-m{display:block}
+  main{padding-bottom:120px}
+}
+/* print */
+#print{display:none}
+@media print{
+  @page{size:A4;margin:12mm}
+  html,body{background:#fff!important;color:#000}
+  header,main,.fab,.mask,.toast,.load,.float-save{display:none!important}
+  #print{display:block;font:11pt/1.4 Arial,sans-serif;color:#000}
+  #print table{border-collapse:collapse;width:100%}
+  #print th,#print td{border:1px solid #999;padding:5px 7px;white-space:normal;color:#000;background:#fff;position:static}
+  #print th{background:#eee!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #print .r{text-align:right}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="hbar">
+    <div class="logo"><b>POSITIF</b> Nota Langganan <small>v1.1</small></div>
+    <div class="sp"></div>
+    <div class="sync" id="nlSync"><span class="dot" id="dot"></span><span id="syncTxt" class="hide-m">Perangkat</span></div>
+    <button class="ico" id="btnReload" title="Ambil data terbaru"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
+    <button class="ico" id="btnSet" title="Pengaturan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </div>
+  <div class="cust" id="custBar"></div>
+  <div class="tabs">
+    <button class="tab on" data-t="ringkasan">Ringkasan</button>
+    <button class="tab" data-t="nota">Nota</button>
+    <button class="tab" data-t="bayar">Bayar</button>
+    <button class="tab" data-t="harga">Harga</button>
+  </div>
+</header>
+<main id="main"></main>
+<div class="fab" id="fab"></div>
+<button class="btn pri float-save" id="floatSave">Simpan harga</button>
+
+<div class="mask" id="mask"><div class="modal" id="modal"></div></div>
+<div class="load" id="load"><div class="lbox"><div class="spin"></div><div id="loadTxt">Memuat…</div></div></div>
+<div class="toast" id="toast"></div>
+<div id="print"></div>
+
+<script>
+const VERSI='1.1';
+const SIZES=['XS','S','M','L','XL','XXL','3XL'];
+const LS_DATA='notaLangganan.data.v1', LS_SET='notaLangganan.set.v1';
+const DATA_LAMA={"harga":[{"produk":"Setelan PE Anak","harga":{"XS":33000,"S":28000,"M":28000,"L":29000,"XL":29000,"XXL":31000,"3XL":0}},{"produk":"Setelan ST GUSE Hijau Dewasa","harga":{"XS":33000,"S":28000,"M":28000,"L":29000,"XL":29000,"XXL":31000,"3XL":0}},{"produk":"Setelan ST IQDAM Putih Anak","harga":{"XS":33000,"S":28000,"M":28000,"L":29000,"XL":29000,"XXL":31000,"3XL":0}},{"produk":"Setelan ST IQDAM Putih Dewasa","harga":{"XS":33000,"S":28000,"M":28000,"L":29000,"XL":29000,"XXL":31000,"3XL":0}},{"produk":"Katun Dewasa Pendek","harga":{"XS":53000,"S":56000,"M":56000,"L":56000,"XL":56000,"XXL":56000,"3XL":63000}},{"produk":"Katun Dewasa Panjang","harga":{"XS":58000,"S":63000,"M":63000,"L":63000,"XL":63000,"XXL":63000,"3XL":70000}},{"produk":"PE Dewasa Pendek","harga":{"XS":35000,"S":40000,"M":40000,"L":40000,"XL":40000,"XXL":44000,"3XL":48000}},{"produk":"PE Dewasa Panjang","harga":{"XS":40000,"S":45000,"M":45000,"L":45000,"XL":45000,"XXL":49000,"3XL":52000}}],"notas":[{"tgl_order":"2026-06-06","tgl_ambil":"2026-06-08","catatan":"","status":"","items":[{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"S","ket":"","qty":4,"harga":28000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"M","ket":"","qty":4,"harga":28000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"L","ket":"","qty":5,"harga":29000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XL","ket":"","qty":5,"harga":29000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XXL","ket":"","qty":4,"harga":31000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XS","ket":"","qty":3,"harga":33000,"harga_kosong":false},{"produk":"Katun Pusat Debat Dewasa","ukuran":"XL","ket":"dongker 1, marun 2","qty":3,"harga":0,"harga_kosong":true}]},{"tgl_order":"2026-06-12","tgl_ambil":"","catatan":"","status":"","items":[{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"S","ket":"","qty":6,"harga":28000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"M","ket":"","qty":4,"harga":28000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XXL","ket":"","qty":4,"harga":31000,"harga_kosong":false},{"produk":"Katun Pusat Debat Dewasa","ukuran":"XL","ket":"dongker 1, marun 2","qty":2,"harga":0,"harga_kosong":true},{"produk":"Katun Iqdam Coklat Dewasa","ukuran":"L","ket":"","qty":2,"harga":0,"harga_kosong":true}]},{"tgl_order":"2026-06-13","tgl_ambil":"","catatan":"","status":"","items":[{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XL","ket":"","qty":5,"harga":29000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XXL","ket":"","qty":5,"harga":31000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XS","ket":"","qty":5,"harga":33000,"harga_kosong":false},{"produk":"Katun Pusat Debat Dewasa","ukuran":"L","ket":"","qty":3,"harga":0,"harga_kosong":true}]},{"tgl_order":"2026-06-17","tgl_ambil":"","catatan":"","status":"","items":[{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"S","ket":"","qty":4,"harga":28000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"M","ket":"","qty":4,"harga":28000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"L","ket":"","qty":6,"harga":29000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XL","ket":"","qty":3,"harga":29000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XXL","ket":"","qty":6,"harga":31000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XS","ket":"","qty":3,"harga":33000,"harga_kosong":false},{"produk":"Katun Pusat Debat Dewasa","ukuran":"L","ket":"","qty":2,"harga":0,"harga_kosong":true}]},{"tgl_order":"2026-06-25","tgl_ambil":"","catatan":"","status":"","items":[{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"S","ket":"","qty":5,"harga":28000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"L","ket":"","qty":5,"harga":29000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XL","ket":"","qty":5,"harga":29000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XXL","ket":"","qty":5,"harga":31000,"harga_kosong":false},{"produk":"Katun Pusat Debat Dewasa","ukuran":"L","ket":"","qty":1,"harga":0,"harga_kosong":true},{"produk":"Katun Iqdam Coklat Dewasa","ukuran":"XL","ket":"","qty":1,"harga":0,"harga_kosong":true}]},{"tgl_order":"2026-07-02","tgl_ambil":"","catatan":"","status":"","items":[{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"S","ket":"","qty":4,"harga":28000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"M","ket":"","qty":4,"harga":28000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"L","ket":"","qty":7,"harga":29000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XL","ket":"","qty":3,"harga":29000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XXL","ket":"","qty":8,"harga":31000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XS","ket":"","qty":4,"harga":33000,"harga_kosong":false},{"produk":"Katun Iqdam Coklat Dewasa","ukuran":"XL","ket":"","qty":7,"harga":0,"harga_kosong":true}]},{"tgl_order":"2026-07-04","tgl_ambil":"","catatan":"","status":"","items":[{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"L","ket":"","qty":5,"harga":29000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XXL","ket":"","qty":5,"harga":31000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XS","ket":"","qty":4,"harga":33000,"harga_kosong":false},{"produk":"Katun Pusat Debat Dewasa","ukuran":"L","ket":"","qty":1,"harga":0,"harga_kosong":true},{"produk":"Katun Iqdam Coklat Dewasa","ukuran":"XL","ket":"","qty":2,"harga":0,"harga_kosong":true}]},{"tgl_order":"2026-07-09","tgl_ambil":"","catatan":"","status":"","items":[{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"S","ket":"","qty":8,"harga":28000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"M","ket":"","qty":8,"harga":28000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"L","ket":"","qty":5,"harga":29000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XL","ket":"","qty":8,"harga":29000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XXL","ket":"","qty":5,"harga":31000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XS","ket":"","qty":4,"harga":33000,"harga_kosong":false},{"produk":"Katun Iqdam Coklat Dewasa","ukuran":"XL","ket":"","qty":5,"harga":0,"harga_kosong":true}]},{"tgl_order":"2026-07-11","tgl_ambil":"2026-07-13","catatan":"","status":"","items":[{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"S","ket":"","qty":4,"harga":28000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"M","ket":"","qty":4,"harga":28000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"L","ket":"","qty":7,"harga":29000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XL","ket":"","qty":7,"harga":29000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XXL","ket":"","qty":8,"harga":31000,"harga_kosong":false},{"produk":"Katun Pusat Debat Dewasa","ukuran":"L","ket":"","qty":2,"harga":0,"harga_kosong":true},{"produk":"Katun Iqdam Coklat Dewasa","ukuran":"XL","ket":"","qty":2,"harga":0,"harga_kosong":true}]},{"tgl_order":"2026-07-15","tgl_ambil":"2026-07-16","catatan":"","status":"","items":[{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"S","ket":"","qty":7,"harga":28000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"M","ket":"","qty":2,"harga":28000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"L","ket":"","qty":8,"harga":29000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XL","ket":"","qty":4,"harga":29000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XXL","ket":"","qty":4,"harga":31000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XS","ket":"","qty":4,"harga":33000,"harga_kosong":false},{"produk":"Katun Iqdam Coklat Dewasa","ukuran":"XL","ket":"","qty":4,"harga":0,"harga_kosong":true}]},{"tgl_order":"2026-07-28","tgl_ambil":"2026-07-29","catatan":"","status":"","items":[{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"S","ket":"","qty":6,"harga":28000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"M","ket":"","qty":6,"harga":28000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"L","ket":"","qty":4,"harga":29000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XL","ket":"","qty":6,"harga":29000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XXL","ket":"","qty":4,"harga":31000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XS","ket":"","qty":4,"harga":33000,"harga_kosong":false},{"produk":"Katun Pusat Debat Dewasa","ukuran":"L","ket":"","qty":4,"harga":0,"harga_kosong":true}]},{"tgl_order":"2026-08-05","tgl_ambil":"2026-08-06","catatan":"","status":"","items":[{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"S","ket":"","qty":5,"harga":28000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"M","ket":"","qty":8,"harga":28000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"L","ket":"","qty":8,"harga":29000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XL","ket":"","qty":5,"harga":29000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XXL","ket":"","qty":5,"harga":31000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XS","ket":"","qty":5,"harga":33000,"harga_kosong":false},{"produk":"Katun Pusat Debat Dewasa","ukuran":"L","ket":"","qty":2,"harga":0,"harga_kosong":true},{"produk":"Katun Iqdam Coklat Dewasa","ukuran":"XL","ket":"","qty":1,"harga":0,"harga_kosong":true}]},{"tgl_order":"2026-08-19","tgl_ambil":"","catatan":"","status":"","items":[{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"S","ket":"","qty":8,"harga":28000,"harga_kosong":false},{"produk":"Katun Pusat Debat Dewasa","ukuran":"L","ket":"","qty":2,"harga":0,"harga_kosong":true},{"produk":"Katun Iqdam Coklat Dewasa","ukuran":"XL","ket":"","qty":3,"harga":0,"harga_kosong":true}]},{"tgl_order":"2026-08-20","tgl_ambil":"","catatan":"","status":"","items":[{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"M","ket":"","qty":3,"harga":28000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"L","ket":"","qty":3,"harga":29000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XL","ket":"","qty":5,"harga":29000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XXL","ket":"","qty":5,"harga":31000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XS","ket":"","qty":5,"harga":33000,"harga_kosong":false},{"produk":"Katun Pusat Debat Dewasa","ukuran":"L","ket":"","qty":2,"harga":0,"harga_kosong":true}]},{"tgl_order":"2026-09-01","tgl_ambil":"2026-09-02","catatan":"Harlah","status":"","items":[{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"S","ket":"","qty":10,"harga":28000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"M","ket":"","qty":10,"harga":28000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"L","ket":"","qty":10,"harga":29000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XL","ket":"","qty":10,"harga":29000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XXL","ket":"","qty":10,"harga":31000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XS","ket":"","qty":10,"harga":33000,"harga_kosong":false}]},{"tgl_order":"2026-09-02","tgl_ambil":"","catatan":"","status":"","items":[{"produk":"Katun Dewasa Pendek","ukuran":"L","ket":"","qty":11,"harga":56000,"harga_kosong":false},{"produk":"Katun Dewasa Pendek","ukuran":"XL","ket":"","qty":13,"harga":56000,"harga_kosong":false},{"produk":"Katun Dewasa Pendek","ukuran":"XXL","ket":"","qty":10,"harga":60000,"harga_kosong":false},{"produk":"Katun Dewasa Panjang","ukuran":"L","ket":"","qty":2,"harga":63000,"harga_kosong":false},{"produk":"Katun Dewasa Panjang","ukuran":"XL","ket":"","qty":2,"harga":63000,"harga_kosong":false},{"produk":"Katun Dewasa Panjang","ukuran":"XXL","ket":"","qty":2,"harga":67000,"harga_kosong":false}]},{"tgl_order":"2026-09-02","tgl_ambil":"2026-09-03","catatan":"Tambahan Ambil Harlah","status":"","items":[{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"S","ket":"","qty":8,"harga":28000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"M","ket":"","qty":10,"harga":28000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"L","ket":"","qty":10,"harga":29000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XL","ket":"","qty":10,"harga":29000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XXL","ket":"","qty":7,"harga":31000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XS","ket":"","qty":7,"harga":33000,"harga_kosong":false}]},{"tgl_order":"2026-09-06","tgl_ambil":"2026-09-07","catatan":"","status":"","items":[{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"S","ket":"","qty":10,"harga":28000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"M","ket":"","qty":10,"harga":28000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"L","ket":"","qty":10,"harga":29000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XS","ket":"","qty":10,"harga":33000,"harga_kosong":false}]},{"tgl_order":"2026-09-12","tgl_ambil":"2026-09-13","catatan":"","status":"","items":[{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"S","ket":"","qty":5,"harga":28000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"M","ket":"","qty":5,"harga":28000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"L","ket":"","qty":5,"harga":29000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XL","ket":"","qty":5,"harga":29000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XXL","ket":"","qty":6,"harga":31000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XS","ket":"","qty":4,"harga":33000,"harga_kosong":false},{"produk":"Katun Iqdam Coklat Dewasa","ukuran":"XL","ket":"","qty":6,"harga":0,"harga_kosong":true}]},{"tgl_order":"2026-09-17","tgl_ambil":"2026-09-18","catatan":"","status":"","items":[{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"S","ket":"","qty":5,"harga":28000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"M","ket":"","qty":5,"harga":28000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"L","ket":"","qty":5,"harga":29000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XL","ket":"","qty":4,"harga":29000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XXL","ket":"","qty":4,"harga":31000,"harga_kosong":false},{"produk":"PE Dewasa Panjang","ukuran":"","ket":"","qty":2,"harga":45000,"harga_kosong":false},{"produk":"Katun Pusat Debat Dewasa","ukuran":"L","ket":"","qty":2,"harga":0,"harga_kosong":true},{"produk":"Katun Iqdam Coklat Dewasa","ukuran":"XL","ket":"","qty":1,"harga":0,"harga_kosong":true}]},{"tgl_order":"2026-09-24","tgl_ambil":"","catatan":"","status":"","items":[{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"S","ket":"","qty":6,"harga":28000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"M","ket":"","qty":6,"harga":28000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"L","ket":"","qty":6,"harga":29000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XL","ket":"","qty":4,"harga":29000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XXL","ket":"","qty":4,"harga":31000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XS","ket":"","qty":4,"harga":33000,"harga_kosong":false},{"produk":"PE Dewasa Panjang","ukuran":"","ket":"","qty":2,"harga":45000,"harga_kosong":false},{"produk":"Katun Iqdam Coklat Dewasa","ukuran":"XL","ket":"","qty":3,"harga":0,"harga_kosong":true}]},{"tgl_order":"2026-09-30","tgl_ambil":"2026-10-01","catatan":"","status":"LUNAS","items":[{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"S","ket":"","qty":4,"harga":28000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"M","ket":"","qty":4,"harga":28000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"L","ket":"","qty":4,"harga":29000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XL","ket":"","qty":4,"harga":29000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XXL","ket":"","qty":4,"harga":31000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XS","ket":"","qty":3,"harga":33000,"harga_kosong":false},{"produk":"Katun Pusat Debat Dewasa","ukuran":"L","ket":"","qty":2,"harga":0,"harga_kosong":true},{"produk":"Katun Iqdam Coklat Dewasa","ukuran":"XL","ket":"","qty":1,"harga":0,"harga_kosong":true}]},{"tgl_order":"2026-10-10","tgl_ambil":"","catatan":"","status":"LUNAS","items":[{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"S","ket":"","qty":4,"harga":28000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"M","ket":"","qty":6,"harga":28000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"L","ket":"","qty":6,"harga":29000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XL","ket":"","qty":4,"harga":29000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XXL","ket":"","qty":3,"harga":31000,"harga_kosong":false},{"produk":"Setelan ST IQDAM Putih Anak","ukuran":"XS","ket":"","qty":3,"harga":33000,"harga_kosong":false},{"produk":"Katun Dewasa Pendek","ukuran":"L","ket":"","qty":2,"harga":56000,"harga_kosong":false},{"produk":"Katun Dewasa Pendek","ukuran":"XL","ket":"","qty":2,"harga":56000,"harga_kosong":false}]},{"tgl_order":"2026-10-15","tgl_ambil":"2026-10-16","catatan":"","status":"LUNAS","items":[{"produk":"Setelan PE Anak","ukuran":"S","ket":"","qty":5,"harga":28000,"harga_kosong":false},{"produk":"Setelan PE Anak","ukuran":"M","ket":"","qty":5,"harga":28000,"harga_kosong":false},{"produk":"Setelan PE Anak","ukuran":"L","ket":"","qty":5,"harga":29000,"harga_kosong":false},{"produk":"Setelan PE Anak","ukuran":"XL","ket":"","qty":5,"harga":29000,"harga_kosong":false},{"produk":"Setelan PE Anak","ukuran":"XXL","ket":"","qty":5,"harga":31000,"harga_kosong":false},{"produk":"Katun Dewasa Pendek","ukuran":"L","ket":"","qty":2,"harga":56000,"harga_kosong":false},{"produk":"Katun Dewasa Pendek","ukuran":"XL","ket":"","qty":1,"harga":56000,"harga_kosong":false},{"produk":"PE Dewasa Panjang","ukuran":"L","ket":"","qty":1,"harga":45000,"harga_kosong":false},{"produk":"PE Dewasa Panjang","ukuran":"XL","ket":"","qty":1,"harga":45000,"harga_kosong":false}]},{"tgl_order":"2026-10-22","tgl_ambil":"2026-10-23","catatan":"","status":"LUNAS","items":[{"produk":"Setelan PE Anak","ukuran":"S","ket":"","qty":4,"harga":28000,"harga_kosong":false},{"produk":"Setelan PE Anak","ukuran":"M","ket":"","qty":4,"harga":28000,"harga_kosong":false},{"produk":"Setelan PE Anak","ukuran":"L","ket":"","qty":4,"harga":29000,"harga_kosong":false},{"produk":"Setelan PE Anak","ukuran":"XXL","ket":"","qty":4,"harga":31000,"harga_kosong":false},{"produk":"Setelan PE Anak","ukuran":"XS","ket":"","qty":3,"harga":33000,"harga_kosong":false},{"produk":"Katun Dewasa Pendek","ukuran":"L","ket":"","qty":2,"harga":56000,"harga_kosong":false},{"produk":"Katun Dewasa Pendek","ukuran":"XL","ket":"","qty":2,"harga":56000,"harga_kosong":false}]},{"tgl_order":"2026-10-28","tgl_ambil":"2026-10-29","catatan":"","status":"LUNAS","items":[{"produk":"Setelan PE Anak","ukuran":"S","ket":"","qty":8,"harga":28000,"harga_kosong":false},{"produk":"Setelan PE Anak","ukuran":"M","ket":"","qty":8,"harga":28000,"harga_kosong":false},{"produk":"Setelan PE Anak","ukuran":"L","ket":"","qty":8,"harga":29000,"harga_kosong":false},{"produk":"Setelan PE Anak","ukuran":"XL","ket":"","qty":4,"harga":29000,"harga_kosong":false},{"produk":"Setelan PE Anak","ukuran":"XXL","ket":"","qty":4,"harga":31000,"harga_kosong":false},{"produk":"Setelan PE Anak","ukuran":"XS","ket":"","qty":4,"harga":33000,"harga_kosong":false},{"produk":"Katun Dewasa Pendek","ukuran":"L","ket":"","qty":2,"harga":56000,"harga_kosong":false},{"produk":"Katun Dewasa Pendek","ukuran":"XL","ket":"","qty":2,"harga":56000,"harga_kosong":false},{"produk":"PE Dewasa Panjang","ukuran":"L","ket":"","qty":1,"harga":45000,"harga_kosong":false},{"produk":"PE Dewasa Panjang","ukuran":"XL","ket":"","qty":1,"harga":45000,"harga_kosong":false}]},{"tgl_order":"2026-11-05","tgl_ambil":"2026-11-06","catatan":"","status":"LUNAS","items":[{"produk":"Setelan PE Anak","ukuran":"S","ket":"","qty":7,"harga":28000,"harga_kosong":false},{"produk":"Setelan PE Anak","ukuran":"M","ket":"","qty":3,"harga":28000,"harga_kosong":false},{"produk":"Setelan PE Anak","ukuran":"L","ket":"","qty":5,"harga":29000,"harga_kosong":false},{"produk":"Setelan PE Anak","ukuran":"XL","ket":"","qty":3,"harga":29000,"harga_kosong":false},{"produk":"Setelan PE Anak","ukuran":"XXL","ket":"","qty":5,"harga":31000,"harga_kosong":false},{"produk":"Setelan PE Anak","ukuran":"XS","ket":"","qty":4,"harga":33000,"harga_kosong":false},{"produk":"Katun Dewasa Pendek","ukuran":"L","ket":"","qty":2,"harga":56000,"harga_kosong":false},{"produk":"Katun Dewasa Pendek","ukuran":"XL","ket":"","qty":3,"harga":56000,"harga_kosong":false}]},{"tgl_order":"2026-11-18","tgl_ambil":"2026-11-19","catatan":"","status":"LUNAS","items":[{"produk":"Setelan PE Anak","ukuran":"S","ket":"","qty":7,"harga":28000,"harga_kosong":false},{"produk":"Setelan PE Anak","ukuran":"M","ket":"","qty":7,"harga":28000,"harga_kosong":false},{"produk":"Setelan PE Anak","ukuran":"L","ket":"","qty":8,"harga":29000,"harga_kosong":false},{"produk":"Setelan PE Anak","ukuran":"XL","ket":"","qty":7,"harga":29000,"harga_kosong":false},{"produk":"Setelan PE Anak","ukuran":"XXL","ket":"","qty":6,"harga":31000,"harga_kosong":false},{"produk":"Setelan PE Anak","ukuran":"XS","ket":"","qty":3,"harga":33000,"harga_kosong":false},{"produk":"Katun Dewasa Pendek","ukuran":"L","ket":"","qty":1,"harga":56000,"harga_kosong":false},{"produk":"Katun Dewasa Pendek","ukuran":"XL","ket":"","qty":4,"harga":56000,"harga_kosong":false}]},{"tgl_order":"2026-12-10","tgl_ambil":"2026-12-11","catatan":"","status":"BON","items":[{"produk":"Setelan PE Anak","ukuran":"S","ket":"","qty":8,"harga":28000,"harga_kosong":false},{"produk":"Setelan PE Anak","ukuran":"M","ket":"","qty":8,"harga":28000,"harga_kosong":false},{"produk":"Setelan PE Anak","ukuran":"L","ket":"","qty":8,"harga":29000,"harga_kosong":false},{"produk":"Setelan PE Anak","ukuran":"XL","ket":"","qty":7,"harga":29000,"harga_kosong":false},{"produk":"Setelan PE Anak","ukuran":"XXL","ket":"","qty":7,"harga":31000,"harga_kosong":false},{"produk":"Setelan PE Anak","ukuran":"XS","ket":"","qty":4,"harga":33000,"harga_kosong":false},{"produk":"Katun Dewasa Pendek","ukuran":"L","ket":"","qty":2,"harga":56000,"harga_kosong":false},{"produk":"Katun Dewasa Pendek","ukuran":"XL","ket":"","qty":2,"harga":56000,"harga_kosong":false}]}],"saldo_awal":1901000,"tgl_saldo_awal":"2026-12-16"};
+const XSVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+
+let S={pelanggan:[],harga:[],nota:[],item:[],bayar:[]};
+let SET={url:'',kunci:'',aktif:''};
+let TAB='ringkasan', FILTER='semua', CARI='';
+let hargaDraft=null;
+
+/* ---------- util ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rp=n=>'Rp'+Math.round(+n||0).toLocaleString('id-ID');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const hariIni=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
+const HARI=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+const BLN=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+const BLNP=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+function tg(s,panjang){if(!s)return '—';const d=new Date(s+'T00:00:00');if(isNaN(d))return s;
+  return panjang?`${HARI[d.getDay()]}, ${d.getDate()} ${BLNP[d.getMonth()]} ${d.getFullYear()}`:`${HARI[d.getDay()].slice(0,3)}, ${d.getDate()} ${BLN[d.getMonth()]} ${String(d.getFullYear()).slice(2)}`}
+const truthy=v=>v===true||v==='TRUE'||v==='true'||v===1||v==='1';
+function toast(t,err){const e=$('#toast');e.textContent=t;e.className='toast on'+(err?' err':'');clearTimeout(toast._t);toast._t=setTimeout(()=>e.className='toast',err?4000:2000)}
+function loading(t){if(t){$('#loadTxt').textContent=t;$('#load').classList.add('on')}else $('#load').classList.remove('on')}
+function simpanLokal(){localStorage.setItem(LS_DATA,JSON.stringify(S))}
+function setDot(){const on=!!SET.url;$('#dot').className='dot '+(on?'on':'');$('#syncTxt').textContent=on?'Server Sheet':'Perangkat'}
+
+/* ---------- server ---------- */
+async function api(aksi,data){
+  if(!SET.url) return {ok:true,lokal:true};
+  const r=await fetch(SET.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({aksi,kunci:SET.kunci,data})});
+  const j=await r.json(); if(!j.ok) throw new Error(j.error||'Gagal'); return j;
+}
+// simpan cepat: tampil langsung, kirim ke server di belakang layar
+function kirim(aksi,data,pesan){
+  simpanLokal(); render();
+  if(!SET.url){toast(pesan||'Tersimpan');return Promise.resolve()}
+  return api(aksi,data).then(()=>toast(pesan||'Tersimpan')).catch(e=>{$('#dot').className='dot err';toast('Gagal sinkron: '+e.message,true)});
+}
+async function muatServer(){
+  if(!SET.url){render();return}
+  loading('Mengambil data dari Sheet…');
+  try{const j=await api('ambilSemua');S=normal(j.data);simpanLokal();setDot()}
+  catch(e){$('#dot').className='dot err';toast('Gagal ambil data: '+e.message,true)}
+  loading();render();
+}
+function normal(d){
+  d.pelanggan=(d.pelanggan||[]).map(p=>({...p,saldo_awal:+p.saldo_awal||0,urut:+p.urut||0,wa:String(p.wa||'')}));
+  d.harga=(d.harga||[]).map(h=>{const o={...h,urut:+h.urut||0,aktif:h.aktif===''?true:truthy(h.aktif)};SIZES.forEach(z=>o[z]=+h[z]||0);return o});
+  d.nota=(d.nota||[]).map(n=>({...n,no:+n.no||0,arsip:truthy(n.arsip),total:+n.total||0,qty:+n.qty||0}));
+  d.item=(d.item||[]).map(i=>({...i,qty:+i.qty||0,harga:+i.harga||0,subtotal:+i.subtotal||0,harga_kosong:truthy(i.harga_kosong)}));
+  d.bayar=(d.bayar||[]).map(b=>({...b,nominal:+b.nominal||0}));
+  return d;
+}
+
+/* ---------- hitungan ---------- */
+const P=()=>S.pelanggan.find(p=>p.id===SET.aktif);
+const notaP=()=>S.nota.filter(n=>n.pelanggan_id===SET.aktif);
+const bayarP=()=>S.bayar.filter(b=>b.pelanggan_id===SET.aktif);
+const itemN=id=>S.item.filter(i=>i.nota_id===id);
+const urutNota=(a,b)=>(a.tgl_order||'').localeCompare(b.tgl_order||'')||a.no-b.no;
+function hitung(){
+  const p=P(); if(!p) return null;
+  const aktif=notaP().filter(n=>!n.arsip).sort(urutNota);
+  const bayar=bayarP().sort((a,b)=>(a.tgl||'').localeCompare(b.tgl||''));
+  const totNota=aktif.reduce((s,n)=>s+n.total,0), totBayar=bayar.reduce((s,b)=>s+b.nominal,0);
+  // alokasi saldo berjalan: bayar melunasi saldo awal dulu, lalu nota terlama
+  let sisaBayar=totBayar; const status={};
+  const sa=Math.min(sisaBayar,p.saldo_awal); sisaBayar-=sa;
+  const saldoAwalSisa=p.saldo_awal-sa;
+  aktif.forEach(n=>{const d=Math.min(sisaBayar,n.total);sisaBayar-=d;status[n.id]={dibayar:d,sisa:n.total-d,st:n.total===0||d>=n.total?'lunas':d>0?'sebagian':'belum'}});
+  notaP().filter(n=>n.arsip).forEach(n=>status[n.id]={st:'arsip',dibayar:0,sisa:0});
+  // mutasi
+  const mut=[{tgl:p.tgl_saldo_awal,jenis:'awal',ket:'Saldo awal kekurangan',plus:p.saldo_awal,minus:0}];
+  aktif.forEach(n=>mut.push({tgl:n.tgl_order,jenis:'nota',id:n.id,ket:`Nota #${n.no} · ${n.qty} pcs`,plus:n.total,minus:0}));
+  bayar.forEach(b=>mut.push({tgl:b.tgl,jenis:'bayar',id:b.id,ket:`Bayar ${b.metode||''}${b.ket?' · '+b.ket:''}`,plus:0,minus:b.nominal}));
+  const awal=mut.shift(); mut.sort((a,b)=>(a.tgl||'').localeCompare(b.tgl||'')||(a.jenis==='nota'?-1:1)); mut.unshift(awal);
+  let s=0; mut.forEach(m=>{s+=m.plus-m.minus;m.saldo=s});
+  return {p,aktif,bayar,totNota,totBayar,sisa:p.saldo_awal+totNota-totBayar,status,mut,saldoAwalSisa,lebih:sisaBayar};
+}
+
+/* ---------- render ---------- */
+function render(){
+  renderCust();
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.t===TAB));
+  const m=$('#main'), H=hitung();
+  $('#floatSave').classList.toggle('on',TAB==='harga'&&!!hargaDraft&&hargaDraft.dirty);
+  if(!H){m.innerHTML=`<div class="card empty">Belum ada pelanggan.<br><br><button class="btn pri" onclick="formPelanggan()">+ Tambah pelanggan</button> <button class="btn" onclick="imporLama()">Impor data Pak Bambang</button></div>`;$('#fab').innerHTML='';return}
+  if(TAB==='ringkasan') m.innerHTML=vRingkasan(H);
+  if(TAB==='nota') m.innerHTML=vNota(H);
+  if(TAB==='bayar') m.innerHTML=vBayar(H);
+  if(TAB==='harga') m.innerHTML=vHarga();
+  $('#fab').innerHTML=TAB==='harga'?'':`<button class="btn dk" onclick="formBayar()">+ Bayar</button><button class="btn pri" onclick="formNota()">+ Nota baru</button>`;
+  if(TAB==='nota'){const c=$('#cari');if(c&&CARI){c.value=CARI}}
+}
+function renderCust(){
+  const ps=[...S.pelanggan].sort((a,b)=>a.urut-b.urut||a.nama.localeCompare(b.nama));
+  if(!ps.find(p=>p.id===SET.aktif)&&ps[0]){SET.aktif=ps[0].id;localStorage.setItem(LS_SET,JSON.stringify(SET))}
+  $('#custBar').innerHTML=ps.map(p=>`<button class="chip ${p.id===SET.aktif?'on':''}" onclick="pilihP('${p.id}')">${esc(p.nama)}</button>`).join('')+`<button class="chip" onclick="formPelanggan()">+ Pelanggan</button>`;
+}
+function pilihP(id){SET.aktif=id;localStorage.setItem(LS_SET,JSON.stringify(SET));hargaDraft=null;render()}
+
+function vRingkasan(H){
+  const belum=H.aktif.filter(n=>H.status[n.id].st!=='lunas');
+  return `<div class="grid">
+    <div class="card big"><div class="l">Sisa kekurangan</div><div class="v num">${rp(H.sisa)}</div>${H.sisa<0?'<div class="note">Lebih bayar (titipan)</div>':''}</div>
+    <div class="card"><div class="l">Nota berjalan (${H.aktif.length})</div><div class="v num">${rp(H.totNota)}</div></div>
+    <div class="card"><div class="l">Total dibayar (${H.bayar.length}x)</div><div class="v num">${rp(H.totBayar)}</div></div>
+    <div class="card"><div class="l">Saldo awal · ${tg(H.p.tgl_saldo_awal)}</div><div class="v num">${rp(H.p.saldo_awal)}</div>${H.saldoAwalSisa>0?`<div class="note warn">belum tertutup ${rp(H.saldoAwalSisa)}</div>`:H.p.saldo_awal?'<div class="note">sudah tertutup</div>':''}</div>
+  </div>
+  <div class="row" style="margin-top:12px">
+    <button class="btn" onclick="kirimWA()">Kirim tagihan WA</button>
+    <button class="btn" onclick="cetakTagihan()">Cetak rekap tagihan</button>
+    ${belum.length?`<span class="note">${belum.length} nota belum lunas</span>`:''}
+  </div>
+  <h2>Mutasi saldo berjalan</h2>
+  <div class="tw"><table><thead><tr><th>Tanggal</th><th>Keterangan</th><th class="r hide-m">Tambah</th><th class="r hide-m">Bayar</th><th class="r">Sisa</th></tr></thead><tbody>
+  ${H.mut.slice().reverse().map(m=>`<tr class="${m.jenis!=='awal'?'click':''}" ${m.jenis==='nota'?`onclick="detailNota('${m.id}')"`:m.jenis==='bayar'?`onclick="formBayar('${m.id}')"`:`onclick="formPelanggan('${H.p.id}')"`}>
+    <td>${tg(m.tgl)}</td><td style="white-space:normal">${esc(m.ket)}${m.jenis==='nota'?' '+badge(H.status[m.id].st):''}<div class="show-m num ${m.plus?'plus':'minus'}">${m.plus?'+'+rp(m.plus):'−'+rp(m.minus)}</div></td>
+    <td class="r num plus hide-m">${m.plus?rp(m.plus):''}</td><td class="r num minus hide-m">${m.minus?'−'+rp(m.minus):''}</td><td class="r num"><b>${rp(m.saldo)}</b></td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+const badge=st=>`<span class="badge b-${st}">${{lunas:'Lunas',sebagian:'Sebagian',belum:'Belum lunas',arsip:'Arsip'}[st]}</span>`;
+
+function vNota(H){
+  let ns=notaP().slice().sort((a,b)=>urutNota(b,a));
+  if(FILTER!=='semua') ns=ns.filter(n=>{const st=H.status[n.id].st;return FILTER==='belum'?(st==='belum'||st==='sebagian'):st===FILTER});
+  if(CARI){const q=CARI.toLowerCase();ns=ns.filter(n=>(`#${n.no} ${n.catatan} ${tg(n.tgl_order,1)} `+itemN(n.id).map(i=>i.produk+' '+i.ket).join(' ')).toLowerCase().includes(q))}
+  const f=(k,t)=>`<button class="chip ${FILTER===k?'on':''}" onclick="FILTER='${k}';render()">${t}</button>`;
+  return `<div class="filters"><input id="cari" class="inp search" placeholder="Cari no, tanggal, produk, warna…" oninput="CARI=this.value;clearTimeout(window._c);window._c=setTimeout(()=>{render();const c=$('#cari');c.focus();c.setSelectionRange(c.value.length,c.value.length)},250)">
+    ${f('semua','Semua')}${f('belum','Belum lunas')}${f('lunas','Lunas')}${f('arsip','Arsip')}</div>
+  <div class="nlist">${ns.map(n=>{const s=H.status[n.id];const ks=itemN(n.id).some(i=>i.harga_kosong);
+    return `<div class="ncard" onclick="detailNota('${n.id}')"><div class="nno">#${n.no}</div>
+    <div><div class="nt">${tg(n.tgl_order,1)}</div><div class="ns">${n.qty} pcs · ambil ${tg(n.tgl_ambil)}${n.catatan?' · '+esc(n.catatan):''}${ks?' · <span class="warn">ada harga kosong</span>':''}</div></div>
+    <div class="nr"><div class="v num">${rp(n.total)}</div>${badge(s.st)}${s.st==='sebagian'?`<div class="ns">sisa ${rp(s.sisa)}</div>`:''}</div></div>`}).join('')||'<div class="empty">Tidak ada nota.</div>'}</div>`;
+}
+
+function vBayar(H){
+  return `<h2 style="margin-top:0">Riwayat pembayaran <span class="sp"></span><span class="note">Total ${rp(H.totBayar)}</span></h2>
+  <div class="tw"><table><thead><tr><th>Tanggal</th><th>Metode</th><th>Keterangan</th><th class="r">Nominal</th></tr></thead><tbody>
+  ${H.bayar.slice().reverse().map(b=>`<tr class="click" onclick="formBayar('${b.id}')"><td>${tg(b.tgl)}</td><td>${esc(b.metode)}</td><td>${esc(b.ket)}</td><td class="r num minus"><b>${rp(b.nominal)}</b></td></tr>`).join('')||'<tr><td colspan="4" class="empty">Belum ada pembayaran.</td></tr>'}
+  </tbody></table></div>
+  <p class="note">Sistem saldo berjalan: setiap pembayaran memotong total kekurangan. Pembayaran menutup saldo awal dulu, lalu nota terlama. Status nota dihitung otomatis.</p>`;
+}
+
+/* ---------- harga ---------- */
+function hargaP(){return S.harga.filter(h=>h.pelanggan_id===SET.aktif).sort((a,b)=>a.urut-b.urut)}
+function vHarga(){
+  if(!hargaDraft||hargaDraft.pid!==SET.aktif) hargaDraft={pid:SET.aktif,dirty:false,list:hargaP().map(h=>({...h}))};
+  const L=hargaDraft.list;
+  return `<h2 style="margin-top:0">Daftar harga langganan <span class="sp"></span><button class="btn sm" onclick="tambahHarga()">+ Produk</button></h2>
+  <div class="tw"><table class="htab"><thead><tr><th>Produk</th>${SIZES.map(z=>`<th class="r">${z}</th>`).join('')}<th>Aktif</th><th></th></tr></thead><tbody>
+  ${L.map((h,i)=>`<tr><td><input class="pn" value="${esc(h.produk)}" oninput="ubahH(${i},'produk',this.value)"></td>
+   ${SIZES.map(z=>`<td><input type="number" inputmode="numeric" value="${h[z]||''}" placeholder="—" oninput="ubahH(${i},'${z}',+this.value)"></td>`).join('')}
+   <td><input type="checkbox" style="width:auto" ${h.aktif?'checked':''} onchange="ubahH(${i},'aktif',this.checked)"></td>
+   <td><div class="row" style="flex-wrap:nowrap"><button class="btn sm" onclick="geserH(${i},-1)" ${i?'':'disabled'}>↑</button><button class="btn sm" onclick="geserH(${i},1)" ${i<L.length-1?'':'disabled'}>↓</button><button class="btn sm del" onclick="hapusH(${i})">✕</button></div></td></tr>`).join('')||`<tr><td colspan="10" class="empty">Belum ada produk.</td></tr>`}
+  </tbody></table></div>
+  <p class="note">Kosongkan / 0 untuk ukuran yang tidak dijual. Produk nonaktif tidak muncul di form nota (tetap bisa dibuka lewat "Tampilkan semua"). Perubahan harga hanya berlaku untuk nota baru — nota lama tetap memakai harga saat dibuat.</p>`;
+}
+function ubahH(i,k,v){hargaDraft.list[i][k]=v;if(!hargaDraft.dirty){hargaDraft.dirty=true;$('#floatSave').classList.add('on')}}
+function geserH(i,d){const L=hargaDraft.list;[L[i],L[i+d]]=[L[i+d],L[i]];hargaDraft.dirty=true;render()}
+function hapusH(i){if(!confirm('Hapus produk "'+hargaDraft.list[i].produk+'" dari daftar harga?'))return;hargaDraft.list.splice(i,1);hargaDraft.dirty=true;render()}
+function tambahHarga(){const o={id:uid(),pelanggan_id:SET.aktif,produk:'Produk baru',aktif:true};SIZES.forEach(z=>o[z]=0);hargaDraft.list.push(o);hargaDraft.dirty=true;render()}
+$('#floatSave').onclick=()=>{
+  const list=hargaDraft.list.map((h,i)=>({...h,urut:i+1,pelanggan_id:SET.aktif}));
+  S.harga=S.harga.filter(h=>h.pelanggan_id!==SET.aktif).concat(list);
+  hargaDraft=null; kirim('simpanHarga',{pelanggan_id:SET.aktif,list},'Daftar harga tersimpan');
+};
+
+/* ---------- modal ---------- */
+function buka(html,wide){$('#modal').className='modal'+(wide?' wide':'');$('#modal').innerHTML=`<button class="x" onclick="tutup()">${XSVG}</button>`+html;$('#mask').classList.add('on');$('#mask').scrollTop=0}
+function tutup(){$('#mask').classList.remove('on')}
+
+/* ---------- nota ---------- */
+let NF=null; // draft form nota
+function formNota(id,salin){
+  const n=id?S.nota.find(x=>x.id===id):null;
+  const its=n?itemN(n.id):salin?itemN(salin):[];
+  const harga=hargaP();
+  NF={id:n?n.id:null,tgl_order:n?n.tgl_order:hariIni(),tgl_ambil:n?n.tgl_ambil:'',catatan:n?n.catatan:'',arsip:n?n.arsip:false,semua:false,blok:{},manual:[]};
+  harga.forEach(h=>NF.blok[h.produk]={qty:{},ket:''});
+  its.forEach(i=>{
+    const h=harga.find(x=>x.produk===i.produk);
+    if(h&&SIZES.includes(i.ukuran)&&(n?i.harga===(h[i.ukuran]||0):true)&&!i.harga_kosong){const b=NF.blok[i.produk];b.qty[i.ukuran]=(b.qty[i.ukuran]||0)+i.qty;if(i.ket)b.ket=i.ket;if(!h.aktif)NF.semua=true}
+    else NF.manual.push({produk:i.produk,ukuran:i.ukuran,ket:i.ket,qty:i.qty,harga:i.harga});
+  });
+  drawNF();
+}
+function drawNF(){
+  const harga=hargaP().filter(h=>NF.semua||h.aktif||Object.values(NF.blok[h.produk].qty).some(q=>q>0));
+  buka(`<h3>${NF.id?'Edit nota #'+S.nota.find(x=>x.id===NF.id).no:'Nota baru'} · ${esc(P().nama)}</h3>
+  <div class="fg"><div class="f"><label>Tanggal order</label><input type="date" class="inp" value="${NF.tgl_order}" onchange="NF.tgl_order=this.value"></div>
+  <div class="f"><label>Tanggal diambil</label><input type="date" class="inp" value="${NF.tgl_ambil||''}" onchange="NF.tgl_ambil=this.value"></div>
+  <div class="f"><label>Catatan</label><input class="inp" value="${esc(NF.catatan)}" placeholder="mis. Harlah" oninput="NF.catatan=this.value"></div></div>
+  ${NF.id?'':`<div class="row" style="margin-bottom:10px"><button class="btn sm" onclick="salinTerakhir()">Salin jumlah dari nota terakhir</button></div>`}
+  ${harga.map(h=>{const b=NF.blok[h.produk];const has=Object.values(b.qty).some(q=>q>0);const sz=SIZES.filter(z=>h[z]>0||b.qty[z]);
+   return `<div class="pblock ${has?'has':''}" id="pb-${esc(h.id)}"><div class="ph"><span class="nm">${esc(h.produk)}</span><span class="st num" data-st="${h.id}">${stBlok(h)}</span></div>
+   <div class="sizes">${sz.map(z=>`<div class="sz ${b.qty[z]?'has':''}"><div class="k"><span>${z}</span><span>${h[z]/1000}k</span></div><input type="number" inputmode="numeric" min="0" value="${b.qty[z]||''}" oninput="setQ('${h.id}','${z}',this)"></div>`).join('')}</div>
+   <input class="inp ket" placeholder="Warna / keterangan (opsional)" value="${esc(b.ket)}" oninput="NF.blok[prodOf('${h.id}')].ket=this.value"></div>`}).join('')}
+  ${hargaP().some(h=>!h.aktif)&&!NF.semua?`<button class="btn sm" onclick="NF.semua=true;drawNF()">Tampilkan semua produk (${hargaP().filter(h=>!h.aktif).length} nonaktif)</button>`:''}
+  <h2>Produk lain / harga khusus <span class="sp"></span><button class="btn sm" onclick="NF.manual.push({produk:'',ukuran:'',ket:'',qty:'',harga:''});drawNF()">+ Baris</button></h2>
+  ${NF.manual.length?`<div class="note" style="margin-bottom:6px">Produk · Ukuran · Warna/ket · Qty · Harga satuan</div>`:'<div class="note">Untuk produk yang tidak ada di daftar harga (mis. Katun Pusat Debat).</div>'}
+  ${NF.manual.map((m,i)=>`<div class="mrow"><input class="inp mk" placeholder="Produk" value="${esc(m.produk)}" oninput="NF.manual[${i}].produk=this.value"><input class="inp" placeholder="Ukr" value="${esc(m.ukuran)}" oninput="NF.manual[${i}].ukuran=this.value"><input class="inp mk" placeholder="Warna/ket" value="${esc(m.ket)}" oninput="NF.manual[${i}].ket=this.value"><input class="inp" type="number" inputmode="numeric" placeholder="Qty" value="${m.qty}" oninput="NF.manual[${i}].qty=+this.value;upTot()"><input class="inp" type="number" inputmode="numeric" placeholder="Harga" value="${m.harga}" oninput="NF.manual[${i}].harga=+this.value;upTot()" style="${m.harga?'':'border-color:var(--amber)'}"><button class="btn sm del" onclick="NF.manual.splice(${i},1);drawNF()">✕</button></div>`).join('')}
+  <div class="foot"><div><div class="note">Total nota</div><div class="tot num" id="nfTot"></div></div><div class="sp"></div>
+  <button class="btn dk" onclick="tutup()">Batal</button><button class="btn dk" onclick="simpanNota(true)">Simpan & cetak</button><button class="btn pri" onclick="simpanNota()">Simpan</button></div>`,true);
+  upTot();
+}
+function stBlok(h){const b=NF.blok[h.produk];let q=0,t=0;SIZES.forEach(z=>{const n=+b.qty[z]||0;q+=n;t+=n*(h[z]||0)});return q?`${q} pcs · ${rp(t)}`:''}
+function prodOf(id){return hargaP().find(h=>h.id===id).produk}
+function setQ(hid,z,el){const prod=prodOf(hid);const b=NF.blok[prod];b.qty[z]=+el.value||0;el.parentNode.classList.toggle('has',b.qty[z]>0);
+  const h=hargaP().find(x=>x.produk===prod);const st=document.querySelector('[data-st="'+hid+'"]');if(st)st.textContent=stBlok(h);
+  st&&st.closest('.pblock').classList.toggle('has',Object.values(b.qty).some(q=>q>0));upTot()}
+function itemsNF(){
+  const out=[];
+  hargaP().forEach(h=>{const b=NF.blok[h.produk];if(!b)return;SIZES.forEach(z=>{const q=+b.qty[z]||0;if(q>0)out.push({produk:h.produk,ukuran:z,ket:b.ket||'',qty:q,harga:h[z]||0,subtotal:q*(h[z]||0),harga_kosong:false})})});
+  NF.manual.forEach(m=>{const q=+m.qty||0;if(q>0&&m.produk.trim())out.push({produk:m.produk.trim(),ukuran:m.ukuran||'',ket:m.ket||'',qty:q,harga:+m.harga||0,subtotal:q*(+m.harga||0),harga_kosong:!(+m.harga)})});
+  return out;
+}
+function upTot(){const it=itemsNF();$('#nfTot').textContent=rp(it.reduce((s,i)=>s+i.subtotal,0))+' · '+it.reduce((s,i)=>s+i.qty,0)+' pcs'}
+function salinTerakhir(){
+  const last=notaP().slice().sort(urutNota).pop(); if(!last){toast('Belum ada nota',true);return}
+  const keep={tgl_order:NF.tgl_order,tgl_ambil:NF.tgl_ambil,catatan:NF.catatan};formNota(null,last.id);Object.assign(NF,keep);drawNF();toast('Jumlah disalin dari nota #'+last.no);
+}
+function simpanNota(cetak){
+  const items=itemsNF(); if(!items.length){toast('Isi jumlah minimal 1 produk',true);return}
+  if(!NF.tgl_order){toast('Tanggal order wajib diisi',true);return}
+  if(items.some(i=>i.harga_kosong)&&!confirm('Ada baris tanpa harga (dihitung Rp0). Tetap simpan?'))return;
+  const lama=NF.id?S.nota.find(x=>x.id===NF.id):null;
+  const nota={id:NF.id||uid(),pelanggan_id:SET.aktif,no:lama?lama.no:Math.max(0,...notaP().map(n=>n.no))+1,tgl_order:NF.tgl_order,tgl_ambil:NF.tgl_ambil||'',catatan:NF.catatan||'',arsip:NF.arsip,
+    total:items.reduce((s,i)=>s+i.subtotal,0),qty:items.reduce((s,i)=>s+i.qty,0),dibuat:lama?lama.dibuat:new Date().toISOString(),diubah:new Date().toISOString()};
+  items.forEach(i=>i.nota_id=nota.id);
+  S.nota=S.nota.filter(n=>n.id!==nota.id).concat(nota);
+  S.item=S.item.filter(i=>i.nota_id!==nota.id).concat(items);
+  tutup(); kirim('simpanNota',{nota,items},`Nota #${nota.no} tersimpan`);
+  if(cetak) setTimeout(()=>cetakNota(nota.id),150);
+}
+function detailNota(id){
+  const n=S.nota.find(x=>x.id===id), H=hitung(), s=H.status[id], its=itemN(id);
+  const prods=[...new Set(its.map(i=>i.produk))];
+  const szs=SIZES.filter(z=>its.some(i=>i.ukuran===z));
+  const lain=its.filter(i=>!SIZES.includes(i.ukuran));
+  buka(`<h3>Nota #${n.no} · ${tg(n.tgl_order,1)}</h3>
+  <div class="row" style="margin-bottom:12px">${badge(s.st)}<span class="note">Diambil ${tg(n.tgl_ambil,1)}${n.catatan?' · '+esc(n.catatan):''}</span></div>
+  <div class="tw"><table class="rek"><thead><tr><th>Produk</th>${szs.map(z=>`<th>${z}</th>`).join('')}<th>Jml</th><th class="r">Subtotal</th></tr></thead><tbody>
+  ${prods.map(p=>{const ii=its.filter(i=>i.produk===p&&SIZES.includes(i.ukuran));if(!ii.length)return'';const ket=[...new Set(ii.map(i=>i.ket).filter(Boolean))].join(', ');
+    return `<tr><td>${esc(p)}${ket?`<div class="note">${esc(ket)}</div>`:''}</td>${szs.map(z=>{const x=ii.filter(i=>i.ukuran===z).reduce((s,i)=>s+i.qty,0);return `<td>${x||''}</td>`}).join('')}<td><b>${ii.reduce((s,i)=>s+i.qty,0)}</b></td><td class="r num">${rp(ii.reduce((s,i)=>s+i.subtotal,0))}${ii.some(i=>i.harga_kosong)?' <span class="warn">⚠</span>':''}</td></tr>`}).join('')}
+  ${lain.map(i=>`<tr><td>${esc(i.produk)} ${esc(i.ukuran)}${i.ket?`<div class="note">${esc(i.ket)}</div>`:''}</td>${szs.map(()=>'<td></td>').join('')}<td><b>${i.qty}</b></td><td class="r num">${rp(i.subtotal)}</td></tr>`).join('')}
+  </tbody></table></div>
+  ${its.some(i=>i.harga_kosong)?'<p class="note warn">⚠ Ada produk tanpa harga (dari sheet lama tertulis #N/A). Edit nota untuk mengisi harganya.</p>':''}
+  <div class="grid" style="margin-top:12px"><div class="card"><div class="l">Total</div><div class="v num">${rp(n.total)} · ${n.qty} pcs</div></div>
+  ${s.st!=='arsip'?`<div class="card"><div class="l">Terbayar (saldo berjalan)</div><div class="v num">${rp(s.dibayar)}</div></div><div class="card"><div class="l">Sisa nota ini</div><div class="v num">${rp(s.sisa)}</div></div>`:'<div class="card"><div class="l">Status</div><div class="v" style="font-size:14px">Arsip — tidak dihitung, sudah termasuk saldo awal</div></div>'}</div>
+  <div class="foot"><button class="btn del" onclick="hapusNota('${id}')">Hapus</button><div class="sp"></div>
+  <button class="btn" onclick="tutup();formNota(null,'${id}')">Salin jadi nota baru</button><button class="btn" onclick="cetakNota('${id}')">Cetak</button><button class="btn pri" onclick="tutup();formNota('${id}')">Edit</button></div>`,true);
+}
+function hapusNota(id){const n=S.nota.find(x=>x.id===id);if(!confirm(`Hapus nota #${n.no} (${rp(n.total)})? Tidak bisa dibatalkan.`))return;
+  S.nota=S.nota.filter(x=>x.id!==id);S.item=S.item.filter(i=>i.nota_id!==id);tutup();kirim('hapusNota',{id},'Nota dihapus')}
+
+/* ---------- bayar ---------- */
+function formBayar(id){
+  const b=id?S.bayar.find(x=>x.id===id):{tgl:hariIni(),nominal:'',metode:'Transfer',ket:''};
+  const H=hitung();
+  buka(`<h3>${id?'Edit':'Catat'} pembayaran · ${esc(P().nama)}</h3>
+  ${id?'':`<p class="note">Sisa kekurangan sekarang: <b style="color:var(--lime)">${rp(H.sisa)}</b></p>`}
+  <div class="fg"><div class="f"><label>Tanggal</label><input type="date" id="bTgl" class="inp" value="${b.tgl}"></div>
+  <div class="f"><label>Nominal</label><input type="number" inputmode="numeric" id="bNom" class="inp" value="${b.nominal}" placeholder="0"></div>
+  <div class="f"><label>Metode</label><select id="bMet" class="inp">${['Transfer','Tunai'].map(m=>`<option ${b.metode===m?'selected':''}>${m}</option>`).join('')}</select></div></div>
+  <div class="f"><label>Keterangan</label><input id="bKet" class="inp" value="${esc(b.ket)}" placeholder="mis. TF BRI, pembayaran nota 10 Des"></div>
+  ${id?'':`<div class="row"><button class="btn sm" onclick="$('#bNom').value=${Math.max(0,H.sisa)}">Lunasi semua (${rp(H.sisa)})</button></div>`}
+  <div class="foot">${id?`<button class="btn del" onclick="hapusBayar('${id}')">Hapus</button>`:''}<div class="sp"></div><button class="btn dk" onclick="tutup()">Batal</button><button class="btn pri" onclick="simpanBayar('${id||''}')">Simpan</button></div>`);
+  setTimeout(()=>$('#bNom').focus(),50);
+}
+function simpanBayar(id){
+  const nominal=+$('#bNom').value; if(!(nominal>0)){toast('Nominal harus lebih dari 0',true);return}
+  const lama=id?S.bayar.find(x=>x.id===id):null;
+  const b={id:id||uid(),pelanggan_id:SET.aktif,tgl:$('#bTgl').value||hariIni(),nominal,metode:$('#bMet').value,ket:$('#bKet').value,dibuat:lama?lama.dibuat:new Date().toISOString()};
+  S.bayar=S.bayar.filter(x=>x.id!==b.id).concat(b); tutup(); kirim('simpanBayar',b,'Pembayaran '+rp(nominal)+' tersimpan');
+}
+function hapusBayar(id){const b=S.bayar.find(x=>x.id===id);if(!confirm(`Hapus pembayaran ${rp(b.nominal)} tanggal ${tg(b.tgl)}?`))return;S.bayar=S.bayar.filter(x=>x.id!==id);tutup();kirim('hapusBayar',{id},'Pembayaran dihapus')}
+
+/* ---------- pelanggan & pengaturan ---------- */
+function formPelanggan(id){
+  const p=id?S.pelanggan.find(x=>x.id===id):{nama:'',wa:'',saldo_awal:0,tgl_saldo_awal:hariIni(),catatan:''};
+  buka(`<h3>${id?'Edit':'Tambah'} pelanggan</h3>
+  <div class="fg"><div class="f"><label>Nama</label><input id="pNama" class="inp" value="${esc(p.nama)}"></div><div class="f"><label>No. WhatsApp</label><input id="pWa" class="inp" inputmode="tel" value="${esc(p.wa)}" placeholder="08…"></div></div>
+  <div class="fg"><div class="f"><label>Saldo awal kekurangan</label><input id="pSa" type="number" inputmode="numeric" class="inp" value="${p.saldo_awal||0}"></div><div class="f"><label>Per tanggal</label><input id="pTsa" type="date" class="inp" value="${p.tgl_saldo_awal||hariIni()}"></div></div>
+  <div class="f"><label>Catatan</label><input id="pCat" class="inp" value="${esc(p.catatan)}"></div>
+  <p class="note">Saldo awal = kekurangan yang dibawa dari catatan lama. Nota berstatus Arsip tidak dihitung lagi karena sudah termasuk di saldo awal.</p>
+  <div class="foot">${id?`<button class="btn del" onclick="hapusPelanggan('${id}')">Hapus</button>`:''}<div class="sp"></div><button class="btn dk" onclick="tutup()">Batal</button><button class="btn pri" onclick="simpanPelanggan('${id||''}')">Simpan</button></div>`);
+}
+function simpanPelanggan(id){
+  const nama=$('#pNama').value.trim(); if(!nama){toast('Nama wajib diisi',true);return}
+  const lama=id?S.pelanggan.find(x=>x.id===id):null;
+  const p={id:id||uid(),nama,wa:$('#pWa').value.trim(),saldo_awal:+$('#pSa').value||0,tgl_saldo_awal:$('#pTsa').value,catatan:$('#pCat').value,urut:lama?lama.urut:S.pelanggan.length+1};
+  S.pelanggan=S.pelanggan.filter(x=>x.id!==p.id).concat(p); SET.aktif=p.id; localStorage.setItem(LS_SET,JSON.stringify(SET)); tutup(); kirim('simpanPelanggan',p,'Pelanggan tersimpan');
+}
+function hapusPelanggan(id){
+  if(S.nota.some(n=>n.pelanggan_id===id)||S.bayar.some(b=>b.pelanggan_id===id)){toast('Pelanggan masih punya nota/pembayaran, tidak bisa dihapus',true);return}
+  if(!confirm('Hapus pelanggan ini?'))return; S.pelanggan=S.pelanggan.filter(x=>x.id!==id); S.harga=S.harga.filter(h=>h.pelanggan_id!==id); tutup(); kirim('hapusPelanggan',{id},'Pelanggan dihapus');
+}
+function bukaSet(){
+  const sudah=S.nota.some(n=>n.arsip);
+  buka(`<h3>Pengaturan</h3>
+  <h2 style="margin-top:0">Server Google Sheets</h2>
+  <div class="f"><label>URL Web App (…/exec)</label><input id="sUrl" class="inp" value="${esc(SET.url)}" placeholder="https://script.google.com/macros/s/…/exec"></div>
+  <div class="f"><label>Kunci server</label><input id="sKey" class="inp" type="password" value="${esc(SET.kunci)}"></div>
+  <p class="note">Kosongkan URL untuk menyimpan di perangkat ini saja (uji coba). Data tersimpan di tab baru NOTA_* pada spreadsheet BAMBANG; tab lama tidak diubah.</p>
+  <div class="row"><button class="btn pri" onclick="simpanSet()">Simpan & sambungkan</button></div>
+  <h2>Pelanggan aktif</h2>
+  <div class="row">${P()?`<button class="btn" onclick="formPelanggan('${P().id}')">Edit ${esc(P().nama)} (WA, saldo awal)</button>`:''}</div>
+  <h2>Data lama</h2>
+  <p class="note">Impor nota Pak Bambang Juni–Desember 2026 dari sheet "PAK BAMBANG 2026" (${DATA_LAMA.notas.length} nota, sebagai Arsip) + daftar harga + saldo awal kekurangan ${rp(DATA_LAMA.saldo_awal)} per ${tg(DATA_LAMA.tgl_saldo_awal)}.</p>
+  <div class="row"><button class="btn" ${sudah?'disabled':''} onclick="imporLama()">${sudah?'Sudah diimpor':'Impor data Pak Bambang'}</button></div>
+  <h2>Cadangan</h2>
+  <div class="row"><button class="btn" onclick="unduhJson()">Unduh cadangan .json</button><label class="btn">Pulihkan dari .json<input type="file" accept=".json" hidden onchange="pulihkan(this.files[0])"></label></div>
+  <p class="note" style="margin-top:16px">Nota Langganan v${VERSI}</p>`);
+}
+async function simpanSet(){
+  SET.url=$('#sUrl').value.trim(); SET.kunci=$('#sKey').value; localStorage.setItem(LS_SET,JSON.stringify(SET)); setDot(); tutup();
+  if(SET.url){
+    // data di perangkat yang belum ada di server ditawarkan untuk dikirim
+    loading('Menghubungkan server…');
+    try{const j=await api('ambilSemua');const srv=normal(j.data);
+      if(!srv.pelanggan.length&&S.pelanggan.length&&confirm('Server masih kosong. Kirim data yang ada di perangkat ini ke Sheet?')){
+        loading('Mengirim data ke Sheet…');await api('impor',S);}
+      else{S=srv;simpanLokal()}
+      toast('Tersambung ke server');}
+    catch(e){toast('Gagal tersambung: '+e.message,true);$('#dot').className='dot err'}
+    loading();render();
+  } else render();
+}
+async function imporLama(){
+  if(S.nota.some(n=>n.arsip)){toast('Data lama sudah diimpor',true);return}
+  if(!confirm(`Impor ${DATA_LAMA.notas.length} nota lama Pak Bambang sebagai Arsip, daftar harga, dan saldo awal ${rp(DATA_LAMA.saldo_awal)}?`))return;
+  let p=S.pelanggan.find(x=>/bambang/i.test(x.nama));
+  const paket={pelanggan:[],harga:[],nota:[],item:[],bayar:[]};
+  if(!p){p={id:uid(),nama:'Pak Bambang',wa:'',saldo_awal:DATA_LAMA.saldo_awal,tgl_saldo_awal:DATA_LAMA.tgl_saldo_awal,catatan:'Kaos Gus Iqdam',urut:S.pelanggan.length+1};}
+  else{p={...p,saldo_awal:DATA_LAMA.saldo_awal,tgl_saldo_awal:DATA_LAMA.tgl_saldo_awal}}
+  paket.pelanggan.push(p);
+  if(!S.harga.some(h=>h.pelanggan_id===p.id)) DATA_LAMA.harga.forEach((h,i)=>{const o={id:uid(),pelanggan_id:p.id,produk:h.produk,urut:i+1,aktif:true};SIZES.forEach(z=>o[z]=h.harga[z]||0);paket.harga.push(o)});
+  let no=Math.max(0,...S.nota.filter(n=>n.pelanggan_id===p.id).map(n=>n.no));
+  DATA_LAMA.notas.forEach(d=>{const id=uid();const its=d.items.map(i=>({nota_id:id,produk:i.produk,ukuran:i.ukuran,ket:i.ket,qty:i.qty,harga:i.harga,subtotal:i.qty*i.harga,harga_kosong:i.harga_kosong}));
+    paket.nota.push({id,pelanggan_id:p.id,no:++no,tgl_order:d.tgl_order,tgl_ambil:d.tgl_ambil,catatan:[d.catatan,d.status==='BON'?'BON (masuk saldo awal)':''].filter(Boolean).join(' · '),arsip:true,
+      total:its.reduce((s,i)=>s+i.subtotal,0),qty:its.reduce((s,i)=>s+i.qty,0),dibuat:new Date().toISOString(),diubah:''});paket.item.push(...its)});
+  loading('Mengimpor data lama…');
+  try{
+    await api('impor',paket);
+    S.pelanggan=S.pelanggan.filter(x=>x.id!==p.id).concat(p);S.harga.push(...paket.harga);S.nota.push(...paket.nota);S.item.push(...paket.item);
+    SET.aktif=p.id;localStorage.setItem(LS_SET,JSON.stringify(SET));simpanLokal();toast('Data lama berhasil diimpor');tutup();
+  }catch(e){toast('Gagal impor: '+e.message,true)}
+  loading();render();
+}
+function unduhJson(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download='nota-langganan-'+hariIni()+'.json';a.click()}
+function pulihkan(f){if(!f)return;const r=new FileReader();r.onload=async()=>{try{const d=normal(JSON.parse(r.result));if(!confirm('Ganti semua data di perangkat dengan cadangan ini?'+(SET.url?' (Data di Sheet tidak berubah — gunakan hanya bila mode perangkat.)':'')))return;S=d;simpanLokal();tutup();render();toast('Cadangan dipulihkan')}catch(e){toast('File tidak valid',true)}};r.readAsText(f)}
+
+/* ---------- cetak & WA ---------- */
+function kopCetak(judul){return `<div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:12px">
+  <div><div style="font-size:20pt;font-weight:800;letter-spacing:1px">POSITIF CLOTHING</div><div style="font-size:9pt">Produksi kaos & jersey custom</div></div>
+  <div style="text-align:right"><div style="font-size:14pt;font-weight:700">${judul}</div><div style="font-size:9pt">Dicetak ${tg(hariIni(),1)}</div></div></div>`}
+function cetakNota(id){
+  const n=S.nota.find(x=>x.id===id),H=hitung(),its=itemN(id),s=H.status[id];
+  let sebelum=0;if(!n.arsip){const i=H.mut.findIndex(m=>m.id===id);sebelum=H.mut[i].saldo-n.total}
+  $('#print').innerHTML=kopCetak('NOTA #'+n.no)+`
+  <table style="margin-bottom:12px;border:0"><tr><td style="border:0;padding:0">Pelanggan: <b>${esc(P().nama)}</b>${P().catatan?' ('+esc(P().catatan)+')':''}</td><td style="border:0;padding:0;text-align:right">Tgl order: <b>${tg(n.tgl_order,1)}</b><br>Diambil: ${tg(n.tgl_ambil,1)}</td></tr></table>
+  <table><thead><tr><th>No</th><th>Produk</th><th>Ukuran</th><th>Warna/Ket</th><th class="r">Qty</th><th class="r">Harga</th><th class="r">Subtotal</th></tr></thead><tbody>
+  ${its.map((i,k)=>`<tr><td>${k+1}</td><td>${esc(i.produk)}</td><td>${esc(i.ukuran)}</td><td>${esc(i.ket)}</td><td class="r">${i.qty}</td><td class="r">${i.harga_kosong?'-':rp(i.harga)}</td><td class="r">${rp(i.subtotal)}</td></tr>`).join('')}
+  <tr><td colspan="4"><b>TOTAL</b></td><td class="r"><b>${n.qty}</b></td><td></td><td class="r"><b>${rp(n.total)}</b></td></tr></tbody></table>
+  ${n.arsip?'':`<table style="width:55%;margin:14px 0 0 auto"><tr><td>Sisa kekurangan sebelumnya</td><td class="r">${rp(sebelum)}</td></tr><tr><td>Nota ini</td><td class="r">${rp(n.total)}</td></tr><tr><td><b>Total kekurangan</b></td><td class="r"><b>${rp(sebelum+n.total)}</b></td></tr></table>
+  <p style="font-size:9pt">Status nota: ${{lunas:'LUNAS',sebagian:'Terbayar sebagian (sisa '+rp(s.sisa)+')',belum:'BELUM LUNAS'}[s.st]}</p>`}
+  ${n.catatan?`<p>Catatan: ${esc(n.catatan)}</p>`:''}
+  <table style="margin-top:36px;border:0"><tr><td style="border:0;text-align:center;width:50%">Penerima<br><br><br><br>(${esc(P().nama)})</td><td style="border:0;text-align:center">Hormat kami<br><br><br><br>(Positif Clothing)</td></tr></table>`;
+  setTimeout(()=>window.print(),50);
+}
+function cetakTagihan(){
+  const H=hitung();
+  $('#print').innerHTML=kopCetak('REKAP TAGIHAN')+`<p>Pelanggan: <b>${esc(H.p.nama)}</b></p>
+  <table><thead><tr><th>Tanggal</th><th>Keterangan</th><th class="r">Tambah</th><th class="r">Bayar</th><th class="r">Sisa</th></tr></thead><tbody>
+  ${H.mut.map(m=>`<tr><td>${tg(m.tgl)}</td><td>${esc(m.ket)}</td><td class="r">${m.plus?rp(m.plus):''}</td><td class="r">${m.minus?rp(m.minus):''}</td><td class="r">${rp(m.saldo)}</td></tr>`).join('')}
+  <tr><td colspan="4"><b>SISA KEKURANGAN</b></td><td class="r"><b>${rp(H.sisa)}</b></td></tr></tbody></table>`;
+  setTimeout(()=>window.print(),50);
+}
+function kirimWA(){
+  const H=hitung();const belum=H.aktif.filter(n=>H.status[n.id].st!=='lunas');
+  let t=`Assalamu'alaikum ${H.p.nama},\nRekap tagihan Positif Clothing per ${tg(hariIni(),1)}:\n\n`;
+  if(H.saldoAwalSisa>0)t+=`• Kekurangan sebelumnya: ${rp(H.saldoAwalSisa)}\n`;
+  belum.forEach(n=>{const s=H.status[n.id];t+=`• Nota #${n.no} (${tg(n.tgl_order)}) ${n.qty} pcs: ${rp(s.sisa)}${s.st==='sebagian'?' (sisa)':''}\n`});
+  t+=`\n*Total kekurangan: ${rp(H.sisa)}*\nTerima kasih 🙏`;
+  let wa=(H.p.wa||'').replace(/\D/g,'');if(wa.startsWith('0'))wa='62'+wa.slice(1);
+  window.open('https://wa.me/'+wa+'?text='+encodeURIComponent(t),'_blank');
+}
+
+/* ---------- mulai ---------- */
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{if(TAB==='harga'&&hargaDraft&&hargaDraft.dirty&&!confirm('Perubahan harga belum disimpan. Tinggalkan?'))return;if(TAB!=='harga')hargaDraft=null;TAB=b.dataset.t;if(TAB!=='harga')hargaDraft=null;render()});
+$('#btnSet').onclick=bukaSet;
+$('#btnReload').onclick=()=>SET.url?muatServer():(render(),toast('Mode perangkat — data sudah terbaru'));
+try{SET={...SET,...JSON.parse(localStorage.getItem(LS_SET)||'{}')}}catch(e){}
+try{const d=localStorage.getItem(LS_DATA);if(d)S=normal(JSON.parse(d))}catch(e){}
+if(window.POSBAR){POSBAR.mount({active:'app_nota',replace:'.hbar',tools:['#nlSync','#btnReload','#btnSet']})}
+setDot(); render(); if(SET.url) muatServer();
+</script>
+</body>
+</html>

@@ -102,7 +102,7 @@
       ['makloon', 'payments', 'Makloon', 'makloon.html', !!me() && (me().role === 'owner' || can('makloon_posisi') || can('makloon_ambil'))] /* non-Owner: sub menu sesuai izin */
     ];
   }
-  var HUB = [['Resi Print', 'resi_print.html', 'app_resi_print'], ['Resi Video Packing', 'resi_video_packing.html', 'app_resi_video'], ['Resi Pickup Kurir', 'resi_pickup-kurir.html', 'app_resi_pickup'], ['Laporan Resi', 'laporan-resi.html', 'app_resi_laporan']];
+  var HUB = [['Resi Print', 'resi_print.html', 'app_resi_print'], ['Resi Video Packing', 'resi_video_packing.html', 'app_resi_video'], ['Resi Pickup Kurir', 'resi_pickup-kurir.html', 'app_resi_pickup'], ['Laporan Resi', 'laporan-resi.html', 'app_resi_laporan'], ['Nota Langganan', 'nota-langganan.html', 'app_nota']]; /* 16 Des 2026: Nota Langganan (Pak Bambang, dll) */
   /* 16 Des 2026: menu Design (dropdown) — Layout Stiker dipindah ke sini */
   var DES = [['Mockup', 'mockup.html', 'app_mockup'], ['Layout Jersey', 'layout-jersey.html', 'app_jersey'], ['Layout Stiker', 'LAYOUT_STIKER.html', 'app_layout']];
 
