@@ -233,7 +233,7 @@
       if (m[5]) {
         var on = !!active && active.indexOf(m[0]) === 0, cur = on && m[5].filter(function (x) { return x[3] && (x[3] === ws || '#' + x[3] === location.hash || (x[3].charAt(0) === '?' && location.search.indexOf(x[3].slice(1)) >= 0)); })[0],
           sw = cur && typeof cur[4] === 'string'; /* sub menu "ganti": tulisan & ikon tombol atas ikut sub menu (mis. Reject) */
-        return '<button class="pb-nv pb-grp' + (on ? ' on' : '') + '" data-pbm="g:' + m[0] + '" title="' + (sw ? cur[2] : m[2]) + '" aria-label="' + (sw ? cur[2] : m[2]) + '" aria-haspopup="true">' + ic(sw ? cur[4] : MIK(m[0], m[1])) + '<span class="pb-nl">' + (sw ? cur[2] : m[2] + (cur ? ' · ' + cur[2] : '')) + '</span><span class="pb-grc mi">arrow_drop_down</span></button>';
+        return '<button class="pb-nv pb-grp' + (on ? ' on' : '') + '" data-pbm="g:' + m[0] + '" title="' + (sw ? cur[2] : m[2]) + '" aria-label="' + (sw ? cur[2] : m[2]) + '" aria-haspopup="true">' + ic(sw ? cur[4] : MIK(m[0], m[1])) + '<span class="pb-nl">' + (sw ? cur[2] : cur ? (m[0] === 'kinerja' ? cur[2] : m[2] + ' · ' + cur[2]) : m[2]) + '</span><span class="pb-grc mi">arrow_drop_down</span></button>';
       }
       return '<a class="pb-nv' + (m[0] === active ? ' on' : '') + '" href="' + m[3] + '" title="' + m[2] + '" aria-label="' + m[2] + '">' + ic(MIK(m[0], m[1])) + '<span class="pb-nl">' + m[2] + '</span></a>';
     }).join('');
