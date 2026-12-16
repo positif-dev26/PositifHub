@@ -279,7 +279,8 @@ table.kt td.rs{font-variant-numeric:tabular-nums}.kt .lama{color:var(--mid);font
 <div id="ld" class="ld"><div id="ldt">Memuat...</div></div>
 <div id="toasts"></div><div id="upd" class="upd" hidden><i></i>Memperbarui data...</div>
 <script>
-/* Retur v3.1 (16 Des 2026): cari resi lewat server orderCari (lebih ringan); Staf boleh membuat SKU lokal (perlu Retur.gs v3.0).
+/* Retur v3.2 (16 Des 2026): perbaikan pratinjau kamera hitam saat rekam unboxing (video diputar setelah tampil di layar).
+   Retur v3.1 (16 Des 2026): cari resi lewat server orderCari (lebih ringan); Staf boleh membuat SKU lokal (perlu Retur.gs v3.0).
    Retur v3.0 (16 Des 2026): scan resi -> rekam video unboxing wajib; bukti foto disembunyikan; isi paket dari Order Marketplace;
    pilih/buat SKU bertahap (bahan -> warna -> ukuran -> desain; jersey tanpa warna); keranjang berupa tabel; nama di bawah ikon menu. */
 /* Alamat server Positif POS (sama dengan posbar.js). */
@@ -419,7 +420,7 @@ function vTerima(){if(!F)fNew(D.toko.length===1?D.toko[0]:lastToko());
   +'<div class="row" style="margin-top:12px"><input id="f_resi" value="'+esc(F.resi)+'" autocomplete="off" placeholder="Resi tidak terbaca? Ketik no. resi" onkeydown="if(event.key===\'Enter\'){event.preventDefault();resiKetik()}"><button class="btn sec" type="button" onclick="resiKetik()">'+IC('camera')+' Rekam</button></div></div>';
   $('view').innerHTML=h;return}
  if(st===1){h+='<div class="card inm2"><div class="ct">'+esc(F.resi||'Tanpa resi')+'<span class="muted sm" style="font:500 13px Barlow,sans-serif">form barang muncul setelah rekaman selesai</span></div><div id="recbox"></div></div>';
-  $('view').innerHTML=h;if(REC&&REC.el)$('recbox').appendChild(REC.el);return}
+  $('view').innerHTML=h;if(REC&&REC.el){$('recbox').appendChild(REC.el);const v=REC.el.querySelector('video');if(v&&v.paused)v.play().catch(()=>{})}return}
  const BL=b=>b==='Diajukan'?'Proses banding (diajukan)':b?b:'Tidak banding';
  h+='<div class="tg"><div class="tgc">'
  +'<div class="card"><div class="ct">Paket</div>'
@@ -496,7 +497,7 @@ async function recStart(ulang){if(REC)return;if(!window.MediaRecorder){toast('Pe
  let mr;try{mr=new MediaRecorder(st,Object.assign({videoBitsPerSecond:2500000},mt?{mimeType:mt}:{}))}catch(e){try{mr=new MediaRecorder(st)}catch(e2){st.getTracks().forEach(t=>t.stop());toast('Perekam video tidak bisa dimulai.',1);return}}
  const el=document.createElement('div');el.className='rec';
  el.innerHTML='<video playsinline muted autoplay></video><div class="rtop"><span><span class="dot"></span>REKAM <span class="rt">0:00</span> / 3:00</span><span>'+esc(F.resi||'')+'</span></div><div class="rbot"><button type="button" class="bu">'+IC('refresh')+' Rekam ulang</button><button type="button" class="bs">&#9632; Selesai rekam</button></div>';
- const v=el.querySelector('video');v.srcObject=st;try{await v.play()}catch(e){}
+ const v=el.querySelector('video');v.srcObject=st;
  const ch=[],t0=Date.now(),me={mr,st,el,ch,t0,tm:null,ulang:!!ulang,buang:false};REC=me;
  mr.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
  mr.onstop=()=>{const typ=(mr.mimeType||mt||'video/webm').split(';')[0],ext=/mp4/.test(typ)?'mp4':'webm',bl=new Blob(ch,{type:typ});
@@ -509,7 +510,7 @@ async function recStart(ulang){if(REC)return;if(!window.MediaRecorder){toast('Pe
  el.querySelector('.bs').onclick=()=>recStop();
  el.querySelector('.bu').onclick=()=>{me.buang=true;recStop()};
  me.tm=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000),x=el.querySelector('.rt');if(x)x.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(s>=VMAX)recStop()},500);
- mr.start(1000);tRender();scrollTo(0,0)}
+ mr.start(1000);tRender();scrollTo(0,0);try{await v.play()}catch(e){}}
 function recStop(){if(!REC)return;try{if(REC.mr.state!=='inactive')REC.mr.stop()}catch(e){}}
 
 /* ---------- v3.0: isi paket dari data Order Marketplace (riwayat 90 hari) berdasarkan no. resi ---------- */
