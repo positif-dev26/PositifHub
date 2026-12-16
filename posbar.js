@@ -1,7 +1,7 @@
 /* TEMA: pastikan tema.js (mode terang/gelap bersama) termuat sedini mungkin */
 (function(){if(window.POSTHEME)return;try{if(document.readyState==='loading'){document.write('<script src="tema.js?v=3"><\/script>')}else{var s=document.createElement('script');s.src='tema.js?v=3';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
 /* IKON MENU: ikon menu atas dibaca dari ikon-menu.js (satu tempat untuk semua halaman) */
-(function(){if(window.MENUIKON)return;try{if(document.readyState==='loading'){document.write('<script src="ikon-menu.js?v=4"><\/script>')}else{var s=document.createElement('script');s.src='ikon-menu.js?v=4';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
+(function(){if(window.MENUIKON)return;try{if(document.readyState==='loading'){document.write('<script src="ikon-menu.js?v=5"><\/script>')}else{var s=document.createElement('script');s.src='ikon-menu.js?v=5';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
 /* =====================================================================
    POSBAR — menu atas Positif POS untuk aplikasi terpisah
    (Stok Bahan Baku, Rekap Order Custom). Memakai login Positif POS yang
@@ -103,6 +103,8 @@
     ];
   }
   var HUB = [['Resi Print', 'resi_print.html', 'app_resi_print'], ['Resi Video Packing', 'resi_video_packing.html', 'app_resi_video'], ['Resi Pickup Kurir', 'resi_pickup-kurir.html', 'app_resi_pickup'], ['Laporan Resi', 'laporan-resi.html', 'app_resi_laporan']];
+  /* 16 Des 2026: menu Design (dropdown) — Layout Stiker dipindah ke sini */
+  var DES = [['Mockup', 'mockup.html', 'app_mockup'], ['Layout Jersey', 'layout-jersey.html', 'app_jersey'], ['Layout Stiker', 'LAYOUT_STIKER.html', 'app_layout']];
 
   var CSS = '' +
     '.pbar{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:10px;padding:8px 16px;min-height:60px;box-sizing:border-box;background:rgba(10,10,10,.92);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.08);color:#f4f4f2;font:15px/1.4 Barlow,system-ui,sans-serif}' +
@@ -234,7 +236,7 @@
       return '<a class="pb-nv' + (m[0] === active ? ' on' : '') + '" href="' + m[3] + '" title="' + m[2] + '" aria-label="' + m[2] + '">' + ic(MIK(m[0], m[1])) + '<span class="pb-nl">' + m[2] + '</span></a>';
     }).join('');
     if (HUB.some(function (h) { return can(h[2]); })) { var hc = HUB.filter(function (h) { return h[2] === active; })[0]; nav += '<button class="pb-nv pb-hub' + (hc ? ' pb-grp on' : '') + '" data-pbm="hub" title="Aplikasi lain" aria-label="Aplikasi lain" aria-haspopup="true">' + ic(MIK('hub', 'grid')) + (hc ? '<span class="pb-nl">' + hc[0] + '</span>' : '') + '<span class="pb-grc mi">arrow_drop_down</span></button>'; }
-    if (can('app_layout')) nav += '<a class="pb-nv" href="LAYOUT_STIKER.html" title="Layout Stiker" aria-label="Layout Stiker">' + ic(MIK('stiker', 'sticker')) + '</a>';
+    if (DES.some(function (h) { return can(h[2]); })) { var dc = DES.filter(function (h) { return h[2] === active; })[0]; nav += '<button class="pb-nv pb-hub' + (dc ? ' pb-grp on' : '') + '" data-pbm="des" title="Design" aria-label="Design" aria-haspopup="true">' + ic(MIK('design', 'design_services')) + (dc ? '<span class="pb-nl">' + dc[0] + '</span>' : '') + '<span class="pb-grc mi">arrow_drop_down</span></button>'; }
     var m = me();
     return '<a class="pb-logo" href="index.html#beranda" title="Beranda"><img src="' + LOGO + '" alt="Positif"></a>' +
       '<nav class="pb-nav">' + nav + '</nav><span class="pb-clk" id="pbclk"></span><span class="pb-tools">' +
@@ -278,6 +280,7 @@
         var b = e.target.closest('[data-pbm]'); if (!b) return; e.stopPropagation();
         if (menuEl && menuEl.classList.contains('on') && menuEl.dataset.k === b.dataset.pbm) { closeMenu(); return; }
         if (b.dataset.pbm.indexOf('g:') === 0) { var G = MENU().filter(function (x) { return x[0] === b.dataset.pbm.slice(2); })[0]; openMenu(b, G[5].map(function (x) { var hx = x[1].indexOf('kinerja.html#') === 0 && /kinerja\.html$/.test(location.pathname) ? x[1].slice(12) : x[1]; return '<a href="' + hx + '"' + (x[3] && (x[3] === (new URLSearchParams(location.search).get('ws') || '') || '#' + x[3] === location.hash || (x[3].charAt(0) === '?' && location.search.indexOf(x[3].slice(1)) >= 0)) ? ' class="cur"' : '') + '>' + x[0] + '</a>'; }).join('')); }
+        else if (b.dataset.pbm === 'des') openMenu(b, DES.filter(function (h) { return can(h[2]); }).map(function (h) { return '<a href="' + h[1] + '"' + (h[2] === o.active ? ' class="cur"' : '') + '>' + h[0] + '</a>'; }).join(''));
         else if (b.dataset.pbm === 'hub') openMenu(b, HUB.filter(function (h) { return can(h[2]); }).map(function (h) { return '<a href="' + h[1] + '"' + (h[2] === o.active ? ' class="cur"' : '') + '>' + h[0] + '</a>'; }).join(''));
         else {
           var m = me(), RL = { admin: 'Admin', supervisor: 'Supervisor', staf: 'Staf' };

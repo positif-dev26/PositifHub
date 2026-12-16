@@ -1,6 +1,6 @@
 /* =====================================================================
    AKSES — penjaga aplikasi Hub (Resi Print, Resi Video Packing,
-   Resi Pickup Kurir, Layout Stiker).
+   Resi Pickup Kurir) dan menu Design (Mockup, Layout Jersey, Layout Stiker).
    Dipasang paling atas di <head>:
      <script src="akses.js" data-app="app_resi_print"></script>
    Membaca login Positif POS di perangkat ini. Kalau belum masuk atau akun

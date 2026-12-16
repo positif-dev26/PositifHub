@@ -3,7 +3,7 @@
    Dipakai oleh: inti.js (halaman POS), posbar.js (modul terpisah), pesanan-custom.html (Kaos Custom).
    Ganti ikon: ubah nama di bawah (nama dari fonts.google.com/icons, huruf kecil, spasi jadi garis bawah,
    mis. "Account Circle" -> account_circle). 'kaoscustom' = ikon kustom (SVG) Kaos Custom.
-   Kunci = kunci menu (kasir, penjualan, produk, bahan, produksi, pesanan, rekap, ordermp, retur, kinerja, makloon, hub, stiker).
+   Kunci = kunci menu (kasir, penjualan, produk, bahan, produksi, pesanan, rekap, ordermp, retur, kinerja, makloon, hub, design, stiker).
    Setelah mengubah file ini, naikkan angka ?v= pada ikon-menu.js di inti.js, posbar.js, dan pesanan-custom.html.
    ===================================================================== */
 window.MENUIKON = {
@@ -21,5 +21,6 @@ window.MENUIKON = {
   kinerja:   'badge',                 /* Kinerja */
   makloon:   'moped_package',         /* Makloon */
   hub:       'qr_code_scanner',       /* Positif Hub (aplikasi lain) */
+  design:    'design_services',       /* Design (dropdown: Mockup, Layout Jersey, Layout Stiker) */
   stiker:    'auto_awesome_mosaic'    /* Layout Stiker */
 };
