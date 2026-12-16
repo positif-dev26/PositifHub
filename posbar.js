@@ -1,7 +1,9 @@
 /* TEMA: pastikan tema.js (mode terang/gelap bersama) termuat sedini mungkin */
 (function(){if(window.POSTHEME)return;try{if(document.readyState==='loading'){document.write('<script src="tema.js?v=3"><\/script>')}else{var s=document.createElement('script');s.src='tema.js?v=3';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
 /* IKON MENU: ikon menu atas dibaca dari ikon-menu.js (satu tempat untuk semua halaman) */
-(function(){if(window.MENUIKON)return;try{if(document.readyState==='loading'){document.write('<script src="ikon-menu.js?v=8"><\/script>')}else{var s=document.createElement('script');s.src='ikon-menu.js?v=8';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
+(function(){if(window.MENUIKON)return;try{if(document.readyState==='loading'){document.write('<script src="ikon-menu.js?v=9"><\/script>')}else{var s=document.createElement('script');s.src='ikon-menu.js?v=9';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
+/* MENU ORDER v1.0: grup Order (Marketplace, Rekap Order, Kaos Custom) dibaca dari order-menu.js */
+(function(){if(window.ORDERMENU)return;try{if(document.readyState==='loading'){document.write('<script src="order-menu.js?v=1"><\/script>')}else{var s=document.createElement('script');s.src='order-menu.js?v=1';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
 /* =====================================================================
    POSBAR — menu atas Positif POS untuk aplikasi terpisah
    (Stok Bahan Baku, Rekap Order Custom). Memakai login Positif POS yang
@@ -96,7 +98,7 @@
       ['bahan', 'stacks', 'Stok bahan baku', 'stok-bahan-baku-v9.html', can('bahan_buka')],
       ['produksi', 'factory', 'Produksi', 'produksi.html', prd.length > 0, prd],
       ['pesanan', 'kaoscustom', 'Kaos Custom', 'pesanan-custom.html', can('pesanan')],
-      ['rekap', 'rekap', 'Rekap order', 'rekap-order-custom.html', any(['rekap_kedawung', 'rekap_wonodadi'])],
+      ['rekap', 'rekap', 'Rekap Order', 'rekap-order-custom.html', any(['rekap_kedawung', 'rekap_wonodadi'])],
       ['nota', 'nota', 'Nota Langganan', 'nota-langganan.html', can('app_nota')], /* 16 Des 2026: menu sendiri (nota & tagihan pelanggan langganan) */
       ['ordermp', 'ordermp', 'Order Marketplace', 'order-marketplace.html', !!me() && ['owner', 'admin', 'supervisor'].indexOf(me().role) >= 0], /* 13 Des 2026: unggah 5 toko, paket per hari */
       ['retur', 'retur', 'Retur', 'retur.html', any(['retur', 'retur_kelola']), [['Retur', 'retur.html', 'Retur', ''], ['Reject', 'retur.html?m=reject', 'Reject', '?m=reject', 'block']]], /* dropdown: Retur & Reject */
@@ -226,10 +228,23 @@
     setTimeout(function () { location.href = 'index.html'; }, 250);
   }
 
+  /* izin item grup Order — sama dengan kolom "boleh dibuka?" di MENU() */
+  function orderOk(k) { var x = MENU().filter(function (y) { return y[0] === k; })[0]; return !!(x && x[4]); }
+
   function html(active, o) {
     o = o || {};
     var ws = (new URLSearchParams(location.search).get('ws') || '');
+    var OM = window.ORDERMENU, omDone = false;
     var nav = MENU().filter(function (m) { return m[4]; }).map(function (m) {
+      /* 16 Des 2026 — Menu Order v1.0: Marketplace, Rekap Order, Kaos Custom jadi 1 tombol dropdown "Order".
+         Kalau akun hanya boleh 1 di antaranya, tampil sebagai tombol biasa. */
+      if (OM && OM.has(m[0])) {
+        if (omDone) return ''; omDone = true;
+        var ok = OM.list(orderOk);
+        if (ok.length === 1) { var x = MENU().filter(function (y) { return y[0] === ok[0][0]; })[0]; return '<a class="pb-nv' + (x[0] === active ? ' on' : '') + '" href="' + x[3] + '" title="' + x[2] + '" aria-label="' + x[2] + '">' + ic(MIK(x[0], x[1])) + '<span class="pb-nl">' + x[2] + '</span></a>'; }
+        var onO = OM.has(active), lb = onO ? 'Order · ' + OM.label(active) : 'Order';
+        return '<button class="pb-nv pb-grp' + (onO ? ' on' : '') + '" data-pbm="g:order" title="Order" aria-label="Order" aria-haspopup="true">' + ic(MIK('order', 'shopping_bag')) + '<span class="pb-nl">' + lb + '</span><span class="pb-grc mi">arrow_drop_down</span></button>';
+      }
       if (m[5]) {
         var on = !!active && active.indexOf(m[0]) === 0, cur = on && m[5].filter(function (x) { return x[3] && (x[3] === ws || '#' + x[3] === location.hash || (x[3].charAt(0) === '?' && location.search.indexOf(x[3].slice(1)) >= 0)); })[0],
           sw = cur && typeof cur[4] === 'string'; /* sub menu "ganti": tulisan & ikon tombol atas ikut sub menu (mis. Reject) */
@@ -237,7 +252,8 @@
       }
       return '<a class="pb-nv' + (m[0] === active ? ' on' : '') + '" href="' + m[3] + '" title="' + m[2] + '" aria-label="' + m[2] + '">' + ic(MIK(m[0], m[1])) + '<span class="pb-nl">' + m[2] + '</span></a>';
     }).join('');
-    if (HUB.some(function (h) { return can(h[2]); })) { var hc = HUB.filter(function (h) { return h[2] === active; })[0]; nav += '<button class="pb-nv pb-hub' + (hc ? ' pb-grp on' : '') + '" data-pbm="hub" title="Aplikasi lain" aria-label="Aplikasi lain" aria-haspopup="true">' + ic(MIK('hub', 'grid')) + (hc ? '<span class="pb-nl">' + hc[0] + '</span>' : '') + '<span class="pb-grc mi">arrow_drop_down</span></button>'; }
+    /* 16 Des 2026: menu Resi (dropdown Hub) di samping Kasir; kalau akun tanpa Kasir, Resi paling depan */
+    if (HUB.some(function (h) { return can(h[2]); })) { var hc = HUB.filter(function (h) { return h[2] === active; })[0], rb = '<button class="pb-nv pb-hub' + (hc ? ' pb-grp on' : '') + '" data-pbm="hub" title="Resi" aria-label="Resi" aria-haspopup="true">' + ic(MIK('hub', 'grid')) + (hc ? '<span class="pb-nl">' + hc[0] + '</span>' : '') + '<span class="pb-grc mi">arrow_drop_down</span></button>'; var kb = nav.indexOf('href="kasir.html"'), ke = kb >= 0 ? nav.indexOf('</a>', kb) + 4 : 0; nav = nav.slice(0, ke) + rb + nav.slice(ke); }
     if (DES.some(function (h) { return can(h[2]); })) { var dc = DES.filter(function (h) { return h[2] === active; })[0]; nav += '<button class="pb-nv pb-hub' + (dc ? ' pb-grp on' : '') + '" data-pbm="des" title="Design" aria-label="Design" aria-haspopup="true">' + ic(MIK('design', 'palette')) + (dc ? '<span class="pb-nl">' + dc[0] + '</span>' : '') + '<span class="pb-grc mi">arrow_drop_down</span></button>'; }
     var m = me();
     return '<a class="pb-logo" href="index.html#beranda" title="Beranda"><img src="' + LOGO + '" alt="Positif"></a>' +
@@ -271,6 +287,7 @@
       o = o || {}; style();
       var bar = document.createElement('div'); bar.className = 'pbar noprint'; if (o.id) bar.id = o.id;
       bar.innerHTML = html(o.active, o); segarIzin();
+      if (window.ORDERMENU) window.ORDERMENU.mark(o.active); /* Menu Order: ingat menu terakhir */
       var old = o.replace && (typeof o.replace === 'string' ? document.querySelector(o.replace) : o.replace);
       var tools = (o.tools || []).map(function (t) { return typeof t === 'string' ? document.querySelector(t) : t; });
       if (old) old.parentNode.replaceChild(bar, old); else document.body.insertBefore(bar, document.body.firstChild);
@@ -281,7 +298,11 @@
         var tm = e.target.closest('[data-pbt]'); if (tm) { if (o.onTheme) o.onTheme(); else if (window.POSTHEME) window.POSTHEME.toggle(); else hint('Mode terang/gelap belum tersedia di halaman ini'); return; }
         var b = e.target.closest('[data-pbm]'); if (!b) return; e.stopPropagation();
         if (menuEl && menuEl.classList.contains('on') && menuEl.dataset.k === b.dataset.pbm) { closeMenu(); return; }
-        if (b.dataset.pbm.indexOf('g:') === 0) { var G = MENU().filter(function (x) { return x[0] === b.dataset.pbm.slice(2); })[0]; openMenu(b, G[5].map(function (x) { var hx = x[1].indexOf('kinerja.html#') === 0 && /kinerja\.html$/.test(location.pathname) ? x[1].slice(12) : x[1]; return '<a href="' + hx + '"' + (x[3] && (x[3] === (new URLSearchParams(location.search).get('ws') || '') || '#' + x[3] === location.hash || (x[3].charAt(0) === '?' && location.search.indexOf(x[3].slice(1)) >= 0)) ? ' class="cur"' : '') + '>' + x[0] + '</a>'; }).join('')); }
+        if (b.dataset.pbm === 'g:order' && window.ORDERMENU) {
+          if (window.ORDERMENU.isHP()) { closeMenu(); window.ORDERMENU.sheet(orderOk, o.active); return; }
+          openMenu(b, window.ORDERMENU.links(orderOk, o.active));
+        }
+        else if (b.dataset.pbm.indexOf('g:') === 0) { var G = MENU().filter(function (x) { return x[0] === b.dataset.pbm.slice(2); })[0]; openMenu(b, G[5].map(function (x) { var hx = x[1].indexOf('kinerja.html#') === 0 && /kinerja\.html$/.test(location.pathname) ? x[1].slice(12) : x[1]; return '<a href="' + hx + '"' + (x[3] && (x[3] === (new URLSearchParams(location.search).get('ws') || '') || '#' + x[3] === location.hash || (x[3].charAt(0) === '?' && location.search.indexOf(x[3].slice(1)) >= 0)) ? ' class="cur"' : '') + '>' + x[0] + '</a>'; }).join('')); }
         else if (b.dataset.pbm === 'des') openMenu(b, DES.filter(function (h) { return can(h[2]); }).map(function (h) { return '<a href="' + h[1] + '"' + (h[2] === o.active ? ' class="cur"' : '') + '>' + h[0] + '</a>'; }).join(''));
         else if (b.dataset.pbm === 'hub') openMenu(b, HUB.filter(function (h) { return can(h[2]); }).map(function (h) { return '<a href="' + h[1] + '"' + (h[2] === o.active ? ' class="cur"' : '') + '>' + h[0] + '</a>'; }).join(''));
         else {
