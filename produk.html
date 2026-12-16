@@ -14,6 +14,27 @@
 <link rel="stylesheet" href="tema.css?v=20261210a">
 <link rel="stylesheet" href="ikon.css?v=20261130b">
 <style>
+/* ===== Barcode v1.1 (16 Des 2026): Katalog barcode A3+ — area cetak 300 x 460 mm, 3 kolom ===== */
+.kts{width:300mm;height:460mm;display:grid;grid-template-columns:repeat(3,100mm);background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;box-sizing:border-box;overflow:hidden;break-after:page;page-break-after:always;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.kts:last-child{break-after:auto;page-break-after:auto}
+.ktk{display:grid;grid-template-rows:24mm repeat(11,minmax(0,1fr));border-right:.3mm dashed #aaa;box-sizing:border-box;min-height:0;min-width:0}
+.ktk:last-child{border-right:0}
+.kth{margin:2.5mm 3mm;display:flex;flex-direction:column;align-items:center;justify-content:center;box-sizing:border-box;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.kth b{font-weight:800;line-height:1;text-transform:uppercase;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.kth small{font-size:8.5pt;font-weight:600;margin-top:1mm;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.ktc{border-top:.3mm dashed #aaa;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1.5mm 4mm;box-sizing:border-box;overflow:hidden;text-align:center;min-height:0}
+.ktc .ln{font-size:11.5pt;font-weight:700;line-height:1.15;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ktc .lv{font-size:10.5pt;line-height:1.15}
+.ktc svg{width:80mm;height:15mm;display:block;margin:1.2mm 0 .8mm}
+.ktc .kn{font-family:"Courier New",monospace;font-size:10.5pt;letter-spacing:.4mm}
+.ktc .lp{font-size:10.5pt;font-weight:700}
+.ktpv{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;max-height:62vh;overflow:auto;padding:6px;background:rgba(255,255,255,.04);border-radius:12px}
+.ktw{width:calc(300mm * .3);height:calc(460mm * .3);overflow:hidden;flex:none;box-shadow:0 2px 12px rgba(0,0,0,.5)}
+.ktw .kts{transform:scale(.3);transform-origin:0 0}
+.ktl{display:grid;gap:6px;max-height:48vh;overflow:auto;margin:8px 0}
+.ktl label{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.ktl label.on{border-color:#d4ff3f}
+.ktl input{width:18px;height:18px;accent-color:#d4ff3f;flex:none}
 /* ===== Menu Produk > Stok: satu kotak per varian + tahapan produksi (hanya berlaku di halaman ini) ===== */
 .chsep{width:1px;height:26px;background:var(--line);align-self:center}
 .chp.cprod{border-style:dashed;border-color:#4da3ff;color:#9ccaff}.chp.cprod.on{background:#4da3ff;color:#0a0a0a;border-style:solid}
@@ -319,6 +340,7 @@ html[data-theme="light"] .kbar.on{background:#f3ffc9!important;border-bottom-col
 <div class="hubmenu" id="accm" role="menu"></div>
 <div id="hm" class="modal" onclick="if(event.target===this)closeHm()"><div class="card wide mf" id="hmc"></div></div>
 <div id="zm" class="modal" onclick="if(event.target===this)zClose()"><div class="card wide" id="zmc"></div></div>
+<div id="km" class="modal"><div class="card wide" id="kmc" style="position:relative"></div></div>
 <div id="plabels"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.6/JsBarcode.all.min.js"></script>
 <script>window.PAGE_TABS=["produk", "stok"];window.PAGE_HOME="produk";</script>
@@ -690,10 +712,10 @@ function adj(id,m){const n=$('a'+id).value;if(n===''||isNaN(n)||+n<0){alert('Isi
 /* ---------- sub menu Barcode & Atur ---------- */
 let bq='';
 function barcodeView(){
- $('pbody').innerHTML='<div class="pfh"><h1 class="pt">Cetak barcode</h1><div class="bar" style="align-items:center;margin:0"><input id="bq" class="srch" placeholder="Cari produk" value="'+esc(bq)+'" oninput="bq=this.value;bcFill()" autocomplete="off">'+(can('produk_edit')?'<button class="btn sec" onclick="fillBC()">Isi barcode kosong</button>':'')+'</div></div><div id="bcl" class="bcg"></div>';bcFill()}
+ $('pbody').innerHTML='<div class="pfh"><h1 class="pt">Cetak barcode</h1><div class="bar" style="align-items:center;margin:0"><input id="bq" class="srch" placeholder="Cari produk" value="'+esc(bq)+'" oninput="bq=this.value;bcFill()" autocomplete="off">'+(can('produk_edit')?'<button class="btn sec" onclick="fillBC()">Isi barcode kosong</button>':'')+'<button class="btn" onclick="ktOpen()">Katalog A3+</button></div></div><div id="bcl" class="bcg"></div>';bcFill()}
 function bcFill(){const ql=bq.trim().toLowerCase(),l=S.products.filter(p=>!ql||p.name.toLowerCase().includes(ql)||p.variants.some(v=>bcv(v).includes(bq.trim())));
  $('bcl').innerHTML=l.length?l.map(p=>{const vs=p.variants,em=vs.filter(v=>!v.barcode).length,st=vs.reduce((a,v)=>a+(isJ(v)?0:v.stock),0);
-  return '<div class="card bcc"><div><b>'+esc(p.name)+'</b><div class="muted">'+esc(pcat(p))+' · '+vs.length+' varian'+(vs.some(isJ)?'':' · stok '+nf(st))+(em?' · <span class="mid2">'+em+' belum ada barcode</span>':'')+'</div></div><button class="btn sec" onclick="printBC('+p.id+')">Cetak label</button></div>'}).join(''):'<p class="muted">Produk tidak ditemukan.</p>'}
+  return '<div class="card bcc"><div><b>'+esc(p.name)+'</b><div class="muted">'+esc(pcat(p))+' · '+vs.length+' varian'+(vs.some(isJ)?'':' · stok '+nf(st))+(em?' · <span class="mid2">'+em+' belum ada barcode</span>':'')+'</div></div><span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sec" onclick="ktOpen('+p.id+')">Katalog A3+</button><button class="btn sec" onclick="printBC('+p.id+')">Cetak label</button></span></div>'}).join(''):'<p class="muted">Produk tidak ditemukan.</p>'}
 function aturView(){
  $('pbody').innerHTML='<div class="pfh"><h1 class="pt">Pengaturan stok</h1></div><div class="card atr"><label for="lowi"><b>Batas stok menipis</b><span class="muted">Varian dengan stok sama atau di bawah angka ini ditandai <b class="mid2">Menipis</b>.</span></label><div class="f2"><input id="lowi" type="text" inputmode="numeric" data-n value="'+S.low+'" onkeydown="if(event.key===\'Enter\')setLow(this.value)"><span class="muted">unit</span><button class="btn" onclick="setLow($(\'lowi\').value)">Simpan</button></div></div>'}
 /* ---------- FOTO & CETAK BARCODE ---------- */
@@ -722,6 +744,58 @@ function doPrint(){
   if(!s.getAttribute('viewBox'))s.setAttribute('viewBox','0 0 '+parseFloat(s.getAttribute('width'))+' '+parseFloat(s.getAttribute('height')))}catch(e){s.outerHTML='<div class="lv">'+esc(s.dataset.c)+'</div>'}});
  const st=document.createElement('style');st.id='pgs';st.textContent=PB.single?`@page{size:${w}mm ${h}mm;margin:0}.lb{page-break-after:always}.lb:last-child{page-break-after:auto}`:'@page{margin:6mm}';document.head.appendChild(st);
  document.body.classList.add('print-labels');closePm();
+ const done=()=>{document.body.classList.remove('print-labels');const s=$('pgs');if(s)s.remove();window.removeEventListener('afterprint',done);document.removeEventListener('pointerdown',done,true)};
+ window.addEventListener('afterprint',done);document.addEventListener('pointerdown',done,true);setTimeout(()=>window.print(),150)}
+/* ---------- KATALOG BARCODE A3+ — Barcode v1.1 (16 Des 2026) ----------
+   Kertas A3+ (329 x 483 mm), area cetak 300 x 460 mm, 3 kolom x 100 mm ke kanan.
+   Kaos & produk lain: 1 kolom = 1 warna. Produk jersey (nama/kategori berisi "jersey"): 1 kolom = 1 produk.
+   Ukuran urut ke bawah (szCmp: S Kids -> XXL Kids -> XS Dewasa -> XXL Dewasa). Tinggi baris tetap 11 baris/kolom;
+   bila ukuran lebih dari 11, dilanjut ke kolom berikutnya. Kolom berikutnya otomatis ke lembar baru tiap 3 kolom. */
+const KT={sel:[],q:'',price:false,step:1},KT_ROWS=11;
+const isJerP=p=>/jersey/i.test((p.name||'')+' '+pcat(p));
+function ktCols(p){const parts=isJerP(p)?[{t:p.name,sub:'',c:'',vs:cGroups(p).flatMap(g=>g.vs)}]:cGroups(p).map(g=>({t:g.name||p.name,sub:g.name?p.name:'',c:g.name,vs:g.vs}));
+ const C=[];parts.forEach(x=>{for(let i=0;i<x.vs.length;i+=KT_ROWS)C.push({...x,p,vs:x.vs.slice(i,i+KT_ROWS),cont:i>0})});return C}
+function ktOpen(pid){KT.sel=pid?[pid]:[];KT.q='';KT.step=1;ktRender();$('km').classList.add('on')}
+function ktClose(){$('km').classList.remove('on')}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('km')&&$('km').classList.contains('on')){ktClose();e.stopImmediatePropagation()}},true);
+const ktX='<button type="button" class="mxx" onclick="ktClose()" aria-label="Tutup" title="Tutup"><span class="ms" aria-hidden="true">close</span></button>';
+function ktSum(){const C=KT.sel.map(id=>S.products.find(p=>p.id===id)).filter(Boolean).flatMap(ktCols);return{c:C.length,l:Math.ceil(C.length/3)}}
+function ktRender(){
+ if(KT.step===2){ktPrevView();return}
+ $('kmc').innerHTML=ktX+`<h2 style="margin:0 44px 6px 0;font-size:24px">Katalog barcode A3+</h2>
+ <p class="muted" style="margin:0 0 10px">Area cetak 30 × 46 cm · 3 kolom ke kanan · ukuran urut ke bawah. Kaos: 1 kolom = 1 warna. Jersey: 1 kolom = 1 produk.</p>
+ <div class="bar" style="align-items:center;margin:0;flex-wrap:wrap;gap:6px"><input class="srch" id="ktq" placeholder="Cari produk" value="${esc(KT.q)}" oninput="KT.q=this.value;ktList()" autocomplete="off"><button class="btn sec" onclick="ktAll(1)">Pilih hasil cari</button><button class="btn sec" onclick="ktAll(0)">Kosongkan</button>
+ <label style="display:flex;align-items:center;gap:6px;margin-left:4px"><input type="checkbox" ${KT.price?'checked':''} onchange="KT.price=this.checked"> Tampilkan harga</label></div>
+ <div id="ktl" class="ktl"></div>
+ <div class="row" style="flex-wrap:wrap;gap:8px"><span id="ktn" class="muted"></span><span><button class="btn sec" onclick="ktClose()">Batal</button> <button class="btn" onclick="ktPrev()">Pratinjau</button></span></div>`;ktList()}
+function ktF(){const q=KT.q.trim().toLowerCase();return S.products.filter(p=>p.variants.length&&(!q||(p.name+' '+pcat(p)).toLowerCase().includes(q)))}
+function ktList(){const L=ktF();
+ $('ktl').innerHTML=L.length?L.map(p=>{const on=KT.sel.includes(p.id),c=ktCols(p).length,j=isJerP(p);
+  return `<label class="${on?'on':''}"><input type="checkbox" ${on?'checked':''} onchange="ktTg(${p.id},this.checked)"><span style="flex:1;min-width:0"><b>${esc(p.name)}</b><div class="muted" style="font-size:13px">${esc(pcat(p))} · ${j?'jersey':cGroups(p).length+' warna'} · ${p.variants.length} ukuran/varian → ${c} kolom</div></span></label>`}).join(''):'<p class="muted">Produk tidak ditemukan.</p>';ktN()}
+function ktN(){const m=ktSum();$('ktn').textContent=KT.sel.length?KT.sel.length+' produk · '+m.c+' kolom · '+m.l+' lembar A3+':'Pilih produk yang akan dicetak.'}
+function ktTg(id,on){KT.sel=KT.sel.filter(x=>x!==id);if(on)KT.sel.push(id);ktList()}
+function ktAll(on){const L=ktF().map(p=>p.id);KT.sel=on?[...KT.sel,...L.filter(id=>!KT.sel.includes(id))]:[];ktList()}
+function ktHd(x){const w=x.c?swc(x.c):'',bg=w||'#1a1a1a',n=parseInt(bg.length===4?bg.slice(1).split('').map(c=>c+c).join(''):bg.slice(1),16),l=(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255,
+  t=x.t+(x.cont?' (lanj.)':''),fs=t.length<=8?34:t.length<=12?26:t.length<=18?18:13;
+ return `<div class="kth" style="background:${bg};color:${l>.62?'#000':'#fff'};${l>.85?'border:.4mm solid #000;':''}"><b style="font-size:${fs}pt">${esc(t)}</b>${x.sub?`<small>${esc(x.sub)}</small>`:''}</div>`}
+function ktBuild(){
+ const C=KT.sel.map(id=>S.products.find(p=>p.id===id)).filter(Boolean).flatMap(ktCols);if(!C.length)return 0;
+ let h='';for(let i=0;i<C.length;i+=3){h+='<div class="kts">'+[0,1,2].map(k=>{const x=C[i+k];if(!x)return '<div class="ktk"></div>';
+  return '<div class="ktk">'+ktHd(x)+x.vs.map(v=>`<div class="ktc"><div class="ln">${esc(x.p.name)}</div><div class="lv">${esc(vl(v))}</div><svg class="ktb" data-c="${esc(bcv(v))}"></svg><div class="kn">${esc(bcv(v))}</div>${KT.price?`<div class="lp">${rp(vp(x.p,v))}</div>`:''}</div>`).join('')+'</div>'}).join('')+'</div>'}
+ const box=$('plabels');box.innerHTML=h;
+ box.querySelectorAll('svg.ktb').forEach(s=>{try{JsBarcode(s,s.dataset.c,{format:'CODE128',width:2,height:60,displayValue:false,margin:0});
+  const W=parseFloat(s.getAttribute('width')),H=parseFloat(s.getAttribute('height'));s.setAttribute('viewBox','0 0 '+W+' '+H);s.setAttribute('preserveAspectRatio','none');s.removeAttribute('width');s.removeAttribute('height');s.removeAttribute('style')}catch(e){s.remove()}});
+ return Math.ceil(C.length/3)}
+function ktPrev(){if(!window.JsBarcode){alert('Pustaka barcode belum termuat. Periksa koneksi internet lalu muat ulang halaman.');return}
+ if(!KT.sel.length){alert('Pilih minimal 1 produk.');return}KT.step=2;ktRender()}
+function ktPrevView(){const n=ktBuild(),sh=[...$('plabels').children].map(s=>'<div class="ktw">'+s.outerHTML+'</div>').join('');
+ $('kmc').innerHTML=ktX+`<h2 style="margin:0 44px 6px 0;font-size:24px">Pratinjau katalog · ${n} lembar A3+</h2>
+ <p class="muted" style="margin:0 0 10px">Saat jendela print muncul: pilih kertas <b>A3+ (329 × 483 mm)</b>, skala <b>100% / Actual size</b> (jangan "Fit to page"), margin <b>Default</b>. Garis potong putus-putus ikut tercetak.</p>
+ <div class="ktpv">${sh}</div>
+ <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:10px"><span></span><span><button class="btn sec" onclick="KT.step=1;ktRender()">Kembali</button> <button class="btn" onclick="ktPrint()">Cetak</button></span></div>`}
+function ktPrint(){if(!ktBuild())return;
+ const st=document.createElement('style');st.id='pgs';st.textContent='@page{size:329mm 483mm;margin:11.5mm 14.5mm}body.print-labels #plabels{display:block!important}';document.head.appendChild(st);
+ document.body.classList.add('print-labels');ktClose();
  const done=()=>{document.body.classList.remove('print-labels');const s=$('pgs');if(s)s.remove();window.removeEventListener('afterprint',done);document.removeEventListener('pointerdown',done,true)};
  window.addEventListener('afterprint',done);document.addEventListener('pointerdown',done,true);setTimeout(()=>window.print(),150)}
 boot();
