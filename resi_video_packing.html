@@ -246,6 +246,12 @@ body{background:var(--bg)!important;color:var(--tx)!important;font-family:Barlow
 .video-app-scope button{background:var(--card2);color:var(--tx);border:1px solid var(--line);border-radius:12px;font-family:Barlow,sans-serif}
 .video-app-scope button:hover{background:#1b1b1b;border-color:var(--app)}
 .video-app-scope button.active{background:var(--bad);border-color:var(--bad);color:#0a0a0a}
+/* v1.1 pilih kamera */
+.video-app-scope .cam-pick{display:flex;align-items:center;gap:6px;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:0 10px;min-height:42px;color:var(--tx);font-family:Barlow,sans-serif;font-weight:600;font-size:.9rem}
+.video-app-scope .cam-pick:hover{border-color:var(--app)}
+.video-app-scope .cam-pick select{background:transparent;color:var(--tx);border:none;outline:none;font:inherit;max-width:260px;cursor:pointer;padding:8px 0}
+.video-app-scope .cam-pick select option{background:#151515;color:#fff}
+.video-app-scope .cam-pick.is-locked{opacity:.45;pointer-events:none}
 .video-app-scope .modal-box{background:var(--card);border-color:var(--line);border-radius:18px}
 .video-app-scope .modal-actions{display:flex;gap:10px}
 .video-app-scope .modal-actions button{flex:1}
@@ -295,6 +301,8 @@ body{background:var(--bg)!important;color:var(--tx)!important;font-family:Barlow
  .video-app-scope .controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}
  .video-app-scope button{min-height:46px;padding:10px 12px;font-size:.95rem}
  .video-app-scope #btnManualStop{grid-column:1/-1;min-height:56px;font-size:1.05rem}
+ .video-app-scope .cam-pick{grid-column:1/-1;min-height:46px}
+ .video-app-scope .cam-pick select{max-width:none;flex:1}
  .video-app-scope .info{font-size:.85rem}
  .video-app-scope .table-container{max-height:none;overflow:visible}
  .video-app-scope .record-table th{top:var(--pbh,60px)}
@@ -423,7 +431,7 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
                     <canvas id="recordCanvas"></canvas>
                 </div>
                 <div class="controls">
-                    <button id="btnSwitchCam" style="display:none;">Switch Kamera</button>
+                    <label id="camPick" class="cam-pick" style="display:none;" title="Pilih kamera: kamera laptop atau webcam eksternal">📷 <select id="camSelect" aria-label="Pilih kamera"></select></label>
                     <button id="btnFlash" style="display:none;">Flash: OFF</button>
                     <button id="btnMirrorLR" class="active">Mirror Kanan-Kiri: ON</button>
                     <button id="btnMirrorUD">Mirror Atas-Bawah: OFF</button>
@@ -1088,7 +1096,9 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
     const btnCloseDuplicateVideo = document.getElementById('btnCloseDuplicateVideo');
     const pointingArrowVideo = document.getElementById('pointingArrowVideo');
     
-    const btnSwitchCam = document.getElementById('btnSwitchCam');
+    const camPick = document.getElementById('camPick');
+    const camSelect = document.getElementById('camSelect');
+    const CAM_KEY = 'resi_video_cam_device'; // v1.1: kamera pilihan disimpan per perangkat
     const btnFlash = document.getElementById('btnFlash');
     const btnMirrorLR = document.getElementById('btnMirrorLR');
     const btnMirrorUD = document.getElementById('btnMirrorUD');
@@ -1105,7 +1115,6 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
     let recordedChunks = [];
     let isRecording = false;
     let isDecoding = false;
-    let useFrontCamera = false;
     let flashOn = false;
     let isMirrorLR = true;
     let isMirrorUD = false;
@@ -1497,12 +1506,22 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
 
     async function initCameraVideo() {
         stopVideoCameraModule();
+        const savedCam = getSavedCam();
         const constraints = {
-            video: { facingMode: useFrontCamera ? 'user' : 'environment', width: { ideal: SCAN_CFG.camWidth }, height: { ideal: SCAN_CFG.camHeight }, frameRate: { ideal: SCAN_CFG.camFps, max: SCAN_CFG.camFps } },
+            video: { ...(savedCam ? { deviceId: { exact: savedCam } } : { facingMode: 'environment' }), width: { ideal: SCAN_CFG.camWidth }, height: { ideal: SCAN_CFG.camHeight }, frameRate: { ideal: SCAN_CFG.camFps, max: SCAN_CFG.camFps } },
             audio: true
         };
         try {
-            stream = await navigator.mediaDevices.getUserMedia(constraints);
+            try {
+                stream = await navigator.mediaDevices.getUserMedia(constraints);
+            } catch (e1) {
+                // kamera tersimpan dicabut / tidak ada lagi → pakai kamera bawaan
+                if (!savedCam) throw e1;
+                setSavedCam('');
+                constraints.video = { ...constraints.video }; delete constraints.video.deviceId; constraints.video.facingMode = 'environment';
+                stream = await navigator.mediaDevices.getUserMedia(constraints);
+                camNotice('Kamera pilihan tidak ditemukan, memakai kamera bawaan.');
+            }
             video.srcObject = stream;
             await video.play();
 
@@ -1517,9 +1536,7 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
             roiCache = null;
             startFpsMeter();
 
-            const devices = await navigator.mediaDevices.enumerateDevices();
-            const videoDevices = devices.filter(d => d.kind === 'videoinput');
-            if (videoDevices.length > 1) btnSwitchCam.style.display = 'inline-block';
+            await refreshCamList();
 
             if (trackCapabilities.torch) btnFlash.style.display = 'inline-block';
             else btnFlash.style.display = 'none';
@@ -1801,7 +1818,7 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
         statusBadgeVideo.className = "status-badge status-recording";
         btnManualStop.style.display = 'inline-block';
         btnRetakeNow.style.display = 'inline-block';
-        btnSwitchCam.style.display = 'none';
+        camPick.classList.add('is-locked'); camSelect.disabled = true;
         btnFlash.style.display = 'none';
 
         if (document.activeElement) document.activeElement.blur();
@@ -1870,7 +1887,7 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
             btnManualStop.style.display = 'none';
             btnRetakeNow.style.display = 'none';
             
-            if (stream.getVideoTracks().length > 1) btnSwitchCam.style.display = 'inline-block';
+            camPick.classList.remove('is-locked'); camSelect.disabled = false;
             if (trackCapabilities.torch) btnFlash.style.display = 'inline-block';
 
             isRecording = false;
@@ -1906,7 +1923,7 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
         statusBadgeVideo.className = "status-badge status-scanning";
         btnManualStop.style.display = 'none';
         btnRetakeNow.style.display = 'none';
-        if (stream && stream.getVideoTracks().length > 1) btnSwitchCam.style.display = 'inline-block';
+        camPick.classList.remove('is-locked'); camSelect.disabled = false;
         if (trackCapabilities && trackCapabilities.torch) btnFlash.style.display = 'inline-block';
 
         renderTodayListsFromMaster();
@@ -2032,7 +2049,62 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
     });
 
     btnManualStop.addEventListener('click', stopRecordingVideo);
-    btnSwitchCam.addEventListener('click', () => { useFrontCamera = !useFrontCamera; initCameraVideo(); });
+    // ===== v1.1: Pilih kamera (laptop / webcam eksternal) =====
+    function getSavedCam() { try { return localStorage.getItem(CAM_KEY) || ''; } catch (e) { return ''; } }
+    function setSavedCam(id) { try { id ? localStorage.setItem(CAM_KEY, id) : localStorage.removeItem(CAM_KEY); } catch (e) {} }
+    function camNotice(msg) {
+        if (isRecording) return;
+        const prev = statusBadgeVideo.innerText;
+        statusBadgeVideo.innerText = msg;
+        setTimeout(() => { if (!isRecording && statusBadgeVideo.innerText === msg) statusBadgeVideo.innerText = prev; }, 2500);
+    }
+    function camLabel(d, i) {
+        const raw = (d.label || '').trim();
+        const l = raw.toLowerCase();
+        let jenis;
+        if (/facetime|built-?in|integrated|bawaan|internal/.test(l)) jenis = 'Kamera laptop';
+        else if (/front|depan|user/.test(l)) jenis = 'Kamera depan';
+        else if (/back|rear|belakang|environment/.test(l)) jenis = 'Kamera belakang';
+        else if (/usb|webcam|logitech|external|eksternal|hd pro|c9\d\d|c2\d\d|brio|razer|elgato|obs/.test(l)) jenis = 'Webcam eksternal';
+        else jenis = 'Kamera ' + (i + 1);
+        const nama = raw.replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)\s*$/i, '');
+        return nama && nama.toLowerCase() !== jenis.toLowerCase() ? `${jenis} — ${nama}` : jenis;
+    }
+    async function refreshCamList() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+        let cams = [];
+        try { cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput'); } catch (e) {}
+        const activeId = stream && stream.getVideoTracks()[0] && stream.getVideoTracks()[0].getSettings ? (stream.getVideoTracks()[0].getSettings().deviceId || '') : '';
+        camSelect.innerHTML = '';
+        cams.forEach((d, i) => {
+            const o = document.createElement('option');
+            o.value = d.deviceId; o.textContent = camLabel(d, i);
+            camSelect.appendChild(o);
+        });
+        if (activeId && cams.some(c => c.deviceId === activeId)) camSelect.value = activeId;
+        camPick.style.display = cams.length > 1 ? 'flex' : 'none';
+        return cams;
+    }
+    camSelect.addEventListener('change', () => {
+        if (isRecording) return;
+        setSavedCam(camSelect.value);
+        initCameraVideo();
+    });
+    if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+        let dcTimer = null;
+        navigator.mediaDevices.addEventListener('devicechange', () => {
+            clearTimeout(dcTimer);
+            dcTimer = setTimeout(async () => {
+                const before = camSelect.options.length;
+                const cams = await refreshCamList() || [];
+                if (isRecording) return; // jangan ganggu rekaman yang sedang berjalan
+                const track = stream && stream.getVideoTracks()[0];
+                const putus = !track || track.readyState === 'ended';
+                if (putus) { camNotice('Kamera terlepas, beralih ke kamera lain...'); initCameraVideo(); }
+                else if (cams.length > before) camNotice('Kamera baru terdeteksi — pilih di menu 📷');
+            }, 600);
+        });
+    }
     btnFlash.addEventListener('click', async () => {
         if (!trackCapabilities.torch) return;
         flashOn = !flashOn;
