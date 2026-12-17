@@ -1006,6 +1006,46 @@ html[data-theme="light"] .login img{filter:none}
 .sxside textarea{min-height:56px;font-size:14px}
 @media (min-width:1100px){.sx .edm{gap:12px}.edg.sx{grid-template-columns:minmax(0,1fr) 320px}.edg.sx .edm{padding:2px 4px 2px 0}}
 @media (max-width:860px){.sxbody{grid-template-columns:minmax(0,1fr)}.sximg .igm img{max-height:300px}.sxr1{grid-template-columns:minmax(0,1fr) 32px}.sxr1>label.f{grid-column:1/-1}.sxr1>label.f:first-of-type{grid-column:1}.sxr1 .sxdel{grid-column:2;grid-row:1;align-self:end}.sxcust{flex-wrap:wrap}.sxcust .sxnm{flex:1 1 100%}.sxcust .sxwa{flex:1 1 140px}}
+
+/* ===== Kaos Custom v1.6 ===== */
+/* kolom isian produk: border lime */
+.sxr1 input,.sxr1 select{border-color:var(--acc)!important}
+/* file desain DTF di bawah foto */
+.sximg{display:grid;gap:8px;align-content:start}.sximg .kfile{flex-direction:column;align-items:stretch;gap:6px;padding:8px}.sximg .kfile .dfiles{flex-direction:column;gap:6px}
+.sximg .kfile .dfile{max-width:100%;overflow:hidden}.sximg .kfile .btn{justify-content:center}
+.sxkp-open .kfile{display:none}
+/* daftar nama & no punggung */
+.npg{display:grid;grid-template-columns:minmax(0,1fr);gap:4px 18px;align-content:start}
+.npg.npg3{grid-template-columns:repeat(auto-fill,minmax(max(300px,calc((100% - 40px) / 3)),1fr))}
+.npr{display:grid;grid-template-columns:22px minmax(90px,1.7fr) 44px 64px minmax(50px,1fr) 26px;gap:4px;align-items:center}
+.npr input{height:32px!important;font-size:13.5px!important;padding:0 7px}
+.npr.nph{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;padding:2px 0}
+.npr .btn.icon.sm{width:26px;height:26px}
+/* panel nama punggung memanjang sampai bawah layar */
+@media (min-width:1100px){
+  .edg.sx .edm{display:flex;flex-direction:column}
+  .edg.sx .edm>.item.sxi{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+  .edg.sx .sxbody{flex:1 1 auto;min-height:0;align-items:stretch}
+  .edg.sx .sximg{align-self:start}
+  .edg.sx .sxmain{display:flex;flex-direction:column;gap:10px;min-height:0}.edg.sx .sxmain>*{flex-shrink:0}
+  .edg.sx .sxmain>.sxpanel.np{flex:1 1 0;min-height:200px;max-height:none;display:flex;flex-direction:column;overflow:hidden}
+  .edg.sx .sxpanel.np .npk{display:flex;flex-direction:column;flex:1;min-height:0}.edg.sx .sxpanel.np .npg{flex:1;min-height:0;overflow:auto;padding-right:4px}
+}
+.sximg .kfile .dfiles{display:grid;grid-template-columns:1fr 1fr;gap:6px}.sximg .kfile .dfile{grid-column:1/-1;display:flex;align-items:center;gap:4px;min-width:0}
+.sximg .kfile .dfile>a:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* pratinjau nota pas 1 layar */
+.docwrap.pvfit{overflow:auto;padding:12px}.docwrap.pvfit .page{margin:0 auto 12px}
+
+/* ===== Kaos Custom v1.7 ===== */
+.sx label.sxc:has(input:checked){background:var(--acc);color:var(--acc-t);border-color:var(--acc)}
+.sx .sxc .sxq{font:700 12px/1 "Barlow Condensed",sans-serif;padding:2px 6px;border-radius:6px;background:rgba(212,255,63,.18);color:var(--acc-x,var(--acc))}
+
+/* ===== Kaos Custom v1.8: ukuran yang diisi lebih menonjol ===== */
+.sx .szmt thead th{color:var(--muted);opacity:.55;transition:color .15s,opacity .15s}
+.sx .szmt thead th:first-child,.sx .szmt thead th:last-child{opacity:1}
+.sx .szmt thead th.on{color:var(--acc-x,var(--acc));opacity:1}
+.sx .szmt thead th.on small,.sx .szmt thead th.on .muted,.sx .szmt thead th.on span{color:var(--acc-x,var(--acc));opacity:.85}
+.sx .szmt td.sqc.on input{border-color:var(--acc);color:var(--acc-x,var(--acc));font-weight:700;background:rgba(212,255,63,.08)}
 </style>
 </head>
 <body>
@@ -2066,6 +2106,14 @@ function fitDocs() {
 }
 addEventListener('resize', () => { clearTimeout(window._fitT); window._fitT = setTimeout(fitDocs, 120); });
 /* tinggi tata letak order = sisa layar, supaya tidak perlu menggulir halaman */
+/* v1.8: judul ukuran jadi lime bila kolomnya berisi qty (ikut berubah saat mengetik) */
+document.addEventListener('input', e => {
+  const inp = e.target; if (!inp.matches || !inp.matches('[data-gq]')) return;
+  const td = inp.closest('td'), tb = inp.closest('table.szmt'); if (!td || !tb) return;
+  td.classList.toggle('on', num(inp.value) > 0);
+  const ci = td.cellIndex, th = tb.tHead && tb.tHead.rows[0] && tb.tHead.rows[0].cells[ci]; if (!th) return;
+  th.classList.toggle('on', [...tb.tBodies[0].rows].some(r => { const c = r.cells[ci], x = c && c.querySelector('[data-gq]'); return x && num(x.value) > 0; }));
+});
 function fitEd() { const g = document.querySelector('.edg'); if (!g) return; const t = g.getBoundingClientRect().top + window.scrollY; g.style.setProperty('--edt', Math.round(t + 12) + 'px'); }
 window.addEventListener('resize', () => fitEd());
 function afterRender() {
@@ -2261,7 +2309,7 @@ function itemSimpel(o, it, i) {
   const np = npItemOn(o, it), sbOp = !!((S.ui.sb || {})[it.id]), sbOk = prOk, sbl = sbOk ? sablonLabel(it) : '';
   const chk = (attr, on, txt) => `<label class="sxc ${on ? 'on' : ''}"><input type="checkbox" ${attr} ${on ? 'checked' : ''}>${txt}</label>`;
   return `<div class="item sxi ${it.tambahan ? 'tamb' : ''}" data-item="${i}">
-    <div class="sxbody"><div class="sximg">${galeriItem(o, it, i, true)}</div><div class="sxmain">
+    <div class="sxbody"><div class="sximg">${galeriItem(o, it, i, true)}${o.id ? fileDesainBox(o) : '<div class="kfile"><span class="kdl">File desain DTF</span><span class="muted small">Simpan order dulu untuk mengunggah file.</span></div>'}</div><div class="sxmain">
     <div class="sxr1">
       <label class="f"><span>Produk</span><select data-b="items.${i}.produkId" data-re="1">${produkOptions(o, it)}</select></label>
       <label class="f"><span>Nama desain</span><input data-b="items.${i}.desain" value="${esc(it.desain)}" placeholder="mis. Tim Garuda FC"></label>
@@ -2282,13 +2330,10 @@ function itemSimpel(o, it, i) {
       ${tipe !== 'bebas' ? chk(`data-act-change="npOn" data-i="${i}"`, np, 'Nama punggung') : ''}
       ${chk(`data-act-change="tamb" data-i="${i}"`, !!it.tambahan, 'Order tambahan')}
       ${G ? G.clr : ''}
-      <span class="spacer" style="flex:1"></span>
-      <span class="muted small" data-ii="${i}"></span>
-      <span class="sxtot"><b data-iq="${i}"></b> ${esc(sat)} · <b class="num" data-it="${i}"></b></span>
     </div>
-    </div></div>
     ${sbOk && sbOp ? `<div class="sxpanel">${sablonTable(o, it, i, p)}</div>` : ''}
-    ${np ? `<div class="sxpanel">${namaItemView(o, it, i)}</div>` : ''}
+    ${np ? `<div class="sxpanel np">${namaItemView(o, it, i)}</div>` : ''}
+    </div></div>
   </div>`;
 }
 /* kartu proses: 1 baris, buka untuk pindah tahap / file desain */
@@ -2414,8 +2459,9 @@ function sizeGrid(o, it, i, p, sx) {
   const qOf = (u, v) => { const r = rowOf(it, u, v); return r ? num(r.qty) : 0; };
   const isi = g => g.uk.some(u => models.some(v => qOf(u, v)));
   S.ui.szg = S.ui.szg || {};
-  if (!S.ui.szg[it.id]) { const d = gs.find(g => g.nama === 'Dewasa') || gs[0]; S.ui.szg[it.id] = d ? [d.nama] : []; }
-  const on = S.ui.szg[it.id], tampil = gs.filter(g => on.indexOf(g.nama) > -1 || isi(g)), cols = tampil.flatMap(g => g.uk);
+  const gq = g => g.uk.reduce((t, u) => t + [""].concat(vl).reduce((a, v) => a + qOf(u, v), 0), 0);
+  if (!S.ui.szg[it.id]) { const ada = gs.filter(isi), d = gs.find(g => g.nama === 'Dewasa') || gs[0]; S.ui.szg[it.id] = ada.length ? ada.map(g => g.nama) : d ? [d.nama] : []; }
+  const on = S.ui.szg[it.id], tampil = gs.filter(g => on.indexOf(g.nama) > -1), cols = tampil.flatMap(g => g.uk);
   const adaQty = models.some(v => all.some(u => qOf(u, v)));
   const gbar = `<div class="szg">${gs.length > 1 ? gs.map(g => `<button type="button" class="btn sm ${tampil.indexOf(g) > -1 ? 'on' : ''}" data-act="gGrp" data-i="${i}" data-g="${esc(g.nama)}" ${isi(g) ? 'title="Ada qty, tetap tampil"' : ''}>${esc(g.nama)}</button>`).join('') : ''}
       <span class="muted small">Ketik qty langsung · kosong = tidak dipesan · klik harga untuk ubah</span>
@@ -2426,13 +2472,13 @@ function sizeGrid(o, it, i, p, sx) {
     <tr class="szhp"><th></th>${cols.map(u => { const k = i + '|' + u + '|' + v; return `<td><button type="button" class="szp sk" data-act="gHarga" data-k="${esc(k)}" data-gp="${esc(k)}" title="Ubah harga ${esc(u)}"></button></td>`; }).join('')}</tr>`;
   const inGrid = r => all.some(u => lc(u) === lc(r.ukuran)) && (!r.var || vl.indexOf(r.var) > -1);
   const lain = it.rows.map((r, j) => j).filter(j => { const r = it.rows[j]; return !inGrid(r) && (r._new || String(r.ukuran || '').trim() || num(r.qty) || r.manual); });
-  if (sx) return { bar: gs.length > 1 ? gs.map(g => `<button type="button" class="sxc ${tampil.indexOf(g) > -1 ? 'on' : ''}" data-act="gGrp" data-i="${i}" data-g="${esc(g.nama)}" ${isi(g) ? 'title="Ada qty, tetap tampil"' : ''}>${esc(g.nama)}</button>`).join('') : '',
+  if (sx) return { bar: gs.length > 1 ? gs.map(g => { const q = gq(g), sh = tampil.indexOf(g) > -1; return `<button type="button" class="sxc ${sh ? 'on' : ''}" data-act="gGrp" data-i="${i}" data-g="${esc(g.nama)}" title="${sh ? 'Klik untuk menyembunyikan' : 'Klik untuk menampilkan'}${q ? ' · qty tetap tersimpan' : ''}">${esc(g.nama)}${q && !sh ? ` <span class="sxq">${q}</span>` : ''}</button>`; }).join('') : '',
     clr: adaQty ? `<button type="button" class="sxl" data-act="gClr" data-i="${i}">Kosongkan</button>` : '',
     lp: all.length ? vl.map(v => { const on = vOn.indexOf(v) > -1, ada = (it.rows || []).some(r => r.var === v && num(r.qty) > 0); return `<button type="button" class="sxc ${on ? 'on' : ''}" data-act="gVar" data-i="${i}" data-v="${esc(v)}" ${ada ? 'disabled title="Ada qty, tetap tampil"' : ''}>${on ? '−' : '+'} ${esc(v)}</button>`; }).join('') : '',
-    grid: all.length ? `<div class="szmx"><table class="szmt"><thead><tr><th></th>${cols.map(u => `<th>${szLblH(u)}</th>`).join('')}<th class="right">Subtotal</th></tr></thead>
+    grid: all.length ? `<div class="szmx"><table class="szmt"><thead><tr><th></th>${cols.map(u => `<th class="${models.some(v => qOf(u, v)) ? 'on' : ''}">${szLblH(u)}</th>`).join('')}<th class="right">Subtotal</th></tr></thead>
       <tbody>${models.map(v => baris(v, v || (vl.length ? 'Pendek' : 'Qty'))).join('')}</tbody></table></div>` : '<div class="muted small" style="margin:8px 0">Produk ini belum punya daftar ukuran. Tambah lewat "+ Ukuran lain".</div>',
     lain: lain.length ? rowsTable(o, it, i, p, 'lain', lain) : '' };
-  return `${all.length ? `${gbar}<div class="szmx"><table class="szmt"><thead><tr><th></th>${cols.map(u => `<th>${szLblH(u)}</th>`).join('')}<th class="right">Subtotal</th></tr></thead>
+  return `${all.length ? `${gbar}<div class="szmx"><table class="szmt"><thead><tr><th></th>${cols.map(u => `<th class="${models.some(v => qOf(u, v)) ? 'on' : ''}">${szLblH(u)}</th>`).join('')}<th class="right">Subtotal</th></tr></thead>
       <tbody>${models.map(v => baris(v, v || (vl.length ? 'Lengan pendek' : 'Qty'))).join('')}</tbody></table></div>` : '<div class="muted small" style="margin:8px 0">Produk ini belum punya daftar ukuran. Isi ukuran di bawah.</div>'}
     <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">
       ${all.length ? vl.map(v => { const on = vOn.indexOf(v) > -1, ada = (it.rows || []).some(r => r.var === v && num(r.qty) > 0); return `<button class="btn sm ${on ? 'on' : ''}" data-act="gVar" data-i="${i}" data-v="${esc(v)}" ${ada ? 'disabled title="Ada qty, tetap tampil"' : ''}>${ic(on ? 'remove' : 'plus')} ${esc(v)}</button>`; }).join('') : ''}
@@ -2467,12 +2513,12 @@ function npItemOn(o, it) { return !!it.np || namesOf(o, it).length > 0; }
 function namaItemView(o, it, i) {
   const L = namesOf(o, it);
   return `<div class="npk"><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:6px"><b class="small">Nama &amp; no punggung <span class="muted">(${L.length} orang)</span></b><span class="spacer" style="flex:1"></span>
-      <button class="btn sm" data-act="pasteChat" data-i="${i}">${ic('wa')} Tempel dari chat</button><button class="btn sm" data-act="pasteNames" data-i="${i}">${ic('copy')} Dari spreadsheet</button><button class="btn sm" data-act="addName" data-i="${i}">${ic('plus')} Nama</button>
+      <button class="btn sm" data-act="pasteChat" data-i="${i}">${ic('wa')} Tempel dari chat</button><button class="btn sm" data-act="addName" data-i="${i}">${ic('plus')} Nama</button>
       ${L.length && gridPakai(tipeItem(it)) ? `<button class="btn sm pri" data-act="fromNames" data-i="${i}" title="Isi qty per ukuran dari daftar nama">${ic('users')} Isi qty dari nama</button>` : ''}</div>
-    ${L.length ? `<div class="scroll"><table class="t"><thead><tr><th style="width:36px">#</th><th>Nama</th><th style="width:90px">Nomor</th><th style="width:130px">Ukuran</th><th>Ket</th><th></th></tr></thead><tbody>
-      ${L.map(({ n, k }, x) => `<tr><td class="muted">${x + 1}</td><td><input data-b="namaPunggung.${k}.nama" value="${esc(n.nama)}"></td><td><input data-b="namaPunggung.${k}.nomor" value="${esc(n.nomor)}"></td>
-        <td><input data-b="namaPunggung.${k}.ukuran" list="dl-szn-${i}" value="${esc(n.ukuran)}"></td><td><input data-b="namaPunggung.${k}.ket" value="${esc(n.ket)}" placeholder="lengan panjang, dll"></td>
-        <td><button class="btn icon sm ghost" data-act="delName" data-k="${k}">${ic('x')}</button></td></tr>`).join('')}</tbody></table></div>
+    ${L.length ? `<div class="npg ${L.length > 10 ? 'npg3' : ''}">${L.length > 10 ? '' : '<div class="npr nph"><span>#</span><span>Nama</span><span>Nomor</span><span>Ukuran</span><span>Ket</span><span></span></div>'}
+      ${L.map(({ n, k }, x) => `<div class="npr"><span class="muted">${x + 1}</span><input data-b="namaPunggung.${k}.nama" value="${esc(n.nama)}" placeholder="Nama"><input data-b="namaPunggung.${k}.nomor" value="${esc(n.nomor)}" placeholder="No">
+        <input data-b="namaPunggung.${k}.ukuran" list="dl-szn-${i}" value="${esc(n.ukuran)}" placeholder="Ukuran"><input data-b="namaPunggung.${k}.ket" value="${esc(n.ket)}" placeholder="Ket">
+        <button class="btn icon sm ghost" data-act="delName" data-k="${k}" title="Hapus">${ic('x')}</button></div>`).join('')}</div>
       <datalist id="dl-szn-${i}">${sizesForItem(o, it).map(x => `<option value="${esc(x)}">`).join('')}</datalist>` : '<div class="muted small">Belum ada nama. Tempel dari chat WA atau spreadsheet, atau tambah satu per satu.</div>'}</div>`;
 }
 function tambahBlock(o, it, i, p, tipe) {
@@ -2877,7 +2923,7 @@ function fmtSize(b) { b = num(b); return !b ? '' : b > 1048576 ? (b / 1048576).t
 /* File desain: di kartu Proses, sebelah kanan jalur Cetak DTF */
 function fileDesainBox(o) {
   const fs = o.fileDesain || [], cf = canFile();
-  return `<div class="kfile"><span class="kdl">${ic('attach_file')} File desain <span class="muted small">${fs.length}</span></span>
+  return `<div class="kfile"><span class="kdl">${ic('attach_file')} File desain DTF <span class="muted small">${fs.length}</span></span>
     <div class="dfiles">${fs.map((f, i) => `<span class="dfile"><a href="${esc(fileUrl(f))}" target="_blank" rel="noopener" title="Unduh">${ic(f.url ? 'link' : 'description')} ${esc(f.name)}${f.size ? ` <span class="muted">${fmtSize(f.size)}</span>` : ''}</a><a class="btn icon sm fdl" href="${esc(fileUrl(f))}" target="_blank" rel="noopener" download title="Unduh ${esc(f.name)}">${ic('down')}</a>${cf ? `<button class="btn icon sm ghost" data-act="fDel" data-i="${i}" title="Hapus">${ic('x')}</button>` : ''}</span>`).join('')}
       ${cf ? `<button class="btn sm" data-act="fUpload">${ic('upload')} Unggah file</button><button class="btn sm ghost" data-act="fLink">${ic('link')} Tempel link</button><input type="file" id="fdIn" multiple hidden data-act-change="fdIn">` : ''}
       ${!fs.length && !cf ? '<span class="muted small">Belum ada file desain.</span>' : ''}</div></div>`;
@@ -3623,7 +3669,7 @@ function aRows(o, price, kolomSbl) {
       if (isBarang(it)) tq += num(r.qty);
       const info = [it.desain && esc(it.desain), sablonLabel(it) && hiasCap(it) + ': ' + esc(sablonLabel(it)), (it.addons || []).length && '+ ' + esc(it.addons.join(', ')), titikLabel(it) && 'Sablon DTF: ' + esc(titikLabel(it)), it.warna && 'Warna: ' + esc(it.warna)].filter(Boolean).join('<br>');
       h += `<tr class="${j === rows.length - 1 ? 'le' : 'in'}">${j === 0 ? `<td rowspan="${rows.length}" class="c">${n}</td><td rowspan="${rows.length}"><b>${esc(itemLabel(it))}</b>${it.tambahan ? ' <span class="tg">Tambahan</span>' : ''}${info ? '<div class="m">' + info + '</div>' : ''}</td>` : ''}
-        <td class="c" style="min-width:24mm">${esc(rowUkuranTampil(it, r))}</td><td class="c">${num(r.qty)}</td>${kolomSbl ? '<td class="cut"></td><td class="cut"></td><td class="cut"></td>' : ''}${price ? `<td class="r">${rp(r.harga)}${num(r.hNormal) > num(r.harga) ? `<div class="m">normal ${rp(r.hNormal)} · −${num(r.agenPct)}%</div>` : ''}</td><td class="r">${rp(num(r.qty) * num(r.harga))}</td>` : ''}</tr>`;
+        <td class="c" style="min-width:24mm;white-space:nowrap">${esc(rowUkuranTampil(it, r))}</td><td class="c">${num(r.qty)}</td>${kolomSbl ? '<td class="cut"></td><td class="cut"></td><td class="cut"></td>' : ''}${price ? `<td class="r">${rp(r.harga)}${num(r.hNormal) > num(r.harga) ? `<div class="m">normal ${rp(r.hNormal)} · −${num(r.agenPct)}%</div>` : ''}</td><td class="r">${rp(num(r.qty) * num(r.harga))}</td>` : ''}</tr>`;
     });
   });
   return { h, tq };
@@ -3789,9 +3835,53 @@ function printDoc(html) {
 }
 function previewDoc(html, title) {
   modal(`<div class="row pvh"><h3 style="margin:0">${esc(title)}</h3><div class="spacer" style="flex:1"></div>
+    <button class="btn" data-act="copyNotaImg" title="Salin nota sebagai gambar, lalu tempel (Ctrl+V) di WhatsApp">${ic('image')} Salin gambar</button><button class="btn" data-act="copyNotaTxt" title="Salin ringkasan nota sebagai teks">${ic('copy')} Salin teks</button>
     <button class="btn pri" data-act="printNow">${ic('print')} Cetak / simpan PDF</button><button class="btn icon" data-act="closeModal">${ic('x')}</button></div>
-    <div class="docwrap">${html}</div><div class="muted small" style="margin-top:8px">Untuk PDF: pilih "Simpan sebagai PDF" di jendela cetak, kertas A4, margin "Tidak ada". Cetak tidak berjalan di pratinjau claude.ai; pakai link Apps Script atau buka file HTML-nya.</div>`, 'wide');
+    <div class="docwrap pvfit">${html}</div><div class="muted small" style="margin-top:8px">Untuk PDF: pilih "Simpan sebagai PDF" di jendela cetak, kertas A4, margin "Tidak ada". Cetak tidak berjalan di pratinjau claude.ai; pakai link Apps Script atau buka file HTML-nya.</div>`, 'wide');
   S._printHTML = html;
+  requestAnimationFrame(fitPreview);
+}
+/* v1.6: pratinjau nota/faktur pas 1 lembar penuh di layar (lebar & tinggi) */
+function fitPreview() {
+  const w = document.querySelector('.docwrap.pvfit'); if (!w) return;
+  const pg = w.querySelector('.page'); if (!pg) return;
+  w.querySelectorAll('.page').forEach(p => p.style.zoom = '');
+  const top = w.getBoundingClientRect().top, tinggi = innerHeight - top - 48, lebar = w.clientWidth - 24;
+  const z = Math.min(lebar / pg.offsetWidth, tinggi / pg.offsetHeight, 1.6);
+  w.style.maxHeight = Math.max(200, tinggi + 24) + 'px';
+  if (z > 0) w.querySelectorAll('.page').forEach(p => p.style.zoom = z.toFixed(4));
+}
+addEventListener('resize', () => { clearTimeout(window._fpT); window._fpT = setTimeout(fitPreview, 120); });
+async function muatH2C() {
+  if (window.html2canvas) return;
+  await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'; sc.onload = ok; sc.onerror = () => no(new Error('Gagal memuat alat gambar. Cek koneksi internet.')); document.head.appendChild(sc); });
+}
+/* salin nota sebagai gambar PNG ke clipboard (tempel di WA); bila browser tidak mendukung, gambar diunduh */
+async function salinNotaGambar() {
+  const html = S._printHTML; if (!html) return;
+  loading(true, 'Menyiapkan gambar nota…');
+  const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-10000px;top:0;background:#fff'; box.innerHTML = html; document.body.appendChild(box);
+  try {
+    await muatH2C();
+    const imgs = [...box.querySelectorAll('img')]; await Promise.all(imgs.map(im => im.complete ? 1 : new Promise(r => { im.onload = im.onerror = r; setTimeout(r, 3000); })));
+    const pg = box.querySelector('.page'); pg.style.minHeight = '0';
+    const cv = await window.html2canvas(pg, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
+    const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+    try {
+      if (!navigator.clipboard || !window.ClipboardItem) throw new Error('x');
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      toast('Nota disalin sebagai gambar · tempel (Ctrl+V) di WhatsApp');
+    } catch (e) {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Nota-' + String((S.edit || {}).no || 'Positif').replace(/[^\w\-]+/g, '-') + '.png'; a.click();
+      toast('Browser ini tidak bisa menyalin gambar, jadi nota diunduh sebagai PNG');
+    }
+  } catch (e) { toast('Gagal membuat gambar: ' + e.message, true); }
+  finally { box.remove(); loading(false); }
+}
+async function salinNotaTeks() {
+  const t = waOrderText(S.edit);
+  try { await navigator.clipboard.writeText(t); toast('Teks nota disalin'); }
+  catch (e) { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); toast('Teks nota disalin'); }
 }
 
 /* ---------- WhatsApp ---------- */
@@ -4797,6 +4887,8 @@ const ACT = {
     o.namaPunggung.forEach(n => { n.itemId = o.items[0] && o.items[0].id; });
     S.edit = o; S.editDirty = true; render(); window.scrollTo(0, 0); toast('Pesanan disalin. Ubah jumlah lalu Simpan.');
   },
+  copyNotaImg: () => salinNotaGambar(),
+  copyNotaTxt: () => salinNotaTeks(),
   preview: el => { const d = el.dataset.d; if (d !== 'po' && !fakturOk()) { toast('Tidak ada akses faktur.', true); return; } previewDoc(docHTML(d, S.edit), { faktur: 'Faktur', po: 'PO Produksi', arsip: 'Arsip' }[d]); },
   printNow: () => { printDoc(S._printHTML || ''); },
   print: el => printDoc(docHTML(el.dataset.d, S.edit)),
