@@ -14,6 +14,10 @@
 <link rel="stylesheet" href="tema.css?v=20261210a">
 <link rel="stylesheet" href="ikon.css?v=20261130b">
 <style>
+/* ===== Produk v1.2 (17 Des 2026): popup loading saat simpan stok (gaya popup loading menu Karyawan) ===== */
+.ldp{position:fixed;inset:0;z-index:2147482000;display:none;place-items:center;background:rgba(0,0,0,.45);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}.ldp.on{display:grid}
+.ldp>div{display:flex;align-items:center;gap:12px;background:rgba(18,18,18,.94);color:#fff;border:1px solid rgba(255,255,255,.12);padding:16px 22px;border-radius:16px;font-weight:600;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.ldp .spn{width:22px;height:22px;border-radius:50%;border:3px solid rgba(255,255,255,.2);border-top-color:#d4ff3f;animation:ldsp .8s linear infinite}@keyframes ldsp{to{transform:rotate(360deg)}}
 /* ===== Barcode v1.1 (16 Des 2026): Katalog barcode A3+ — area cetak 300 x 460 mm, 3 kolom ===== */
 .kts{width:300mm;height:460mm;display:grid;grid-template-columns:repeat(3,100mm);background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;box-sizing:border-box;overflow:hidden;break-after:page;page-break-after:always;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .kts:last-child{break-after:auto;page-break-after:auto}
@@ -655,7 +659,8 @@ function sheet4(id){sdmClose();const x=findV(id);if(!x)return;const p=x.p,v=x.v,
  d.innerHTML='<div class="sh4" role="dialog" aria-modal="true" aria-label="Ubah stok"><button class="x5" onclick="sdmClose()" title="Tutup" aria-label="Tutup">'+IC('x')+'</button><span class="gr4"></span><div class="sh4h"><div><b>'+esc(p.name)+'</b><small>'+esc([v.size,v.color].filter(Boolean).join(' · ')||'Standar')+'</small></div>'+stok4(v)+'</div>'+pr
  +'<label class="sh4l">Jumlah<input id="sa" type="text" inputmode="numeric" data-n placeholder="0" autocomplete="off"></label><div class="sh4b sh5">'+ib5(id,'add','move_to_inbox','Tambah stok','g','Masuk')+ib5(id,'sub','outbox','Kurangi stok','o','Keluar')+ib5(id,'set','fact_check','Opname: ubah stok jadi angka ini','l','Opname')+'</div></div>';
  document.body.appendChild(d);setTimeout(()=>{const i=$('sa');if(i)i.focus()},60)}
-function sAdj(id,k){const a=$('a'+id),s=$('sa');if(!a||!s)return;a.value=s.value;adj(id,k)}
+/* v1.2: popup memakai angka di popup sendiri (dulu mencari kotak "Jml" tampilan daftar, yang tidak ada di papan Stok per varian -> stok tidak tersimpan) */
+function sAdj(id,k){const s=$('sa');if(!s)return;adj(id,k,s.value)}
 function sdmClose(){const d=$('sdm');if(d)d.remove()}
 /* ---------- RIWAYAT STOK: kolom bisa diubah lebarnya, tiap kolom bisa diurutkan ---------- */
 const rlCols=[['date','Waktu',132,'t'],['name','Produk / varian',220,'t'],['type','Jenis',104,'t'],['before','Sebelum',92,'n'],['after','Sesudah',92,'n'],['diff','Selisih',92,'n'],['note','Catatan',240,'t']];
@@ -705,10 +710,22 @@ function logFill(){
  const h=$('rth');if(h)h.innerHTML=l.length&&rlMob()?'<table class="rt" id="rtc"><colgroup class="rcg"></colgroup><tr>'+rlHd()+'</tr></table>':'';
  rlApply();rlStick()}
 function sbody(){psub==='riwayat'?logFill():stokFill()}
-function adj(id,m){const n=$('a'+id).value;if(n===''||isNaN(n)||+n<0){alert('Isi jumlah dengan angka 0 atau lebih.');return}
- const x=findV(id),b=x.v.stock,a=m==='add'?b+ +n:m==='sub'?Math.max(b-+n,0):+n;
+/* v1.2: popup loading "Menyimpan stok…" sampai server selesai menyimpan */
+function ldOn(t){let e=$('ldp');if(!e){e=document.createElement('div');e.id='ldp';e.className='ldp';e.setAttribute('role','status');e.innerHTML='<div><span class="spn"></span><span id="ldpt"></span></div>';document.body.appendChild(e)}$('ldpt').textContent=t||'Menyimpan…';e.classList.add('on')}
+function ldOff(){const e=$('ldp');if(e)e.classList.remove('on')}
+/* tunggu antrean simpan ke server kosong; batas 20 detik (offline: perubahan tetap tersimpan di perangkat & dikirim otomatis) */
+function tungguSimpan(ms){return new Promise(r=>{const t0=Date.now(),cek=()=>{if(!flushing&&!OUT.length)return r(true);if(Date.now()-t0>ms)return r(false);setTimeout(cek,150)};setTimeout(cek,120)})}
+let adjBusy=false;
+async function adj(id,m,val){if(adjBusy)return;const n=val!==undefined?val:(($('a'+id)||{}).value||'');if(n===''||isNaN(n)||+n<0){alert('Isi jumlah dengan angka 0 atau lebih.');return}
+ const x=findV(id);if(!x){alert('Produk tidak ditemukan. Muat ulang halaman lalu coba lagi.');return}
+ const b=x.v.stock,a=m==='add'?b+ +n:m==='sub'?Math.max(b-+n,0):+n;
  if(a===b){alert('Stok tidak berubah.');return}
- x.v.stock=a;logS(x,m==='add'?'Tambah':m==='sub'?'Kurangi':'Ubah',b,a,(($('t'+id)||{}).value||'').trim());save();sdmClose();toast(cn(x.p,x.v)+': stok '+nf(b)+' → '+nf(a));vProduk()}
+ adjBusy=true;ldOn('Menyimpan stok '+cn(x.p,x.v)+'…');
+ try{x.v.stock=a;logS(x,m==='add'?'Tambah':m==='sub'?'Kurangi':'Ubah',b,a,(($('t'+id)||{}).value||'').trim());save();
+  const ok=await tungguSimpan(20000);sdmClose();vProduk();
+  toast(ok?cn(x.p,x.v)+': stok '+nf(b)+' → '+nf(a)+' · tersimpan':cn(x.p,x.v)+': stok '+nf(b)+' → '+nf(a)+' · koneksi lambat, akan dikirim otomatis')}
+ catch(e){alert('Gagal menyimpan stok: '+(e&&e.message||e))}
+ finally{ldOff();adjBusy=false}}
 /* ---------- sub menu Barcode & Atur ---------- */
 let bq='';
 function barcodeView(){
