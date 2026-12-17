@@ -1,5 +1,6 @@
 /**
- * Server Nota Langganan — Positif Clothing  (v1.1)
+ * Server Nota Langganan — Positif Clothing  (v1.2)
+ * v1.2: kolom 'jenis' (anak/dewasa) di NOTA_HARGA — ditambahkan di kolom paling belakang, data lama tidak bergeser.
  * v1.1: ambil data cepat — nomor versi data + cache, baca tanpa antre kunci, Sheet hanya dibaca setelah ada perubahan.
  * Dipasang di spreadsheet "BAMBANG - KAOS GUS IQDAM" (Ekstensi → Apps Script).
  * Tab lama "PAK BAMBANG 2026" TIDAK disentuh. Server membuat tab baru:
@@ -15,7 +16,7 @@ const KUNCI = 'GANTI-KUNCI-INI';
 
 const TABEL = {
   NOTA_PELANGGAN: ['id', 'nama', 'wa', 'saldo_awal', 'tgl_saldo_awal', 'catatan', 'urut'],
-  NOTA_HARGA:     ['id', 'pelanggan_id', 'produk', 'urut', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', 'aktif'],
+  NOTA_HARGA:     ['id', 'pelanggan_id', 'produk', 'urut', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', 'aktif', 'jenis'],
   NOTA_ORDER:     ['id', 'pelanggan_id', 'no', 'tgl_order', 'tgl_ambil', 'catatan', 'arsip', 'total', 'qty', 'dibuat', 'diubah'],
   NOTA_ITEM:      ['nota_id', 'produk', 'ukuran', 'ket', 'qty', 'harga', 'subtotal', 'harga_kosong'],
   NOTA_BAYAR:     ['id', 'pelanggan_id', 'tgl', 'nominal', 'metode', 'ket', 'dibuat']
@@ -111,16 +112,19 @@ function json_(o) {
 function ss_() { return SpreadsheetApp.getActiveSpreadsheet(); }
 function siapkan_() {
   const pr = PropertiesService.getScriptProperties();
-  if (pr.getProperty('NL_SIAP') === '2' && ss_().getSheetByName('NOTA_BAYAR')) return;
+  if (pr.getProperty('NL_SIAP') === '3' && ss_().getSheetByName('NOTA_BAYAR')) return;
   Object.keys(TABEL).forEach(function (nama) {
     let sh = ss_().getSheetByName(nama);
     if (!sh) {
       sh = ss_().insertSheet(nama);
       sh.getRange(1, 1, 1, TABEL[nama].length).setValues([TABEL[nama]]).setFontWeight('bold');
       sh.setFrozenRows(1);
+    } else if (sh.getLastColumn() < TABEL[nama].length) {
+      // v1.2: tab lama — lengkapi judul kolom baru di belakang (data lama tidak digeser)
+      sh.getRange(1, 1, 1, TABEL[nama].length).setValues([TABEL[nama]]).setFontWeight('bold');
     }
   });
-  pr.setProperty('NL_SIAP', '2');
+  pr.setProperty('NL_SIAP', '3');
 }
 function baca_(nama) {
   const sh = ss_().getSheetByName(nama);
