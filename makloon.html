@@ -175,6 +175,10 @@ button.lnk{padding:0;border:0;background:none;font:inherit;cursor:pointer;text-d
 /* ===== MODE TERANG: semua judul kolom tabel dibuat lebih gelap ===== */
 html[data-theme="light"] thead th:where(:not(.ia th):not(#nota th):not(.slip th):not(.ntb th):not(.dtbl th):not(.at th):not(body.plbr th)),
 html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):not(#nota th):not(.slip th):not(.ntb th):not(.dtbl th):not(.at th):not(body.plbr th)){background-color:#d5d5cb!important;color:#1a1a17!important;font-weight:700!important;box-shadow:inset 0 -2px 0 rgba(0,0,0,.30)!important}
+/* ---- v1.3 tanpa centang (mode Pilih) ---- */
+.lr.np{grid-template-columns:0 minmax(0,1fr) auto 112px;column-gap:0;padding-left:12px}.lr.np>.qt{padding-left:8px}.lr.np>.jm{padding-left:8px}.lr.sel{background:#11160a}
+.pilbar{background:rgba(20,10,10,.94);border-top-color:#4a2a2a}
+@media(max-width:640px){.lr.np{grid-template-columns:0 minmax(0,1fr) auto;padding-left:6px}.lr.np>.qt{padding-left:0}.tgh{flex-wrap:nowrap;gap:6px}.tgh h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tgh .ib{width:36px;height:36px;flex:none}}
 /* ---- v1.1 ubah setoran per tanggal ---- */
 .dgh .tge{border:0;background:none;color:var(--mu);padding:2px 4px}.dgh .tge:hover{color:var(--ac)}.dgh .tge .mi{font-size:18px}
 .tgt td{vertical-align:top;padding:6px}.tgt select{min-width:170px;min-height:38px}.tgt input[type=number]{width:84px;text-align:right;min-height:38px;padding:5px 8px}
@@ -222,7 +226,7 @@ async function run(p,okMsg,btn){var l=btn?btn.innerHTML:'';if(btn){btn.disabled=
   try{var r=await api(p);if(okMsg)toast('✓ '+okMsg);return r}catch(e){toast(e.message,1);return null}finally{try{POSBAR.setSyncing(0)}catch(e){}if(btn&&btn.isConnected){btn.disabled=false;btn.innerHTML=l}}}
 
 /* ---------------- data & hitungan ---------------- */
-var D=null,TAB=(function(){try{var h=location.hash.slice(1);return /^(tagihan|posisi|riwayat|kasbon|bahan|master|atur)$/.test(h)?h:'tagihan'}catch(e){return 'tagihan'}})(),SEL='',DARI='',SAMPAI='',LUNAS_ON=false,CHK={},TW=null,TS='',TQ='',TCAT='',TALL=false,KM='',RM='',BM='',BW=null,ST=null,CHB={},CHBK='',SYNC=0,TGL_ON=false;var CK='positif_mk_cache';
+var D=null,TAB=(function(){try{var h=location.hash.slice(1);return /^(tagihan|posisi|riwayat|kasbon|bahan|master|atur)$/.test(h)?h:'tagihan'}catch(e){return 'tagihan'}})(),SEL='',DARI='',SAMPAI='',LUNAS_ON=false,CHK={},TW=null,TS='',TQ='',TCAT='',TALL=false,KM='',RM='',BM='',BW=null,ST=null,CHB={},CHBK='',SYNC=0,TGL_ON=false;var CK='positif_mk_cache';var PIL=false;
 function mkN(id){var m=(D.mk||[]).filter(function(x){return x.id===id})[0];return m?m.name:(((D.set||{}).nm||{})[id]||String(id||'').replace(/^mk:/,''))}
 function mkList(){var ids={},nm=(D.set||{}).nm||{};(D.mk||[]).forEach(function(m){ids[m.id]=1});D.cat.forEach(function(r){if(!nm[r.mk])ids[r.mk]=1});return Object.keys(ids).map(function(id){return{id:id,name:mkN(id)}})}
 function setMk(id){var s=(D.set.mk||{})[id]||{};return{jadwal:s.jadwal||'bebas',hari:s.hari!=null?+s.hari:6,potong:+s.potong||0,wa:s.wa||''}}
@@ -300,7 +304,6 @@ function vTagihan(L){var h=mkKartu(L,'pilihMk');if(!SEL)return h;
   var s=setMk(SEL),B=baris(SEL),un=B.filter(function(x){return !x.lunas}),rg=rangeJadwal(SEL);
   if(!DARI){DARI=un.length?un[0].day:(B.length?B[B.length-1].day:TODAY);SAMPAI=TODAY;if(rg&&un.length){DARI=un[0].day<rg[0]?un[0].day:rg[0];SAMPAI=rg[1]}}
   var V=B.filter(function(x){return x.day>=DARI&&x.day<=SAMPAI&&(LUNAS_ON||!x.lunas)});
-  if(!Object.keys(CHK).length)V.forEach(function(x){if(!x.lunas&&x.tarif)CHK[x.id]=1});
   var H=hitBayar(),d0=un.length?un[0].day:TODAY,isAll=DARI===d0&&SAMPAI===TODAY,is7=DARI===addD(TODAY,-6)&&SAMPAI===TODAY,isJw=!!rg&&SAMPAI===rg[1]&&!isAll;
   var chip=function(t,on,fn){return '<button class="chip'+(on?' on':'')+'" onclick="'+fn+'">'+t+'</button>'};
   h+='<div class="chips">'+chip('Belum dibayar',isAll,"setPer('all')")+(rg?chip('Sampai '+HR[s.hari],isJw,"setPer('jw')"):'')+chip('7 hari',is7&&!isAll,"setPer('7')")
@@ -308,23 +311,23 @@ function vTagihan(L){var h=mkKartu(L,'pilihMk');if(!SEL)return h;
    +chip('<span class=mi>'+(LUNAS_ON?'visibility':'visibility_off')+'</span>Sudah dibayar',LUNAS_ON,'LUNAS_ON=!LUNAS_ON;render()')+'</div>'
    +(TGL_ON?'<div class="row" style="margin:-2px 0 12px"><input type="date" value="'+DARI+'" onchange="DARI=this.value;CHK={};render()"><span class="mu">s/d</span><input type="date" value="'+SAMPAI+'" onchange="SAMPAI=this.value;CHK={};render()"></div>':'');
   h+='<div class="card"><div class="row tgh"><h2 style="font-size:24px">'+esc(mkN(SEL))+'</h2><span class="sp"></span>'
-   +'<button class="ib pri" title="Setoran (dan bahan diminta)" onclick="setorBuka()"><span class=mi>add</span></button><button class="ib" title="Setoran manual satu baris" onclick="manBuka()"><span class=mi>edit_note</span></button><button class="ib" title="Cetak rincian" onclick="notaTagihan()"><span class=mi>print</span></button><button class="ib" title="Kirim WA" onclick="waTagihan()"><span class=mi>chat</span></button></div>';
+   +'<button class="ib pri" title="Setoran (dan bahan diminta)" onclick="setorBuka()"><span class=mi>add</span></button><button class="ib" title="Setoran manual satu baris" onclick="manBuka()"><span class=mi>edit_note</span></button><button class="ib" title="Cetak rincian" onclick="notaTagihan()"><span class=mi>print</span></button><button class="ib" title="Kirim WA" onclick="waTagihan()"><span class=mi>chat</span></button><button class="ib'+(PIL?' pri':'')+'" title="Pilih beberapa baris (hapus / bayar sebagian)" onclick="pilMode(!PIL)"><span class=mi>checklist</span></button></div>';
   var G={},days=[],put=function(d){if(!G[d]){G[d]={s:[],b:[]};days.push(d)}return G[d]};
   V.forEach(function(x){put(x.day).s.push(x)});H.B.forEach(function(r){put(r.day).b.push(r)});days.sort();
   if(!days.length)h+='<div class="mu" style="padding:18px 4px">Tidak ada setoran di tanggal ini.</div>'+(un.length?'<div class="warn" style="padding:0 4px 8px">Masih ada '+un.length+' baris belum dibayar sejak '+fdl(un[0].day)+'.</div>':'');
-  days.forEach(function(d){var g=G[d],can=g.s.filter(function(x){return !x.lunas&&x.tarif}),n=can.length+g.b.length,all=n&&can.every(function(x){return CHK[x.id]})&&g.b.every(function(r){return CHB[r.id]}),up=g.s.filter(function(x){return !x.lunas}).reduce(function(a,x){return a+x.jml},0);
-    h+='<div class="dg"><label class="dgh"><input type="checkbox" class="chk"'+(all?' checked':'')+(n?'':' disabled')+' onchange="chkDay(\''+d+'\',this.checked)"><b>'+fd(d)+' '+d.slice(0,4)+'</b>'+(d<DARI?'<span class="pill warn" style="font-size:10px">periode lalu</span>':'')+'<button class="eb tge" title="Ubah / hapus / tambah setoran tanggal ini" onclick="tgBuka(\''+d+'\',event)"><span class=mi>edit</span></button><span class="sp"></span>'+(up?'<b>'+rp(up)+'</b>':'')+'</label>'
-     +g.s.map(function(x){return '<div class="lr'+(x.lunas?' paid':'')+'">'+(x.lunas?'<span></span>':'<input type="checkbox" class="chk"'+(CHK[x.id]?' checked':'')+(x.tarif?'':' disabled')+' onchange="chk1(\''+x.id+'\',this.checked)">')
+  days.forEach(function(d){var g=G[d],can=g.s.filter(function(x){return !x.lunas}),n=can.length+g.b.length,all=n&&can.every(function(x){return CHK[x.id]})&&g.b.every(function(r){return CHB[r.id]}),up=g.s.filter(function(x){return !x.lunas}).reduce(function(a,x){return a+x.jml},0);
+    h+='<div class="dg"><label class="dgh">'+(PIL?'<input type="checkbox" class="chk"'+(all?' checked':'')+(n?'':' disabled')+' onchange="chkDay(\''+d+'\',this.checked)">':'')+'<b>'+fd(d)+' '+d.slice(0,4)+'</b>'+(d<DARI?'<span class="pill warn" style="font-size:10px">periode lalu</span>':'')+'<button class="eb tge" title="Ubah / hapus / tambah setoran tanggal ini" onclick="tgBuka(\''+d+'\',event)"><span class=mi>edit</span></button><span class="sp"></span>'+(up?'<b>'+rp(up)+'</b>':'')+'</label>'
+     +g.s.map(function(x){return '<div class="lr'+(x.lunas?' paid':'')+(PIL?'':' np')+(PIL&&CHK[x.id]?' sel':'')+'">'+(x.lunas||!PIL?'<span></span>':'<input type="checkbox" class="chk"'+(CHK[x.id]?' checked':'')+' onchange="chk1(\''+x.id+'\',this.checked)">')
        +'<div class="nm">'+esc(x.p.name||x.name)+' <span class="mu">'+esc(x.p.manual?x.p.size:x.r.src==='manual'&&!x.vid?'':(x.p.size||'')+' · '+(x.g==='a'?'Anak':'Dewasa'))+'</span>'+(!x.lunas?'<button class="eb" title="'+(x.p.manual||x.r.src==='manual'?'Ubah / hapus setoran':'Atur jenis & harga baris ini')+'" onclick="ubahBaris(\''+x.id+'\')"><span class=mi>edit</span></button>':'')
        +((!x.p.manual||x.no!=='Setoran')&&x.no?'<small>'+esc(x.no)+(x.p.color?' · '+esc(x.p.color):'')+'</small>':'')+(x.ov&&!x.lunas?'<small class="mu">jenis: '+esc(jNama(x.ov.jid)||'(jenis dihapus)')+' '+(x.ov.g==='a'?'Anak':'Dewasa')+'</small>':'')+(x.rj?'<small class="bad">reject '+x.rj+' pcs, tidak dibayar</small>':'')+(x.r.hrg&&!x.lunas?'<small class="warn">harga khusus: '+esc(x.r.alasan||'')+'</small>':'')+'</div>'
        +'<div class="qt">'+nf(x.q)+' × '+(x.tarif?nf(x.tarif):'<button class="bad lnk" title="Klik untuk memilih jenis / harga" onclick="ubahBaris(\''+x.id+'\')">'+((x.p.jid||x.ov||jenisOf(x.p.pid,tfLast()||{}))?'harga kosong':'jenis belum dipilih')+'</button>')+'</div><div class="jm">'+(x.lunas?'<span class="pill ok">'+esc(x.lunas.no)+'</span>':nf(x.jml))+'</div></div>'}).join('')
-     +g.b.map(function(r){return '<div class="lr bh"><input type="checkbox" class="chk"'+(CHB[r.id]?' checked':'')+' onchange="chb1(\''+r.id+'\',this.checked)"><div class="nm">'+esc(r.nama)+' <span class="mu">bahan diminta</span><small>dicatat '+esc(r.by)+(r.ket?' · '+esc(r.ket):'')+'</small></div><div class="qt">'+qf(r.q)+' '+esc(r.sat)+' × '+nf(r.hrg)+'</div><div class="jm warn">− '+nf(r.jml)+'</div></div>'}).join('')+'</div>'});
+     +g.b.map(function(r){return '<div class="lr bh'+(PIL?'':' np')+(PIL&&CHB[r.id]?' sel':'')+'">'+(PIL?'<input type="checkbox" class="chk"'+(CHB[r.id]?' checked':'')+' onchange="chb1(\''+r.id+'\',this.checked)">':'<span></span>')+'<div class="nm">'+esc(r.nama)+' <span class="mu">bahan diminta</span><small>dicatat '+esc(r.by)+(r.ket?' · '+esc(r.ket):'')+'</small></div><div class="qt">'+qf(r.q)+' '+esc(r.sat)+' × '+nf(r.hrg)+'</div><div class="jm warn">− '+nf(r.jml)+'</div></div>'}).join('')+'</div>'});
   return h+payBar(H)+'</div>'}
 /* ---- ambil bahan di bawah rincian: semua yang belum dipotong sampai tanggal akhir periode ---- */
 var qf=function(q){return (+q||0).toLocaleString('id-ID',{maximumFractionDigits:2})};
 function bahanTag(){return bahanRows(SEL).filter(function(r){return !r.lunas&&r.day<=SAMPAI})}
-function hitBayar(){var S=terpilih(),B=bahanTag();if(CHBK!==SEL+'|'+SAMPAI){CHBK=SEL+'|'+SAMPAI;CHB={};B.forEach(function(r){CHB[r.id]=1})}
-  var BS=B.filter(function(r){return CHB[r.id]}),sub=S.reduce(function(a,x){return a+x.jml},0),pcs=S.reduce(function(a,x){return a+x.q},0),bTot=BS.reduce(function(a,r){return a+r.jml},0),
+function hitBayar(){var S=terpilih(),B=bahanTag();if(CHBK!==SEL+'|'+SAMPAI){CHBK=SEL+'|'+SAMPAI;CHB={};if(!PIL)B.forEach(function(r){CHB[r.id]=1})}
+  var BS=B.filter(function(r){return !PIL||CHB[r.id]}),sub=S.reduce(function(a,x){return a+x.jml},0),pcs=S.reduce(function(a,x){return a+x.q},0),bTot=BS.reduce(function(a,r){return a+r.jml},0),
     bahan=Math.min(bTot,sub),lebih=bTot-bahan,ks=Math.max(0,kasbonSisa(SEL)),pot=lebih>0?0:Math.max(0,Math.min(ks,setMk(SEL).potong||0,sub-bahan));
   return{S:S,B:B,BS:BS,sub:sub,pcs:pcs,bTot:bTot,bahan:bahan,lebih:lebih,ks:ks,pot:pot,total:sub-bahan-pot}}
 function vBahanTag(H){var B=H.B,all=B.length&&B.every(function(r){return CHB[r.id]});
@@ -333,6 +336,21 @@ function vBahanTag(H){var B=H.B,all=B.length&&B.every(function(r){return CHB[r.i
   return h+'<div class="scroll"><table><tr><th style="width:30px"><input type="checkbox" class="chk" title="Pilih semua"'+(all?' checked':'')+' onchange="chbAll(this.checked)"></th><th>TANGGAL</th><th>BAHAN</th><th class="num">JUMLAH</th><th class="num">HARGA</th><th class="num">NILAI</th></tr>'
    +B.map(function(r){return '<tr><td><input type="checkbox" class="chk"'+(CHB[r.id]?' checked':'')+' onchange="chb1(\''+r.id+'\',this.checked)"></td><td>'+fd(r.day)+(r.day<DARI?' <span class="pill warn" style="font-size:10px">periode lalu</span>':'')+'</td><td><b>'+esc(r.nama)+'</b><div class="mu" style="font-size:11px">dicatat '+esc(r.by)+(r.ket?' · '+esc(r.ket):'')+'</div></td><td class="num">'+qf(r.q)+' '+esc(r.sat)+'</td><td class="num">'+rp(r.hrg)+'</td><td class="num">'+rp(r.jml)+'</td></tr>'}).join('')
    +'<tr class="tt"><td></td><td colspan="4" class="num" style="padding-top:10px">Total ambil bahan dipotong</td><td class="num" style="padding-top:10px"><b class="warn">− '+rp(H.bTot)+'</b></td></tr></table></div></div>'}
+/* ---- v1.3: mode Pilih (hapus serentak / bayar sebagian) ---- */
+function pilMode(on){PIL=!!on;CHK={};CHB={};CHBK=SEL+'|'+SAMPAI;render()}
+function pilBar(H){var S=baris(SEL).filter(function(x){return CHK[x.id]&&!x.lunas}),nb=Object.keys(CHB).filter(function(k){return CHB[k]}).length,n=S.length+nb;
+  return '<div class="paybar pilbar"><div><small>'+(n?n+' dipilih'+(H.S.length?' · bayar '+rp(H.total):''):'Centang baris yang mau dihapus atau dibayar')+'</small><span class="pt">'+n+' baris</span></div><span class="sp"></span>'
+   +'<button class="btn" onclick="pilMode(false)">Batal</button><button class="btn dg"'+(n?'':' disabled')+' onclick="hapusPilih()"><span class=mi>delete</span> Hapus</button>'
+   +'<button class="btn pri"'+(H.S.length||H.BS.length?'':' disabled')+' onclick="bukaBayar()"><span class=mi>check_circle</span> Bayar terpilih</button></div>'}
+function hapusPilih(){var S=baris(SEL).filter(function(x){return CHK[x.id]&&!x.lunas}),man=S.filter(function(x){return x.p.manual||x.r.src==='manual'}),
+    prod=S.length-man.length,BH=bahanTag().filter(function(r){return CHB[r.id]});
+  if(!man.length&&!BH.length)return toast('Baris dari Produksi tidak bisa dihapus di sini (koreksi lewat menu Produksi).',1);
+  if(man.some(function(x){return String(x.id).indexOf('tmp')===0&&!TMPID[x.id]}))return toast('Masih ada baris yang disimpan ke server, tunggu sebentar.',1);
+  var msg='Hapus '+(man.length?man.length+' setoran':'')+(man.length&&BH.length?' dan ':'')+(BH.length?BH.length+' catatan ambil bahan':'')+'?'+(prod?'\n'+prod+' baris dari Produksi dilewati (koreksi lewat menu Produksi).':'');
+  if(!confirm(msg))return;var jobs=[];
+  man.forEach(function(x){lokHapus(x.id);jobs.push({p:{act:'manualHapus',id:x.id},nm:x.p.name||x.name})});
+  BH.forEach(function(r){(D.bhn||[]).forEach(function(b){if(b.id===r.id)b.st='hapus'});jobs.push({p:{act:'bahanHapus',id:r.id},nm:r.nama})});
+  PIL=false;cepatTutup(jobs.length+' baris dihapus',jobs)}
 function chb1(id,on){if(on)CHB[id]=1;else delete CHB[id];render()}
 function chbAll(on){CHB={};if(on)bahanTag().forEach(function(r){CHB[r.id]=1});render()}
 function ringkasHtml(H){return '<table class="rks"><tr><td>Total upah <span class="mu">('+nf(H.pcs)+' pcs · '+H.S.length+' baris)</span></td><td class="num">'+rp(H.sub)+'</td></tr>'
@@ -340,15 +358,15 @@ function ringkasHtml(H){return '<table class="rks"><tr><td>Total upah <span clas
    +(H.lebih?'<tr><td colspan="2" class="warn" style="font-size:13px">Ambil bahan '+rp(H.bTot)+' lebih besar dari upah. Sisa <b>'+rp(H.lebih)+'</b> otomatis dicatat jadi kasbon.</td></tr>':'')
    +(H.ks&&!H.lebih?'<tr><td>Potong kasbon <span class="mu">(sisa '+rp(H.ks)+')</span></td><td class="num warn">− '+rp(H.pot)+'</td></tr>':'')
    +'<tr class="tot"><td><b>Dibayar</b></td><td class="num"><b class="ac" style="font-size:22px">'+rp(H.total)+'</b></td></tr></table>'}
-function payBar(H){var nh=baris(SEL).filter(function(x){return !x.lunas&&!x.tarif&&x.day>=DARI&&x.day<=SAMPAI}).length,why=!H.S.length&&!H.BS.length?'Centang setoran atau bahan dulu':'';
+function payBar(H){if(PIL)return pilBar(H);var nh=baris(SEL).filter(function(x){return !x.lunas&&!x.tarif&&x.day>=DARI&&x.day<=SAMPAI}).length,why=!H.S.length&&!H.BS.length?'Belum ada setoran berharga di periode ini':'';
   return '<div class="paybar"><div><small>Upah '+rp(H.sub)+(H.bahan?' − bahan '+rp(H.bahan):'')+(H.pot?' − kasbon '+rp(H.pot):'')+(H.lebih?' · sisa bahan '+rp(H.lebih)+' jadi kasbon':'')+'</small><span class="pt">'+rp(H.total)+'</span></div><span class="sp"></span>'
    +(why||nh?'<span class="'+(why?'mu':'bad')+'" style="font-size:12px;max-width:220px">'+(why||nh+' baris belum ada harga')+'</span>':'')
    +'<button class="btn pri"'+(why?' disabled':'')+' onclick="bukaBayar()"><span class=mi>check_circle</span> Tandai dibayar</button></div>'}
-function chkDay(d,on){baris(SEL).forEach(function(x){if(x.day===d&&!x.lunas&&x.tarif){if(on)CHK[x.id]=1;else delete CHK[x.id]}});bahanTag().forEach(function(r){if(r.day===d){if(on)CHB[r.id]=1;else delete CHB[r.id]}});if(!Object.keys(CHK).length)CHK={_:0};render()}
+function chkDay(d,on){baris(SEL).forEach(function(x){if(x.day===d&&!x.lunas){if(on)CHK[x.id]=1;else delete CHK[x.id]}});bahanTag().forEach(function(r){if(r.day===d){if(on)CHB[r.id]=1;else delete CHB[r.id]}});if(!Object.keys(CHK).length)CHK={_:0};render()}
 function chk1(id,on){if(on)CHK[id]=1;else delete CHK[id];if(!Object.keys(CHK).length)CHK={_:0};render()}
-function terpilih(){return baris(SEL).filter(function(x){return CHK[x.id]&&!x.lunas&&x.tarif&&x.day>=DARI&&x.day<=SAMPAI})}
+function terpilih(){return baris(SEL).filter(function(x){return (!PIL||CHK[x.id])&&!x.lunas&&x.tarif&&x.day>=DARI&&x.day<=SAMPAI})}
 function bukaBayar(){var H=hitBayar(),days={};H.S.forEach(function(x){days[x.day]=1});var mx=H.lebih?0:Math.max(0,Math.min(H.ks,H.sub-H.bahan));
-  if(!H.S.length&&!H.BS.length)return toast('Centang setoran atau ambil bahan dulu',1);
+  if(!H.S.length&&!H.BS.length)return toast(PIL?'Pilih setoran yang sudah ada harganya':'Belum ada setoran berharga di periode ini',1);
   var d=$('dlg');d.style.width='';d.innerHTML='<h2 style="font-size:26px">Tandai sudah dibayar · '+esc(mkN(SEL))+'</h2><table style="margin-top:8px"><tr><td>Upah: '+H.S.length+' baris · '+Object.keys(days).length+' tanggal · '+nf(H.pcs)+' pcs</td><td class="num">'+rp(H.sub)+'</td></tr>'
    +(H.BS.length?'<tr><td>Potong ambil bahan <span class="mu">('+H.BS.length+' catatan · '+rp(H.bTot)+')</span></td><td class="num warn">− '+rp(H.bahan)+'</td></tr>':'')
    +(H.lebih?'<tr><td colspan="2" class="warn" style="font-size:13px">Sisa bahan <b>'+rp(H.lebih)+'</b> akan dicatat sebagai kasbon baru dan dipotong di pembayaran berikutnya.</td></tr>':'')
@@ -363,7 +381,7 @@ function bayarHit(){var H=hitBayar(),k=+$('bk').value||0,e=bayarCek(H,k);$('bx')
 async function simpanBayar(b){var H=hitBayar(),k=+$('bk').value||0,e=bayarCek(H,k);if(e)return toast(e,1);
   var r=await run({act:'bayar',mk:SEL,baris:H.S.map(function(x){return{rid:x.id,tarif:x.tarif}}),bhn:H.BS.map(function(x){return x.id}),kasbon:k,tgl:$('bd').value,cara:$('bc').value,catatan:$('bn').value,dari:DARI,sampai:SAMPAI},'Pembayaran tersimpan',b);
   if(!r)return;r.data=r.data||{};D.byr.push(r);if(r.data.ksbAuto)D.ksb.push({id:r.data.ksbAuto,date:r.data.tgl,mk:SEL,jml:r.data.bhnKs,ket:'Sisa ambil bahan (nota '+r.no+')',by:r.by,st:''});
-  CHK={};CHBK='';$('dlg').close();render();muatUlang().then(render).catch(function(){});
+  CHK={};CHBK='';PIL=false;$('dlg').close();render();muatUlang().then(render).catch(function(){});
   var d=$('dlg');d.innerHTML='<h2 style="font-size:26px">Tersimpan · '+esc(r.no)+'</h2><p>'+esc(mkN(SEL))+' dibayar <b class="ac">'+rp(r.data.total)+'</b>.'+(r.data.bhnKs?'<br><span class="warn">Sisa bahan '+rp(r.data.bhnKs)+' dicatat sebagai kasbon.</span>':'')+'</p><div class="row"><span class="sp"></span><button class="btn" onclick="waNota(\''+r.id+'\')">Kirim WA</button><button class="btn pri" onclick="cetakNota(\''+r.id+'\')">Cetak nota</button></div>';d.showModal()}
 /* catat ambil bahan langsung dari Tagihan */
 function ambilBuka(){var A=bSet().L.filter(function(x){return !x.ar}),d=$('dlg');d.style.width='';
