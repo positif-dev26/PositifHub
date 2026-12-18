@@ -23,6 +23,7 @@ window.MENUIKON = {
   kinerja:   'badge',                 /* Kinerja */
   makloon:   'moped_package',         /* Makloon */
   dtf:       'print',                 /* Stok DTF (18 Des 2026) */
+  stok:      'inventory_2',           /* grup Stok: Produk, Bahan Baku, DTF (18 Des 2026) */
   hub:       'qr_code_scanner',       /* Positif Hub (aplikasi lain) */
   design:    'palette'        ,       /* Design (dropdown: Mockup, Layout Jersey, Layout Stiker) */
   stiker:    'palette'                /* Layout Stiker */

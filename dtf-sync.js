@@ -1,5 +1,5 @@
 /* =====================================================================
-   STOK DTF — sambungan ke server Stok DTF (v1.0.1 · 18 Des 2026: URL server terpasang)
+   STOK DTF — sambungan ke server Stok DTF (v1.1 · 18 Des 2026: kirim SKU untuk pencocokan lewat Peta SKU)
    Dipakai oleh: dtf.html (menu Stok DTF) dan order-marketplace.html
    (setiap order marketplace dimuat/diunggah, baris order dikirim ke server DTF
    supaya stok DTF terpotong otomatis — order yang sama hanya dipotong sekali).
@@ -31,7 +31,7 @@
   function sinkronRows(rows, hk) {
     if (!url() || !cred() || !rows || !rows.length) return Promise.resolve(null);
     var kecil = rows.filter(function (r) { return r && r.jenis !== 'custom' && r.jenis !== 'stiker'; })
-      .map(function (r) { return { toko: r.toko, no: r.no, nama: r.nama, var: r.var, qty: r.qty, jenis: r.jenis }; });
+      .map(function (r) { return { toko: r.toko, no: r.no, nama: r.nama, var: r.var, sku: r.sku, qty: r.qty, jenis: r.jenis }; }); /* v1.1: SKU untuk Peta SKU */
     if (!kecil.length) return Promise.resolve(null);
     var sid = (hk || '') + ':' + kecil.length;
     if (jalan[sid]) return jalan[sid];
@@ -42,5 +42,5 @@
     return jalan[sid];
   }
 
-  window.DTF = { versi: '1.0', api: url, kirim: kirim, sinkronRows: sinkronRows, cred: cred };
+  window.DTF = { versi: '1.1', api: url, kirim: kirim, sinkronRows: sinkronRows, cred: cred };
 })();

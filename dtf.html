@@ -9,15 +9,24 @@
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="posbar.js?v=20261218a"></script>
-<script src="dtf-sync.js?v=2"></script>
-<!-- Stok DTF v1.0 (18 Des 2026): stok DTF marketplace — cetak Kedawung → terima Wonodadi → keluar otomatis dari Order Marketplace -->
+<script src="dtf-sync.js?v=3"></script>
+<!-- Stok DTF v1.1 (18 Des 2026): desain dari Peta SKU, topi 1 ukuran, gabung desain, sub menu di samping kiri -->
 <style>
 :root{--bg:#060606;--card:#0f0f0f;--card2:#141414;--text:#f4f4f2;--muted:#8f8f8a;--line:rgba(255,255,255,.1);--acc:#d4ff3f;--acc-t:#0a0a0a;--ok:#4ddf9a;--bad:#ff6b6b;--mid:#ffc247;--box:#101010}
 html[data-theme=light]{--bg:#f3f3f0;--card:#fff;--card2:#f6f6f3;--text:#141414;--muted:#6b6b66;--line:rgba(0,0,0,.12);--acc:#9ccc00;--acc-t:#0a0a0a;--box:#fff}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:radial-gradient(900px 520px at 88% -8%,rgba(212,255,63,.07),transparent 60%),var(--bg);background-attachment:fixed;color:var(--text);font:15px/1.45 Barlow,system-ui,sans-serif;min-height:100vh;padding-bottom:env(safe-area-inset-bottom)}
 h1,h2,h3{font-family:"Barlow Condensed",Impact,sans-serif;letter-spacing:.01em}
-main{padding:16px clamp(10px,2.2vw,28px) 40px;max-width:1400px;margin:0 auto}
+main{flex:1;min-width:0;padding:0 0 40px}
+.lay{display:flex;gap:14px;align-items:flex-start;padding:16px clamp(10px,2vw,28px);max-width:1500px;margin:0 auto}
+/* sub menu samping kiri (standar PositifHub, sama dengan Retur) */
+.rail{position:sticky;top:calc(var(--pbh,0px) + 12px);display:flex;flex-direction:column;gap:8px;padding:8px 6px;border:1px solid rgba(212,255,63,.22);border-radius:20px;background:var(--card);flex:none}
+.rail button{position:relative;display:grid;place-items:center;width:46px;height:46px;border:0;border-radius:14px;background:none;color:var(--muted);cursor:pointer}
+.rail button:hover{color:var(--text);background:rgba(128,128,128,.12)}
+.rail button.on{background:var(--acc);color:var(--acc-t);box-shadow:0 0 24px -6px rgba(212,255,63,.7)}
+.rail .ms{font-size:24px;width:1em;height:1em;overflow:hidden}.rail .lb{display:none}
+.rail .bgn{position:absolute;top:2px;right:2px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--bad);color:#140606;font:700 11px/18px Barlow,sans-serif;text-align:center}
+.rail hr{width:70%;border:0;border-top:1px solid var(--line);margin:2px auto}
 .top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:12px}
 .top h1{margin:0;font-size:28px;margin-right:auto}
 .chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -58,7 +67,8 @@ html[data-theme=light] .alert{color:#7a5400}
 .ds:hover{border-color:rgba(212,255,63,.45)}
 .ds.habis{border-color:rgba(255,107,107,.55);background:rgba(255,107,107,.06)}
 .ds.tipis{border-color:rgba(255,194,71,.5)}
-.ds.arsip{opacity:.5}
+.ds.arsip,.ds.gabung{opacity:.5}
+.u.solo{flex:2}
 .th{width:58px;height:58px;border-radius:10px;object-fit:contain;background:#1c1c1c;flex:none;display:grid;place-items:center;color:var(--muted);font:700 18px "Barlow Condensed",sans-serif;overflow:hidden}
 html[data-theme=light] .th{background:#e9e9e4}
 .th img{width:100%;height:100%;object-fit:contain}
@@ -126,10 +136,19 @@ details summary{cursor:pointer;font-weight:600;color:var(--muted);margin:6px 0}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:420;background:rgba(15,15,15,.94);color:#f4f4f2;border:1px solid rgba(212,255,63,.35);padding:10px 16px;border-radius:12px;font-size:14px;backdrop-filter:blur(8px);max-width:calc(100vw - 32px)}
 .toast.bad{border-color:rgba(255,107,107,.6)}
 @media (max-width:1000px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:760px){
+  .lay{padding:10px 8px calc(84px + env(safe-area-inset-bottom,0px))}
+  .rail{position:fixed;left:0;right:0;top:auto;bottom:0;z-index:15;flex-direction:row;justify-content:space-around;gap:0;padding:0 0 env(safe-area-inset-bottom,0px);border:0;border-top:1px solid var(--line);border-radius:0;background:var(--card)}
+  .rail hr{display:none}
+  .rail button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;flex:1 1 0;width:auto;min-width:52px;height:62px;padding:8px 2px 6px;gap:4px;border-radius:0;font:500 11px/1.1 Barlow,sans-serif}
+  .rail button.on{background:none;color:var(--acc);box-shadow:none}
+  html[data-theme=light] .rail button.on{color:#5a7a00}
+  .rail .lb{display:block;white-space:nowrap}
+  .rail .bgn{top:4px;right:calc(50% - 22px)}
+  .toast{bottom:84px}
+}
 @media (max-width:620px){
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi .v{font-size:28px}
-  #tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;width:100%;order:3}#tabs::-webkit-scrollbar{display:none}
-  #btnSetel{order:2}
   .fbar .inp{width:100%;margin-left:0}
   .grid{grid-template-columns:1fr}
   .it{flex-wrap:wrap}.it .ac{width:100%;justify-content:stretch}.it .ac .btn{flex:1}
@@ -139,26 +158,26 @@ details summary{cursor:pointer;font-weight:600;color:var(--muted);margin:6px 0}
 </head>
 <body>
 <div id="hd"></div>
-<main id="app" hidden>
-  <div class="top">
-    <h1>Stok DTF</h1>
-    <div class="chips" id="tabs">
-      <button class="chip on" data-t="stok">Stok</button>
-      <button class="chip" data-t="cetak">Perlu cetak</button>
-      <button class="chip" data-t="kirim">Kiriman</button>
-      <button class="chip" data-t="order">Order</button>
-      <button class="chip" data-t="riwayat">Riwayat</button>
-    </div>
-    <button class="ibtn" id="btnSetel" title="Pengaturan stok minimum" aria-label="Pengaturan"><span class="ms">tune</span></button>
-  </div>
+<div class="lay" id="app" hidden>
+<nav class="rail" id="tabs" aria-label="Sub menu Stok DTF">
+  <button data-t="stok" title="Stok" aria-label="Stok"><span class="ms">inventory_2</span><span class="lb">Stok</span></button>
+  <button data-t="cetak" title="Perlu cetak" aria-label="Perlu cetak"><span class="ms">print</span><span class="lb">Cetak</span></button>
+  <button data-t="kirim" title="Kiriman" aria-label="Kiriman"><span class="ms">local_shipping</span><span class="lb">Kiriman</span></button>
+  <button data-t="order" title="Order" aria-label="Order"><span class="ms">receipt_long</span><span class="lb">Order</span></button>
+  <button data-t="riwayat" title="Riwayat" aria-label="Riwayat"><span class="ms">history</span><span class="lb">Riwayat</span></button>
+  <hr>
+  <button data-x="setel" id="btnSetel" title="Pengaturan stok minimum" aria-label="Pengaturan"><span class="ms">tune</span><span class="lb">Atur</span></button>
+</nav>
+<main>
+  <div class="top"><h1 id="judul">Stok DTF</h1></div>
   <div class="alert" id="alert" hidden></div>
 
   <!-- STOK -->
   <section id="pg-stok">
     <section class="kpis" id="kpis"></section>
     <section class="card">
-      <h2>Stok di Wonodadi <button class="btn kc pr" id="btnTambah" style="margin-left:auto"><span class="ms">add</span>Desain</button></h2>
-      <div class="sub">S = kaos S–M anak · XL = kaos L anak sampai dewasa. Angka besar = stok siap press, "min" = batas cetak lagi.</div>
+      <h2>Stok di Wonodadi <button class="btn kc" id="btnPeta" style="margin-left:auto" title="Ambil ulang daftar desain dari Peta SKU"><span class="ms">sync</span>Cek ulang Peta SKU</button></h2>
+      <div class="sub">Desain diambil dari Peta SKU (menu Retur). S = kaos S–M anak · XL = kaos L anak sampai dewasa · Topi 1 ukuran. Angka besar = stok siap press, "min" = batas cetak lagi.</div>
       <div class="fbar">
         <div class="chips" id="fStat"></div>
         <input class="inp" id="q" type="search" placeholder="Cari desain" aria-label="Cari desain">
@@ -199,8 +218,8 @@ details summary{cursor:pointer;font-weight:600;color:var(--muted);margin:6px 0}
       <div class="note">Stok juga terpotong otomatis setiap kali file "perlu dikirim" diunggah di Order Marketplace. Order yang sama hanya dipotong sekali.</div>
     </section>
     <section class="card" id="cardBelum">
-      <h2>Produk belum terpasang</h2>
-      <div class="sub">Order dari produk ini belum memotong stok. Pasang sekali ke desain DTF (atau tandai "Bukan DTF"), order yang tertunda langsung diproses.</div>
+      <h2>SKU belum dipetakan</h2>
+      <div class="sub">Order dari SKU ini belum memotong stok. Petakan sekali di <b>Peta SKU</b> (menu Retur) — isi jenis & nama desain — lalu tekan <b>Cek ulang Peta SKU</b>. Order yang tertunda langsung diproses.</div>
       <div class="ls" id="lsBelum"></div>
     </section>
     <section class="card" id="cardUk" hidden>
@@ -213,11 +232,6 @@ details summary{cursor:pointer;font-weight:600;color:var(--muted);margin:6px 0}
       <div class="fbar"><div class="chips" id="fHk"></div></div>
       <div class="tscroll" style="max-height:none"><table id="tbRekapHk"></table></div>
       <details><summary>Rincian per pesanan</summary><div class="ls" id="lsKeluar"></div></details>
-    </section>
-    <section class="card">
-      <h2>Produk terpasang</h2>
-      <div class="fbar"><input class="inp" id="qP" type="search" placeholder="Cari produk" style="margin-left:0;width:100%"></div>
-      <div class="ls" id="lsPasang"></div>
     </section>
   </section>
 
@@ -241,14 +255,17 @@ details summary{cursor:pointer;font-weight:600;color:var(--muted);margin:6px 0}
       <div id="r30"></div>
     </section>
   </section>
-  <div class="ver">Stok DTF v1.0</div>
+  <div class="ver">Stok DTF v1.1</div>
 </main>
+</div>
 
 <div class="ld" id="ld" hidden><div><i></i><span id="ldTxt">Memuat…</span></div></div>
 <input type="file" id="fGambar" accept="image/*" hidden>
 
 <script>
 /* =====================================================================
+   STOK DTF v1.1 (18 Des 2026): desain & pemetaan dari PETA SKU (menu Retur, cocok lewat SKU), topi 1 ukuran,
+   Gabung desain, Abaikan baris order, sub menu di samping kiri (HP: bar bawah). Pasang produk manual dihapus.
    STOK DTF v1.0 (18 Des 2026)
    - Stok per desain × 2 ukuran DTF (S: kaos S–M anak · XL: L anak – dewasa), dihitung di Wonodadi.
    - Alur: Catat cetak (Kedawung) → Dikirim → Terima (Wonodadi, selisih ditandai untuk Owner).
@@ -261,7 +278,9 @@ const PERAN_SINKRON = ['owner', 'admin', 'supervisor'];
 const LS = 'dtf_cache_v1';
 const ALASAN_REJECT = ['Gagal press', 'Rusak / terkelupas', 'Salah cetak', 'Hilang'];
 const ALASAN_KEMBALI = ['Order batal', 'Retur sebelum dipress', 'Salah potong'];
-const JENIS = { cetak: ['Cetak', 'acc'], terima: ['Terima', 'ok'], reject: ['Reject', 'bad'], opname: ['Opname', 'mid'], kembali: ['Kembali', 'ok'], batal: ['Batal cetak', ''] };
+const JENIS = { cetak: ['Cetak', 'acc'], terima: ['Terima', 'ok'], reject: ['Reject', 'bad'], opname: ['Opname', 'mid'], kembali: ['Kembali', 'ok'], batal: ['Batal cetak', ''], gabung: ['Gabung', 'acc'] };
+const JUDUL = { stok: 'Stok DTF', cetak: 'Perlu cetak', kirim: 'Kiriman', order: 'Order', riwayat: 'Riwayat' };
+const RETUR_PETA = 'retur.html#peta';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -273,7 +292,7 @@ const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0
 const BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'], HARI = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 const tglD = k => { const [y, m, d] = String(k).slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d); };
 const tglP = k => { if (!k) return '-'; const d = tglD(k); return d.getDate() + ' ' + BLN[d.getMonth()]; };
-const tglH = k => { if (!k) return '-'; const d = tglD(k); return HARI[d.getDay()] + ', ' + d.getDate() + ' ' + BLN[d.getMonth()]; };
+const tglH = k => { if (!/^\d{4}-\d\d-\d\d/.test(String(k || ''))) return String(k || '-'); const d = tglD(k); return HARI[d.getDay()] + ', ' + d.getDate() + ' ' + BLN[d.getMonth()]; };
 const wkt = s => { s = String(s || ''); if (!s) return '-'; return (s.slice(0, 10) === ymd(new Date()) ? 'Hari ini' : tglP(s)) + ' ' + s.slice(11, 16); };
 const hkGeser = (k, n) => { const d = tglD(k), st = n < 0 ? -1 : 1; for (let i = 0; i < Math.abs(n); i++) { do { d.setDate(d.getDate() + st); } while (d.getDay() === 0); } return ymd(d); };
 const hkLokal = () => { const d = new Date(); if (d.getDay() === 0) d.setDate(d.getDate() + 1); return ymd(d); };
@@ -282,7 +301,7 @@ const geserHari = n => { const d = new Date(); d.setDate(d.getDate() + n); retur
 const hariKerja = (a, b) => { let n = 0; const d = tglD(a), e = tglD(b); while (d <= e) { if (d.getDay() !== 0) n++; d.setDate(d.getDate() + 1); } return Math.max(1, n); };
 const bulat5 = n => n <= 0 ? 0 : Math.max(5, Math.ceil(n / 5) * 5);
 
-let ME = null, S = null, VER = '', TAB = 'stok', fStat = '', Q = '', QP = '', HK = '', fJenis = '', H = {};
+let ME = null, S = null, VER = '', TAB = 'stok', fStat = '', Q = '', HK = '', fJenis = '', H = {};
 
 /* ---------- koneksi ---------- */
 function busy(on, t) { $('ld').hidden = !on; if (t) $('ldTxt').textContent = t; try { POSBAR.setSyncing(!!on); } catch (e) { } }
@@ -333,16 +352,19 @@ function hitungSemua() {
       }
       return { stok, dik, rata, min, auto: !!minA, st, saran };
     };
-    const s = uk(int(d.stok_s), kr[0], ks / hk, d.min_s, d.cetak_s), x = uk(int(d.stok_xl), kr[1], kx / hk, d.min_xl, d.cetak_xl);
+    const topi = d.tipe === 'topi', s = uk(int(d.stok_s), kr[0], ks / hk, d.min_s, d.cetak_s);
+    const x = topi ? { stok: 0, dik: 0, rata: 0, min: 0, auto: false, st: 'nol', saran: 0 } : uk(int(d.stok_xl), kr[1], kx / hk, d.min_xl, d.cetak_xl);
     const rk = { habis: 3, tipis: 2, aman: 1, nol: 0 }, st = rk[s.st] >= rk[x.st] ? s.st : x.st;
     const pcs = s.saran + x.saran;
-    H[d.id] = { s, x, st, kirimN: kr[2], perMeter: y, meter: y && pcs ? pcs / y : 0, arsip: d.aktif === 'arsip' };
+    H[d.id] = { s, x, st, topi, kirimN: kr[2], perMeter: y, meter: y && pcs ? pcs / y : 0, arsip: d.aktif === 'arsip' || d.aktif === 'gabung' };
   });
 }
 const DS = id => (S.desain || []).find(d => String(d.id) === String(id));
 const namaD = id => { const d = DS(id); return d ? d.nama : '(desain terhapus)'; };
 const thumb = (d, cls) => '<span class="th' + (cls ? ' ' + cls : '') + '">' + (d && d.gambar ? '<img src="' + esc(d.gambar) + '" alt="" loading="lazy">' : esc(String(d && d.nama || '?').slice(0, 2).toUpperCase())) + '</span>';
-const aktif = () => (S.desain || []).filter(d => d.aktif !== 'arsip');
+const aktif = () => (S.desain || []).filter(d => d.aktif !== 'arsip' && d.aktif !== 'gabung');
+const LBS = d => d && d.tipe === 'topi' ? 'Topi' : 'S'; /* label ukuran pertama: topi = 1 ukuran */
+const bolehPeta = () => ME && (ME.role === 'owner' || ME.role === 'admin' || (ME.perm || []).includes('retur_kelola'));
 const isAdm = () => ME && (ME.role === 'owner' || ME.role === 'admin');
 const bolehSinkron = () => ME && PERAN_SINKRON.includes(ME.role);
 const keluarHari = t => { let s = 0, x = 0; Object.values(S.harian || {}).forEach(h => { if (h[t]) { s += h[t][0]; x += h[t][1]; } }); return [s, x]; };
@@ -351,13 +373,13 @@ const keluarHari = t => { let s = 0, x = 0; Object.values(S.harian || {}).forEac
 function render() {
   if (!S) return;
   hitungSemua();
-  document.querySelectorAll('#tabs .chip').forEach(c => c.classList.toggle('on', c.dataset.t === TAB));
+  $('judul').textContent = JUDUL[TAB];
   ['stok', 'cetak', 'kirim', 'order', 'riwayat'].forEach(t => $('pg-' + t).hidden = t !== TAB);
   const nCetak = aktif().filter(d => H[d.id].st === 'habis' || H[d.id].st === 'tipis').length;
   const nTunggu = (S.kirim || []).filter(k => k.status === 'dikirim').length;
   const nBelum = (S.belum || []).length, nCek = (S.gerak || []).filter(g => g.cek && !g.dicek).length;
   const badge = { cetak: nCetak, kirim: nTunggu, order: nBelum, riwayat: isAdm() ? nCek : 0 };
-  document.querySelectorAll('#tabs .chip').forEach(c => { const n = badge[c.dataset.t]; c.innerHTML = c.textContent.replace(/\d+$/, '').trim() + (n ? '<span class="n">' + n + '</span>' : ''); });
+  document.querySelectorAll('#tabs [data-t]').forEach(c => { c.classList.toggle('on', c.dataset.t === TAB); const n = badge[c.dataset.t]; let b = c.querySelector('.bgn'); if (n) { if (!b) { b = document.createElement('span'); b.className = 'bgn'; c.appendChild(b); } b.textContent = n; } else if (b) b.remove(); });
   ({ stok: renderStok, cetak: renderCetak, kirim: renderKirim, order: renderOrder, riwayat: renderRiwayat })[TAB]();
 }
 
@@ -371,8 +393,8 @@ function renderStok() {
     kp('Perlu cetak', nH + nT, nH ? nH + ' desain habis' : 'desain menipis', nH + nT ? 'warn' : 'main', "bukaTab('cetak')") +
     kp('Dalam kiriman', nf(dik), 'pcs dari Kedawung', '', "bukaTab('kirim')") +
     kp('Keluar hari ini', nf(ks + kx), 'S ' + nf(ks) + ' · XL ' + nf(kx), '', "bukaTab('order')") +
-    kp('Belum terpasang', nBelum, nBelum ? 'baris order belum memotong stok' : 'semua order terbaca', nBelum ? 'warn' : '', "bukaTab('order')") +
-    (isAdm() ? kp('Perlu dicek', nCek, nCek ? 'selisih / koreksi stok' : 'tidak ada', nCek ? 'warn' : '', "bukaTab('riwayat')") : kp('Desain aktif', L.length, 'desain DTF marketplace', ''));
+    kp('Belum dipetakan', nBelum, nBelum ? 'baris order belum memotong stok' : 'semua order terbaca', nBelum ? 'warn' : '', "bukaTab('order')") +
+    (isAdm() ? kp('Perlu dicek', nCek, nCek ? 'selisih / koreksi stok' : 'tidak ada', nCek ? 'warn' : '', "bukaTab('riwayat')") : kp('Desain aktif', L.length, 'dari Peta SKU', ''));
   const arsip = (S.desain || []).filter(d => d.aktif === 'arsip').length;
   const F = [['', 'Semua', L.length], ['habis', 'Habis', nH], ['tipis', 'Menipis', nT], ['aman', 'Aman', L.filter(d => H[d.id].st === 'aman' || H[d.id].st === 'nol').length]].concat(arsip ? [['arsip', 'Arsip', arsip]] : []);
   $('fStat').innerHTML = F.map(f => '<button class="chip' + (fStat === f[0] ? ' on' : '') + '" data-f="' + f[0] + '">' + f[1] + ' <b>' + f[2] + '</b></button>').join('');
@@ -383,8 +405,8 @@ function renderStok() {
     .sort((a, b) => rk[H[a.id].st] - rk[H[b.id].st] || String(a.nama).localeCompare(String(b.nama), 'id'));
   const u = (lbl, z) => '<span class="u ' + z.st + '"><i>' + lbl + '</i><b>' + nf(z.stok) + '</b><em>min ' + nf(z.min) + (z.auto ? '*' : '') + '</em></span>';
   $('grid').innerHTML = D.length ? D.map(d => { const h = H[d.id], dk = h.s.dik + h.x.dik;
-    return '<button class="ds ' + (h.arsip ? 'arsip' : h.st) + '" onclick="detail(\'' + d.id + '\')">' + thumb(d) + '<span class="bd"><span class="nm">' + esc(d.nama) + '</span><span class="uk">' + u('DTF S', h.s) + u('DTF XL', h.x) + '</span>' + (dk ? '<span class="tr">+' + nf(dk) + ' sedang dikirim</span>' : '') + '</span></button>'; }).join('')
-    : '<div class="empty">' + (L.length ? 'Tidak ada desain yang cocok.' : 'Belum ada desain. Tekan <b>+ Desain</b> untuk mulai, lalu isi stok awal lewat Opname.') + '</div>';
+    return '<button class="ds ' + (h.arsip ? 'arsip' : h.st) + '" onclick="detail(\'' + d.id + '\')">' + thumb(d) + '<span class="bd"><span class="nm">' + esc(d.nama) + '</span><span class="uk">' + (h.topi ? u('DTF Topi', h.s).replace('class="u ', 'class="u solo ') : u('DTF S', h.s) + u('DTF XL', h.x)) + '</span>' + (dk ? '<span class="tr">+' + nf(dk) + ' sedang dikirim</span>' : '') + '</span></button>'; }).join('')
+    : '<div class="empty">' + (L.length ? 'Tidak ada desain yang cocok.' : 'Belum ada desain. Isi nama desain di <b>Peta SKU</b> (menu Retur), lalu tekan <b>Cek ulang Peta SKU</b>. Setelah itu isi stok awal lewat Opname.') + '</div>';
 }
 
 function daftarCetak() {
@@ -397,14 +419,14 @@ function renderCetak() {
   $('cetakSub').innerHTML = L.length ? '<span class="tot">' + L.length + ' desain · ±' + m.toFixed(1).replace('.', ',') + ' m film</span>' + (tanpa ? ' · ' + tanpa + ' desain belum punya data hasil per meter' : '') : '';
   const z = (l, x) => x.st === 'habis' || x.st === 'tipis' ? '<b>' + l + '</b> ' + nf(x.stok) + (x.dik ? '+' + nf(x.dik) : '') + '/' + nf(x.min) + ' → <b style="color:var(--acc)">cetak ' + nf(x.saran) + '</b>' : l + ' aman (' + nf(x.stok) + ')';
   $('lsCetak').innerHTML = L.length ? L.map(d => { const h = H[d.id];
-    return '<div class="it' + (h.st === 'habis' ? ' warn' : '') + '">' + thumb(d) + '<div class="bd"><div class="t1">' + esc(d.nama) + ' ' + (h.st === 'habis' ? '<span class="tag bad">Habis</span>' : '<span class="tag mid">Menipis</span>') + '</div><div class="t2">' + z('S', h.s) + ' · ' + z('XL', h.x) + '</div><div class="t2">' + (h.perMeter ? '±' + h.meter.toFixed(2).replace('.', ',') + ' m · ' + h.perMeter.toFixed(0) + ' pcs/m' : 'Hasil per meter belum ada (cetakan pertama)') + '</div></div><div class="ac"><button class="btn kc pr" onclick="formCetak(\'' + d.id + '\')">Catat cetak</button></div></div>'; }).join('')
+    return '<div class="it' + (h.st === 'habis' ? ' warn' : '') + '">' + thumb(d) + '<div class="bd"><div class="t1">' + esc(d.nama) + ' ' + (h.st === 'habis' ? '<span class="tag bad">Habis</span>' : '<span class="tag mid">Menipis</span>') + '</div><div class="t2">' + (h.topi ? z('Topi', h.s) : z('S', h.s) + ' · ' + z('XL', h.x)) + '</div><div class="t2">' + (h.perMeter ? '±' + h.meter.toFixed(2).replace('.', ',') + ' m · ' + h.perMeter.toFixed(0) + ' pcs/m' : 'Hasil per meter belum ada (cetakan pertama)') + '</div></div><div class="ac"><button class="btn kc pr" onclick="formCetak(\'' + d.id + '\')">Catat cetak</button></div></div>'; }).join('')
     : '<div class="empty">Tidak ada desain yang perlu dicetak. 👍</div>';
   const s = S.setel || {};
   $('cetakNote').innerHTML = 'Minimum otomatis (*) = rata-rata keluar per hari × (' + s.lead + ' hari tunggu + ' + s.cadangan + ' hari cadangan). Saran cetak = cukup untuk ±' + s.hariCetak + ' hari. ' + (S.mulai && hariKerja(S.mulai, ymd(new Date())) >= 12 ? '' : 'Data pemakaian belum 2 minggu, jadi minimum memakai angka manual tiap desain.');
 }
 function salinDaftar() {
   const L = daftarCetak(); if (!L.length) { toast('Tidak ada yang perlu dicetak'); return; }
-  const t = 'CETAK DTF · ' + tglH(ymd(new Date())) + '\n' + L.map((d, i) => { const h = H[d.id]; return (i + 1) + '. ' + d.nama + ' — ' + [h.s.saran ? 'S ' + h.s.saran : '', h.x.saran ? 'XL ' + h.x.saran : ''].filter(Boolean).join(', ') + (h.meter ? ' (±' + h.meter.toFixed(1).replace('.', ',') + ' m)' : ''); }).join('\n');
+  const t = 'CETAK DTF · ' + tglH(ymd(new Date())) + '\n' + L.map((d, i) => { const h = H[d.id]; return (i + 1) + '. ' + d.nama + ' — ' + [h.s.saran ? LBS(d) + ' ' + h.s.saran : '', h.x.saran ? 'XL ' + h.x.saran : ''].filter(Boolean).join(', ') + (h.meter ? ' (±' + h.meter.toFixed(1).replace('.', ',') + ' m)' : ''); }).join('\n');
   (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Daftar disalin'), () => { prompt('Salin daftar:', t); });
 }
 
@@ -422,15 +444,15 @@ function renderOrder() {
   const st = String(S.sinkronTerakhir || '').split('|');
   $('sinkSub').innerHTML = st[0] ? 'Terakhir diambil <b>' + wkt(st[0]) + '</b> oleh ' + esc(st[1] || '-') : 'Belum pernah mengambil order.';
   $('btnAmbil').hidden = !bolehSinkron();
-  /* belum terpasang: dikelompokkan per produk */
+  /* v1.1: belum dipetakan — dikelompokkan per SKU */
   const B = (S.belum || []).filter(o => o.ket !== 'Ukuran tidak dikenali'), G = new Map();
-  B.forEach(o => { const k = norm(o.nama); let g = G.get(k); if (!g) { g = { nama: o.nama, toko: new Set(), n: 0, pcs: 0, vars: new Set(), ket: o.ket }; G.set(k, g); } g.toko.add(o.toko); g.n++; g.pcs += int(o.qty); g.vars.add(o.var); });
+  B.forEach(o => { const k = String(o.sku || '').toUpperCase() || '(tanpa SKU) ' + norm(o.nama); let g = G.get(k); if (!g) { g = { sku: String(o.sku || '').toUpperCase(), nama: o.nama, toko: new Set(), n: 0, pcs: 0, vars: new Set(), ket: o.ket, kunci: [] }; G.set(k, g); } g.toko.add(o.toko); g.n++; g.pcs += int(o.qty); g.vars.add(o.var); g.kunci.push(o.kunci); });
   const GL = [...G.values()].sort((a, b) => b.pcs - a.pcs);
-  $('lsBelum').innerHTML = GL.length ? GL.map(g => '<div class="it"><div class="bd"><div class="t1">' + esc(g.nama) + '</div><div class="t2"><b>' + nf(g.pcs) + ' pcs</b> · ' + g.n + ' baris · ' + esc([...g.toko].join(', ')) + (g.ket && g.ket !== 'Produk belum dipasang' ? ' · <span class="tag mid">' + esc(g.ket) + '</span>' : '') + '</div><div class="t2">' + esc([...g.vars].slice(0, 6).join(' · ')) + (g.vars.size > 6 ? ' …' : '') + '</div></div><div class="ac"><button class="btn kc pr" onclick="formPasang(\'' + encodeURIComponent(g.nama) + '\')">Pasang</button></div></div>').join('')
-    : '<div class="empty">Semua produk sudah terpasang.</div>';
-  const U = (S.belum || []).filter(o => o.ket === 'Ukuran tidak dikenali');
-  $('cardUk').hidden = !U.length;
-  $('lsUk').innerHTML = U.map(o => '<div class="it"><div class="bd"><div class="t1">' + esc(namaD(o.desain_id)) + ' · ' + nf(o.qty) + ' pcs</div><div class="t2">' + esc(o.toko) + ' · ' + esc(o.no) + ' · <b>' + esc(o.var || '(tanpa variasi)') + '</b></div></div><div class="ac"><button class="btn kc" onclick="setUk(\'' + encodeURIComponent(o.kunci) + '\',\'S\')">DTF S</button><button class="btn kc" onclick="setUk(\'' + encodeURIComponent(o.kunci) + '\',\'XL\')">DTF XL</button></div></div>').join('');
+  $('lsBelum').innerHTML = GL.length ? GL.map((g, i) => '<div class="it"><div class="bd"><div class="t1">' + (g.sku ? esc(g.sku) + ' · ' : '') + esc(g.nama) + '</div><div class="t2"><b>' + nf(g.pcs) + ' pcs</b> · ' + g.n + ' baris · ' + esc([...g.toko].join(', ')) + (g.ket && g.ket !== 'SKU belum dipetakan' ? ' · <span class="tag mid">' + esc(g.ket) + '</span>' : '') + '</div><div class="t2">' + esc([...g.vars].slice(0, 6).join(' · ')) + (g.vars.size > 6 ? ' …' : '') + '</div></div><div class="ac">' +
+    '<button class="btn kc" onclick="abaikan(' + i + ')" title="Bukan DTF / order lama">Abaikan</button>' +
+    (g.sku && g.ket === 'SKU belum dipetakan' ? (bolehPeta() ? '<a class="btn kc pr" href="' + RETUR_PETA + '" target="_blank" rel="noopener">Peta SKU</a>' : '<span class="tag">Minta Supervisor/Admin memetakan</span>') : '') + '</div></div>').join('')
+    : '<div class="empty">Semua order sudah terbaca.</div>';
+  window._GL = GL;
   /* keluar per hari kirim */
   const K = S.baru || [], hks = [...new Set(K.map(o => o.hk || String(o.tgl).slice(0, 10)))].sort().reverse();
   if (!hks.includes(HK)) HK = hks[0] || '';
@@ -438,15 +460,9 @@ function renderOrder() {
   const L = K.filter(o => (o.hk || String(o.tgl).slice(0, 10)) === HK), R = {};
   L.forEach(o => { if (o.status !== 'potong') return; const r = R[o.desain_id] || (R[o.desain_id] = [0, 0]); r[o.ukuran === 'S' ? 0 : 1] += int(o.qty); });
   const RL = Object.entries(R).sort((a, b) => (b[1][0] + b[1][1]) - (a[1][0] + a[1][1])), ts = RL.reduce((a, r) => a + r[1][0], 0), tx = RL.reduce((a, r) => a + r[1][1], 0);
-  $('tbRekapHk').innerHTML = RL.length ? '<tr><th>Desain</th><th class="n">S</th><th class="n">XL</th><th class="n">Total</th></tr>' + RL.map(([id, r]) => '<tr><td>' + esc(namaD(id)) + '</td><td class="n">' + nf(r[0]) + '</td><td class="n">' + nf(r[1]) + '</td><td class="n"><b>' + nf(r[0] + r[1]) + '</b></td></tr>').join('') + '<tr class="tot"><td>Total</td><td class="n">' + nf(ts) + '</td><td class="n">' + nf(tx) + '</td><td class="n">' + nf(ts + tx) + '</td></tr>' : '';
+  $('tbRekapHk').innerHTML = RL.length ? '<tr><th>Desain</th><th class="n">S / Topi</th><th class="n">XL</th><th class="n">Total</th></tr>' + RL.map(([id, r]) => '<tr><td>' + esc(namaD(id)) + '</td><td class="n">' + nf(r[0]) + '</td><td class="n">' + nf(r[1]) + '</td><td class="n"><b>' + nf(r[0] + r[1]) + '</b></td></tr>').join('') + '<tr class="tot"><td>Total</td><td class="n">' + nf(ts) + '</td><td class="n">' + nf(tx) + '</td><td class="n">' + nf(ts + tx) + '</td></tr>' : '';
   $('lsKeluar').innerHTML = L.length ? L.map(o => '<div class="it"><div class="bd"><div class="t1">' + esc(namaD(o.desain_id)) + ' · DTF ' + esc(o.ukuran) + ' × ' + nf(o.qty) + (o.status === 'kembali' ? ' <span class="tag ok">Dikembalikan</span>' : '') + '</div><div class="t2">' + esc(o.toko) + ' · ' + esc(o.no) + ' · ' + esc(o.var) + (o.status === 'kembali' && o.ket ? ' · ' + esc(o.ket) : '') + '</div></div>' + (o.status === 'potong' ? '<div class="ac"><button class="btn kc" onclick="formKembali(\'' + encodeURIComponent(o.kunci) + '\')">Kembalikan</button></div>' : '') + '</div>').join('') : '';
-  /* produk terpasang */
-  const P = new Map(); (S.produk || []).forEach(p => { let g = P.get(p.nama_key); if (!g) { g = { nama: p.nama, L: [] }; P.set(p.nama_key, g); } g.L.push(p); });
-  const q = norm(QP), PL = [...P.values()].filter(g => !q || norm(g.nama).includes(q) || g.L.some(p => norm(namaD(p.desain_id)).includes(q))).sort((a, b) => String(a.nama).localeCompare(String(b.nama), 'id'));
-  const ket = p => p.desain_id === '-' ? '<span class="tag">Bukan DTF</span>' : '<b>' + esc(namaD(p.desain_id)) + '</b>';
-  $('lsPasang').innerHTML = PL.length ? PL.slice(0, 200).map(g => '<div class="it"><div class="bd"><div class="t1">' + esc(g.nama) + '</div><div class="t2">' + g.L.map(p => (p.var_kata ? esc(p.var_kata) + ' → ' : '') + ket(p)).join(' · ') + '</div></div><div class="ac"><button class="btn kc" onclick="formPasang(\'' + encodeURIComponent(g.nama) + '\')">Ubah</button></div></div>').join('') : '<div class="empty">Belum ada produk terpasang.</div>';
 }
-
 function renderRiwayat() {
   const C = (S.gerak || []).filter(g => g.cek && !g.dicek);
   $('cardCek').hidden = !isAdm() || !C.length;
@@ -455,7 +471,7 @@ function renderRiwayat() {
   const film = {}; (S.kirim || []).forEach(k => { if (k.status === 'batal') return; const t = String(k.tgl).slice(0, 10); film[t] = (film[t] || 0) + num(k.meter); });
   const rows = []; for (let i = 0; i < 14; i++) { const t = geserHari(-i); if (tglD(t).getDay() === 0) continue; const [s, x] = keluarHari(t); rows.push([t, s, x, film[t] || 0]); }
   const sum = k => rows.reduce((a, r) => a + r[k], 0);
-  $('tbHari').innerHTML = '<tr><th>Tanggal</th><th class="n">Keluar S</th><th class="n">Keluar XL</th><th class="n">Total</th><th class="n">Film dicetak (m)</th></tr>' + rows.map(r => '<tr><td>' + tglH(r[0]) + '</td><td class="n">' + nf(r[1]) + '</td><td class="n">' + nf(r[2]) + '</td><td class="n"><b>' + nf(r[1] + r[2]) + '</b></td><td class="n">' + (r[3] ? r[3].toFixed(2).replace('.', ',') : '-') + '</td></tr>').join('') +
+  $('tbHari').innerHTML = '<tr><th>Tanggal</th><th class="n">Keluar S / Topi</th><th class="n">Keluar XL</th><th class="n">Total</th><th class="n">Film dicetak (m)</th></tr>' + rows.map(r => '<tr><td>' + tglH(r[0]) + '</td><td class="n">' + nf(r[1]) + '</td><td class="n">' + nf(r[2]) + '</td><td class="n"><b>' + nf(r[1] + r[2]) + '</b></td><td class="n">' + (r[3] ? r[3].toFixed(2).replace('.', ',') : '-') + '</td></tr>').join('') +
     '<tr class="tot"><td>Total</td><td class="n">' + nf(sum(1)) + '</td><td class="n">' + nf(sum(2)) + '</td><td class="n">' + nf(sum(1) + sum(2)) + '</td><td class="n">' + sum(3).toFixed(2).replace('.', ',') + '</td></tr>';
   const J = [['', 'Semua']].concat(Object.entries(JENIS).map(([k, v]) => [k, v[0]]));
   $('fJenis').innerHTML = J.map(j => '<button class="chip' + (fJenis === j[0] ? ' on' : '') + '" data-j="' + j[0] + '">' + j[1] + '</button>').join('');
@@ -489,14 +505,15 @@ function detail(id) {
   G.sort((a, b) => String(b[0]).localeCompare(String(a[0])));
   const sg = n => n > 0 ? '+' + n : n < 0 ? '−' + -n : '';
   pop('<div class="hdD">' + thumb(d) + '<div><h3>' + esc(d.nama) + '</h3><div class="ket" style="margin:0">' + (h.arsip ? '<span class="tag">Diarsipkan</span> ' : '') + (h.perMeter ? 'Hasil ±' + h.perMeter.toFixed(0) + ' pcs per meter film' : 'Hasil per meter belum ada') + (d.catatan ? ' · ' + esc(d.catatan) : '') + '</div></div></div>' +
-    '<div class="st2">' + z('S', h.s) + z('XL', h.x) + '</div>' +
+    '<div class="st2">' + (h.topi ? z('Topi', h.s).replace('class="u ', 'class="u solo ') : z('S', h.s) + z('XL', h.x)) + '</div>' +
+    '<div class="note" style="margin:-2px 0 8px">SKU di Peta SKU: ' + ((d.skus || []).length ? (d.skus || []).map(esc).join(', ') : '<span class="tag mid">tidak ada — desain di luar Peta SKU</span>') + '</div>' +
     '<div class="ops">' +
       '<button class="btn" onclick="formCetak(\'' + id + '\')"><span class="ms">print</span>Catat cetak</button>' +
       '<button class="btn" onclick="formOpname(\'' + id + '\')"><span class="ms">fact_check</span>Opname</button>' +
       '<button class="btn" onclick="formReject(\'' + id + '\')"><span class="ms">block</span>Reject</button>' +
-      '<button class="btn" onclick="formDesain(\'' + id + '\')"><span class="ms">edit</span>Ubah</button>' +
+      '<button class="btn" onclick="formDesain(\'' + id + '\')"><span class="ms">edit</span>Atur</button>' +
       '<button class="btn" onclick="arsip(\'' + id + '\',' + (h.arsip ? 1 : 0) + ')"><span class="ms">' + (h.arsip ? 'unarchive' : 'archive') + '</span>' + (h.arsip ? 'Aktifkan' : 'Arsipkan') + '</button>' +
-      '<button class="btn" onclick="tutupPop();QP=\'' + esc(d.nama).replace(/'/g, '') + '\';$(\'qP\').value=QP;bukaTab(\'order\')"><span class="ms">link</span>Produk</button>' +
+      '<button class="btn" onclick="formGabung(\'' + id + '\')"' + (h.arsip ? ' disabled' : '') + '><span class="ms">merge</span>Gabung</button>' +
     '</div>' +
     '<details' + (G.length ? ' open' : '') + '><summary>Riwayat terakhir</summary>' + (G.length ? '<div class="tscroll" style="max-height:260px"><table><tr><th>Waktu</th><th>Jenis</th><th class="n">S</th><th class="n">XL</th><th>Ket</th></tr>' + G.slice(0, 30).map(g => '<tr><td style="white-space:nowrap">' + wkt(g[0]) + '</td><td>' + esc(g[1]) + '</td><td class="n">' + sg(g[2]) + '</td><td class="n">' + sg(g[3]) + '</td><td>' + esc(g[4]) + '</td></tr>').join('') + '</table></div>' : '<div class="note">Belum ada.</div>') + '</details>', true);
 }
@@ -504,15 +521,15 @@ function detail(id) {
 /* tambah / ubah desain */
 let GBR = null;
 function formDesain(id) {
-  const d = id ? DS(id) : {}; GBR = d.gambar || '';
-  pop('<h3>' + (id ? 'Ubah desain' : 'Desain DTF baru') + '</h3><p class="ket">Satu desain dipakai untuk semua warna & ukuran kaos. Stok awal diisi lewat Opname setelah disimpan.</p>' +
+  const d = DS(id); if (!d) return; GBR = d.gambar || '';
+  const topi = d.tipe === 'topi';
+  pop('<h3>Atur desain</h3><p class="ket"><b>' + esc(d.nama) + '</b>' + (topi ? ' · topi (1 ukuran DTF)' : '') + '. Nama desain diubah di Peta SKU (menu Retur).</p>' +
     '<div class="gb">' + '<span class="th" id="gbPrev">' + (GBR ? '<img src="' + esc(GBR) + '">' : '<span class="ms">image</span>') + '</span><div><button class="btn kc" onclick="$(\'fGambar\').click()"><span class="ms">add_photo_alternate</span>Pilih gambar</button>' + (GBR ? ' <button class="btn kc" onclick="GBR=\'\';$(\'gbPrev\').innerHTML=\'<span class=ms>image</span>\'">Hapus</button>' : '') + '<div class="note">Gambar kecil saja untuk mengenali desain.</div></div></div>' +
-    '<label class="fl full" style="margin-top:10px">Nama desain<input class="inp" id="dNama" value="' + esc(d.nama || '') + '" maxlength="80"></label>' +
-    '<div class="fg"><label class="fl">Minimum DTF S<input class="inp" id="dMinS" type="number" inputmode="numeric" min="0" value="' + (d.min_s || '') + '"></label><label class="fl">Minimum DTF XL<input class="inp" id="dMinX" type="number" inputmode="numeric" min="0" value="' + (d.min_xl || '') + '"></label>' +
-    '<label class="fl">Cetak standar S <small>(opsional)</small><input class="inp" id="dStdS" type="number" inputmode="numeric" min="0" value="' + (d.cetak_s || '') + '"></label><label class="fl">Cetak standar XL <small>(opsional)</small><input class="inp" id="dStdX" type="number" inputmode="numeric" min="0" value="' + (d.cetak_xl || '') + '"></label></div>' +
+    '<div class="fg" style="margin-top:12px"><label class="fl">Minimum DTF ' + LBS(d) + '<input class="inp" id="dMinS" type="number" inputmode="numeric" min="0" value="' + (int(d.min_s) || '') + '"></label>' + (topi ? '<span></span>' : '<label class="fl">Minimum DTF XL<input class="inp" id="dMinX" type="number" inputmode="numeric" min="0" value="' + (int(d.min_xl) || '') + '"></label>') +
+    '<label class="fl">Cetak standar ' + LBS(d) + ' <small>(opsional)</small><input class="inp" id="dStdS" type="number" inputmode="numeric" min="0" value="' + (int(d.cetak_s) || '') + '"></label>' + (topi ? '' : '<label class="fl">Cetak standar XL <small>(opsional)</small><input class="inp" id="dStdX" type="number" inputmode="numeric" min="0" value="' + (int(d.cetak_xl) || '') + '"></label>') + '</div>' +
     '<div class="note" style="margin-top:-4px">Minimum manual dipakai sampai ada data pemakaian 2 minggu, setelah itu dihitung otomatis.</div>' +
     '<label class="fl full" style="margin-top:10px">Catatan<input class="inp" id="dCat" value="' + esc(d.catatan || '') + '" maxlength="120"></label>' +
-    '<div class="acts"><button class="btn pr" onclick="simpanDesain(\'' + (id || '') + '\')">Simpan</button></div>');
+    '<div class="acts"><button class="btn pr" onclick="simpanDesain(\'' + id + '\')">Simpan</button></div>');
 }
 $('fGambar').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -526,9 +543,8 @@ $('fGambar').addEventListener('change', async e => {
   } catch (err) { toast('Gambar tidak bisa dibaca', 1); }
 });
 async function simpanDesain(id) {
-  const nama = String(v('dNama') || '').trim(); if (!nama) { toast('Isi nama desain', 1); return; }
-  const data = { id, nama, gambar: GBR, min_s: v('dMinS'), min_xl: v('dMinX'), cetak_s: v('dStdS'), cetak_xl: v('dStdX'), catatan: v('dCat') };
-  try { const j = await aksi('simpanDesain', data, 'Menyimpan desain…', 'Desain tersimpan'); tutupPop(); if (!id && j.id) setTimeout(() => formOpname(j.id, true), 200); } catch (e) { }
+  const data = { id, gambar: GBR, min_s: v('dMinS'), min_xl: v('dMinX') || 0, cetak_s: v('dStdS'), cetak_xl: v('dStdX') || 0, catatan: v('dCat') };
+  try { await aksi('simpanDesain', data, 'Menyimpan desain…', 'Desain tersimpan'); tutupPop(); } catch (e) { }
 }
 async function arsip(id, buka) { try { await aksi('arsipDesain', { id, buka: !!buka }, buka ? 'Mengaktifkan…' : 'Mengarsipkan…', buka ? 'Desain aktif lagi' : 'Desain diarsipkan'); tutupPop(); } catch (e) { } }
 
@@ -537,14 +553,14 @@ function formCetak(id) {
   const L = aktif().slice().sort((a, b) => String(a.nama).localeCompare(String(b.nama), 'id')), h = H[id] || { s: {}, x: {} };
   pop('<h3>Catat hasil cetak</h3><p class="ket">Setelah disimpan, statusnya <b>Dikirim</b> ke Wonodadi dan menunggu diterima.</p>' +
     '<label class="fl full">Desain<select class="inp" id="cDs" onchange="formCetak(this.value)">' + L.map(d => '<option value="' + d.id + '"' + (d.id === id ? ' selected' : '') + '>' + esc(d.nama) + '</option>').join('') + '</select></label>' +
-    '<div class="fg"><label class="fl">Hasil DTF S (pcs)<input class="inp" id="cS" type="number" inputmode="numeric" min="0" value="' + (h.s.saran || '') + '"></label><label class="fl">Hasil DTF XL (pcs)<input class="inp" id="cX" type="number" inputmode="numeric" min="0" value="' + (h.x.saran || '') + '"></label>' +
+    '<div class="fg"><label class="fl">Hasil DTF ' + LBS(DS(id)) + ' (pcs)<input class="inp" id="cS" type="number" inputmode="numeric" min="0" value="' + (h.s.saran || '') + '"></label>' + (h.topi ? '<span></span>' : '<label class="fl">Hasil DTF XL (pcs)<input class="inp" id="cX" type="number" inputmode="numeric" min="0" value="' + (h.x.saran || '') + '"></label>') +
     '<label class="fl">Panjang file (meter)<input class="inp" id="cM" type="number" inputmode="decimal" step="0.01" min="0" placeholder="mis. 1,25"></label><label class="fl">Keterangan<input class="inp" id="cK" maxlength="100"></label></div>' +
     (h.perMeter ? '<div class="note">Biasanya ±' + h.perMeter.toFixed(0) + ' pcs per meter untuk desain ini.</div>' : '<div class="note">Isi panjang file supaya hasil per meter bisa dihitung untuk perkiraan berikutnya. Lebar film maks. 57,5 cm.</div>') +
     '<div class="acts"><button class="btn pr" onclick="simpanCetak()">Simpan & kirim</button></div>');
   if (!L.length) { tutupPop(); toast('Tambah desain dulu', 1); }
 }
 async function simpanCetak() {
-  const s = int(v('cS')), xl = int(v('cX')); if (!s && !xl) { toast('Isi jumlah hasil cetak', 1); return; }
+  const s = int(v('cS')), xl = int(v('cX') || 0); if (!s && !xl) { toast('Isi jumlah hasil cetak', 1); return; }
   try { await aksi('catatCetak', { desain_id: v('cDs'), s, xl, meter: num(v('cM')), ket: v('cK') }, 'Menyimpan hasil cetak…', 'Tercatat · menunggu diterima di Wonodadi'); tutupPop(); } catch (e) { }
 }
 async function batalKirim(id) {
@@ -554,10 +570,10 @@ async function batalKirim(id) {
 
 /* terima (Wonodadi) */
 function formTerima(id) {
-  const k = (S.kirim || []).find(x => x.id === id), d = DS(k.desain_id);
+  const k = (S.kirim || []).find(x => x.id === id), d = DS(k.desain_id), topi = d && d.tipe === 'topi';
   pop('<div class="hdD">' + thumb(d) + '<div><h3>Terima DTF</h3><div class="ket" style="margin:0">' + esc(d ? d.nama : '') + ' · dicetak ' + wkt(k.tgl) + ' oleh ' + esc(k.oleh) + '</div></div></div>' +
     '<p class="ket">Hitung DTF yang datang. Kalau jumlahnya beda dari catatan cetak, isi jumlah sebenarnya — selisihnya otomatis ditandai untuk Owner.</p>' +
-    '<div class="fg"><label class="fl">DTF S diterima <small>(dikirim ' + nf(k.s) + ')</small><input class="inp" id="tS" type="number" inputmode="numeric" min="0" value="' + int(k.s) + '" oninput="cekBeda(' + int(k.s) + ',' + int(k.xl) + ')"></label><label class="fl">DTF XL diterima <small>(dikirim ' + nf(k.xl) + ')</small><input class="inp" id="tX" type="number" inputmode="numeric" min="0" value="' + int(k.xl) + '" oninput="cekBeda(' + int(k.s) + ',' + int(k.xl) + ')"></label></div>' +
+    '<div class="fg"><label class="fl">DTF ' + LBS(d) + ' diterima <small>(dikirim ' + nf(k.s) + ')</small><input class="inp" id="tS" type="number" inputmode="numeric" min="0" value="' + int(k.s) + '" oninput="cekBeda(' + int(k.s) + ',' + int(k.xl) + ')"></label>' + (topi ? '<input type="hidden" id="tX" value="0">' : '<label class="fl">DTF XL diterima <small>(dikirim ' + nf(k.xl) + ')</small><input class="inp" id="tX" type="number" inputmode="numeric" min="0" value="' + int(k.xl) + '" oninput="cekBeda(' + int(k.s) + ',' + int(k.xl) + ')"></label>') + '</div>' +
     '<div class="warnbox" id="tBeda" hidden></div>' +
     '<label class="fl full" style="margin-top:10px">Keterangan<input class="inp" id="tK" maxlength="100"></label>' +
     '<div class="acts"><button class="btn pr" onclick="simpanTerima(\'' + id + '\')">Terima</button></div>');
@@ -570,51 +586,52 @@ async function simpanTerima(id) {
 /* reject & opname */
 function formReject(id) {
   const d = DS(id), h = H[id];
-  pop('<h3>DTF reject</h3><p class="ket">' + esc(d.nama) + ' · stok S ' + nf(h.s.stok) + ' · XL ' + nf(h.x.stok) + '</p>' +
-    '<div class="fg"><label class="fl">DTF S<input class="inp" id="rS" type="number" inputmode="numeric" min="0"></label><label class="fl">DTF XL<input class="inp" id="rX" type="number" inputmode="numeric" min="0"></label></div>' +
+  pop('<h3>DTF reject</h3><p class="ket">' + esc(d.nama) + ' · stok ' + LBS(d) + ' ' + nf(h.s.stok) + (h.topi ? '' : ' · XL ' + nf(h.x.stok)) + '</p>' +
+    '<div class="fg"><label class="fl">DTF ' + LBS(d) + '<input class="inp" id="rS" type="number" inputmode="numeric" min="0"></label>' + (h.topi ? '<span></span>' : '<label class="fl">DTF XL<input class="inp" id="rX" type="number" inputmode="numeric" min="0"></label>') + '</div>' +
     '<div class="fl full">Alasan<div class="chips" id="rA">' + ALASAN_REJECT.map(a => '<button class="chip" type="button" onclick="pilihChip(this)">' + a + '</button>').join('') + '</div><input class="inp" id="rL" placeholder="Atau tulis alasan lain" maxlength="80"></div>' +
     '<div class="acts"><button class="btn merah" onclick="simpanReject(\'' + id + '\')">Catat reject</button></div>');
 }
 function pilihChip(b) { b.parentNode.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b)); }
 const chipOn = id => { const c = document.querySelector('#' + id + ' .chip.on'); return c ? c.textContent : ''; };
 async function simpanReject(id) {
-  const s = int(v('rS')), xl = int(v('rX')), alasan = String(v('rL') || '').trim() || chipOn('rA');
+  const s = int(v('rS')), xl = int(v('rX') || 0), alasan = String(v('rL') || '').trim() || chipOn('rA');
   if (!s && !xl) { toast('Isi jumlah reject', 1); return; } if (!alasan) { toast('Pilih alasan', 1); return; }
   try { await aksi('reject', { desain_id: id, s, xl, alasan }, 'Mencatat reject…', 'Reject tercatat'); tutupPop(); } catch (e) { }
 }
 function formOpname(id, awal) {
-  const d = DS(id), h = H[id] || { s: { stok: 0 }, x: { stok: 0 } };
+  const d = DS(id), h = H[id] || { s: { stok: 0 }, x: { stok: 0 } }, topi = d && d.tipe === 'topi';
   pop('<h3>' + (awal ? 'Isi stok awal' : 'Opname stok') + '</h3><p class="ket">' + esc(d ? d.nama : '') + ' · hitung DTF yang ada di Wonodadi sekarang (yang belum dipress).' + (awal ? '' : ' Perbedaan dari stok aplikasi ditandai untuk Owner.') + '</p>' +
-    '<div class="fg"><label class="fl">DTF S <small>(aplikasi: ' + nf(h.s.stok) + ')</small><input class="inp" id="oS" type="number" inputmode="numeric" min="0" value="' + Math.max(0, h.s.stok) + '"></label><label class="fl">DTF XL <small>(aplikasi: ' + nf(h.x.stok) + ')</small><input class="inp" id="oX" type="number" inputmode="numeric" min="0" value="' + Math.max(0, h.x.stok) + '"></label></div>' +
+    '<div class="fg"><label class="fl">DTF ' + LBS(d) + ' <small>(aplikasi: ' + nf(h.s.stok) + ')</small><input class="inp" id="oS" type="number" inputmode="numeric" min="0" value="' + Math.max(0, h.s.stok) + '"></label>' + (topi ? '<input type="hidden" id="oX" value="0">' : '<label class="fl">DTF XL <small>(aplikasi: ' + nf(h.x.stok) + ')</small><input class="inp" id="oX" type="number" inputmode="numeric" min="0" value="' + Math.max(0, h.x.stok) + '"></label>') + '</div>' +
     '<label class="fl full">Keterangan<input class="inp" id="oK" maxlength="100"></label>' +
     '<div class="acts">' + (awal ? '<button class="btn" onclick="tutupPop()">Nanti</button>' : '') + '<button class="btn pr" onclick="simpanOpname(\'' + id + '\')">Simpan</button></div>');
 }
 async function simpanOpname(id) { try { await aksi('opname', { desain_id: id, s: int(v('oS')), xl: int(v('oX')), ket: v('oK') }, 'Menyimpan opname…', 'Stok diperbarui'); tutupPop(); } catch (e) { } }
 
-/* pasang produk marketplace → desain */
-const RE_UK = /(^|[^a-z0-9])(xxxxl|xxxl|xxl|xl|xs|s|m|l|[2-6]xl)(?=$|[^a-z0-9])/g;
-const motif = s => norm(String(s || '').toLowerCase().replace(/kids?|anak|dewasa|adult/g, ' ').replace(RE_UK, ' ').replace(/[,;:\-\/|·()\[\]]+/g, ' '));
-function formPasang(enc) {
-  const nama = decodeURIComponent(enc), nk = norm(nama);
-  const vars = new Set(); (S.belum || []).concat(S.baru || []).forEach(o => { if (norm(o.nama) === nk) vars.add(motif(o.var)); });
-  const ada = (S.produk || []).filter(p => p.nama_key === nk); ada.forEach(p => { if (p.var_kata) vars.add(p.var_kata); });
-  const mot = [...vars].filter(Boolean).sort();
-  const perVar = ada.some(p => p.var_kata), umum = (ada.find(p => !p.var_kata) || {}).desain_id || '';
-  const opsi = sel => '<option value="">— pilih —</option><option value="-"' + (sel === '-' ? ' selected' : '') + '>Bukan DTF (abaikan)</option>' + aktif().slice().sort((a, b) => String(a.nama).localeCompare(String(b.nama), 'id')).map(d => '<option value="' + d.id + '"' + (sel === d.id ? ' selected' : '') + '>' + esc(d.nama) + '</option>').join('');
-  pop('<h3>Pasang produk ke desain</h3><p class="ket">' + esc(nama) + '</p>' +
-    '<div class="chips" id="pMode" style="margin-bottom:12px"><button class="chip' + (perVar ? '' : ' on') + '" onclick="pilihChip(this);$(\'pUmum\').hidden=false;$(\'pVar\').hidden=true">Satu desain</button>' + (mot.length > 1 ? '<button class="chip' + (perVar ? ' on' : '') + '" onclick="pilihChip(this);$(\'pUmum\').hidden=true;$(\'pVar\').hidden=false">Beda desain per variasi</button>' : '') + '</div>' +
-    '<div id="pUmum"' + (perVar ? ' hidden' : '') + '><label class="fl full">Desain DTF untuk semua variasi<select class="inp" id="pD">' + opsi(umum) + '</select></label></div>' +
-    '<div id="pVar"' + (perVar ? '' : ' hidden') + '><div class="note" style="margin:0 0 8px">Variasi (tanpa ukuran) → desain:</div>' + mot.map((m, i) => '<div class="vrow"><span>' + esc(m) + '</span><select class="inp" data-m="' + esc(m) + '">' + opsi((ada.find(p => p.var_kata === m) || {}).desain_id || '') + '</select></div>').join('') + '</div>' +
-    '<div class="note">Belum ada desainnya? Tutup popup ini, tambah desain di tab Stok, lalu pasang lagi.</div>' +
-    '<div class="acts">' + (ada.length ? '<button class="btn" onclick="lepas(\'' + enc + '\')">Lepas</button>' : '') + '<button class="btn pr" onclick="simpanPasang(\'' + enc + '\')">Simpan</button></div>', true);
+/* v1.1: baris order yang bukan DTF (mis. order lama tanpa SKU) */
+async function abaikan(i) {
+  const g = (window._GL || [])[i]; if (!g) return;
+  pop('<h3>Abaikan order ini?</h3><p class="ket">' + esc((g.sku ? g.sku + ' · ' : '') + g.nama) + ' · ' + nf(g.pcs) + ' pcs. Baris order ini tidak akan memotong stok DTF. Pakai kalau produknya memang bukan DTF atau order lama.</p><div class="acts"><button class="btn pr" onclick="abaikanYa(' + i + ')">Abaikan</button></div>');
 }
-async function simpanPasang(enc) {
-  const nama = decodeURIComponent(enc), perVar = $('pVar') && !$('pVar').hidden;
-  const peta = perVar ? [...document.querySelectorAll('#pVar select')].map(s => ({ var_kata: s.dataset.m, desain_id: s.value })).filter(x => x.desain_id) : [{ var_kata: '', desain_id: v('pD') }].filter(x => x.desain_id);
-  if (!peta.length) { toast('Pilih desain atau "Bukan DTF"', 1); return; }
-  try { await aksi('pasangProduk', { nama, peta }, 'Memasang produk…', j => j.potong ? 'Terpasang · ' + nf(j.potong) + ' pcs stok terpotong' : 'Terpasang'); tutupPop(); } catch (e) { }
+async function abaikanYa(i) {
+  const g = (window._GL || [])[i]; if (!g) return;
+  busy(1, 'Menyimpan…');
+  try { for (const k of g.kunci) await DTF.kirim('abaikan', { kunci: k }); await muat(true); busy(0); tutupPop(); toast('Diabaikan'); }
+  catch (e) { busy(0); if (!cekAuth(e)) toast(e.message, 1); }
 }
-async function lepas(enc) { try { await aksi('hapusPasang', { nama: decodeURIComponent(enc) }, 'Melepas…', 'Produk dilepas (order berikutnya masuk "belum terpasang")'); tutupPop(); } catch (e) { } }
+/* v1.1: gabung desain (ejaan nama beda di Peta SKU) */
+function formGabung(id) {
+  const d = DS(id), L = aktif().filter(x => x.id !== id && (x.tipe || 'kaos') === (d.tipe || 'kaos')).sort((a, b) => String(a.nama).localeCompare(String(b.nama), 'id'));
+  pop('<h3>Gabung desain</h3><p class="ket">Pakai kalau desain yang sama tertulis dengan ejaan berbeda di Peta SKU. Stok, riwayat, dan nama <b>' + esc(d.nama) + '</b> pindah ke desain tujuan; order berikutnya dengan nama lama otomatis masuk ke desain tujuan.</p>' +
+    '<label class="fl full">Gabungkan ke<select class="inp" id="gKe"><option value="">— pilih desain tujuan —</option>' + L.map(x => '<option value="' + x.id + '">' + esc(x.nama) + '</option>').join('') + '</select></label>' +
+    '<div class="acts"><button class="btn pr" onclick="simpanGabung(\'' + id + '\')">Gabung</button></div>');
+}
+async function simpanGabung(id) {
+  const ke = v('gKe'); if (!ke) { toast('Pilih desain tujuan', 1); return; }
+  try { await aksi('gabung', { dari: id, ke }, 'Menggabung desain…', 'Desain digabung'); tutupPop(); } catch (e) { }
+}
+async function segarPeta() {
+  try { await aksi('segarPeta', {}, 'Membaca Peta SKU…', j => j.baru ? j.baru + ' desain baru dari Peta SKU' : 'Peta SKU sudah terbaru'); } catch (e) { }
+}
 async function setUk(enc, uk) { try { await aksi('setUkuran', { kunci: decodeURIComponent(enc), ukuran: uk }, 'Menyimpan…', 'Stok DTF ' + uk + ' terpotong'); } catch (e) { } }
 function formKembali(enc) {
   const o = (S.baru || []).find(x => x.kunci === decodeURIComponent(enc));
@@ -667,15 +684,13 @@ async function rekap30() {
 }
 
 /* ---------- tombol ---------- */
-$('tabs').addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) bukaTab(c.dataset.t); });
+$('tabs').addEventListener('click', e => { const c = e.target.closest('[data-t]'); if (c) bukaTab(c.dataset.t); else if (e.target.closest('[data-x=setel]') && S) formSetel(); });
 $('fStat').addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) { fStat = c.dataset.f; renderStok(); } });
 $('fHk').addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) { HK = c.dataset.h; renderOrder(); } });
 $('fJenis').addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) { fJenis = c.dataset.j; renderRiwayat(); } });
 let qT = null; $('q').addEventListener('input', () => { clearTimeout(qT); qT = setTimeout(() => { Q = $('q').value; render(); }, 150); });
-$('qP').addEventListener('input', () => { clearTimeout(qT); qT = setTimeout(() => { QP = $('qP').value; renderOrder(); }, 150); });
-$('btnTambah').addEventListener('click', () => formDesain(''));
+$('btnPeta').addEventListener('click', segarPeta);
 $('btnSalin').addEventListener('click', salinDaftar);
-$('btnSetel').addEventListener('click', () => S && formSetel());
 $('btnAmbil').addEventListener('click', () => ambilOrder(false));
 $('btnR30').addEventListener('click', rekap30);
 

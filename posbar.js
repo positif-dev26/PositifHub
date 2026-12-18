@@ -4,6 +4,8 @@
 (function(){if(window.MENUIKON)return;try{if(document.readyState==='loading'){document.write('<script src="ikon-menu.js?v=10"><\/script>')}else{var s=document.createElement('script');s.src='ikon-menu.js?v=10';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
 /* MENU ORDER v1.0: grup Order (Marketplace, Rekap Order, Kaos Custom) dibaca dari order-menu.js */
 (function(){if(window.ORDERMENU)return;try{if(document.readyState==='loading'){document.write('<script src="order-menu.js?v=1"><\/script>')}else{var s=document.createElement('script');s.src='order-menu.js?v=1';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
+/* MENU STOK v1.0 (18 Des 2026): grup Stok (Stok Produk, Stok Bahan Baku, Stok DTF) dibaca dari stok-menu.js */
+(function(){if(window.STOKMENU)return;try{if(document.readyState==='loading'){document.write('<script src="stok-menu.js?v=1"><\/script>')}else{var s=document.createElement('script');s.src='stok-menu.js?v=1';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
 /* =====================================================================
    POSBAR — menu atas Positif POS untuk aplikasi terpisah
    (Stok Bahan Baku, Rekap Order Custom). Memakai login Positif POS yang
@@ -30,6 +32,7 @@
     users: 'badge',                    /* Karyawan (dulu Kinerja) */
     payments: 'moped_package',          /* Makloon */
     dtf: 'print',                      /* Stok DTF */
+    inventory_2: 'inventory_2',        /* grup Stok */
     grid: 'qr_code_scanner',           /* Aplikasi lain */
     sticker: 'auto_awesome_mosaic',       /* Layout stiker */
     key: 'key',                        /* Ganti PIN */
@@ -97,6 +100,7 @@
       ['penjualan', 'chart', 'Penjualan', jual, any(['riwayat', 'laporan'])],
       ['produk', 'box', 'Produk', 'produk.html', any(['produk_edit', 'harga_edit', 'stok_ubah', 'stok_lihat', 'kasir'])],
       ['bahan', 'stacks', 'Stok bahan baku', 'stok-bahan-baku-v9.html', can('bahan_buka')],
+      ['dtf', 'dtf', 'Stok DTF', 'dtf.html', can('app_dtf')], /* 18 Des 2026: Stok DTF — v1.1 masuk grup Stok bersama Produk & Stok bahan baku */
       ['produksi', 'factory', 'Produksi', 'produksi.html', prd.length > 0, prd],
       ['pesanan', 'kaoscustom', 'Kaos Custom', 'pesanan-custom.html', can('pesanan')],
       ['rekap', 'rekap', 'Rekap Order', 'rekap-order-custom.html', any(['rekap_kedawung', 'rekap_wonodadi'])],
@@ -104,8 +108,7 @@
       ['ordermp', 'ordermp', 'Order Marketplace', 'order-marketplace.html', !!me() && ['owner', 'admin', 'supervisor'].indexOf(me().role) >= 0], /* 13 Des 2026: unggah 5 toko, paket per hari */
       ['retur', 'retur', 'Retur', 'retur.html', any(['retur', 'retur_kelola']), [['Retur', 'retur.html', 'Retur', ''], ['Reject', 'retur.html?m=reject', 'Reject', '?m=reject', 'block']]], /* dropdown: Retur & Reject */
       ['kinerja', 'users', 'Karyawan', 'kinerja.html', kin.length > 0, kin],
-      ['makloon', 'payments', 'Makloon', 'makloon.html', !!me() && (me().role === 'owner' || can('makloon_posisi') || can('makloon_ambil'))], /* non-Owner: sub menu sesuai izin */
-      ['dtf', 'dtf', 'Stok DTF', 'dtf.html', can('app_dtf')] /* 18 Des 2026: Stok DTF v1.0 (DTF marketplace) */
+      ['makloon', 'payments', 'Makloon', 'makloon.html', !!me() && (me().role === 'owner' || can('makloon_posisi') || can('makloon_ambil'))] /* non-Owner: sub menu sesuai izin */
     ];
   }
   var HUB = [['Resi Print', 'resi_print.html', 'app_resi_print'], ['Resi Video Packing', 'resi_video_packing.html', 'app_resi_video'], ['Resi Pickup Kurir', 'resi_pickup-kurir.html', 'app_resi_pickup'], ['Laporan Resi', 'laporan-resi.html', 'app_resi_laporan']];
@@ -236,7 +239,7 @@
   function html(active, o) {
     o = o || {};
     var ws = (new URLSearchParams(location.search).get('ws') || '');
-    var OM = window.ORDERMENU, omDone = false;
+    var OM = window.ORDERMENU, omDone = false, SM = window.STOKMENU, smDone = false;
     var nav = MENU().filter(function (m) { return m[4]; }).map(function (m) {
       /* 16 Des 2026 — Menu Order v1.0: Marketplace, Rekap Order, Kaos Custom jadi 1 tombol dropdown "Order".
          Kalau akun hanya boleh 1 di antaranya, tampil sebagai tombol biasa. */
@@ -246,6 +249,14 @@
         if (ok.length === 1) { var x = MENU().filter(function (y) { return y[0] === ok[0][0]; })[0]; return '<a class="pb-nv' + (x[0] === active ? ' on' : '') + '" href="' + x[3] + '" title="' + x[2] + '" aria-label="' + x[2] + '">' + ic(MIK(x[0], x[1])) + '<span class="pb-nl">' + x[2] + '</span></a>'; }
         var onO = OM.has(active), lb = onO ? 'Order · ' + OM.label(active) : 'Order';
         return '<button class="pb-nv pb-grp' + (onO ? ' on' : '') + '" data-pbm="g:order" title="Order" aria-label="Order" aria-haspopup="true">' + ic(MIK('order', 'shopping_bag')) + '<span class="pb-nl">' + lb + '</span><span class="pb-grc mi">arrow_drop_down</span></button>';
+      }
+      /* 18 Des 2026 — Menu Stok v1.0: Produk, Stok bahan baku, Stok DTF jadi 1 tombol dropdown "Stok" */
+      if (SM && SM.has(m[0])) {
+        if (smDone) return ''; smDone = true;
+        var oks = SM.list(orderOk);
+        if (oks.length === 1) { var y = MENU().filter(function (z) { return z[0] === oks[0][0]; })[0]; return '<a class="pb-nv' + (y[0] === active ? ' on' : '') + '" href="' + y[3] + '" title="' + y[2] + '" aria-label="' + y[2] + '">' + ic(MIK(y[0], y[1])) + '<span class="pb-nl">' + y[2] + '</span></a>'; }
+        var onS = SM.has(active), lbS = onS ? 'Stok · ' + SM.label(active) : 'Stok';
+        return '<button class="pb-nv pb-grp' + (onS ? ' on' : '') + '" data-pbm="g:stok" title="Stok" aria-label="Stok" aria-haspopup="true">' + ic(MIK('stok', 'inventory_2')) + '<span class="pb-nl">' + lbS + '</span><span class="pb-grc mi">arrow_drop_down</span></button>';
       }
       if (m[5]) {
         var on = !!active && active.indexOf(m[0]) === 0, cur = on && m[5].filter(function (x) { return x[3] && (x[3] === ws || '#' + x[3] === location.hash || (x[3].charAt(0) === '?' && location.search.indexOf(x[3].slice(1)) >= 0)); })[0],
@@ -290,6 +301,7 @@
       var bar = document.createElement('div'); bar.className = 'pbar noprint'; if (o.id) bar.id = o.id;
       bar.innerHTML = html(o.active, o); segarIzin();
       if (window.ORDERMENU) window.ORDERMENU.mark(o.active); /* Menu Order: ingat menu terakhir */
+      if (window.STOKMENU) window.STOKMENU.mark(o.active); /* Menu Stok: ingat menu terakhir */
       var old = o.replace && (typeof o.replace === 'string' ? document.querySelector(o.replace) : o.replace);
       var tools = (o.tools || []).map(function (t) { return typeof t === 'string' ? document.querySelector(t) : t; });
       if (old) old.parentNode.replaceChild(bar, old); else document.body.insertBefore(bar, document.body.firstChild);
@@ -303,6 +315,10 @@
         if (b.dataset.pbm === 'g:order' && window.ORDERMENU) {
           if (window.ORDERMENU.isHP()) { closeMenu(); window.ORDERMENU.sheet(orderOk, o.active); return; }
           openMenu(b, window.ORDERMENU.links(orderOk, o.active));
+        }
+        else if (b.dataset.pbm === 'g:stok' && window.STOKMENU) {
+          if (window.STOKMENU.isHP()) { closeMenu(); window.STOKMENU.sheet(orderOk, o.active); return; }
+          openMenu(b, window.STOKMENU.links(orderOk, o.active));
         }
         else if (b.dataset.pbm.indexOf('g:') === 0) { var G = MENU().filter(function (x) { return x[0] === b.dataset.pbm.slice(2); })[0]; openMenu(b, G[5].map(function (x) { var hx = x[1].indexOf('kinerja.html#') === 0 && /kinerja\.html$/.test(location.pathname) ? x[1].slice(12) : x[1]; return '<a href="' + hx + '"' + (x[3] && (x[3] === (new URLSearchParams(location.search).get('ws') || '') || '#' + x[3] === location.hash || (x[3].charAt(0) === '?' && location.search.indexOf(x[3].slice(1)) >= 0)) ? ' class="cur"' : '') + '>' + x[0] + '</a>'; }).join('')); }
         else if (b.dataset.pbm === 'des') openMenu(b, DES.filter(function (h) { return can(h[2]); }).map(function (h) { return '<a href="' + h[1] + '"' + (h[2] === o.active ? ' class="cur"' : '') + '>' + h[0] + '</a>'; }).join(''));

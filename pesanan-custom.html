@@ -8,6 +8,7 @@
 <script src="tema.js?v=3"></script>
 <script src="ikon-menu.js?v=10"></script>
 <script src="order-menu.js?v=1"></script>
+<script src="stok-menu.js?v=1"></script>
 <title>Positif · Kaos Custom</title>
 <link rel="icon" type="image/x-icon" sizes="48x48" href="favicon.ico?v=2">
 <link rel="icon" type="image/svg+xml" sizes="any" href="icon.svg?v=2">
@@ -1941,6 +1942,7 @@ const POS_TABS = [
   ['penjualan', 'chart', 'Penjualan', 'penjualan.html#riwayat', ['riwayat', 'laporan']],
   ['produk', 'box', 'Produk', 'produk.html', ['produk_edit', 'harga_edit', 'stok_ubah', 'stok_lihat', 'kasir']],
   ['bahan', 'stacks', 'Stok bahan baku', 'stok-bahan-baku-v9.html', ['bahan_buka']],
+  ['dtf', 'dtf', 'Stok DTF', 'dtf.html', ['app_dtf']], /* 18 Des 2026: Stok DTF — v1.1 masuk grup Stok */
   ['produksi', 'factory', 'Produksi', 'produksi.html', ['prod_lihat', 'prod_buat'], [['Produksi Jersey', 'produksi.html#produksi', 'prod_jersey'], ['Produksi Kaos', 'produksi.html#produksiK', 'prod_kaos']]],
   ['pesanan', 'kaoscustom', 'Kaos Custom', '', null],
   ['rekap', 'rekap', 'Rekap Order', 'rekap-order-custom.html', ['rekap_kedawung', 'rekap_wonodadi']],
@@ -1955,8 +1957,7 @@ const POS_TABS = [
     ['Jobdesk & SOP', 'kinerja.html#jsop', kinWs],
     ['Kehadiran', 'kinerja.html#hadir', () => kinWs() && kinCek()],
     ['Data karyawan', 'kinerja.html#atur', () => kinWs() && kinCek()]]],
-  ['makloon', 'payments', 'Makloon', 'makloon.html', ['makloon_posisi', 'makloon_ambil']],
-  ['dtf', 'dtf', 'Stok DTF', 'dtf.html', ['app_dtf']] /* 18 Des 2026: Stok DTF v1.0 */
+  ['makloon', 'payments', 'Makloon', 'makloon.html', ['makloon_posisi', 'makloon_ambil']]
 ];
 const subOk = x => typeof x[2] === 'function' ? x[2]() : posCan([x[2]]);
 const HUBAPPS = [['Resi Print', 'resi_print.html', 'app_resi_print'], ['Resi Video Packing', 'resi_video_packing.html', 'app_resi_video'], ['Resi Pickup Kurir', 'resi_pickup-kurir.html', 'app_resi_pickup'], ['Laporan Resi', 'laporan-resi.html', 'app_resi_laporan']];
@@ -2030,7 +2031,7 @@ function posGo(path) {
 /* 16 Des 2026 — Menu Order v1.0: Marketplace, Rekap Order, Kaos Custom jadi 1 dropdown "Order"; menu Resi di samping Kasir */
 const orderOk = k => { const t = POS_TABS.find(x => x[0] === k); return !!t && posCan(t[4]); };
 function navTabs() {
-  const OM = window.ORDERMENU; let omDone = false;
+  const OM = window.ORDERMENU; let omDone = false; const SM = window.STOKMENU; let smDone = false;
   const resi = HUBAPPS.some(a => posCan([a[2]])) ? `<span class="hub"><button class="hubb" title="Resi" aria-label="Resi" aria-haspopup="true" data-act="ddHub">${ic(MIK('hub', 'grid'))}<span class=mi>arrow_drop_down</span></button></span>` : '';
   const list = POS_TABS.filter(t => posCan(t[4]) && (!t[5] || t[5].some(subOk))).map(t => {
     if (OM && OM.has(t[0])) {
@@ -2039,6 +2040,13 @@ function navTabs() {
       if (ok.length === 1) return navBtn(POS_TABS.find(x => x[0] === ok[0][0]));
       const n = aktifCount();
       return `<button class="nv grp on" title="Order" aria-label="Order" aria-haspopup="true" data-act="ddOrder">${ic(MIK('order', 'shopping_bag'))}<span class="nl">Order · ${OM.label('pesanan')}</span><span class="grc mi">arrow_drop_down</span>${n ? `<span class="bgn">${n}</span>` : ''}</button>`;
+    }
+    /* 18 Des 2026 — Menu Stok v1.0: Produk, Stok bahan baku, Stok DTF jadi 1 dropdown "Stok" */
+    if (SM && SM.has(t[0])) {
+      if (smDone) return ''; smDone = true;
+      const ok = SM.list(orderOk);
+      if (ok.length === 1) return navBtn(POS_TABS.find(x => x[0] === ok[0][0]));
+      return `<button class="nv grp" title="Stok" aria-label="Stok" aria-haspopup="true" data-act="ddStok">${ic(MIK('stok', 'inventory_2'))}<span class="nl">Stok</span><span class="grc mi">arrow_drop_down</span></button>`;
     }
     return navBtn(t) + (t[0] === 'kasir' ? resi : '');
   });
@@ -4966,6 +4974,11 @@ const ACT = {
     const OM = window.ORDERMENU; if (!OM) return;
     if (OM.isHP()) { closeDrop(); OM.sheet(orderOk, 'pesanan', { go: (k, f) => k === 'pesanan' ? ACT.nav({ dataset: { v: 'list' } }) : posGo(f) }); return; }
     dropMenu(el, OM.links(orderOk, 'pesanan', { href: () => '#', attr: (k, f) => k === 'pesanan' ? 'data-act="nav" data-v="list"' : `data-act="posFile" data-f="${f}"` }));
+  },
+  ddStok: el => {
+    const SM = window.STOKMENU; if (!SM) return;
+    if (SM.isHP()) { closeDrop(); SM.sheet(orderOk, '', { go: (k, f) => posGo(f) }); return; }
+    dropMenu(el, SM.links(orderOk, '', { href: () => '#', attr: (k, f) => `data-act="posFile" data-f="${f}"` }));
   },
   ddGrp: el => dropMenu(el, POS_TABS.find(t => t[0] === el.dataset.k)[5].filter(subOk).map(([l, f]) => `<a href="#" data-act="posFile" data-f="${f}">${l}</a>`).join('')),
   ddDes: el => dropMenu(el, DESAPPS.filter(a => posCan([a[2]])).map(([l, f]) => `<a href="#" data-act="posFile" data-f="${f}">${l}</a>`).join('')),
