@@ -215,7 +215,7 @@
 
         .print-app-scope .app-title-group h1 { font-size: 1.8rem; color: #ffffff; margin-bottom: 4px; }
         .print-app-scope .app-title-group p { color: #8d99ae; font-size: 0.9rem; }
-        .print-app-scope .scanner-box { width: 100%; max-width: 500px; background: #0b132b; border: 2px dashed #48cae4; border-radius: 16px; padding: 25px 20px; margin: 15px 0; display: flex; flex-direction: column; align-items: center; gap: 14px; transition: all 0.3s ease; position: relative; }
+        .print-app-scope .scanner-box { width: 100%; max-width: 640px; background: #0b132b; border: 2px dashed #48cae4; border-radius: 16px; padding: 25px 20px; margin: 15px 0; display: flex; flex-direction: column; align-items: center; gap: 14px; transition: all 0.3s ease; position: relative; }
         .print-app-scope .scanner-box.active-pulse { border-style: solid; border-color: #00b4d8; box-shadow: 0 0 25px rgba(72, 202, 228, 0.25); }
         .print-app-scope .scanner-icon { width: 52px; height: 52px; fill: #48cae4; }
         .print-app-scope .scan-input { width: 100%; padding: 14px; font-size: 1.1rem; font-weight: 700; text-align: center; color: #ffffff; background-color: #1c2541; border: 2px solid #3a506b; border-radius: 10px; outline: none; letter-spacing: 1px; transition: border-color 0.2s; }
@@ -593,28 +593,32 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
 
     // --- POSISI DEFAULT ---
     function applyDefaultView() {
+        // v1.1: memenuhi layar (kiri-kanan dan atas-bawah), tidak lagi dibatasi lebar 800 px
         const containerWidth = window.innerWidth;
         const containerHeight = window.innerHeight - (parseInt(getComputedStyle(document.documentElement).getPropertyValue('--pbh')) || 60);
-
-        const sidebarWidth = 360;
-        const mainWidth = Math.min(800, containerWidth - sidebarWidth - 80);
-        const height = Math.floor(containerHeight * 0.85);
-        const topPos = Math.max(20, Math.floor((containerHeight - height) / 2));
-
-        const totalWidth = sidebarWidth + 24 + mainWidth;
-        const leftSidebar = Math.max(20, Math.floor((containerWidth - totalWidth) / 2));
-        const leftMain = leftSidebar + sidebarWidth + 24;
+        const gap = containerWidth >= 1600 ? 20 : 14;
+        const sidebarWidth = Math.round(Math.min(760, Math.max(360, (containerWidth - gap * 3) * 0.36)));
+        const mainWidth = Math.max(320, containerWidth - sidebarWidth - gap * 3);
+        const height = Math.max(200, containerHeight - gap * 2);
+        const topPos = gap;
+        const leftSide = gap, leftMain = gap + sidebarWidth + gap;
 
         windowSidebar.style.width = sidebarWidth + 'px';
         windowSidebar.style.height = height + 'px';
         windowSidebar.style.top = topPos + 'px';
-        windowSidebar.style.left = leftSidebar + 'px';
+        windowSidebar.style.left = leftSide + 'px';
 
         windowMain.style.width = mainWidth + 'px';
         windowMain.style.height = height + 'px';
         windowMain.style.top = topPos + 'px';
         windowMain.style.left = leftMain + 'px';
     }
+    // tanpa tampilan tersimpan: ikut menyesuaikan saat ukuran jendela/layar berubah
+    let rzDefaultT = null;
+    window.addEventListener('resize', () => {
+        clearTimeout(rzDefaultT);
+        rzDefaultT = setTimeout(() => { if (window.innerWidth > 760 && !localStorage.getItem('resi_custom_saved_view_v2')) applyDefaultView(); }, 150);
+    });
 
     // --- FUNGSI DRAGGABLE HEADER WINDOW ---
     function makeWindowDraggable(windowEl, headerEl) {
@@ -684,11 +688,11 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
                 height: windowMain.style.height
             }
         };
-        localStorage.setItem('resi_custom_saved_view', JSON.stringify(viewData));
+        localStorage.setItem('resi_custom_saved_view_v2', JSON.stringify(viewData));
     }
 
     function loadSavedView() {
-        const saved = localStorage.getItem('resi_custom_saved_view');
+        const saved = localStorage.getItem('resi_custom_saved_view_v2');
         if (saved) {
             try {
                 const data = JSON.parse(saved);
@@ -712,7 +716,7 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
 
     function resetToDefaultView() {
         applyDefaultView();
-        localStorage.removeItem('resi_custom_saved_view');
+        localStorage.removeItem('resi_custom_saved_view_v2');
         localStorage.removeItem('resi_print_excel_col_widths');
         const headers = document.querySelectorAll('#scanTableElementPrint th');
         headers[0].style.width = '55px';

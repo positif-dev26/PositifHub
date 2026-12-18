@@ -16,7 +16,7 @@
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:radial-gradient(900px 520px at 88% -8%,rgba(212,255,63,.07),transparent 60%),var(--bg);background-attachment:fixed;color:var(--text);font:15px/1.45 Barlow,system-ui,sans-serif;min-height:100vh;padding-bottom:env(safe-area-inset-bottom)}
 h1,h2,.num{font-family:"Barlow Condensed",Impact,sans-serif;letter-spacing:.01em}
-main{padding:16px clamp(10px,2.2vw,28px) 40px;max-width:1400px;margin:0 auto}
+main{padding:16px clamp(10px,1.6vw,32px) 40px;width:100%;margin:0}
 .top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:14px}
 .top h1{margin:0;font-size:28px;margin-right:auto}
 .upd{font-size:13px;color:var(--muted)}
@@ -65,6 +65,12 @@ tr:hover td{background:rgba(255,255,255,.025)}
 .alasan-rekap b{font-weight:700;margin-left:4px}
 .al{display:inline-block;font-size:12px;padding:2px 8px;border-radius:8px;background:rgba(255,152,0,.14);color:#ffb74d;white-space:nowrap}
 .al.kosong{background:transparent;color:var(--muted)}
+.alb{font:600 12px Barlow,sans-serif;padding:3px 10px;border-radius:8px;cursor:pointer;white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis;background:rgba(255,152,0,.14);color:#ffb74d;border:1px solid rgba(255,152,0,.45)}
+.alb.isi{background:transparent;color:var(--muted);border:1px dashed rgba(255,255,255,.25)}
+.alb.perlu{background:rgba(255,107,107,.16);color:var(--bad);border:1px solid rgba(255,107,107,.55)}
+.alb:hover{border-color:var(--acc)}
+.alb.tunggu{opacity:.6}
+.ibtn.muter{animation:sp .8s linear infinite;border-color:rgba(212,255,63,.5)}
 .empty{padding:22px 8px;text-align:center;color:var(--muted);font-size:14px}
 .note{font-size:12px;color:var(--muted);margin-top:8px}
 .alert{border:1px solid rgba(255,194,71,.45);background:rgba(255,194,71,.08);color:#ffd88a;border-radius:14px;padding:12px 14px;margin-bottom:14px;font-size:14px}
@@ -235,12 +241,29 @@ tr:hover td{background:rgba(255,255,255,.025)}
   <div class="sub" style="font-size:13px;color:var(--muted)">Isi sheet Terhapus, terbaru di atas.</div>
   <div class="tscroll" style="max-height:60vh;margin-top:10px"><table id="tbTerhapus"></table></div>
 </div></div>
+<div class="mod" id="modAlasan" hidden><div class="box">
+  <button class="x" data-tutup="modAlasan" aria-label="Tutup">✕</button>
+  <h3>Kenapa belum di-packing?</h3>
+  <div class="kv" id="alInfo"></div>
+  <div class="lbl">Alasan</div>
+  <div class="chips" id="alPilih">
+    <button class="chip" data-a="Order custom">Order custom</button>
+    <button class="chip" data-a="Kaos kosong">Kaos kosong</button>
+    <button class="chip" data-a="DTF kosong">DTF kosong</button>
+    <button class="chip" data-a="Lainnya">Lainnya</button>
+  </div>
+  <input class="inp" id="alKet" maxlength="100" placeholder="Tulis alasannya" autocomplete="off" style="width:100%;margin-top:8px" hidden>
+  <div class="acts"><button class="btn" data-tutup="modAlasan">Batal</button><button class="btn lime" id="alOk" disabled>Simpan</button></div>
+</div></div>
 <div class="ld" id="ld" hidden><div><i></i><span id="ldTxt">Memuat laporan…</span></div></div>
 <div class="tip" id="tip" hidden></div>
 
 <script>
 const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxvgi8zUkxdByFB78J6gKaTE0mdHlUtH8j747cBJdwIMQCEGJEB_tbQAKRZIFVd5x7s/exec";
-const CACHE_KEY = 'laporan_resi_cache_v1';
+const CACHE_KEY = 'laporan_resi_cache_v2'; // { 'hari|2026-12-18|2026-12-18': {t, data} }
+let muatCtrl = null;
+function bacaCache() { try { return JSON.parse(localStorage.getItem(CACHE_KEY) || '{}') || {}; } catch (e) { return {}; } }
+function simpanCache(k, data) { try { const c = bacaCache(); c[k] = { t: Date.now(), data }; const ks = Object.keys(c).sort((a, b) => c[b].t - c[a].t); ks.slice(8).forEach(x => delete c[x]); localStorage.setItem(CACHE_KEY, JSON.stringify(c)); } catch (e) {} }
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmtN = n => Number(n || 0).toLocaleString('id-ID');
@@ -279,25 +302,39 @@ function toast(msg) { const t = document.createElement('div'); t.className = 'to
 // ---------------- muat data ----------------
 async function muat() {
   const [dari, sampai] = rangePeriode();
-  $('ld').hidden = false; $('ldTxt').textContent = 'Memuat laporan…';
+  const kunci = periode + '|' + dari + '|' + sampai;
+  // tampilkan data tersimpan dulu (langsung muncul), data terbaru diambil di belakang layar
+  const c = bacaCache()[kunci];
+  const adaCache = !!(c && c.data && Array.isArray(c.data.harian));
+  if (adaCache) { DATA = c.data; render(); }
+  if (muatCtrl) muatCtrl.abort();
+  const ctrl = new AbortController(); muatCtrl = ctrl;
+  if (adaCache) { $('btnMuat').classList.add('muter'); $('upd').textContent += ' · memperbarui…'; }
+  else { $('ld').hidden = false; $('ldTxt').textContent = 'Memuat laporan…'; }
   $('alertSrv').hidden = true;
+  const tm = setTimeout(() => ctrl.abort(), 45000);
   try {
-    const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), 45000);
     const res = await fetch(WEB_APP_URL + '?laporan=1&dari=' + dari + '&sampai=' + sampai, { signal: ctrl.signal });
-    clearTimeout(tm);
     const j = await res.json();
+    if (muatCtrl !== ctrl) return; // sudah diganti periode lain
     if (!j || j.status !== 'SUCCESS') throw new Error((j && j.message) || 'Balasan server tidak dikenal');
     if (!Array.isArray(j.harian)) {
       $('alertSrv').innerHTML = '<b>Server Resi belum diperbarui.</b> Pasang kode server Resi yang baru di Apps Script (Deploy → Kelola deployment → Edit → Versi baru), lalu muat ulang halaman ini.';
       $('alertSrv').hidden = false; return;
     }
+    terapkanAlasanTunda(j);
     DATA = j;
-    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ periode, data: j })); } catch (e) {}
+    simpanCache(kunci, j);
     render();
   } catch (e) {
-    $('alertSrv').innerHTML = '<b>Gagal memuat laporan.</b> ' + esc(e.name === 'AbortError' ? 'Server terlalu lama menjawab.' : e.message) + ' Coba tekan ↻.';
+    if (muatCtrl !== ctrl) return;
+    $('alertSrv').innerHTML = '<b>Gagal memuat laporan' + (adaCache ? ' terbaru' : '') + '.</b> ' + esc(e.name === 'AbortError' ? 'Server terlalu lama menjawab.' : e.message) + (adaCache ? ' Yang tampil data tersimpan terakhir.' : '') + ' Coba tekan ↻.';
     $('alertSrv').hidden = false;
-  } finally { $('ld').hidden = true; }
+    if (adaCache) render();
+  } finally {
+    clearTimeout(tm);
+    if (muatCtrl === ctrl) { muatCtrl = null; $('ld').hidden = true; $('btnMuat').classList.remove('muter'); }
+  }
 }
 
 // ---------------- tampilan ----------------
@@ -359,7 +396,7 @@ function renderTinggal() {
   const pakaiAlasan = tabTinggal === 'packing';
   const umur = j => j < 1 ? '< 1 jam' : j < 24 ? j + ' jam' : Math.floor(j / 24) + ' hari ' + (j % 24) + ' jam';
   $('tbTinggal').innerHTML = list.length ? '<thead><tr><th>Resi</th><th>Kurir</th><th>' + (tabTinggal === 'packing' ? 'Di-print' : 'Di-packing') + '</th>' + (pakaiAlasan ? '<th>Alasan</th>' : '') + '<th class="n">Lama</th></tr></thead><tbody>' +
-    list.map(x => '<tr><td><span class="resi" data-resi="' + esc(x.resi) + '">' + esc(x.resi) + '</span></td><td>' + esc(String(x.kurir).replace(/\s*\(.*\)$/, '')) + '</td><td>' + esc(waktuPendek(x.sejak)) + '</td>' + (pakaiAlasan ? '<td>' + (x.alasan ? '<span class="al" title="' + esc(x.alasanOleh ? 'oleh ' + x.alasanOleh : '') + '">' + esc(x.alasan) + '</span>' : '<span class="al kosong">-</span>') + '</td>' : '') + '<td class="n"><span class="age' + (x.jam >= 24 ? ' lama' : '') + '">' + umur(x.jam) + '</span></td></tr>').join('') + '</tbody>'
+    list.map(x => '<tr><td><span class="resi" data-resi="' + esc(x.resi) + '">' + esc(x.resi) + '</span></td><td>' + esc(String(x.kurir).replace(/\s*\(.*\)$/, '')) + '</td><td>' + esc(waktuPendek(x.sejak)) + '</td>' + (pakaiAlasan ? '<td><button class="alb' + (x.alasan ? '' : x.jam >= 24 ? ' perlu' : ' isi') + (x.tunggu ? ' tunggu' : '') + '" data-al="' + esc(x.resi) + '" title="' + esc(x.alasan ? 'Ubah alasan' + (x.alasanOleh ? ' · oleh ' + x.alasanOleh : '') : 'Isi alasan belum di-packing') + '">' + esc(x.alasan || (x.jam >= 24 ? 'Isi alasan!' : '+ Alasan')) + '</button></td>' : '') + '<td class="n"><span class="age' + (x.jam >= 24 ? ' lama' : '') + '">' + umur(x.jam) + '</span></td></tr>').join('') + '</tbody>'
     : '<tr><td class="empty">' + (tabTinggal === 'packing' ? 'Semua resi yang di-print sudah di-packing.' : 'Semua paket yang di-packing sudah di-pickup.') + '</td></tr>';
 }
 
@@ -445,6 +482,85 @@ document.addEventListener('click', e => {
   const t = r.dataset.resi; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Resi ' + t + ' disalin'), () => toast(t));
 });
 let rzT = null; addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(() => { if (view === 'laporan') render(); }, 200); });
+
+// ================= ALASAN BELUM PACKING =================
+// Dikirim ke server Resi dengan aksi yang sama seperti di Video Packing (alasan_tunda).
+const AL_TETAP = ['Order custom', 'Kaos kosong', 'DTF kosong'];
+const AL_TUNDA_KEY = 'laporan_resi_alasan_tunda'; // alasan yang baru disimpan, ditimpa ke data server sampai server ikut mencatatnya
+let alResi = '', alPilih = '';
+function bacaTunda() { try { return JSON.parse(localStorage.getItem(AL_TUNDA_KEY) || '{}') || {}; } catch (e) { return {}; } }
+function hitungRekapAlasan(d) {
+  const kos = ((d.rekapAlasan || []).find(r => String(r.alasan).charAt(0) === '(') || {}).alasan || '(belum diisi)';
+  const m = {}; d.belumPacking.forEach(x => { const k = x.alasan || kos; m[k] = (m[k] || 0) + 1; });
+  d.rekapAlasan = Object.keys(m).map(k => ({ alasan: k, jumlah: m[k] })).sort((a, b) => b.jumlah - a.jumlah);
+}
+function terapkanAlasanTunda(d) {
+  if (!d || !Array.isArray(d.belumPacking)) return;
+  const t = bacaTunda(), now = Date.now(); let ubah = false;
+  Object.keys(t).forEach(r => {
+    if (now - t[r].t > 6 * 3600e3) { delete t[r]; return; }        // lebih dari 6 jam: percaya data server
+    const x = d.belumPacking.find(b => cleanQ(b.resi) === r);
+    if (!x) { delete t[r]; return; }                                // sudah di-packing
+    if (x.alasan === t[r].alasan) { delete t[r]; return; }          // server sudah mencatat
+    x.alasan = t[r].alasan; x.alasanOleh = t[r].oleh; ubah = true;
+  });
+  try { localStorage.setItem(AL_TUNDA_KEY, JSON.stringify(t)); } catch (e) {}
+  if (ubah) hitungRekapAlasan(d);
+}
+function fmtWaktuSheet(d) { // sama dengan format kolom sheet di Video Packing
+  const B = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+  let h = d.getHours(); const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12;
+  return String(d.getDate()).padStart(2, '0') + '-' + B[d.getMonth()] + '-' + d.getFullYear() + ' ' + String(h).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ' ' + ap;
+}
+function bukaAlasan(resi) {
+  const x = DATA && DATA.belumPacking.find(b => b.resi === resi); if (!x) return;
+  alResi = resi;
+  $('alInfo').innerHTML = '<span>Resi</span><b>' + esc(resi) + '</b><span>Di-print</span><div>' + esc(waktuPendek(x.sejak)) + '</div>' + (x.alasan ? '<span>Sekarang</span><div>' + esc(x.alasan) + (x.alasanOleh ? ' · ' + esc(x.alasanOleh) : '') + '</div>' : '');
+  $('alKet').value = '';
+  if (x.alasan && AL_TETAP.includes(x.alasan)) pilihAl(x.alasan);
+  else if (x.alasan) { $('alKet').value = x.alasan; pilihAl('Lainnya'); }
+  else pilihAl('');
+  bukaMod('modAlasan');
+}
+function pilihAl(a) {
+  alPilih = a;
+  document.querySelectorAll('#alPilih .chip').forEach(c => c.classList.toggle('on', c.dataset.a === a));
+  $('alKet').hidden = a !== 'Lainnya'; if (a === 'Lainnya') $('alKet').focus();
+  cekAl();
+}
+function cekAl() { $('alOk').disabled = !alPilih || (alPilih === 'Lainnya' && $('alKet').value.trim().length < 2); }
+$('alPilih').addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) pilihAl(c.dataset.a); });
+$('alKet').addEventListener('input', cekAl);
+$('tbTinggal').addEventListener('click', e => { const b = e.target.closest('[data-al]'); if (b) bukaAlasan(b.dataset.al); });
+$('alOk').addEventListener('click', async () => {
+  if ($('alOk').disabled || !alResi) return;
+  const teks = alPilih === 'Lainnya' ? $('alKet').value.trim() : alPilih;
+  const me = (() => { try { return JSON.parse(localStorage.getItem('positif_me') || 'null') || {}; } catch (e) { return {}; } })();
+  const oleh = String(me.name || me.u || '').trim(), now = new Date(), resi = alResi;
+  const x = DATA.belumPacking.find(b => b.resi === resi);
+  const lama = x ? { alasan: x.alasan, alasanOleh: x.alasanOleh } : null;
+  // langsung tampil, kirim ke server di belakang layar
+  if (x) { x.alasan = teks; x.alasanOleh = oleh; x.tunggu = true; hitungRekapAlasan(DATA); renderTinggal(); }
+  tutupMod('modAlasan');
+  try {
+    const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), 45000);
+    const res = await fetch(WEB_APP_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: ctrl.signal,
+      body: JSON.stringify({ id: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8), action: 'alasan_tunda', resi, alasan: teks, oleh,
+        ts: now.toISOString(), time: fmtWaktuSheet(now), date: ymd(now) }) });
+    clearTimeout(tm);
+    const j = await res.json();
+    if (!j || j.status !== 'SUCCESS') throw new Error((j && j.message) || 'Balasan server tidak dikenal');
+    const t = bacaTunda(); t[cleanQ(resi)] = { alasan: teks, oleh, t: Date.now() };
+    try { localStorage.setItem(AL_TUNDA_KEY, JSON.stringify(t)); } catch (e) {}
+    if (x) delete x.tunggu;
+    toast('Alasan resi ' + resi + ' tersimpan');
+  } catch (e) {
+    if (x && lama) { x.alasan = lama.alasan; x.alasanOleh = lama.alasanOleh; }
+    if (x) delete x.tunggu;
+    toast('Gagal menyimpan alasan: ' + (e.name === 'AbortError' ? 'server terlalu lama menjawab' : e.message));
+  }
+  if (DATA) { hitungRekapAlasan(DATA); renderTinggal(); }
+});
 
 // ================= RIWAYAT =================
 const ME = (() => { try { return JSON.parse(localStorage.getItem('positif_me') || 'null') || {}; } catch (e) { return {}; } })();
@@ -600,9 +716,8 @@ function setView(v) {
 $('views').addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) setView(c.dataset.v); });
 
 // tampilkan cache dulu (cepat), lalu ambil data terbaru
-try { const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); if (c && c.data && Array.isArray(c.data.harian) && c.periode === 'hari') { DATA = c.data; } } catch (e) {}
+try { localStorage.removeItem('laporan_resi_cache_v1'); } catch (e) {}
 setChips();
-if (DATA) render();
 muat();
 </script>
 </body></html>

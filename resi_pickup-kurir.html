@@ -239,7 +239,7 @@
         
         .pickup-app-scope .scanner-box { 
             width: 100%; 
-            max-width: 440px; 
+            max-width: 640px; 
             background: #0d1b1e; 
             border: 2px dashed #2ec4b6; 
             border-radius: 14px; 
@@ -618,30 +618,32 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
     }
 
     function applyDefaultView() {
+        // v1.1: memenuhi layar (kiri-kanan dan atas-bawah), tidak lagi dibatasi lebar 800 px
         const containerWidth = window.innerWidth;
         const containerHeight = window.innerHeight - (parseInt(getComputedStyle(document.documentElement).getPropertyValue('--pbh')) || 60);
+        const gap = containerWidth >= 1600 ? 20 : 14;
+        const sidebarWidth = Math.round(Math.min(760, Math.max(420, (containerWidth - gap * 3) * 0.36)));
+        const mainWidth = Math.max(320, containerWidth - sidebarWidth - gap * 3);
+        const height = Math.max(200, containerHeight - gap * 2);
+        const topPos = gap;
+        const leftMain = gap, leftSide = gap + mainWidth + gap;
 
-        const sidebarWidth = 420;
-        const mainWidth = Math.min(800, containerWidth - sidebarWidth - 80);
-        const height = Math.floor(containerHeight * 0.85);
-        const topPos = Math.max(20, Math.floor((containerHeight - height) / 2));
+        windowSidebarPickup.style.width = sidebarWidth + 'px';
+        windowSidebarPickup.style.height = height + 'px';
+        windowSidebarPickup.style.top = topPos + 'px';
+        windowSidebarPickup.style.left = leftSide + 'px';
 
-        const totalWidth = sidebarWidth + 24 + mainWidth;
-        const leftMain = Math.max(20, Math.floor((containerWidth - totalWidth) / 2));
-        const leftSidebar = leftMain + mainWidth + 24; // Panel List (Sidebar) di sebelah kanan
-
-        // Scanner di Kiri
         windowMainPickup.style.width = mainWidth + 'px';
         windowMainPickup.style.height = height + 'px';
         windowMainPickup.style.top = topPos + 'px';
         windowMainPickup.style.left = leftMain + 'px';
-
-        // Sidebar List di Kanan
-        windowSidebarPickup.style.width = sidebarWidth + 'px';
-        windowSidebarPickup.style.height = height + 'px';
-        windowSidebarPickup.style.top = topPos + 'px';
-        windowSidebarPickup.style.left = leftSidebar + 'px';
     }
+    // tanpa tampilan tersimpan: ikut menyesuaikan saat ukuran jendela/layar berubah
+    let rzDefaultT = null;
+    window.addEventListener('resize', () => {
+        clearTimeout(rzDefaultT);
+        rzDefaultT = setTimeout(() => { if (window.innerWidth > 760 && !localStorage.getItem('resi_pickup_custom_saved_view_v2')) applyDefaultView(); }, 150);
+    });
 
     function makeWindowDraggable(windowEl, headerEl) {
         windowEl.addEventListener('mousedown', () => {
@@ -700,11 +702,11 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
             sidebar: { top: windowSidebarPickup.style.top, left: windowSidebarPickup.style.left, width: windowSidebarPickup.style.width, height: windowSidebarPickup.style.height },
             main: { top: windowMainPickup.style.top, left: windowMainPickup.style.left, width: windowMainPickup.style.width, height: windowMainPickup.style.height }
         };
-        localStorage.setItem('resi_pickup_custom_saved_view', JSON.stringify(viewData));
+        localStorage.setItem('resi_pickup_custom_saved_view_v2', JSON.stringify(viewData));
     }
 
     function loadSavedView() {
-        const saved = localStorage.getItem('resi_pickup_custom_saved_view');
+        const saved = localStorage.getItem('resi_pickup_custom_saved_view_v2');
         if (saved) {
             try {
                 const data = JSON.parse(saved);
@@ -728,7 +730,7 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
 
     function resetToDefaultView() {
         applyDefaultView();
-        localStorage.removeItem('resi_pickup_custom_saved_view');
+        localStorage.removeItem('resi_pickup_custom_saved_view_v2');
         localStorage.removeItem('resi_pickup_excel_col_widths');
         const headers = document.querySelectorAll('#scanTableElement th');
         headers[0].style.width = '50px';
