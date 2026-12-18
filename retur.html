@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="posbar.js?v=20261216h"></script>
+<script src="dtf-sync.js?v=5"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
 <style>
 :root{--bg:#060606;--card:#0f0f0f;--card2:#141414;--text:#f4f4f2;--muted:#8f8f8a;--line:rgba(255,255,255,.1);--acc:#d4ff3f;--acc-t:#0a0a0a;--ok:#4ddf9a;--bad:#ff6b6b;--mid:#ffc247;--rail:rgba(15,15,15,.7)}
@@ -295,7 +296,9 @@ table.kt td.rs{font-variant-numeric:tabular-nums}.kt .lama{color:var(--mid);font
 <div id="ld" class="ld"><div id="ldt">Memuat...</div></div>
 <div id="toasts"></div><div id="upd" class="upd" hidden><i></i>Memperbarui data...</div>
 <script>
-/* Retur v3.6 (18 Des 2026): Peta SKU: jenis baru Topi (topi polos POS + nama desain, untuk Stok DTF); kolom Desain
+/* Retur v3.7 (18 Des 2026): Peta SKU: kolom Desain (kaos, setelan, topi) memilih dari MASTER DTF (menu Stok DTF v1.3).
+   Desain baru dibuat Owner/Admin di Stok DTF → Master. Nama lama yang tidak ada di Master ditandai ⚠. Retur.gs tidak berubah.
+   Retur v3.6 (18 Des 2026): Peta SKU: jenis baru Topi (topi polos POS + nama desain, untuk Stok DTF); kolom Desain
    memberi pilihan nama desain yang sudah ada supaya ejaannya seragam (nama baru tetap boleh diketik). Butuh Retur.gs v3.2.
    Retur v3.5 (16 Des 2026): Terima retur langsung membuka kamera pemindai seperti Resi Video Packing (kotak + laser, mirror, scanner tangan, Spasi = stop, teks resi/jam/durasi di video); tombol Batal di kanan atas.
    Retur v3.4 (16 Des 2026): Terima retur: pilihan barang (bahan-warna-ukuran-desain) langsung tampil di kartu Barang; alasan & banding pindah ke Detail tambahan (alasan tidak wajib).
@@ -757,15 +760,26 @@ const pDone=x=>!!(x.peta&&x.peta.jenis===x.j&&!PE[x.sku]);
 function pVals(x){const e=PE[x.sku]||{},p=x.peta&&x.peta.jenis===x.j?x.peta:null;
  return{pid2:e.pid2!=null?e.pid2:(p&&p.pid2?p.pid2:pGuess(x,'Kolor')),pid:e.pid!=null?e.pid:(p?p.pid:pGuess(x,x.j)),desain:e.desain!=null?e.desain:(p&&p.desain?p.desain:dsGuess(x.raw)),saved:p,guess:!p&&e.pid==null}}
 function vPeta(){if(!D.kel){go('order');return}
- $('view').innerHTML='<div class="ph1"><div><h1 class="pt">Peta SKU</h1><p class="muted">Hubungkan SKU Shopee dengan produk POS, cukup <b>sekali</b> per SKU. Warna &amp; ukuran = katalog POS: <b class="dsn">hijau</b> ada di order Shopee, <span style="color:var(--bad)">merah &#10005;</span> ada di order tapi tidak ada di katalog. Kotak kuning = tebakan, cek dulu.</p></div></div>'
+ $('view').innerHTML='<div class="ph1"><div><h1 class="pt">Peta SKU</h1><p class="muted">Hubungkan SKU Shopee dengan produk POS, cukup <b>sekali</b> per SKU. Warna &amp; ukuran = katalog POS: <b class="dsn">hijau</b> ada di order Shopee, <span style="color:var(--bad)">merah &#10005;</span> ada di order tapi tidak ada di katalog. Kotak kuning = tebakan, cek dulu. Desain dipilih dari <b>Master DTF</b> (menu Stok DTF); desain baru dibuat Owner/Admin di sana.</p></div></div>'
  +'<div class="row" style="flex-wrap:wrap;margin-bottom:12px"><div class="chs" id="p_tabs" style="flex:1"></div><input id="p_q" placeholder="Cari SKU / nama produk" value="'+esc(pq)+'" oninput="pq=this.value;pFill()" style="max-width:260px"></div><div id="p_list"><p class="empty">Memuat SKU dari order 90 hari...</p></div>';
  if(ORDP){pFill();return}
  getOrd(1).then(L=>{ORDP=L;if(tab==='peta')pFill()},e=>{if(authErr(e))return;ORDP=[];toast('Order belum termuat: '+e.message,1);if(tab==='peta')pFill()})}
+/* v3.7: Master DTF — kolom Desain memilih dari daftar desain di Stok DTF → Master */
+let DTFM=null,DTFM_L=0;
+function dtfMaster(paksa){if(!window.DTF||!DTF.api()||DTFM_L)return;if(DTFM&&!paksa)return;DTFM_L=1;
+ DTF.kirim('master',{}).then(j=>{DTFM=(j.data||[]).filter(m=>m.aktif!=='arsip');DTFM_L=0;if(tab==='peta')pFill()},()=>{DTFM_L=0;if(!DTFM)DTFM=[]})}
+function dsMaster(x,nama){const tp=x.j==='Topi'?'topi':'kaos',lc=String(nama||'').trim().toLowerCase(),L=(DTFM||[]).filter(m=>m.tipe===tp);
+ return L.find(m=>m.nama.toLowerCase()===lc)||(tp==='topi'?L.find(m=>m.nama.toLowerCase().replace(/\s*\(topi\)\s*$/,'')===lc):null)||null}
+function dsSel(x,i,v,lock){const tp=x.j==='Topi'?'topi':'kaos',L=(DTFM||[]).filter(m=>m.tipe===tp).sort((a,b)=>a.nama.localeCompare(b.nama,'id'));
+ const e=PE[x.sku]||{},asli=e.desain!=null||(x.peta&&x.peta.desain),cur=String(v.desain||'').trim(),f=dsMaster(x,cur);
+ return '<select'+(lock?' disabled':'')+' class="'+(cur&&!f&&asli?'tb':'')+'" onchange="pSet('+i+',\'desain\',this.value,1)"><option value="">Pilih dari Master DTF</option>'
+  +(cur&&!f&&asli?'<option value="'+esc(cur)+'" selected>&#9888; '+esc(cur)+' (belum ada di Master)</option>':'')
+  +L.map(m=>'<option value="'+esc(m.nama)+'"'+(f&&m.id===f.id?' selected':'')+'>'+esc(m.nama)+'</option>').join('')+'</select>'}
 /* v3.6: daftar nama desain yang sudah ada (pilihan di kolom Desain, supaya ejaan seragam untuk Stok DTF) */
 function dsDaftar(){let dl=$('dsList');if(!dl){dl=document.createElement('datalist');dl.id='dsList';document.body.appendChild(dl)}
  const m=new Map();(D.peta||[]).forEach(p=>{const n=String(p.desain||'').trim();if(n&&!m.has(n.toLowerCase()))m.set(n.toLowerCase(),n)});
  dl.innerHTML=[...m.values()].sort((a,b)=>a.localeCompare(b,'id')).map(n=>'<option value="'+esc(n)+'">').join('')}
-function pFill(){const l=$('p_list'),tb=$('p_tabs');if(!l)return;dsDaftar();const A=pRows(),q=pq.trim().toLowerCase(),belum=j=>A.filter(x=>x.j===j&&!pDone(x)).length;
+function pFill(){const l=$('p_list'),tb=$('p_tabs');if(!l)return;dsDaftar();dtfMaster();const A=pRows(),q=pq.trim().toLowerCase(),belum=j=>A.filter(x=>x.j===j&&!pDone(x)).length;
  tb.innerHTML=PJ.map(j=>'<button class="chp'+(pj===j?' on':'')+'" onclick="pj=\''+j+'\';pFill()">'+j+(belum(j)?'<b class="bad">'+belum(j)+' belum</b>':'<b>'+A.filter(x=>x.j===j).length+'</b>')+'</button>').join('');
  PL=A.filter(x=>x.j===pj&&(!q||(x.sku+' '+x.nama).toLowerCase().includes(q))).sort((a,b)=>(pDone(a)-pDone(b))||b.n-a.n||a.sku.localeCompare(b.sku));
  l.innerHTML=PL.length?'<div class="pls">'+PL.map(pCard).join('')+'</div>':'<div class="card"><p class="empty">Belum ada SKU '+pj+'. SKU muncul di sini setelah file "Perlu dikirim" diunggah di menu Order Marketplace.</p></div>'}
@@ -796,7 +810,7 @@ function pCard(x,i){const v=pVals(x),j=x.j,L=pProds(j),done=pDone(x),jer=j==='Je
  +(L2?'<label class="f">Kolor<select'+dis+' onchange="pSet('+i+',\'pid2\',this.value)"><option value="">Pilih</option>'+L2.map(o=>'<option value="'+o.id+'"'+(o.id===v.pid2?' selected':'')+'>'+esc(o.name)+'</option>').join('')+'</select></label>':'')
  +'<label class="f">Warna'+K.w+'</label>'
  +'<label class="f">Ukuran'+K.u+'</label>'
- +'<label class="f">Desain'+(jer?'<div class="pro"><span class="muted">sesuai produk</span></div>':'<input list="dsList"'+(lock?' readonly':'')+' value="'+esc(v.desain)+'" oninput="pSet('+i+',\'desain\',this.value,1)" placeholder="Pilih / ketik nama desain">')+'</label>'
+ +'<label class="f">Desain'+(jer?'<div class="pro"><span class="muted">sesuai produk</span></div>':DTFM&&DTFM.length?dsSel(x,i,v,lock):'<input list="dsList"'+(lock?' readonly':'')+' value="'+esc(v.desain)+'" oninput="pSet('+i+',\'desain\',this.value,1)" placeholder="Pilih / ketik nama desain">')+'</label>'
  +'<div class="pb">'+(lock
    ?'<button class="btn sec" title="Masukkan barang SKU ini ke rak retur" onclick="skOpen(\'rak\',PL['+i+'].sku)">'+IC('plus')+' Rak</button><button class="btn sec" onclick="pEdit('+i+')">'+IC('edit')+' Edit</button><button class="btn sec dgt" onclick="pDel('+i+')">'+IC('trash')+' Hapus</button>'
    :(x.peta?'<button class="btn sec" onclick="pBatal('+i+')">Batal</button>':'')+'<button class="btn" id="pg'+i+'" onclick="pSave('+i+')">Simpan</button>')+'</div>'
@@ -808,7 +822,9 @@ function pSet(i,k,v,quiet){const x=PL[i];if(!x)return;const e=PE[x.sku]=PE[x.sku
  if(!quiet)pFill()}
 async function pSave(i){const x=PL[i];if(!x)return;const v=pVals(x);
  if(!v.pid){toast(x.j==='Jersey'?'Pilih produk jersey.':'Pilih bahan kaos polos.',1);return}
- if(x.j!=='Jersey'&&!String(v.desain||'').trim()){toast('Isi nama desain.',1);return}
+ if(x.j!=='Jersey'&&!String(v.desain||'').trim()){toast(DTFM&&DTFM.length?'Pilih desain dari Master DTF.':'Isi nama desain.',1);return}
+ if(x.j!=='Jersey'&&DTFM&&DTFM.length&&!dsMaster(x,v.desain)){toast('Desain "'+v.desain+'" belum ada di Master DTF. Pilih dari daftar, atau minta Owner/Admin membuatnya di Stok DTF → Master.',1);return}
+ if(x.j!=='Jersey'&&DTFM&&DTFM.length){const f=dsMaster(x,v.desain);if(f)v.desain=f.nama}
  if(x.j==='Setelan'&&!v.pid2){toast('Pilih kolor.',1);return}
  const b=$('pg'+i);if(b)b.disabled=true;busy(1,'Menyimpan peta...');
  try{const r=await R('petaSimpan',{sku:x.sku,jenis:x.j,pid:v.pid,pid2:x.j==='Setelan'?v.pid2:'',desain:String(v.desain||'').trim()});
