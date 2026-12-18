@@ -1,5 +1,10 @@
 /**
- * Server Stok DTF — Positif Clothing  (v1.3 · 18 Des 2026)
+ * Server Stok DTF — Positif Clothing  (v1.4 · 18 Des 2026)
+ * v1.4: - Staf boleh MENGUSULKAN desain baru (status 'usulan'); tersimpan di Master setelah Owner/Admin ACC.
+ *         Desain usulan boleh masuk antrean Perlu Cetak, tapi belum bisa dicatat cetak / opname / reject / dipilih di Peta SKU.
+ *         Ditolak → antreannya ikut batal. Panjang di layar memakai cm (disimpan tetap dalam meter).
+ *       - Permintaan cetak (antrean Marketplace) diisi dalam SESI per ukuran (minimal 1 sesi, angka bulat);
+ *         sesi wajib sudah diisi di Master. pcs dihitung dari sesi Master.
  * v1.3: - MASTER DTF: desain dibuat di Stok DTF (Owner/Admin), bukan lagi otomatis dari Peta SKU.
  *         Peta SKU (menu Retur) memilih nama desain dari Master. Ganti nama di Master ikut mengubah Peta SKU.
  *       - Kategori Kaos: 3 ukuran DTF opsional — S (kaos XS–M anak), XL (L anak ke atas + Junior), Dewasa.
@@ -19,7 +24,7 @@
  */
 const POS_API = 'https://script.google.com/macros/s/AKfycbwUEqf4lS9mn3Gdyo3vpDmTl3u9gxQzIEIf83dJMeopMDDQpHu_-pcG9puoPFHfMOOBkA/exec';
 const TZ = 'Asia/Jakarta';
-const VERSI = '1.3';
+const VERSI = '1.4';
 const RETUR_SS_ID = '1Dm8VUKHoX8GfQqEiGIFji1ETV4otayNZjP7j0-FK0Fs'; // spreadsheet Positif RETUR (sama dengan Retur.gs)
 const PETA_TAB = 'Peta SKU';                                         // kolom: SKU, Jenis, ID Produk POS, Nama Desain, ...
 const JENIS_DTF = ['Kaos PE', 'Kaos Katun', 'Setelan', 'Topi'];
@@ -29,7 +34,7 @@ const UK = ['S', 'XL', 'DW'];   // ukuran DTF: S, XL, Dewasa (topi memakai S)
 const KOL = { S: ['stok_s', 'min_s', 'cetak_s', 'uk_s'], XL: ['stok_xl', 'min_xl', 'cetak_xl', 'uk_xl'], DW: ['stok_dw', 'min_dw', 'cetak_dw', 'uk_dw'] };
 
 const TABEL = {
-  DTF_DESAIN: ['id', 'nama', 'gambar', 'min_s', 'min_xl', 'cetak_s', 'cetak_xl', 'stok_s', 'stok_xl', 'aktif', 'urut', 'catatan', 'dibuat', 'diubah', 'tipe', 'uk_s', 'uk_xl', 'uk_dw', 'stok_dw', 'min_dw', 'cetak_dw', 'sesi', 'file'],
+  DTF_DESAIN: ['id', 'nama', 'gambar', 'min_s', 'min_xl', 'cetak_s', 'cetak_xl', 'stok_s', 'stok_xl', 'aktif', 'urut', 'catatan', 'dibuat', 'diubah', 'tipe', 'uk_s', 'uk_xl', 'uk_dw', 'stok_dw', 'min_dw', 'cetak_dw', 'sesi', 'file', 'usul_oleh'],
   DTF_KIRIM:  ['id', 'tgl', 'desain_id', 's', 'xl', 'meter', 'oleh', 'status', 'tgl_terima', 'terima_s', 'terima_xl', 'penerima', 'ket', 'lain', 'terima_lain', 'harga', 'sumber', 'nama_custom', 'antre_id', 'meter_uk'],
   DTF_GERAK:  ['id', 'tgl', 'jenis', 'desain_id', 's', 'xl', 'sisa_s', 'sisa_xl', 'ref', 'ket', 'oleh', 'cek', 'dicek', 'lain', 'sisa_lain'],
   DTF_ORDER:  ['kunci', 'tgl', 'hk', 'toko', 'no', 'nama', 'var', 'qty', 'desain_id', 'ukuran', 'status', 'ket', 'oleh', 'sku'],
@@ -81,6 +86,7 @@ function doPost(e) {
     switch (aksi) {
       case 'simpanMaster': hasil = simpanMaster_(p, me); break;
       case 'arsipDesain':  hasil = arsipDesain_(p, me); break;
+      case 'tolakMaster':  hasil = tolakMaster_(p, me); break;
       case 'catatCetak':   hasil = catatCetak_(p, me); break;
       case 'batalKirim':   hasil = batalKirim_(p, me); break;
       case 'terima':       hasil = terima_(p, me); break;
@@ -244,6 +250,13 @@ function desain_(id) {
   for (let i = 0; i < L.length; i++) if (String(L[i].id) === String(id)) return L[i];
   throw new Error('Desain tidak ditemukan.');
 }
+/* v1.4: desain usulan belum boleh punya gerak stok */
+function desainSiap_(id) {
+  const d = desain_(id);
+  if (d.aktif === 'usulan') throw new Error('Desain "' + d.nama + '" masih usulan. Tunggu ACC Owner/Admin di menu Master.');
+  if (d.aktif === 'tolak') throw new Error('Usulan desain "' + d.nama + '" ditolak.');
+  return d;
+}
 /* ubah stok Wonodadi + catat riwayat. r = {S, XL, DW} (perubahan, boleh minus) */
 function gerak_(d, jenis, r, me, ref, ket, cek) {
   UK.forEach(function (k) { if (int_(r[k])) { d[KOL[k][0]] = stok_(d, k) + int_(r[k]); sel_('DTF_DESAIN', d._r, KOL[k][0], d[KOL[k][0]]); } });
@@ -294,7 +307,7 @@ function ambil_() {
   };
 }
 function masterRingkas_() {
-  return baca_('DTF_DESAIN').filter(function (d) { return d.aktif !== 'gabung'; }).map(function (d) { return { id: d.id, nama: d.nama, tipe: d.tipe || 'kaos', aktif: d.aktif === 'arsip' ? 'arsip' : 'aktif', uk: aktifUk_(d) }; });
+  return baca_('DTF_DESAIN').filter(function (d) { return d.aktif !== 'gabung' && d.aktif !== 'usulan' && d.aktif !== 'tolak'; }).map(function (d) { return { id: d.id, nama: d.nama, tipe: d.tipe || 'kaos', aktif: d.aktif === 'arsip' ? 'arsip' : 'aktif', uk: aktifUk_(d) }; });
 }
 function riwayatOrder_(p) {
   const dari = String(p.dari || geserHari_(-30)), sampai = String(p.sampai || hariIni_());
@@ -311,7 +324,8 @@ function sesiBersih_(s, uk) {
   return out;
 }
 function simpanMaster_(p, me) {
-  if (!adm_(me)) throw new Error('Master DTF hanya bisa diubah Owner/Admin.');
+  const adm = adm_(me);
+  if (!adm && p.id) throw new Error('Desain di Master hanya bisa diubah Owner/Admin.');
   const nama = String(p.nama || '').trim().replace(/\s+/g, ' ').slice(0, 80);
   if (!nama) throw new Error('Isi nama desain.');
   if (String(p.gambar || '').length > 48000) throw new Error('Gambar terlalu besar.');
@@ -319,7 +333,7 @@ function simpanMaster_(p, me) {
   let d = p.id ? L.filter(function (x) { return x.id === p.id; })[0] : null;
   if (p.id && !d) throw new Error('Desain tidak ditemukan.');
   const tipe = d ? (d.tipe || 'kaos') : (p.tipe === 'topi' ? 'topi' : 'kaos');
-  L.forEach(function (x) { if (x.aktif !== 'gabung' && (!d || x.id !== d.id) && (x.tipe || 'kaos') === tipe && norm_(x.nama) === norm_(nama)) throw new Error('Nama "' + nama + '" sudah ada di Master (' + (tipe === 'topi' ? 'Topi' : 'Kaos') + ').'); });
+  L.forEach(function (x) { if (x.aktif !== 'gabung' && x.aktif !== 'tolak' && (!d || x.id !== d.id) && (x.tipe || 'kaos') === tipe && norm_(x.nama) === norm_(nama)) throw new Error('Nama "' + nama + '" sudah ada di Master (' + (tipe === 'topi' ? 'Topi' : 'Kaos') + ').'); });
   const uk = tipe === 'topi' ? ['S'] : UK.filter(function (k) { return !!(p.uk || {})[k]; });
   if (!uk.length) throw new Error('Aktifkan minimal 1 ukuran DTF.');
   const nilai = {
@@ -332,18 +346,29 @@ function simpanMaster_(p, me) {
   if (d) {
     const lama = d.nama;
     Object.keys(nilai).forEach(function (k) { d[k] = nilai[k]; });
+    if (d.aktif === 'usulan' && p.acc) d.aktif = 'aktif'; /* ACC usulan Staf */
     d.diubah = kini_();
     tulis_('DTF_DESAIN', d);
-    if (norm_(lama) !== norm_(nama)) gantiNamaPeta_(lama, nama, tipe, d.id, me);
-    prosesBelum_(function () { return true; }, me, '');
-    return { id: d.id };
+    if (norm_(lama) !== norm_(nama) && d.aktif !== 'usulan') gantiNamaPeta_(lama, nama, tipe, d.id, me);
+    if (d.aktif === 'aktif') prosesBelum_(function () { return true; }, me, '');
+    return { id: d.id, acc: !!p.acc };
   }
   const id = uid_('d');
-  const baru = { id: id, gambar: p.gambar || '', stok_s: 0, stok_xl: 0, stok_dw: 0, aktif: 'aktif', urut: L.length + 1, dibuat: kini_(), diubah: '' };
+  const baru = { id: id, gambar: p.gambar || '', stok_s: 0, stok_xl: 0, stok_dw: 0, aktif: adm ? 'aktif' : 'usulan', urut: L.length + 1, dibuat: kini_(), diubah: '', usul_oleh: adm ? '' : oleh_(me) };
   Object.keys(nilai).forEach(function (k) { baru[k] = nilai[k]; });
   tambah_('DTF_DESAIN', [baru]);
-  prosesBelum_(function () { return true; }, me, '');
-  return { id: id };
+  if (adm) prosesBelum_(function () { return true; }, me, '');
+  return { id: id, usulan: !adm };
+}
+/* v1.4: tolak usulan desain Staf — antrean yang memakai desain ini ikut batal */
+function tolakMaster_(p, me) {
+  if (!adm_(me)) throw new Error('Hanya Owner/Admin yang bisa menolak usulan.');
+  const d = desain_(p.id);
+  if (d.aktif !== 'usulan') throw new Error('Desain ini bukan usulan.');
+  d.aktif = 'tolak'; d.diubah = kini_(); d.catatan = (d.catatan ? d.catatan + ' · ' : '') + 'ditolak ' + oleh_(me) + (p.alasan ? ': ' + String(p.alasan).slice(0, 80) : '');
+  tulis_('DTF_DESAIN', d);
+  baca_('DTF_ANTRE').forEach(function (a) { if (a.desain_id === d.id && a.status === 'antre') { a.status = 'batal'; a.tgl_selesai = kini_(); a.ket = (a.ket ? a.ket + ' · ' : '') + 'usulan desain ditolak'; tulis_('DTF_ANTRE', a); } });
+  return {};
 }
 /* ganti nama desain: nama lama tetap dikenali (alias) dan nama di Peta SKU ikut diganti */
 function gantiNamaPeta_(lama, baru, tipe, id, me) {
@@ -358,6 +383,7 @@ function gantiNamaPeta_(lama, baru, tipe, id, me) {
 function arsipDesain_(p, me) {
   if (!adm_(me)) throw new Error('Hanya Owner/Admin yang bisa mengarsipkan desain.');
   const d = desain_(p.id);
+  if (d.aktif === 'usulan' || d.aktif === 'tolak') throw new Error('Usulan desain di-ACC atau ditolak, bukan diarsipkan.');
   d.aktif = p.buka ? 'aktif' : 'arsip'; d.diubah = kini_();
   tulis_('DTF_DESAIN', d);
   if (p.buka) prosesBelum_(function () { return true; }, me, '');
@@ -427,10 +453,19 @@ function tambahAntre_(p, me) {
     return { id: id };
   }
   const d = desain_(p.desain_id);
-  if (d.aktif === 'arsip' || d.aktif === 'gabung') throw new Error('Desain ini tidak aktif.');
-  const r = rIn_(p, d), q = jml_(r);
-  if (!q) throw new Error('Isi jumlah yang mau dicetak.');
-  const rr = {}; UK.forEach(function (k) { if (r[k]) rr[k] = r[k]; });
+  if (d.aktif === 'arsip' || d.aktif === 'gabung' || d.aktif === 'tolak') throw new Error('Desain ini tidak aktif.');
+  /* v1.4: permintaan dalam sesi — pcs = jumlah sesi × hasil 1 sesi di Master */
+  const ses = jp_(d.sesi), isi = jp_(p.sesi), a = aktifUk_(d), rr = {}, sn = {};
+  UK.forEach(function (k) {
+    const n = int_(isi[k]); if (!n) return;
+    if (n < 1) throw new Error('Jumlah sesi minimal 1.');
+    if (a.indexOf(k) < 0) throw new Error('Ukuran DTF ' + nmUk_(d, k) + ' tidak aktif di desain ini.');
+    const x = ses[k]; if (!x || !(int_(x.p) > 0)) throw new Error('Sesi cetak DTF ' + nmUk_(d, k) + ' belum diisi di Master.');
+    rr[k] = n * int_(x.p); sn[k] = n;
+  });
+  const q = jml_(rr);
+  if (!q) throw new Error('Pilih minimal 1 sesi.');
+  rr._s = sn;
   tambah_('DTF_ANTRE', [{ id: id, tgl: kini_(), sumber: 'marketplace', desain_id: d.id, nama: d.nama, rincian: JSON.stringify(rr), qty: q, ket: String(p.ket || '').trim().slice(0, 120), oleh: oleh_(me), status: 'antre', tgl_selesai: '', ref: '' }]);
   return { id: id };
 }
@@ -457,7 +492,7 @@ function catatCetak_(p, me) {
     if (a) { a.status = 'dicetak'; a.tgl_selesai = kini_(); a.ref = id; tulis_('DTF_ANTRE', a); }
     return { id: id };
   }
-  const d = desain_(p.desain_id), r = rIn_(p, d);
+  const d = desainSiap_(p.desain_id), r = rIn_(p, d);
   if (!jml_(r)) throw new Error('Isi jumlah hasil cetak.');
   if (a && String(a.desain_id) !== String(d.id)) throw new Error('Desain tidak sama dengan antrean.');
   const mi = jp_(p.mu), mu = {}; let m = 0;
@@ -511,14 +546,14 @@ function terima_(p, me) {
 
 /* ---------- reject & opname (Wonodadi) ---------- */
 function reject_(p, me) {
-  const d = desain_(p.desain_id), r = rIn_(p, d, true);
+  const d = desainSiap_(p.desain_id), r = rIn_(p, d, true);
   if (!jml_(r)) throw new Error('Isi jumlah DTF reject.');
   if (!String(p.alasan || '').trim()) throw new Error('Pilih alasan reject.');
   gerak_(d, 'reject', { S: -r.S, XL: -r.XL, DW: -r.DW }, me, '', String(p.alasan), false);
   return {};
 }
 function opname_(p, me) {
-  const d = desain_(p.desain_id), isi = jp_(p.r), a = aktifUk_(d), sel = {};
+  const d = desainSiap_(p.desain_id), isi = jp_(p.r), a = aktifUk_(d), sel = {};
   UK.forEach(function (k) {
     if (isi[k] === undefined || isi[k] === '') return;
     if (a.indexOf(k) < 0 && !stok_(d, k)) return;
@@ -574,7 +609,7 @@ function hash_(s) { return Utilities.base64EncodeWebSafe(Utilities.computeDigest
 function konteks_(peta) {
   const D = baca_('DTF_DESAIN'), byKey = {}, byKeyT = {}, byId = {};
   D.forEach(function (d) {
-    byId[d.id] = d; if (d.aktif === 'gabung') return;
+    byId[d.id] = d; if (d.aktif === 'gabung' || d.aktif === 'usulan' || d.aktif === 'tolak') return;
     if (d.tipe === 'topi') { byKeyT[norm_(d.nama)] = d.id; const pend = norm_(String(d.nama).replace(/\s*\(topi\)\s*$/i, '')); if (!byKeyT[pend]) byKeyT[pend] = d.id; }
     else byKey[norm_(d.nama)] = d.id;
   });

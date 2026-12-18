@@ -9,8 +9,8 @@
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="posbar.js?v=20261218a"></script>
-<script src="dtf-sync.js?v=5"></script>
-<!-- Stok DTF v1.3 (18 Des 2026): menu Master DTF, ukuran S/XL/Dewasa opsional + Topi, sesi cetak per ukuran -->
+<script src="dtf-sync.js?v=6"></script>
+<!-- Stok DTF v1.4 (18 Des 2026): cari desain dengan mengetik + usulan desain Staf (ACC Admin), panjang dalam cm, stok berupa tabel -->
 <style>
 :root{--bg:#060606;--card:#0f0f0f;--card2:#141414;--text:#f4f4f2;--muted:#8f8f8a;--line:rgba(255,255,255,.1);--acc:#d4ff3f;--acc-t:#0a0a0a;--ok:#4ddf9a;--bad:#ff6b6b;--mid:#ffc247;--box:#101010}
 html[data-theme=light]{--bg:#f3f3f0;--card:#fff;--card2:#f6f6f3;--text:#141414;--muted:#6b6b66;--line:rgba(0,0,0,.12);--acc:#9ccc00;--acc-t:#0a0a0a;--box:#fff}
@@ -128,6 +128,26 @@ td.n,th.n{text-align:right;white-space:nowrap}tr.tot td{font-weight:700}
 .ukl .bd{flex:1;min-width:0}.ukl .t2{font-size:12.5px;color:var(--muted)}
 .ukl.off{opacity:.55}
 .hd2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+/* v1.4: pencarian desain (ketik → rekomendasi) */
+.ta{position:relative}
+.ta-ls{position:absolute;left:0;right:0;top:100%;z-index:20;margin-top:4px;background:var(--box);border:1px solid rgba(212,255,63,.35);border-radius:14px;max-height:300px;overflow:auto;box-shadow:0 16px 40px rgba(0,0,0,.55)}
+.ta-it{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--text);text-align:left;cursor:pointer;font:500 14.5px Barlow,sans-serif}
+.ta-it:last-child{border-bottom:0}.ta-it:hover,.ta-it.on{background:rgba(212,255,63,.1)}
+.ta-it .th{width:32px;height:32px;font-size:12px;border-radius:8px}
+.ta-it.baru{color:var(--acc);font-weight:700}html[data-theme=light] .ta-it.baru{color:#5a7a00}
+.ta-it mark{background:none;color:var(--acc);font-weight:700}
+.mirip{border:1px solid rgba(255,194,71,.45);background:rgba(255,194,71,.08);border-radius:10px;padding:7px 10px;font-size:13px;margin:-4px 0 10px}
+/* v1.4: tabel stok */
+#tbStok th[data-s]{cursor:pointer;user-select:none}#tbStok th[data-s]:hover{color:var(--text)}
+#tbStok th.srt{color:var(--acc)}
+#tbStok tr.rw{cursor:pointer}#tbStok tr.rw:hover td{background:rgba(212,255,63,.05)}
+#tbStok td{vertical-align:middle}
+.sk{display:inline-flex;flex-direction:column;align-items:flex-end;line-height:1.05}
+.sk b{font:700 20px/1 "Barlow Condensed",sans-serif}.sk small{font-size:11px;color:var(--muted)}
+.sk.habis b{color:var(--bad)}.sk.tipis b{color:var(--mid)}.sk.aman b{color:var(--ok)}.sk.nol b{color:var(--muted)}
+#tbStok .th{width:40px;height:40px;font-size:13px;border-radius:9px}
+.tag.acc2{background:rgba(212,255,63,.14);color:var(--acc)}
+@media (max-width:620px){.hm{display:none}#tbStok td,#tbStok th{padding:7px 5px}}
 .st2 .u{padding:8px 10px}
 .hdD{display:flex;gap:12px;align-items:center;margin-bottom:6px}
 .hdD .th{width:76px;height:76px}
@@ -190,12 +210,12 @@ details summary{cursor:pointer;font-weight:600;color:var(--muted);margin:6px 0}
     <section class="kpis" id="kpis"></section>
     <section class="card">
       <h2>Stok di Wonodadi <button class="btn kc" id="btnPeta" style="margin-left:auto" title="Baca ulang Peta SKU dan proses order yang tertunda"><span class="ms">sync</span>Cek ulang Peta SKU</button></h2>
-      <div class="sub">Desain dari <b>Master</b>. S = kaos XS–M anak · XL = kaos L anak ke atas & Junior · Dewasa = kaos dewasa (kalau Dewasa tidak aktif, kaos dewasa memakai XL). Angka besar = stok siap press, "min" = batas cetak lagi.</div>
+      <div class="sub">Desain dari <b>Master</b>. S = kaos XS–M anak · XL = kaos L anak ke atas & Junior · Dewasa = kaos dewasa (kalau Dewasa tidak aktif, kaos dewasa memakai XL). Angka = stok siap press, "min" = batas cetak lagi. Klik judul kolom untuk mengurutkan, klik baris untuk detail.</div>
       <div class="fbar">
+        <input class="inp" id="q" type="search" placeholder="🔍 Cari desain…" aria-label="Cari desain" style="width:280px;margin-left:0">
         <div class="chips" id="fStat"></div>
-        <input class="inp" id="q" type="search" placeholder="Cari desain" aria-label="Cari desain">
       </div>
-      <div class="grid" id="grid"></div>
+      <div class="tscroll" style="max-height:none"><table id="tbStok"></table></div>
     </section>
   </section>
 
@@ -287,11 +307,12 @@ details summary{cursor:pointer;font-weight:600;color:var(--muted);margin:6px 0}
     <section class="card">
       <h2>Master desain DTF <button class="btn pr kc" id="btnMasterBaru" style="margin-left:auto"><span class="ms">add</span>Desain baru</button></h2>
       <div class="sub" id="masterSub"></div>
+      <div id="usulBox"></div>
       <div class="fbar"><div class="chips" id="fMaster"></div><input class="inp" id="qM" type="search" placeholder="Cari desain" aria-label="Cari desain di Master"></div>
       <div class="tscroll" style="max-height:none"><table id="tbMaster"></table></div>
     </section>
   </section>
-  <div class="ver">Stok DTF v1.3</div>
+  <div class="ver">Stok DTF v1.4</div>
 </main>
 </div>
 
@@ -300,6 +321,10 @@ details summary{cursor:pointer;font-weight:600;color:var(--muted);margin:6px 0}
 
 <script>
 /* =====================================================================
+   STOK DTF v1.4 (18 Des 2026)
+   - Pilih desain dengan mengetik: rekomendasi muncul; tidak ada → langsung form desain baru (nama terisi).
+     Staf mengusulkan (status usulan, boleh masuk antrean); Owner/Admin ACC / tolak di Master. Peringatan nama mirip.
+   - Semua panjang film dalam cm (harga film tetap per meter). Stok berupa tabel, cari di kiri atas.
    STOK DTF v1.3 (18 Des 2026)
    - Menu MASTER: desain dibuat di sini (Owner/Admin): nama, kategori Kaos/Topi, ukuran DTF aktif (S, XL, Dewasa —
      boleh 1, 2, atau semua), sesi cetak per ukuran (panjang m → hasil pcs), minimum, lokasi file, gambar.
@@ -312,7 +337,7 @@ details summary{cursor:pointer;font-weight:600;color:var(--muted);margin:6px 0}
    ===================================================================== */
 const POS_API = 'https://script.google.com/macros/s/AKfycbwUEqf4lS9mn3Gdyo3vpDmTl3u9gxQzIEIf83dJMeopMDDQpHu_-pcG9puoPFHfMOOBkA/exec';
 const PERAN_SINKRON = ['owner', 'admin', 'supervisor'];
-const LS = 'dtf_cache_v3';
+const LS = 'dtf_cache_v4';
 const ALASAN_REJECT = ['Gagal press', 'Rusak / terkelupas', 'Salah cetak', 'Hilang'];
 const ALASAN_KEMBALI = ['Order batal', 'Retur sebelum dipress', 'Salah potong'];
 const JENIS = { cetak: ['Cetak', 'acc'], terima: ['Terima', 'ok'], reject: ['Reject', 'bad'], opname: ['Opname', 'mid'], kembali: ['Kembali', 'ok'], batal: ['Batal cetak', ''], gabung: ['Gabung', 'acc'] };
@@ -345,15 +370,15 @@ const geserHari = n => { const d = new Date(); d.setDate(d.getDate() + n); retur
 const hariKerja = (a, b) => { let n = 0; const d = tglD(a), e = tglD(b); while (d <= e) { if (d.getDay() !== 0) n++; d.setDate(d.getDate() + 1); } return Math.max(1, n); };
 const bulat5 = n => n <= 0 ? 0 : Math.max(5, Math.ceil(n / 5) * 5);
 
-let ME = null, S = null, VER = '', TAB = 'stok', fStat = '', Q = '', HK = '', fJenis = '', H = {};
+let ME = null, S = null, VER = '', TAB = 'stok', fStat = '', Q = '', HK = '', fJenis = '', H = {}, SRT = { k: '', dir: 1 };
 
 /* ---------- koneksi ---------- */
 function busy(on, t) { $('ld').hidden = !on; if (t) $('ldTxt').textContent = t; try { POSBAR.setSyncing(!!on); } catch (e) { } }
 function toast(m, bad) { const t = document.createElement('div'); t.className = 'toast' + (bad ? ' bad' : ''); t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), bad ? 4500 : 2400); }
 function cekAuth(e) { if (/^AUTH/.test(e.message)) { try { POSBAR.block(e.message.replace(/^AUTH\s*/, '')); } catch (x) { } return true; } return false; }
 function cekVersi() {
-  const lama = S && S.versi && S.versi < '1.3';
-  if (lama) { $('alert').innerHTML = '<b>Server Stok DTF masih v' + esc(S.versi) + '.</b> Pasang <b>server/Dtf.gs v1.3</b> di Apps Script (Kelola deployment → Versi baru) supaya Master DTF dan sesi cetak bisa dipakai.'; $('alert').hidden = false; }
+  const lama = S && S.versi && S.versi < '1.4';
+  if (lama) { $('alert').innerHTML = '<b>Server Stok DTF masih v' + esc(S.versi) + '.</b> Pasang <b>server/Dtf.gs v1.4</b> di Apps Script (Kelola deployment → Versi baru) supaya Master DTF, usulan desain, dan sesi cetak bisa dipakai.'; $('alert').hidden = false; }
   return !lama;
 }
 async function muat(paksa) {
@@ -398,7 +423,9 @@ const rinci = (o, pre) => { pre = pre || ''; const l = jp(o[pre + 'lain']); retu
 const jml = r => Object.values(r || {}).reduce((a, n) => a + int(n), 0);
 const fmtR = (desainId, r, tanda) => UKS.filter(k => int(r[k])).map(k => namaUk(desainId, k) + ' ' + (tanda ? (int(r[k]) > 0 ? '+' : '−') + nf(Math.abs(int(r[k]))) : nf(r[k]))).join(' · ') || '0';
 const biayaPcs = (meter, pcs, harga) => meter > 0 && pcs > 0 && harga > 0 ? harga * meter / pcs : 0;
-const teksSesi = x => x ? dec(x.m, x.m % 1 ? 2 : 0) + ' m = ' + nf(x.p) + ' pcs' : '';
+const cmT = m => nf(Math.round(num(m) * 100)) + ' cm';                       /* v1.4: panjang ditampilkan dalam cm */
+const cmM = m => cmT(m) + (num(m) >= 1 ? ' (' + dec(m, 1) + ' m)' : '');      /* total panjang: cm + meter */
+const teksSesi = x => x ? cmT(x.m) + ' = ' + nf(x.p) + ' pcs' : '';
 const nSesiTeks = n => (n === 0.5 ? '½' : String(n).replace('.5', '½').replace(/^0/, '')) + ' sesi';
 
 /* ---------- hitung stok, minimum, saran cetak ---------- */
@@ -436,7 +463,9 @@ function hitungSemua() {
 }
 const thumb = (d, cls) => '<span class="th' + (cls ? ' ' + cls : '') + '">' + (d && d.gambar ? '<img src="' + esc(d.gambar) + '" alt="" loading="lazy">' : esc(String(d && d.nama || '?').slice(0, 2).toUpperCase())) + '</span>';
 const thumbCu = () => '<span class="th" style="color:#ffa760"><span class="ms" style="font-size:28px">design_services</span></span>';
-const aktif = () => (S.desain || []).filter(d => d.aktif !== 'arsip' && d.aktif !== 'gabung');
+const aktif = () => (S.desain || []).filter(d => d.aktif !== 'arsip' && d.aktif !== 'gabung' && d.aktif !== 'usulan' && d.aktif !== 'tolak');
+const isUsul = d => d && d.aktif === 'usulan';
+const usulan = () => (S.desain || []).filter(isUsul);
 const antreAktif = () => (S.antre || []).filter(a => a.status === 'antre').sort((a, b) => String(a.tgl).localeCompare(String(b.tgl)));
 const bolehPeta = () => ME && (ME.role === 'owner' || ME.role === 'admin' || (ME.perm || []).includes('retur_kelola'));
 const isAdm = () => ME && (ME.role === 'owner' || ME.role === 'admin');
@@ -454,7 +483,7 @@ function render() {
   const nCetak = aktif().filter(d => H[d.id].st === 'habis' || H[d.id].st === 'tipis').length + antreAktif().length;
   const nTunggu = (S.kirim || []).filter(k => k.status === 'dikirim').length;
   const nBelum = (S.belum || []).length, nCek = (S.gerak || []).filter(g => g.cek && !g.dicek).length;
-  const badge = { cetak: nCetak, kirim: nTunggu, order: nBelum, riwayat: isAdm() ? nCek : 0 };
+  const badge = { cetak: nCetak, kirim: nTunggu, order: nBelum, riwayat: isAdm() ? nCek : 0, master: isAdm() ? usulan().length : 0 };
   document.querySelectorAll('#tabs [data-t]').forEach(c => { c.classList.toggle('on', c.dataset.t === TAB); const n = badge[c.dataset.t]; let b = c.querySelector('.bgn'); if (n) { if (!b) { b = document.createElement('span'); b.className = 'bgn'; c.appendChild(b); } b.textContent = n; } else if (b) b.remove(); });
   ({ stok: renderStok, cetak: renderCetak, kirim: renderKirim, order: renderOrder, riwayat: renderRiwayat, master: renderMaster })[TAB]();
 }
@@ -475,14 +504,20 @@ function renderStok() {
   const F = [['', 'Semua', L.length], ['habis', 'Habis', nH], ['tipis', 'Menipis', nT], ['aman', 'Aman', L.filter(d => H[d.id].st === 'aman' || H[d.id].st === 'nol').length]].concat(arsip ? [['arsip', 'Arsip', arsip]] : []);
   $('fStat').innerHTML = F.map(f => '<button class="chip' + (fStat === f[0] ? ' on' : '') + '" data-f="' + f[0] + '">' + f[1] + ' <b>' + f[2] + '</b></button>').join('');
   const q = norm(Q), rk = { habis: 0, tipis: 1, aman: 2, nol: 3 };
+  /* v1.4: tabel. Urutan: klik judul kolom (SRT.k), klik lagi = balik arah */
+  const vz = (d, k) => (H[d.id].V.find(x => x.k === k && x.aktif) || null);
+  const nilaiSrt = (d, k) => k === 'nama' ? String(d.nama).toLowerCase() : k === 'kat' ? (isTopi(d) ? 1 : 0) : k === 'dik' ? H[d.id].dik : k === 'st' ? rk[H[d.id].st] : (vz(d, k) ? vz(d, k).z.stok : 1e9);
   const D = (fStat === 'arsip' ? (S.desain || []).filter(d => d.aktif === 'arsip') : L)
     .filter(d => !fStat || fStat === 'arsip' || H[d.id].st === fStat || (fStat === 'aman' && H[d.id].st === 'nol'))
-    .filter(d => !q || norm(d.nama).includes(q))
-    .sort((a, b) => rk[H[a.id].st] - rk[H[b.id].st] || String(a.nama).localeCompare(String(b.nama), 'id'));
-  const u = v => '<span class="u ' + (v.aktif ? v.z.st : 'nol') + '"><i>DTF ' + esc(v.nm) + (v.aktif ? '' : ' (off)') + '</i><b>' + nf(v.z.stok) + '</b><em>min ' + nf(v.z.min) + (v.z.auto ? '*' : '') + '</em></span>';
-  $('grid').innerHTML = D.length ? D.map(d => { const h = H[d.id];
-    return '<button class="ds ' + (h.arsip ? 'arsip' : h.st) + '" onclick="detail(\'' + d.id + '\')">' + thumb(d) + '<span class="bd"><span class="nm">' + esc(d.nama) + '</span><span class="uk">' + h.V.map(u).join('') + '</span>' + (h.dik ? '<span class="tr">+' + nf(h.dik) + ' sedang dikirim</span>' : '') + '</span></button>'; }).join('')
-    : '<div class="empty">' + (L.length ? 'Tidak ada desain yang cocok.' : 'Belum ada desain. Owner/Admin membuat desain di menu <b>Master</b>, lalu memilihnya di Peta SKU (menu Retur). Setelah itu isi stok awal lewat Opname.') + '</div>';
+    .filter(d => !q || norm(d.nama + ' ' + (d.file || '')).includes(q))
+    .sort((a, b) => { if (SRT.k) { const x = nilaiSrt(a, SRT.k), y = nilaiSrt(b, SRT.k); if (x !== y) return (x < y ? -1 : 1) * SRT.dir; } return rk[H[a.id].st] - rk[H[b.id].st] || String(a.nama).localeCompare(String(b.nama), 'id'); });
+  const sel = (d, k) => { if (isTopi(d) && k !== 'S') return '<td class="n" style="color:var(--muted)">–</td>'; const x = vz(d, k); if (!x) return '<td class="n" style="color:var(--muted)">–</td>'; return '<td class="n"><span class="sk ' + x.z.st + '"><b>' + nf(x.z.stok) + '</b><small>min ' + nf(x.z.min) + (x.z.auto ? '*' : '') + '</small></span></td>'; };
+  const ST = { habis: '<span class="tag bad">Habis</span>', tipis: '<span class="tag mid">Menipis</span>', aman: '<span class="tag ok">Aman</span>', nol: '<span class="tag">Belum ada stok</span>' };
+  const th = (k, t, c) => '<th data-s="' + k + '" class="' + (c || '') + (SRT.k === k ? ' srt' : '') + '">' + t + (SRT.k === k ? (SRT.dir > 0 ? ' ▲' : ' ▼') : '') + '</th>';
+  $('tbStok').innerHTML = D.length ? '<tr><th class="hm"></th>' + th('nama', 'Desain') + th('kat', 'Kategori', 'hm') + th('S', 'S / Topi', 'n') + th('XL', 'XL', 'n') + th('DW', 'Dewasa', 'n') + th('dik', 'Dikirim', 'n') + th('st', 'Status') + '</tr>' +
+    D.map(d => { const h = H[d.id];
+      return '<tr class="rw" onclick="detail(\'' + d.id + '\')"><td class="hm" style="width:52px">' + thumb(d) + '</td><td><b>' + esc(d.nama) + '</b></td><td class="hm">' + (isTopi(d) ? 'Topi' : 'Kaos') + '</td>' + sel(d, 'S') + sel(d, 'XL') + sel(d, 'DW') + '<td class="n">' + (h.dik ? '<span class="tr">+' + nf(h.dik) + '</span>' : '<span style="color:var(--muted)">–</span>') + '</td><td>' + (h.arsip ? '<span class="tag">Arsip</span>' : ST[h.st]) + '</td></tr>'; }).join('')
+    : '<tr><td class="empty">' + (L.length ? 'Tidak ada desain yang cocok.' : 'Belum ada desain. Buat desain di menu <b>Master</b>, lalu pilih di Peta SKU (menu Retur). Setelah itu isi stok awal lewat Opname.') + '</td></tr>';
 }
 
 function daftarCetak() {
@@ -495,18 +530,19 @@ function renderCetak() {
   $('cardAntre').hidden = !A.length;
   $('lsAntre').innerHTML = A.map(a => {
     const cu = a.sumber === 'custom', d = cu ? null : DS(a.desain_id);
-    return '<div class="it">' + (cu ? thumbCu() : thumb(d)) + '<div class="bd"><div class="t1">' + (cu ? '<span class="tag cu">Custom</span> ' : '<span class="tag mp">Marketplace</span> ') + esc(cu ? a.nama : namaD(a.desain_id)) + '</div>' +
-      '<div class="t2"><b>' + (cu ? nf(a.qty) + ' pcs' + (a.rincian ? ' · ' + esc(a.rincian) : '') : fmtR(a.desain_id, jp(a.rincian))) + '</b>' + (a.ket ? ' · ' + esc(a.ket) : '') + '</div>' +
+    const us = !cu && isUsul(d);
+    return '<div class="it">' + (cu ? thumbCu() : thumb(d)) + '<div class="bd"><div class="t1">' + (cu ? '<span class="tag cu">Custom</span> ' : '<span class="tag mp">Marketplace</span> ') + esc(cu ? a.nama : namaD(a.desain_id)) + (us ? ' <span class="tag mid">Desain menunggu ACC</span>' : '') + '</div>' +
+      '<div class="t2"><b>' + (cu ? nf(a.qty) + ' pcs' + (a.rincian ? ' · ' + esc(a.rincian) : '') : teksAntre(a)) + '</b>' + (a.ket ? ' · ' + esc(a.ket) : '') + '</div>' +
       '<div class="t2">Ditambah ' + wkt(a.tgl) + ' · ' + esc(a.oleh) + '</div></div>' +
-      '<div class="ac"><button class="btn kc" onclick="batalAntre(\'' + a.id + '\')">Hapus</button><button class="btn kc pr" onclick="' + (cu ? 'formCetakCustom' : 'formCetakAntre') + '(\'' + a.id + '\')">Catat cetak</button></div></div>';
+      '<div class="ac"><button class="btn kc" onclick="batalAntre(\'' + a.id + '\')">Hapus</button><button class="btn kc pr" onclick="' + (cu ? 'formCetakCustom' : 'formCetakAntre') + '(\'' + a.id + '\')"' + (us ? ' disabled title="Desain masih usulan — tunggu ACC Owner/Admin di Master"' : '') + '>Catat cetak</button></div></div>';
   }).join('');
   /* stok menipis otomatis */
   const L = daftarCetak().filter(d => !Q || norm(d.nama).includes(norm(Q)));
   const m = L.reduce((a, d) => a + H[d.id].meter, 0), tanpa = L.filter(d => H[d.id].tanpaSesi).length;
-  $('cetakSub').innerHTML = L.length ? '<span class="tot">' + L.length + ' desain · ±' + dec(m, 1) + ' m film</span>' + (tanpa ? ' · ' + tanpa + ' desain belum punya sesi cetak (isi di Master)' : '') : '';
-  const z = v => !v.aktif ? '' : v.z.st === 'habis' || v.z.st === 'tipis' ? '<b>' + esc(v.nm) + '</b> ' + nf(v.z.stok) + (v.z.dik ? '+' + nf(v.z.dik) : '') + '/' + nf(v.z.min) + ' → <b style="color:var(--acc)">cetak ' + (v.z.sesiN ? nSesiTeks(v.z.sesiN) + ' = ' + dec(v.z.meter, v.z.meter % 1 ? 1 : 0) + ' m = ' : '') + nf(v.z.saran) + ' pcs</b>' : esc(v.nm) + ' aman (' + nf(v.z.stok) + ')';
+  $('cetakSub').innerHTML = L.length ? '<span class="tot">' + L.length + ' desain · ±' + cmM(m) + ' film</span>' + (tanpa ? ' · ' + tanpa + ' desain belum punya sesi cetak (isi di Master)' : '') : '';
+  const z = v => !v.aktif ? '' : v.z.st === 'habis' || v.z.st === 'tipis' ? '<b>' + esc(v.nm) + '</b> ' + nf(v.z.stok) + (v.z.dik ? '+' + nf(v.z.dik) : '') + '/' + nf(v.z.min) + ' → <b style="color:var(--acc)">cetak ' + (v.z.sesiN ? nSesiTeks(v.z.sesiN) + ' = ' + cmT(v.z.meter) + ' = ' : '') + nf(v.z.saran) + ' pcs</b>' : esc(v.nm) + ' aman (' + nf(v.z.stok) + ')';
   $('lsCetak').innerHTML = L.length ? L.map(d => { const h = H[d.id];
-    return '<div class="it' + (h.st === 'habis' ? ' warn' : '') + '">' + thumb(d) + '<div class="bd"><div class="t1">' + esc(d.nama) + ' ' + (h.st === 'habis' ? '<span class="tag bad">Habis</span>' : '<span class="tag mid">Menipis</span>') + '</div><div class="t2">' + h.V.map(z).filter(Boolean).join(' · ') + '</div><div class="t2">' + (h.meter ? 'Total ±' + dec(h.meter, 1) + ' m film' : 'Panjang belum bisa dihitung') + (h.tanpaSesi ? ' · <span class="tag mid">sesi cetak belum diisi di Master</span>' : '') + (h.beda ? ' · <span class="tag bad">hasil nyata beda dari angka sesi</span>' : '') + '</div></div><div class="ac"><button class="btn kc pr" onclick="formCetak(\'' + d.id + '\')">Catat cetak</button></div></div>'; }).join('')
+    return '<div class="it' + (h.st === 'habis' ? ' warn' : '') + '">' + thumb(d) + '<div class="bd"><div class="t1">' + esc(d.nama) + ' ' + (h.st === 'habis' ? '<span class="tag bad">Habis</span>' : '<span class="tag mid">Menipis</span>') + '</div><div class="t2">' + h.V.map(z).filter(Boolean).join(' · ') + '</div><div class="t2">' + (h.meter ? 'Total ±' + cmM(h.meter) + ' film' : 'Panjang belum bisa dihitung') + (h.tanpaSesi ? ' · <span class="tag mid">sesi cetak belum diisi di Master</span>' : '') + (h.beda ? ' · <span class="tag bad">hasil nyata beda dari angka sesi</span>' : '') + '</div></div><div class="ac"><button class="btn kc pr" onclick="formCetak(\'' + d.id + '\')">Catat cetak</button></div></div>'; }).join('')
     : '<div class="empty">Tidak ada desain marketplace yang menipis. 👍</div>';
   const s = S.setel || {};
   $('cetakNote').innerHTML = 'Minimum otomatis (*) = rata-rata keluar per hari × (' + s.lead + ' hari tunggu + ' + s.cadangan + ' hari cadangan). Saran cetak = cukup untuk ±' + s.hariCetak + ' hari, dibulatkan ke sesi cetak (½ sesi). ' + (S.mulai && hariKerja(S.mulai, ymd(new Date())) >= 12 ? '' : 'Data pemakaian belum 2 minggu, jadi minimum memakai angka manual tiap ukuran.');
@@ -515,18 +551,18 @@ function salinDaftar() {
   const L = daftarCetak(), A = antreAktif(); if (!L.length && !A.length) { toast('Tidak ada yang perlu dicetak'); return; }
   let i = 0;
   const t = 'CETAK DTF · ' + tglH(ymd(new Date())) + '\n' +
-    L.map(d => { const h = H[d.id]; return (++i) + '. ' + d.nama + ' — ' + h.V.filter(v => v.z.saran).map(v => v.nm + ' ' + (v.z.sesiN ? nSesiTeks(v.z.sesiN) + ' (' + dec(v.z.meter, 1) + ' m = ' + v.z.saran + ' pcs)' : v.z.saran + ' pcs')).join(', ') + (h.meter ? ' · total ±' + dec(h.meter, 1) + ' m' : ''); }).join('\n') +
-    (A.length ? (L.length ? '\n' : '') + A.map(a => (++i) + '. ' + (a.sumber === 'custom' ? '[CUSTOM] ' + a.nama + ' — ' + a.qty + ' pcs' + (a.rincian ? ' (' + a.rincian + ')' : '') : namaD(a.desain_id) + ' — ' + fmtR(a.desain_id, jp(a.rincian))) + (a.ket ? ' · ' + a.ket : '')).join('\n') : '');
+    L.map(d => { const h = H[d.id]; return (++i) + '. ' + d.nama + ' — ' + h.V.filter(v => v.z.saran).map(v => v.nm + ' ' + (v.z.sesiN ? nSesiTeks(v.z.sesiN) + ' (' + cmT(v.z.meter) + ' = ' + v.z.saran + ' pcs)' : v.z.saran + ' pcs')).join(', ') + (h.meter ? ' · total ±' + cmT(h.meter) : ''); }).join('\n') +
+    (A.length ? (L.length ? '\n' : '') + A.map(a => (++i) + '. ' + (a.sumber === 'custom' ? '[CUSTOM] ' + a.nama + ' — ' + a.qty + ' pcs' + (a.rincian ? ' (' + a.rincian + ')' : '') : namaD(a.desain_id) + ' — ' + teksAntre(a)) + (a.ket ? ' · ' + a.ket : '')).join('\n') : '');
   (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Daftar disalin'), () => { prompt('Salin daftar:', t); });
 }
 
 /* rincian 1 cetakan: panjang → hasil, pcs/m, biaya/pcs */
 function infoCetak(k) {
   const r = rinci(k), tot = jml(r), m = num(k.meter), b = biayaPcs(m, tot, num(k.harga));
-  return (m ? dec(m) + ' m → ' : '') + '<b>' + nf(tot) + ' pcs</b>' + (k.sumber === 'custom' || !k.desain_id ? '' : ' (' + rincianM(k) + ')') + (m && tot ? ' · ' + dec(tot / m, 0) + ' pcs/m' : '') + (b ? ' · ' + rp(b) + '/pcs' : '');
+  return (m ? cmT(m) + ' → ' : '') + '<b>' + nf(tot) + ' pcs</b>' + (k.sumber === 'custom' || !k.desain_id ? '' : ' (' + rincianM(k) + ')') + (m && tot ? ' · ' + dec(tot / m, 0) + ' pcs/m' : '') + (b ? ' · ' + rp(b) + '/pcs' : '');
 }
 /* rincian per ukuran dengan panjang: "XL 24 (2 m) · Dewasa 18 (2 m)" */
-const rincianM = k => { const r = rinci(k), mu = jp(k.meter_uk); return UKS.filter(u => r[u]).map(u => namaUk(k.desain_id, u) + ' ' + nf(r[u]) + (num(mu[u]) ? ' (' + dec(mu[u], mu[u] % 1 ? 2 : 0) + ' m)' : '')).join(' · ') || '0'; };
+const rincianM = k => { const r = rinci(k), mu = jp(k.meter_uk); return UKS.filter(u => r[u]).map(u => namaUk(k.desain_id, u) + ' ' + nf(r[u]) + (num(mu[u]) ? ' (' + cmT(mu[u]) + ')' : '')).join(' · ') || '0'; };
 const namaKirim = k => k.sumber === 'custom' || !k.desain_id ? k.nama_custom || 'Custom' : namaD(k.desain_id);
 const tagKirim = k => k.sumber === 'custom' || !k.desain_id ? '<span class="tag cu">Custom</span> ' : k.sumber === 'manual' ? '<span class="tag mp">Manual</span> ' : '';
 function renderKirim() {
@@ -535,9 +571,9 @@ function renderKirim() {
     return '<div class="it' + (lama ? ' warn' : '') + '">' + (cu ? thumbCu() : thumb(DS(k.desain_id))) + '<div class="bd"><div class="t1">' + tagKirim(k) + esc(namaKirim(k)) + '</div><div class="t2">Cetak ' + wkt(k.tgl) + ' · ' + esc(k.oleh) + (lama ? ' · <span class="tag bad">lebih dari 2 hari</span>' : '') + '</div><div class="t2">' + infoCetak(k) + (k.ket ? ' · ' + esc(k.ket) : '') + '</div></div><div class="ac"><button class="btn kc" onclick="batalKirim(\'' + k.id + '\')">Batal</button><button class="btn kc pr" onclick="formTerima(\'' + k.id + '\')">Terima</button></div></div>'; }).join('')
     : '<div class="empty">Tidak ada kiriman yang menunggu.</div>';
   const R = (S.kirim || []).filter(k => k.status === 'diterima').sort((a, b) => String(b.tgl_terima).localeCompare(String(a.tgl_terima)));
-  $('tbTerima').innerHTML = R.length ? '<tr><th>Diterima</th><th>Desain / pemesan</th><th>Dicetak</th><th>Diterima</th><th class="n">Meter</th><th>Oleh</th></tr>' + R.map(k => { const cu = k.sumber === 'custom' || !k.desain_id, a = rinci(k), b = cu ? { S: int(k.terima_s) } : rinci(k, 'terima_'), beda = Object.keys(Object.assign({}, a, b)).some(x => int(a[x]) !== int(b[x]));
+  $('tbTerima').innerHTML = R.length ? '<tr><th>Diterima</th><th>Desain / pemesan</th><th>Dicetak</th><th>Diterima</th><th class="n">Panjang</th><th>Oleh</th></tr>' + R.map(k => { const cu = k.sumber === 'custom' || !k.desain_id, a = rinci(k), b = cu ? { S: int(k.terima_s) } : rinci(k, 'terima_'), beda = Object.keys(Object.assign({}, a, b)).some(x => int(a[x]) !== int(b[x]));
     const f = r => cu ? nf(jml(r)) + ' pcs' : fmtR(k.desain_id, r);
-    return '<tr><td>' + wkt(k.tgl_terima) + '</td><td>' + tagKirim(k) + esc(namaKirim(k)) + '</td><td>' + f(a) + '</td><td' + (beda ? ' style="color:var(--bad);font-weight:700"' : '') + '>' + f(b) + '</td><td class="n">' + (k.meter ? dec(k.meter) : '-') + '</td><td>' + esc(k.oleh) + ' → ' + esc(k.penerima) + '</td></tr>'; }).join('') : '<tr><td class="empty">Belum ada.</td></tr>';
+    return '<tr><td>' + wkt(k.tgl_terima) + '</td><td>' + tagKirim(k) + esc(namaKirim(k)) + '</td><td>' + f(a) + '</td><td' + (beda ? ' style="color:var(--bad);font-weight:700"' : '') + '>' + f(b) + '</td><td class="n">' + (k.meter ? cmT(k.meter) : '-') + '</td><td>' + esc(k.oleh) + ' → ' + esc(k.penerima) + '</td></tr>'; }).join('') : '<tr><td class="empty">Belum ada.</td></tr>';
 }
 
 function renderOrder() {
@@ -585,15 +621,15 @@ function renderRiwayat() {
   /* v1.2: rincian tiap cetakan */
   const KC = (S.kirim || []).filter(k => k.status !== 'batal').sort((a, b) => String(b.tgl).localeCompare(String(a.tgl)));
   const tm = KC.reduce((a, k) => a + num(k.meter), 0), tp = KC.reduce((a, k) => a + jml(rinci(k)), 0), tb = KC.reduce((a, k) => a + num(k.meter) * num(k.harga), 0);
-  $('cetakRingkas').innerHTML = KC.length ? '<span class="tot">' + KC.length + ' cetakan · ' + dec(tm) + ' m film · ' + nf(tp) + ' pcs</span>' + (tm ? ' · rata-rata ' + dec(tp / tm, 0) + ' pcs/m' : '') + (tb ? ' · biaya film ' + rp(tb) : '') : 'Panjang film dan hasil per ukuran setiap kali cetak.';
+  $('cetakRingkas').innerHTML = KC.length ? '<span class="tot">' + KC.length + ' cetakan · ' + cmM(tm) + ' film · ' + nf(tp) + ' pcs</span>' + (tm ? ' · rata-rata ' + dec(tp / tm, 0) + ' pcs/m' : '') + (tb ? ' · biaya film ' + rp(tb) : '') : 'Panjang film dan hasil per ukuran setiap kali cetak.';
   $('tbCetak').innerHTML = KC.length ? '<tr><th>Tanggal</th><th>Desain / pemesan</th><th class="n">Panjang</th><th>Hasil per ukuran</th><th class="n">Total</th><th class="n">pcs/m</th><th class="n">Biaya/pcs</th><th>Status</th></tr>' + KC.map(k => { const r = rinci(k), t = jml(r), m = num(k.meter), b = biayaPcs(m, t, num(k.harga)), cu = k.sumber === 'custom' || !k.desain_id;
-    return '<tr><td style="white-space:nowrap">' + wkt(k.tgl) + '</td><td>' + tagKirim(k) + esc(namaKirim(k)) + '</td><td class="n">' + (m ? dec(m) + ' m' : '-') + '</td><td>' + (cu ? '-' : rincianM(k)) + '</td><td class="n"><b>' + nf(t) + '</b></td><td class="n">' + (m && t ? dec(t / m, 0) : '-') + '</td><td class="n">' + (b ? rp(b) : '-') + '</td><td>' + (k.status === 'dikirim' ? '<span class="tag mid">Dikirim</span>' : '<span class="tag ok">Diterima</span>') + '</td></tr>'; }).join('') : '<tr><td class="empty">Belum ada cetakan.</td></tr>';
+    return '<tr><td style="white-space:nowrap">' + wkt(k.tgl) + '</td><td>' + tagKirim(k) + esc(namaKirim(k)) + '</td><td class="n">' + (m ? cmT(m) : '-') + '</td><td>' + (cu ? '-' : rincianM(k)) + '</td><td class="n"><b>' + nf(t) + '</b></td><td class="n">' + (m && t ? dec(t / m, 0) : '-') + '</td><td class="n">' + (b ? rp(b) : '-') + '</td><td>' + (k.status === 'dikirim' ? '<span class="tag mid">Dikirim</span>' : '<span class="tag ok">Diterima</span>') + '</td></tr>'; }).join('') : '<tr><td class="empty">Belum ada cetakan.</td></tr>';
   /* rekap 14 hari */
   const film = {}; (S.kirim || []).forEach(k => { if (k.status === 'batal') return; const t = String(k.tgl).slice(0, 10); film[t] = (film[t] || 0) + num(k.meter); });
   const rows = []; for (let i = 0; i < 14; i++) { const t = geserHari(-i); if (tglD(t).getDay() === 0) continue; const p = pisahUk(keluarHari(t)); rows.push([t, p[0], p[1], p[2], film[t] || 0]); }
   const sum = k => rows.reduce((a, r) => a + r[k], 0);
-  $('tbHari').innerHTML = '<tr><th>Tanggal</th><th class="n">Keluar S / Topi</th><th class="n">Keluar XL</th><th class="n">Keluar Dewasa</th><th class="n">Total</th><th class="n">Film dicetak (m)</th></tr>' + rows.map(r => '<tr><td>' + tglH(r[0]) + '</td><td class="n">' + nf(r[1]) + '</td><td class="n">' + nf(r[2]) + '</td><td class="n">' + nf(r[3]) + '</td><td class="n"><b>' + nf(r[1] + r[2] + r[3]) + '</b></td><td class="n">' + (r[4] ? dec(r[4]) : '-') + '</td></tr>').join('') +
-    '<tr class="tot"><td>Total</td><td class="n">' + nf(sum(1)) + '</td><td class="n">' + nf(sum(2)) + '</td><td class="n">' + nf(sum(3)) + '</td><td class="n">' + nf(sum(1) + sum(2) + sum(3)) + '</td><td class="n">' + dec(sum(4)) + '</td></tr>';
+  $('tbHari').innerHTML = '<tr><th>Tanggal</th><th class="n">Keluar S / Topi</th><th class="n">Keluar XL</th><th class="n">Keluar Dewasa</th><th class="n">Total</th><th class="n">Film dicetak</th></tr>' + rows.map(r => '<tr><td>' + tglH(r[0]) + '</td><td class="n">' + nf(r[1]) + '</td><td class="n">' + nf(r[2]) + '</td><td class="n">' + nf(r[3]) + '</td><td class="n"><b>' + nf(r[1] + r[2] + r[3]) + '</b></td><td class="n">' + (r[4] ? cmT(r[4]) : '-') + '</td></tr>').join('') +
+    '<tr class="tot"><td>Total</td><td class="n">' + nf(sum(1)) + '</td><td class="n">' + nf(sum(2)) + '</td><td class="n">' + nf(sum(3)) + '</td><td class="n">' + nf(sum(1) + sum(2) + sum(3)) + '</td><td class="n">' + cmT(sum(4)) + '</td></tr>';
   const J = [['', 'Semua']].concat(Object.entries(JENIS).map(([k, v]) => [k, v[0]]));
   $('fJenis').innerHTML = J.map(j => '<button class="chip' + (fJenis === j[0] ? ' on' : '') + '" data-j="' + j[0] + '">' + j[1] + '</button>').join('');
   const G = (S.gerak || []).filter(g => !fJenis || g.jenis === fJenis).sort((a, b) => String(b.tgl).localeCompare(String(a.tgl))).slice(0, 400);
@@ -608,7 +644,7 @@ function pop(html, lebar) {
   const m = document.createElement('div'); m.className = 'mod'; m.id = 'pop';
   m.innerHTML = '<div class="box' + (lebar ? ' lebar' : '') + '"><button class="x" onclick="tutupPop()" aria-label="Tutup">✕</button>' + html + '</div>';
   document.body.appendChild(m);
-  const f = m.querySelector('input:not([type=hidden]):not([readonly])'); if (f && matchMedia('(min-width:700px)').matches) setTimeout(() => f.focus(), 50);
+  const f = m.querySelector('input:not([type=hidden]):not([readonly]):not([data-isi])'); if (f && matchMedia('(min-width:700px)').matches) setTimeout(() => f.focus(), 50);
   return m;
 }
 function tutupPop() { const m = $('pop'); if (m) m.remove(); }
@@ -643,12 +679,48 @@ function detail(id) {
     '<details' + (G.length ? ' open' : '') + '><summary>Riwayat terakhir</summary>' + (G.length ? '<div class="tscroll" style="max-height:260px"><table><tr><th>Waktu</th><th>Jenis</th><th>Perubahan</th><th>Ket</th></tr>' + G.slice(0, 30).map(g => '<tr><td style="white-space:nowrap">' + wkt(g[0]) + '</td><td>' + esc(g[1]) + '</td><td>' + g[2] + '</td><td>' + esc(g[3]) + '</td></tr>').join('') + '</table></div>' : '<div class="note">Belum ada.</div>') + '</details>', true);
 }
 
+/* ---------- v1.4: cari desain dengan mengetik ---------- */
+const TA = {};
+const kunciNm = s => norm(s).replace(/[^a-z0-9]/g, '');
+/* jarak ketik (Levenshtein) untuk peringatan nama mirip */
+function jarak(a, b) { if (a === b) return 0; const m = a.length, n = b.length; if (!m || !n) return m || n; let p = Array.from({ length: n + 1 }, (_, j) => j); for (let i = 1; i <= m; i++) { const c = [i]; for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; }
+/* cfg: { pilih(id), siap: hanya desain aktif (catat cetak), usul: boleh desain usulan } */
+function cariDs(id, nilai, cfg) {
+  TA[id] = cfg;
+  return '<div class="ta"><input class="inp" id="' + id + '"' + (nilai ? ' data-isi="1"' : '') + ' autocomplete="off" placeholder="Ketik nama desain…" value="' + esc(nilai || '') + '" oninput="taCari(\'' + id + '\')" onfocus="this.select();taCari(\'' + id + '\')" onblur="setTimeout(()=>{const l=$(\'' + id + '_ls\');if(l)l.hidden=true},180)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();const b=$(\'' + id + '_ls\').querySelector(\'.ta-it\');if(b)b.onmousedown()}"><div class="ta-ls" id="' + id + '_ls" hidden></div></div>';
+}
+function taDaftar(cfg) { return (S.desain || []).filter(d => d.aktif !== 'gabung' && d.aktif !== 'tolak' && d.aktif !== 'arsip' && (cfg.usul || d.aktif !== 'usulan')); }
+function taCari(id) {
+  const cfg = TA[id], inp = $(id), ls = $(id + '_ls'); if (!cfg || !inp || !ls) return;
+  const q = norm(inp.value), qk = kunciNm(inp.value), A = taDaftar(cfg);
+  const skor = d => { const n = norm(d.nama), k = kunciNm(d.nama); if (!q) return 3; if (n === q || k === qk) return 0; if (n.startsWith(q) || k.startsWith(qk)) return 1; if (n.split(' ').some(w => w.startsWith(q))) return 2; if (n.includes(q) || (qk && k.includes(qk))) return 3; if (qk.length >= 4 && jarak(k.slice(0, qk.length), qk) <= 1) return 4; return 9; };
+  const L = A.map(d => [skor(d), d]).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0] || String(a[1].nama).localeCompare(String(b[1].nama), 'id')).slice(0, 8).map(x => x[1]);
+  const tebal = nm => { const i = norm(nm).indexOf(q); return q && i >= 0 ? esc(nm.slice(0, i)) + '<mark>' + esc(nm.slice(i, i + q.length)) + '</mark>' + esc(nm.slice(i + q.length)) : esc(nm); };
+  const sama = A.some(d => kunciNm(d.nama) === qk);
+  window._TA = { id, L, q: String(inp.value).trim() };
+  ls.innerHTML = L.map((d, i) => '<button type="button" class="ta-it" onmousedown="taPilih(' + i + ')">' + thumb(d) + '<span style="flex:1;min-width:0">' + tebal(d.nama) + '</span>' + (isTopi(d) ? '<span class="tag">Topi</span>' : '') + (isUsul(d) ? '<span class="tag mid">Menunggu ACC</span>' : '') + '<span class="note" style="margin:0">' + ukAktif(d).map(k => isTopi(d) ? 'Topi' : UKNM[k]).join('/') + '</span></button>').join('') +
+    (q && !sama ? '<button type="button" class="ta-it baru" onmousedown="taBaru()"><span class="ms">add_circle</span><span>' + (isAdm() ? 'Buat desain baru' : 'Usulkan desain baru') + ' “' + esc(String(inp.value).trim()) + '”</span></button>' : '') +
+    (!L.length && !q ? '<div class="note" style="padding:10px">Belum ada desain di Master.</div>' : '');
+  ls.hidden = !ls.innerHTML;
+}
+function taPilih(i) { const t = window._TA, d = t && t.L[i]; if (!d) return; const cfg = TA[t.id]; if (cfg && cfg.pilih) cfg.pilih(d.id); }
+function taBaru() { const t = window._TA; if (!t) return; const cfg = TA[t.id]; formMaster('', null, 0, { nama: t.q, balik: cfg && cfg.pilih && (!cfg.siap || isAdm()) ? cfg.pilih : null }); }
+/* peringatan nama mirip di form Master */
+function cekMirip(idKecuali) {
+  const e = $('mMirip'); if (!e) return; const k = kunciNm(v('mNm'));
+  const M = k.length < 3 ? [] : (S.desain || []).filter(d => d.id !== idKecuali && d.aktif !== 'gabung' && d.aktif !== 'tolak').filter(d => { const x = kunciNm(d.nama); return x === k || x.includes(k) || k.includes(x) || jarak(x, k) <= 2; }).slice(0, 5);
+  e.hidden = !M.length; e.innerHTML = '⚠ Mirip dengan: ' + M.map(d => '<b>' + esc(d.nama) + '</b>' + (isUsul(d) ? ' (usulan)' : '')).join(', ') + '. Pastikan bukan desain yang sama.';
+}
+
 /* ---------- MASTER DTF (v1.3) ---------- */
 let fM = '', QM = '';
 function renderMaster() {
-  const A = (S.desain || []).filter(d => d.aktif !== 'gabung'), adm = isAdm();
-  $('btnMasterBaru').hidden = !adm;
-  $('masterSub').innerHTML = (adm ? 'Desain baru dibuat di sini, lalu dipilih di <b>Peta SKU</b> (menu Retur). Klik baris untuk mengubah.' : 'Hanya Owner/Admin yang bisa menambah atau mengubah Master. Klik baris untuk melihat detail.') + ' Ganti nama di sini ikut mengubah Peta SKU.';
+  const A = (S.desain || []).filter(d => d.aktif !== 'gabung' && d.aktif !== 'usulan' && d.aktif !== 'tolak'), adm = isAdm();
+  $('btnMasterBaru').innerHTML = '<span class="ms">add</span>' + (adm ? 'Desain baru' : 'Usulkan desain');
+  $('masterSub').innerHTML = (adm ? 'Desain baru dibuat di sini, lalu dipilih di <b>Peta SKU</b> (menu Retur). Klik baris untuk mengubah.' : 'Staf bisa mengusulkan desain baru; tersimpan setelah di-ACC Owner/Admin. Klik baris untuk melihat detail.') + ' Ganti nama di sini ikut mengubah Peta SKU.';
+  /* v1.4: usulan dari Staf */
+  const U = usulan();
+  $('usulBox').innerHTML = U.length ? '<div class="alert" style="margin:4px 0 12px"><b>' + U.length + ' usulan desain' + (adm ? ' menunggu ACC' : ' menunggu ACC Owner/Admin') + '</b><div class="ls" style="margin-top:8px">' + U.map(d => '<div class="it" style="background:var(--card)">' + thumb(d) + '<div class="bd"><div class="t1">' + esc(d.nama) + ' <span class="tag">' + (isTopi(d) ? 'Topi' : 'Kaos') + '</span></div><div class="t2">Diusulkan ' + esc(d.usul_oleh || '-') + ' · ' + wkt(d.dibuat) + ' · ' + varian(d).map(x => esc(x.nm) + (x.sesi ? ' ' + teksSesi(x.sesi) : '')).join(' · ') + '</div></div>' + (adm ? '<div class="ac"><button class="btn kc" onclick="tolakUsul(\'' + d.id + '\')">Tolak</button><button class="btn kc pr" onclick="formMaster(\'' + d.id + '\')">Cek & ACC</button></div>' : '<span class="tag mid">Menunggu ACC</span>') + '</div>').join('') + '</div></div>' : '';
   const F = [['', 'Semua', A.filter(d => d.aktif !== 'arsip').length], ['kaos', 'Kaos', A.filter(d => !isTopi(d) && d.aktif !== 'arsip').length], ['topi', 'Topi', A.filter(d => isTopi(d) && d.aktif !== 'arsip').length], ['sesi', 'Sesi belum diisi', A.filter(d => d.aktif !== 'arsip' && H[d.id] && H[d.id].tanpaSesi).length], ['arsip', 'Arsip', A.filter(d => d.aktif === 'arsip').length]];
   $('fMaster').innerHTML = F.map(f => '<button class="chip' + (fM === f[0] ? ' on' : '') + '" data-m="' + f[0] + '">' + f[1] + ' <b>' + f[2] + '</b></button>').join('');
   const q = norm(QM), L = A.filter(d => fM === 'arsip' ? d.aktif === 'arsip' : d.aktif !== 'arsip')
@@ -662,36 +734,48 @@ function renderMaster() {
 }
 let GBR = null, MK = 'kaos';
 /* form Master: id = ubah; gi = indeks baris "Desain belum ada di Master" (isi nama otomatis) */
-function formMaster(id, gi, simpanKetik) {
-  if (!cekVersi()) { toast('Server Stok DTF belum v1.3', 1); return; }
-  if (!isAdm()) { if (id) detail(id); return; }
-  const d = id ? DS(id) : null;
-  let nama = d ? d.nama : simpanKetik ? String(v('mNm') || '') : '';
+let MBALIK = null;
+function formMaster(id, gi, simpanKetik, opsi) {
+  if (!cekVersi()) { toast('Server Stok DTF belum v1.4', 1); return; }
+  if (!isAdm() && id) { detail(id); return; }
+  const d = id ? DS(id) : null, us = isUsul(d);
+  if (opsi) MBALIK = opsi.balik || null; else if (!simpanKetik) MBALIK = null;
+  let nama = d ? d.nama : simpanKetik ? String(v('mNm') || '') : opsi && opsi.nama ? opsi.nama : '';
   if (!d && gi != null && gi !== '') { const g = (window._GL || [])[gi], pb = g && S.petaBelum && S.petaBelum[g.sku]; if (pb) { nama = pb.desain; MK = pb.jenis === 'Topi' ? 'topi' : 'kaos'; } }
   if (d) MK = isTopi(d) ? 'topi' : 'kaos';
   GBR = d ? d.gambar || '' : '';
   const ses = d ? jp(d.sesi) : {}, a = d ? ukAktif(d) : ['S', 'XL'];
   const mn = k => d ? int(d[{ S: 'min_s', XL: 'min_xl', DW: 'min_dw' }[k]]) || '' : '';
   const row = (k, nm, ket) => '<div class="ukl" style="flex-wrap:wrap"><label style="display:flex;align-items:center;gap:8px;min-width:170px;flex:1"><input type="checkbox" id="mU' + k + '"' + (a.includes(k) || MK === 'topi' ? ' checked' : '') + (MK === 'topi' ? ' disabled' : '') + '><span><b>DTF ' + nm + '</b><div class="t2">' + ket + '</div></span></label>' +
-    '<div class="fg3" style="flex:2;min-width:260px"><label class="fl" style="margin:0"><span>Sesi: panjang (m)</span><input class="inp" id="mM' + k + '" type="number" inputmode="decimal" step="0.1" min="0" placeholder="2" value="' + (ses[k] ? ses[k].m : '') + '"></label><label class="fl" style="margin:0"><span>Jadi (pcs)</span><input class="inp" id="mP' + k + '" type="number" inputmode="numeric" min="0" placeholder="30" value="' + (ses[k] ? ses[k].p : '') + '"></label><label class="fl" style="margin:0"><span>Minimum stok</span><input class="inp" id="mN' + k + '" type="number" inputmode="numeric" min="0" value="' + mn(k) + '"></label></div></div>';
-  pop('<h3>' + (d ? 'Edit master desain' : 'Desain baru') + '</h3>' +
+    '<div class="fg3" style="flex:2;min-width:260px"><label class="fl" style="margin:0"><span>Sesi: panjang (cm)</span><input class="inp" id="mM' + k + '" type="number" inputmode="numeric" step="1" min="0" placeholder="200" value="' + (ses[k] ? Math.round(num(ses[k].m) * 100) : '') + '"></label><label class="fl" style="margin:0"><span>Jadi (pcs)</span><input class="inp" id="mP' + k + '" type="number" inputmode="numeric" min="0" placeholder="30" value="' + (ses[k] ? ses[k].p : '') + '"></label><label class="fl" style="margin:0"><span>Minimum stok</span><input class="inp" id="mN' + k + '" type="number" inputmode="numeric" min="0" value="' + mn(k) + '"></label></div></div>';
+  pop('<h3>' + (us ? 'Cek usulan desain' : d ? 'Edit master desain' : isAdm() ? 'Desain baru' : 'Usulkan desain baru') + '</h3>' +
+    (us ? '<div class="warnbox" style="margin:0 0 10px">Diusulkan <b>' + esc(d.usul_oleh || '-') + '</b> · ' + wkt(d.dibuat) + '. Cek nama, ukuran, dan sesi, lalu tekan <b>ACC & simpan</b>.</div>' : '') +
+    (!d && !isAdm() ? '<div class="warnbox" style="margin:0 0 10px">Usulan tersimpan setelah di-ACC Owner/Admin. Sementara itu boleh dimasukkan ke antrean Perlu Cetak.</div>' : '') +
     (d ? '<p class="ket">' + (isTopi(d) ? 'Topi' : 'Kaos') + ' · kategori tidak bisa diubah setelah dibuat.</p>' : '<div class="seg"><button class="chip' + (MK === 'kaos' ? ' on' : '') + '" onclick="MK=\'kaos\';formMaster(\'\',null,1)">Kaos</button><button class="chip' + (MK === 'topi' ? ' on' : '') + '" onclick="MK=\'topi\';formMaster(\'\',null,1)">Topi</button></div>') +
-    '<label class="fl full">Nama desain<input class="inp" id="mNm" maxlength="80" value="' + esc(nama) + '" placeholder="mis. Mberot Mania"></label>' +
+    '<label class="fl full">Nama desain<input class="inp" id="mNm" maxlength="80" value="' + esc(nama) + '" placeholder="mis. Mberot Mania" oninput="cekMirip(\'' + (id || '') + '\')"></label><div class="mirip" id="mMirip" hidden></div>' +
     '<div class="fl full" style="margin-bottom:4px">Ukuran DTF ' + (MK === 'topi' ? '(topi: 1 ukuran)' : '— centang yang dipakai (boleh 1, 2, atau semua)') + '</div>' +
     (MK === 'topi' ? row('S', 'Topi', 'Semua topi') : UKS.map(k => row(k, UKNM[k], UKKET[k])).join('')) +
-    '<div class="note" style="margin:0 0 10px">Sesi cetak = 1 file cetak untuk 1 ukuran. Contoh: 2 m film jadi 30 pcs. Dipakai untuk saran cetak dan tombol ½ / 1 / 2 sesi saat Catat cetak.</div>' +
+    '<div class="note" style="margin:0 0 10px">Sesi cetak = 1 file cetak untuk 1 ukuran. Contoh: 200 cm film jadi 30 pcs. Dipakai untuk saran cetak dan tombol ½ / 1 / 2 sesi saat Catat cetak.</div>' +
     '<div class="gb">' + '<span class="th" id="gbPrev">' + (GBR ? '<img src="' + esc(GBR) + '">' : '<span class="ms">image</span>') + '</span><div><button class="btn kc" onclick="$(\'fGambar\').click()"><span class="ms">add_photo_alternate</span>Pilih gambar</button>' + (GBR ? ' <button class="btn kc" onclick="GBR=\'\';$(\'gbPrev\').innerHTML=\'<span class=ms>image</span>\'">Hapus</button>' : '') + '<div class="note">Gambar kecil untuk mengenali desain.</div></div></div>' +
     '<label class="fl full" style="margin-top:10px"><span>Lokasi file cetak <small>(di komputer, mis. D:\\DTF\\Mberot.cdr)</small></span><input class="inp" id="mFile" maxlength="200" value="' + esc(d ? d.file || '' : '') + '"></label>' +
     '<label class="fl full">Catatan<input class="inp" id="mCat" maxlength="120" value="' + esc(d ? d.catatan || '' : '') + '"></label>' +
-    '<div class="acts">' + (d ? '<button class="btn" onclick="arsip(\'' + id + '\',' + (d.aktif === 'arsip' ? 1 : 0) + ')"><span class="ms">' + (d.aktif === 'arsip' ? 'unarchive' : 'archive') + '</span>' + (d.aktif === 'arsip' ? 'Aktifkan' : 'Arsipkan') + '</button><button class="btn" onclick="detail(\'' + id + '\')">Detail stok</button>' : '') + '<button class="btn pr" onclick="simpanMaster(\'' + (id || '') + '\')">Simpan</button></div>', true);
+    '<div class="acts">' + (us ? '<button class="btn merah" onclick="tolakUsul(\'' + id + '\')">Tolak</button><button class="btn pr" onclick="simpanMaster(\'' + id + '\',1)">ACC & simpan</button></div>' : '') + (us ? '' : (d ? '<button class="btn" onclick="arsip(\'' + id + '\',' + (d.aktif === 'arsip' ? 1 : 0) + ')"><span class="ms">' + (d.aktif === 'arsip' ? 'unarchive' : 'archive') + '</span>' + (d.aktif === 'arsip' ? 'Aktifkan' : 'Arsipkan') + '</button><button class="btn" onclick="detail(\'' + id + '\')">Detail stok</button>' : '') + '<button class="btn pr" onclick="simpanMaster(\'' + (id || '') + '\')">' + (d || isAdm() ? 'Simpan' : 'Kirim usulan') + '</button></div>'), true);
+  cekMirip(id || '');
 }
-async function simpanMaster(id) {
+function tolakUsul(id) {
+  const d = DS(id); if (!d) return;
+  pop('<h3>Tolak usulan?</h3><p class="ket"><b>' + esc(d.nama) + '</b> diusulkan ' + esc(d.usul_oleh || '-') + '. Antrean cetak yang memakai desain ini ikut dibatalkan.</p><label class="fl full">Alasan <input class="inp" id="tlA" maxlength="80" placeholder="mis. dobel dengan desain lain"></label><div class="acts"><button class="btn merah" onclick="aksi(\'tolakMaster\',{id:\'' + id + '\',alasan:v(\'tlA\')},\'Menolak…\',\'Usulan ditolak\').then(tutupPop,()=>{})">Tolak</button></div>');
+}
+async function simpanMaster(id, acc) {
   const nama = String(v('mNm') || '').trim(); if (!nama) { toast('Isi nama desain', 1); return; }
   const ks = MK === 'topi' ? ['S'] : UKS, uk = {}, sesi = {}, min = {};
-  ks.forEach(k => { if (MK === 'topi' || ($('mU' + k) && $('mU' + k).checked)) uk[k] = 1; const m = num(v('mM' + k)), p = int(v('mP' + k)); if (m > 0 && p > 0) sesi[k] = { m, p }; min[k] = int(v('mN' + k)); });
+  ks.forEach(k => { if (MK === 'topi' || ($('mU' + k) && $('mU' + k).checked)) uk[k] = 1; const m = num(v('mM' + k)) / 100, p = int(v('mP' + k)); if (m > 0 && p > 0) sesi[k] = { m, p }; min[k] = int(v('mN' + k)); });
   if (!Object.keys(uk).length) { toast('Centang minimal 1 ukuran DTF', 1); return; }
   const d = id ? DS(id) : null, cetak = d ? { S: int(d.cetak_s), XL: int(d.cetak_xl), DW: int(d.cetak_dw) } : {};
-  try { await aksi('simpanMaster', { id, nama, tipe: MK, uk, sesi, min, cetak, gambar: GBR, file: v('mFile'), catatan: v('mCat') }, 'Menyimpan master…', id ? 'Master tersimpan' : 'Desain baru dibuat · pilih di Peta SKU'); tutupPop(); } catch (e) { }
+  try {
+    const j = await aksi('simpanMaster', { id, nama, tipe: MK, uk, sesi, min, cetak, gambar: GBR, file: v('mFile'), catatan: v('mCat'), acc: !!acc }, acc ? 'Meng-ACC…' : 'Menyimpan master…', j => j.usulan ? 'Usulan terkirim · menunggu ACC Owner/Admin' : acc ? 'Usulan di-ACC · masuk Master' : id ? 'Master tersimpan' : 'Desain baru dibuat · pilih di Peta SKU');
+    tutupPop(); const b = MBALIK; MBALIK = null; if (b && j && j.id) b(j.id);
+  } catch (e) { }
 }
 $('fGambar').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -706,7 +790,7 @@ $('fGambar').addEventListener('change', async e => {
 });
 async function arsip(id, buka) { try { await aksi('arsipDesain', { id, buka: !!buka }, buka ? 'Mengaktifkan…' : 'Mengarsipkan…', buka ? 'Desain aktif lagi' : 'Desain diarsipkan'); tutupPop(); } catch (e) { } }
 
-/* catat cetak (Kedawung) — v1.3: per ukuran: tombol sesi, panjang (m), hasil (pcs) */
+/* catat cetak (Kedawung) — per ukuran: tombol sesi, panjang (cm), hasil (pcs). v1.4: desain dicari dengan mengetik */
 function formCetak(id, antreId) {
   const L = aktif().slice().sort((a, b) => String(a.nama).localeCompare(String(b.nama), 'id')), d = DS(id);
   if (!d) { if (L.length) formCetak(L[0].id, antreId); else toast('Belum ada desain', 1); return; }
@@ -714,29 +798,29 @@ function formCetak(id, antreId) {
   const a = antreId ? (S.antre || []).find(x => x.id === antreId) : null, ra = a ? jp(a.rincian) : null;
   const awal = {}; V.forEach(x => {
     let p = ra ? int(ra[x.k]) : int(x.z.saran), m = 0;
-    if (p && x.sesi) m = Math.round(p / x.sesi.p * x.sesi.m * 100) / 100; else if (!ra && x.z.meter) m = Math.round(x.z.meter * 100) / 100;
+    if (p && x.sesi) m = Math.round(p / x.sesi.p * x.sesi.m * 100); else if (!ra && x.z.meter) m = Math.round(x.z.meter * 100); /* cm */
     awal[x.k] = [p || '', m || ''];
   });
   const sb = x => x.sesi ? '<div class="chips" style="margin-top:4px">' + [0.5, 1, 2].map(n => '<button type="button" class="chip" style="padding:5px 10px;font-size:13px" onclick="isiSesi(\'' + x.k + '\',' + n + ',' + x.sesi.m + ',' + x.sesi.p + ')">' + nSesiTeks(n) + '</button>').join('') + '<span class="note" style="margin:0 0 0 4px;align-self:center">1 sesi = ' + teksSesi(x.sesi) + '</span></div>' : '<div class="note" style="margin:4px 0 0">Sesi cetak belum diisi di Master</div>';
   pop('<h3>Catat hasil cetak</h3><p class="ket">' + (a ? '<span class="tag mp">Antrean manual</span> ' : '') + 'Isi per ukuran yang dicetak. Setelah disimpan, statusnya <b>Dikirim</b> ke Wonodadi.</p>' +
-    '<label class="fl full">Desain<select class="inp" id="cDs"' + (a ? ' disabled' : '') + ' onchange="formCetak(this.value)">' + L.map(x => '<option value="' + x.id + '"' + (x.id === id ? ' selected' : '') + '>' + esc(x.nama) + (isTopi(x) ? ' (Topi)' : '') + '</option>').join('') + '</select></label>' +
+    '<input type="hidden" id="cDs" value="' + id + '"><div class="fl full">Desain' + (a ? '<div class="inp" style="opacity:.8">' + esc(d.nama) + '</div>' : cariDs('cDsQ', d.nama, { siap: 1, pilih: nid => formCetak(nid) })) + '</div>' +
     V.map(x => '<div class="ukl" style="display:block"><b>DTF ' + esc(x.nm) + '</b>' + (x.z && x.z.stok != null ? ' <span class="t2">· stok ' + nf(x.z.stok) + '</span>' : '') + sb(x) +
-      '<div class="fg" style="margin-top:8px"><label class="fl" style="margin:0"><span>Panjang (m)</span><input class="inp" id="cm_' + x.k + '" data-mu="' + x.k + '" type="number" inputmode="decimal" step="0.01" min="0" value="' + awal[x.k][1] + '" oninput="infoForm()"></label><label class="fl" style="margin:0"><span>Hasil (pcs)</span><input class="inp" id="c_' + x.k + '" data-uk="' + x.k + '" type="number" inputmode="numeric" min="0" value="' + awal[x.k][0] + '" oninput="infoForm()"></label></div></div>').join('') +
+      '<div class="fg" style="margin-top:8px"><label class="fl" style="margin:0"><span>Panjang (cm)</span><input class="inp" id="cm_' + x.k + '" data-mu="' + x.k + '" type="number" inputmode="numeric" step="1" min="0" value="' + awal[x.k][1] + '" oninput="infoForm()"></label><label class="fl" style="margin:0"><span>Hasil (pcs)</span><input class="inp" id="c_' + x.k + '" data-uk="' + x.k + '" type="number" inputmode="numeric" min="0" value="' + awal[x.k][0] + '" oninput="infoForm()"></label></div></div>').join('') +
     '<label class="fl full" style="margin-top:6px">Keterangan<input class="inp" id="cK" maxlength="100"></label>' +
     '<div class="info" id="cInfo"></div>' +
     '<div class="acts"><button class="btn pr" onclick="simpanCetak(\'' + (antreId || '') + '\')">Simpan & kirim</button></div>');
   infoForm();
 }
-function isiSesi(k, n, m, p) { $('cm_' + k).value = Math.round(n * m * 100) / 100; $('c_' + k).value = Math.round(n * p); infoForm(); }
-const bacaMu = () => { const r = {}; document.querySelectorAll('[data-mu]').forEach(i => { r[i.dataset.mu] = num(i.value); }); return r; };
+function isiSesi(k, n, m, p) { $('cm_' + k).value = Math.round(n * m * 100); $('c_' + k).value = Math.round(n * p); infoForm(); }
+const bacaMu = () => { const r = {}; document.querySelectorAll('[data-mu]').forEach(i => { r[i.dataset.mu] = num(i.value) / 100; }); return r; }; /* cm → meter */
 /* ringkasan langsung: total pcs & meter, pcs/m, biaya/pcs, tanda bila jauh dari angka sesi */
 function infoForm() {
   const e = $('cInfo'); if (!e) return;
   const hg = num((S.setel || {}).hargaMeter);
-  if ($('cQ')) { const t = int(v('cQ')), m = num(v('cM')), b = biayaPcs(m, t, hg); e.innerHTML = t ? 'Total <b>' + nf(t) + ' pcs</b>' + (m ? ' dari ' + dec(m) + ' m · <b>' + dec(t / m, 0) + ' pcs/m</b>' + (hg ? ' · <b>' + rp(b) + '/pcs</b>' : '') : '') : 'Isi jumlah hasil cetak.'; return; }
+  if ($('cQ')) { const t = int(v('cQ')), m = num(v('cM')) / 100, b = biayaPcs(m, t, hg); e.innerHTML = t ? 'Total <b>' + nf(t) + ' pcs</b>' + (m ? ' dari ' + cmT(m) + ' · <b>' + dec(t / m, 0) + ' pcs/m</b>' + (hg ? ' · <b>' + rp(b) + '/pcs</b>' : '') : '') : 'Isi jumlah hasil cetak.'; return; }
   const r = bacaUk('c_'), mu = bacaMu(), t = jml(r), m = Object.values(mu).reduce((a, x) => a + x, 0), b = biayaPcs(m, t, hg), d = DS(v('cDs'));
   const warn = varian(d).filter(x => x.sesi && r[x.k] && mu[x.k] > 0 && Math.abs(r[x.k] / mu[x.k] - x.sesi.p / x.sesi.m) / (x.sesi.p / x.sesi.m) > 0.2).map(x => x.nm);
-  e.innerHTML = t ? 'Total <b>' + nf(t) + ' pcs</b>' + (m ? ' dari <b>' + dec(m) + ' m</b> film · ' + dec(t / m, 0) + ' pcs/m' + (hg ? ' · biaya ' + rp(hg * m) + ' · <b>' + rp(b) + '/pcs</b>' : ' · <span style="color:var(--muted)">isi harga film/m di Atur untuk biaya per pcs</span>') : ' · isi panjang per ukuran') +
+  e.innerHTML = t ? 'Total <b>' + nf(t) + ' pcs</b>' + (m ? ' dari <b>' + cmM(m) + '</b> film · ' + dec(t / m, 0) + ' pcs/m' + (hg ? ' · biaya ' + rp(hg * m) + ' · <b>' + rp(b) + '/pcs</b>' : ' · <span style="color:var(--muted)">isi harga film/m di Atur untuk biaya per pcs</span>') : ' · isi panjang per ukuran') +
     (warn.length ? '<div style="color:var(--mid);margin-top:4px">⚠ Hasil ' + warn.join(', ') + ' beda lebih dari 20% dari angka sesi. Kalau memang begitu hasilnya, koreksi sesi di Master.</div>' : '') : 'Isi jumlah hasil cetak.';
 }
 async function simpanCetak(antreId) {
@@ -750,7 +834,7 @@ function formCetakCustom(aid) {
   const a = (S.antre || []).find(x => x.id === aid); if (!a) return;
   pop('<div class="hdD">' + thumbCu() + '<div><h3>Catat cetak custom</h3><div class="ket" style="margin:0"><span class="tag cu">Custom</span> ' + esc(a.nama) + (a.rincian ? ' · ' + esc(a.rincian) : '') + ' · diminta ' + nf(a.qty) + ' pcs</div></div></div>' +
     '<p class="ket">Tidak masuk stok DTF. Setelah disimpan, ikut kiriman ke Wonodadi untuk produksi.</p>' +
-    '<div class="fg"><label class="fl">Hasil (pcs)<input class="inp" id="cQ" type="number" inputmode="numeric" min="0" value="' + int(a.qty) + '" oninput="infoForm()"></label><label class="fl">Panjang file (meter)<input class="inp" id="cM" type="number" inputmode="decimal" step="0.01" min="0" oninput="infoForm()"></label>' +
+    '<div class="fg"><label class="fl">Hasil (pcs)<input class="inp" id="cQ" type="number" inputmode="numeric" min="0" value="' + int(a.qty) + '" oninput="infoForm()"></label><label class="fl">Panjang file (cm)<input class="inp" id="cM" type="number" inputmode="numeric" step="1" min="0" oninput="infoForm()"></label>' +
     '<label class="fl full">Keterangan<input class="inp" id="cK" maxlength="100"></label></div>' +
     '<div class="info" id="cInfo"></div>' +
     '<div class="acts"><button class="btn pr" onclick="simpanCetakCustom(\'' + aid + '\')">Simpan & kirim</button></div>');
@@ -758,7 +842,7 @@ function formCetakCustom(aid) {
 }
 async function simpanCetakCustom(aid) {
   const q = int(v('cQ')); if (!q) { toast('Isi jumlah hasil cetak', 1); return; }
-  try { await aksi('catatCetak', { sumber: 'custom', antre_id: aid, qty: q, meter: num(v('cM')), ket: v('cK') }, 'Menyimpan hasil cetak…', 'Tercatat · menunggu diterima di Wonodadi'); tutupPop(); } catch (e) { }
+  try { await aksi('catatCetak', { sumber: 'custom', antre_id: aid, qty: q, meter: num(v('cM')) / 100, ket: v('cK') }, 'Menyimpan hasil cetak…', 'Tercatat · menunggu diterima di Wonodadi'); tutupPop(); } catch (e) { }
 }
 async function batalKirim(id) {
   const k = (S.kirim || []).find(x => x.id === id);
@@ -767,16 +851,20 @@ async function batalKirim(id) {
 
 /* v1.2: tambah antrean manual — Marketplace (masuk stok) / Custom (tidak masuk stok) */
 function formAntre(mode, id) {
-  if (!cekVersi()) { toast('Server Stok DTF belum v1.2', 1); return; }
+  if (!cekVersi()) { toast('Server Stok DTF belum v1.4', 1); return; }
   mode = mode || 'mp';
-  const L = aktif().slice().sort((a, b) => String(a.nama).localeCompare(String(b.nama), 'id'));
-  id = id || (L[0] && L[0].id); const d = DS(id);
+  const d = id ? DS(id) : null;
   pop('<h3>Tambah ke Perlu Cetak</h3>' +
     '<div class="seg"><button class="chip' + (mode === 'mp' ? ' on' : '') + '" onclick="formAntre(\'mp\',\'' + (id || '') + '\')">Marketplace</button><button class="chip' + (mode === 'cu' ? ' on' : '') + '" onclick="formAntre(\'cu\',\'' + (id || '') + '\')">Custom</button></div>' +
     (mode === 'mp'
       ? '<p class="ket"><span class="tag mp">Marketplace</span> Desain dari Stok DTF. Setelah dicetak & diterima, masuk stok.</p>' +
-        '<label class="fl full">Desain<select class="inp" id="aDs" onchange="formAntre(\'mp\',this.value)">' + L.map(x => '<option value="' + x.id + '"' + (x.id === id ? ' selected' : '') + '>' + esc(x.nama) + '</option>').join('') + '</select></label>' +
-        '<div class="fl full" style="margin-bottom:2px">Jumlah yang dicetak (pcs)</div>' + inUk('a_', varian(d), null, x => x.nm) +
+        '<input type="hidden" id="aDs" value="' + (d ? d.id : '') + '"><div class="fl full">Desain' + cariDs('aDsQ', d ? d.nama : '', { usul: 1, pilih: nid => formAntre('mp', nid) }) + '</div>' +
+        (d ? (isUsul(d) ? '<div class="warnbox" style="margin:-4px 0 10px">Desain ini masih <b>usulan</b> — boleh masuk antrean, dicatat cetak setelah di-ACC Owner/Admin.</div>' : '') +
+          '<div class="fl full" style="margin-bottom:2px">Jumlah sesi yang dicetak · ' + varian(d).length + ' ukuran DTF aktif</div>' + varian(d).map(x => x.sesi
+            ? '<div class="ukl"><div class="bd"><b>DTF ' + esc(x.nm) + '</b><div class="t2">1 sesi = ' + teksSesi(x.sesi) + '</div></div><button type="button" class="ibtn" onclick="ubahSesi(\'' + x.k + '\',-1)">−</button><b id="as_' + x.k + '" data-sk="' + x.k + '" data-m="' + x.sesi.m + '" data-p="' + x.sesi.p + '" style="min-width:64px;text-align:center;font:700 20px Barlow Condensed,sans-serif">0 sesi</b><button type="button" class="ibtn" onclick="ubahSesi(\'' + x.k + '\',1)">+</button></div>'
+            : '<div class="ukl off"><div class="bd"><b>DTF ' + esc(x.nm) + '</b><div class="t2">Sesi cetak belum diisi di Master — ' + (isAdm() ? '<a href="#" onclick="event.preventDefault();formMaster(\'' + d.id + '\')">isi sekarang</a>' : 'minta Owner/Admin mengisi') + '</div></div></div>').join('') +
+          '<div class="info" id="aInfo">Pilih jumlah sesi.</div><div class="note" style="margin:0 0 10px">Ukuran lain? Centang di Master.</div>'
+          : '<div class="note" style="margin:-4px 0 10px">Ketik nama desain, lalu pilih dari rekomendasi. Kalau belum ada, buat desain baru dari daftar itu.</div>') +
         '<label class="fl full"><span>Keterangan <small>(opsional)</small></span><input class="inp" id="aK" maxlength="120"></label>'
       : '<p class="ket"><span class="tag cu">Custom</span> Pesanan custom: tidak masuk stok DTF, langsung untuk produksi.</p>' +
         '<label class="fl full">Nama pemesan / nama desain<input class="inp" id="aNm" maxlength="80" placeholder="mis. Bu Yeti – logo PKK"></label>' +
@@ -791,14 +879,31 @@ async function simpanAntre(mode) {
     if (!int(v('aQ'))) { toast('Isi jumlah', 1); return; }
     data = { sumber: 'custom', nama: v('aNm'), qty: int(v('aQ')), ukuran: v('aUk'), ket: v('aK') };
   } else {
-    const r = bacaUk('a_'); if (!jml(r)) { toast('Isi jumlah yang dicetak', 1); return; }
-    data = Object.assign({ sumber: 'marketplace', desain_id: v('aDs'), ket: v('aK') }, kePayload(r));
+    if (!v('aDs')) { toast('Pilih desain dulu', 1); return; }
+    const sesi = {}; document.querySelectorAll('[data-sk]').forEach(e => { const n = int(e.dataset.n); if (n) sesi[e.dataset.sk] = n; });
+    if (!Object.keys(sesi).length) { toast('Pilih minimal 1 sesi', 1); return; }
+    data = { sumber: 'marketplace', desain_id: v('aDs'), ket: v('aK'), sesi };
   }
   try { await aksi('tambahAntre', data, 'Menambah antrean…', 'Masuk daftar Perlu Cetak'); tutupPop(); if (TAB !== 'cetak') bukaTab('cetak'); } catch (e) { }
 }
+/* v1.4: permintaan cetak dalam sesi (angka bulat, minimal 1) */
+function ubahSesi(k, d) {
+  const e = $('as_' + k); if (!e) return;
+  const n = Math.max(0, int(e.dataset.n) + d); e.dataset.n = n; e.textContent = n + ' sesi';
+  let cm = 0, pcs = 0; const T = [];
+  document.querySelectorAll('[data-sk]').forEach(x => { const m = int(x.dataset.n); if (!m) return; cm += m * num(x.dataset.m); pcs += m * int(x.dataset.p); T.push(x.dataset.sk); });
+  $('aInfo').innerHTML = pcs ? 'Total <b>' + cmM(cm) + '</b> film · <b>' + nf(pcs) + ' pcs</b>' : 'Pilih jumlah sesi.';
+}
+/* teks rincian antrean marketplace: "S 2 sesi · XL 1 sesi (600 cm · 84 pcs)" */
+function teksAntre(a, polos) {
+  const r = jp(a.rincian), sn = r._s || {}, d = DS(a.desain_id), ses = d ? jp(d.sesi) : {};
+  if (!Object.keys(sn).length) return polos ? fmtR(a.desain_id, r).replace(/<[^>]+>/g, '') : fmtR(a.desain_id, r);
+  let cm = 0; UKS.forEach(k => { if (sn[k] && ses[k]) cm += sn[k] * num(ses[k].m); });
+  return UKS.filter(k => sn[k]).map(k => namaUk(a.desain_id, k) + ' ' + sn[k] + ' sesi').join(' · ') + ' (' + (cm ? cmT(cm) + ' · ' : '') + nf(jml(UKS.reduce((o, k) => (o[k] = r[k], o), {}))) + ' pcs)';
+}
 function batalAntre(aid) {
   const a = (S.antre || []).find(x => x.id === aid); if (!a) return;
-  pop('<h3>Hapus dari antrean?</h3><p class="ket">' + (a.sumber === 'custom' ? '<span class="tag cu">Custom</span> ' + esc(a.nama) + ' · ' + nf(a.qty) + ' pcs' : esc(namaD(a.desain_id)) + ' · ' + fmtR(a.desain_id, jp(a.rincian))) + '</p><div class="acts"><button class="btn merah" onclick="aksi(\'batalAntre\',{id:\'' + aid + '\'},\'Menghapus…\',\'Dihapus dari antrean\').then(tutupPop,()=>{})">Hapus</button></div>');
+  pop('<h3>Hapus dari antrean?</h3><p class="ket">' + (a.sumber === 'custom' ? '<span class="tag cu">Custom</span> ' + esc(a.nama) + ' · ' + nf(a.qty) + ' pcs' : esc(namaD(a.desain_id)) + ' · ' + teksAntre(a)) + '</p><div class="acts"><button class="btn merah" onclick="aksi(\'batalAntre\',{id:\'' + aid + '\'},\'Menghapus…\',\'Dihapus dari antrean\').then(tutupPop,()=>{})">Hapus</button></div>');
 }
 
 /* terima (Wonodadi) */
@@ -938,7 +1043,8 @@ let qT = null; $('q').addEventListener('input', () => { clearTimeout(qT); qT = s
 $('btnPeta').addEventListener('click', segarPeta);
 $('btnSalin').addEventListener('click', salinDaftar);
 $('btnAntre').addEventListener('click', () => formAntre('mp'));
-$('btnMasterBaru').addEventListener('click', () => { MK = 'kaos'; formMaster(''); });
+$('btnMasterBaru').addEventListener('click', () => { MK = 'kaos'; formMaster('', null, 0, {}); });
+$('tbStok').addEventListener('click', e => { const t = e.target.closest('th[data-s]'); if (!t) return; const k = t.dataset.s; SRT = SRT.k === k ? { k, dir: -SRT.dir } : { k, dir: 1 }; renderStok(); });
 $('fMaster').addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) { fM = c.dataset.m; renderMaster(); } });
 let qmT = null; $('qM').addEventListener('input', () => { clearTimeout(qmT); qmT = setTimeout(() => { QM = $('qM').value; renderMaster(); }, 150); });
 $('btnAmbil').addEventListener('click', () => ambilOrder(false));
