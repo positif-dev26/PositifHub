@@ -274,7 +274,7 @@ function prep(d){d.PR={};(d.prod||[]).forEach(function(p){d.PR[p[0]]=p});d.set=d
 function pilihAwal(){if(D.staf)return;var L=mkList();if(!SEL||!L.some(function(m){return m.id===SEL}))SEL=(L.filter(function(m){return ringkas(m.id).n})[0]||L[0]||{}).id||''}
 function simpanCache(raw){try{if(raw.staf)return;localStorage.setItem(CK,JSON.stringify({u:(POSBAR.cred()||{}).u,at:Date.now(),d:raw}))}catch(e){}}
 /* data terakhir langsung tampil dari perangkat, data baru diambil di belakang */
-async function load(){
+async function load(){if(BGN)return toast('Masih menyimpan ke server, tunggu sebentar.',1);
   if(!D){var c=null;try{c=JSON.parse(localStorage.getItem(CK)||'null')}catch(e){}
     if(c&&c.d&&c.u===(POSBAR.cred()||{}).u){D=prep(c.d);SYNC=1;try{POSBAR.setSyncing(1)}catch(e){}pilihAwal();render()}}
   else{SYNC=1;try{POSBAR.setSyncing(1)}catch(e){}render()}
@@ -380,7 +380,7 @@ async function ambilSimpan(b){var x=bSet().L.filter(function(y){return y.id===$(
   r.q=+r.q;r.hrg=+r.hrg;r.jml=+r.jml;D.bhn.push(r);if(dayOf(r.date)<=SAMPAI)CHB[r.id]=1;$('dlg').close();render()}
 
 /* ---------------- ATUR BARIS dari Produksi: pilih jenis & harga (jumlah tetap ikut Produksi) ---------------- */
-function ubahBaris(id){var x=baris(SEL).filter(function(y){return y.id===id})[0];if(!x||x.lunas)return toast('Baris tidak ditemukan atau sudah dibayar. Muat ulang.',1);if(x.p.manual||x.r.src==='manual')return manBuka(id);brsBuka(x)}
+function ubahBaris(id){if(String(id).indexOf('tmp')===0&&!TMPID[id])return toast('Baris ini masih disimpan ke server, tunggu sebentar.',1);var x=baris(SEL).filter(function(y){return y.id===id})[0];if(!x||x.lunas)return toast('Baris tidak ditemukan atau sudah dibayar. Muat ulang.',1);if(x.p.manual||x.r.src==='manual')return manBuka(id);brsBuka(x)}
 function brsBuka(x){var d=$('dlg'),J=(tfLast()||{}).j||[],jp=jenisOf(x.p.pid,tfLast()||{}),cur=x.ov?x.ov.jid:(jp?jp.id:''),g=x.g,inPos=!!(x.p.pid&&D.PR[x.p.pid]);d.style.width='';
   d.innerHTML='<h2 style="font-size:26px">Atur baris tagihan · '+esc(mkN(SEL))+'</h2>'
    +'<div class="card" style="margin:8px 0 10px;padding:12px 14px"><b style="font-size:17px">'+esc(x.p.name||x.name)+'</b> <span class="mu">'+esc([x.p.size,x.p.color].filter(Boolean).join(' · '))+'</span>'
@@ -401,10 +401,11 @@ async function brsSimpan(id,b,reset){var x=baris(SEL).filter(function(y){return 
     if(!jid||jid==='+')return toast('Pilih jenis barang',1);if(hv&&hv===m)hv=0;if(!hv&&!m)return toast('Master harga jenis ini masih kosong. Isi harga per pcs (dengan alasan) atau lengkapi Master.',1);
     if(hv&&!$('ma').value.trim())return toast('Tulis alasan harga berbeda',1);
     p.mj=jid+':'+g;p.hrg=hv;p.alasan=hv?$('ma').value.trim():'';if($('mp')&&$('mp').checked)link={pid:x.p.pid,jid:jid,g:g}}
-  var r=await run(p,reset?'Baris dikembalikan ke harga otomatis':'Baris tersimpan',b);if(!r)return;
+  var c=D.cat.filter(function(y){return y.id===id})[0];if(c){c.mj=p.mj;c.hrg=p.hrg||'';c.alasan=p.alasan}
+  var job=[{p:p,nm:x.p.name||x.name}];
   if(link){var t=JSON.parse(JSON.stringify(tfLast()||{}));t.jm=t.jm||{};t.anakP=t.anakP||{};t.jm[link.pid]=link.jid;if(link.g==='a')t.anakP[link.pid]=1;
-    var rt=await run({act:'tarif',t:t},'Produk POS dihubungkan ke jenis');if(rt){D.tf.push(rt);if(TW){TW.jm=TW.jm||{};TW.jm[link.pid]=link.jid}}}
-  $('dlg').close();await muatUlang();CHK={};render()}
+    D.tf.push({date:new Date().toISOString(),t:t,lokal:1});if(TW){TW.jm=TW.jm||{};TW.jm[link.pid]=link.jid}job.push({p:{act:'tarif',t:t},nm:'hubungkan produk POS'})}
+  cepatTutup(reset?'Baris dikembalikan ke harga otomatis':'Baris tersimpan',job)}
 
 /* ---------------- SETORAN MANUAL ---------------- */
 function manBuka(id){$('dlg').style.width='';var r=id?D.cat.filter(function(c){return c.id===id})[0]:null,mj=r?jvid(r.vid):null,J=(tfLast()||{}).j||[],rj=r?D.cat.filter(function(c){return c.jenis==='reject'&&c.jid===r.id&&c.st!=='hapus'}).reduce(function(a,c){return a+c.q},0):0;
@@ -434,17 +435,38 @@ async function manSimpan(id,b){var jid=$('mj').value,g=$('mg').value,m=manMaster
   var p={act:'manual',id:id||'',mk:SEL,tgl:$('mt').value,no:$('mo').value,vid:'J:'+jid+':'+g,name:$('mj').selectedOptions[0].textContent,q:+$('mq').value||0,rj:+$('mr').value||0,hrg:hv,alasan:hv?$('ma').value:'',note:$('mn').value};
   var dup=!id&&baris(SEL).filter(function(x){return (x.no===p.no.trim()||x.vid===p.vid)&&Math.abs((new Date(x.day)-new Date(p.tgl))/864e5)<=7}).length;
   if(dup&&!confirm('Dalam 7 hari di sekitar tanggal ini sudah ada setoran dengan order / jenis yang sama. Yakin bukan setoran yang sama?'))return;
-  var r=await run(p,'Setoran tersimpan',b);if(!r)return;$('dlg').close();await muatUlang();if(p.tgl<DARI)DARI=p.tgl;if(p.tgl>SAMPAI)SAMPAI=p.tgl;CHK={};render()}
-async function manHapus(id,b){if(!confirm('Hapus setoran manual ini?'))return;var r=await run({act:'manualHapus',id:id},'Setoran dihapus',b);if(r){$('dlg').close();await muatUlang();CHK={};render()}}
+  if(!p.id)p.id=p.tid='tmp'+Date.now().toString(36);lokManual(p);if(p.tgl<DARI)DARI=p.tgl;if(p.tgl>SAMPAI)SAMPAI=p.tgl;
+  cepatTutup('Setoran tersimpan',[{p:p,nm:p.name}])}
+async function manHapus(id,b){if(!confirm('Hapus setoran manual ini?'))return;lokHapus(id);cepatTutup('Setoran dihapus',[{p:{act:'manualHapus',id:id},nm:'hapus setoran'}])}
+/* ---- v1.2: simpan cepat — tampilan langsung berubah, server diproses di belakang (antrean berurutan) ---- */
+var BGQ=Promise.resolve(),BGN=0,TMPID={};
+function lokManual(p){var id=p.id,date=p.tgl+'T05:00:00.000Z',no=String(p.no||'').trim()||'Setoran',r=D.cat.filter(function(c){return c.id===id})[0];
+  var f={date:date,mk:p.mk,no:no,vid:p.vid,name:p.name,q:+p.q||0,note:p.note||'',hrg:p.hrg||'',alasan:p.hrg?p.alasan:'',st:''};
+  if(r)Object.assign(r,f);else D.cat.push(Object.assign({id:id,jenis:'terima',jid:'',by:'',src:'manual',mj:''},f));
+  D.cat.forEach(function(c){if(c.jenis==='reject'&&c.src==='manual'&&c.jid===id)c.st='hapus'});
+  if(+p.rj>0)D.cat.push(Object.assign({id:id+'r'+Date.now().toString(36),jenis:'reject',jid:id,by:'',src:'manual',mj:''},f,{q:+p.rj,hrg:'',alasan:''}))}
+function lokHapus(id){D.cat.forEach(function(c){if(c.id===id||(c.jenis==='reject'&&c.src==='manual'&&c.jid===id))c.st='hapus'})}
+function cepatTutup(msg,jobs){ldOn('Menyimpan…');CHK={};CHBK='';render();
+  setTimeout(function(){ldOff();try{$('dlg').close()}catch(e){}toast('✓ '+msg)},450);
+  jobs.forEach(function(j){antre(j)})}
+function antre(j){BGN++;SYNC=1;try{POSBAR.setSyncing(1)}catch(e){}
+  BGQ=BGQ.then(async function(){var p=Object.assign({},j.p);if(p.tid){delete p.tid;if(String(p.id).indexOf('tmp')===0&&!TMPID[p.id])p.id=''}
+      if(p.id&&TMPID[p.id])p.id=TMPID[p.id];
+      try{var r=await api(p);if(j.p.tid&&r&&r.id)TMPID[j.p.tid]=r.id;return null}catch(e){return (j.nm?j.nm+': ':'')+e.message}})
+   .then(function(err){BGN--;if(err){BGERR.push(err)}if(!BGN)bgSelesai()})}
+var BGERR=[];
+async function bgSelesai(){var er=BGERR;BGERR=[];try{var d=await api({act:'load'});if(BGN)return;simpanCache(JSON.parse(JSON.stringify(d)));D=prep(d);TMPID={}}catch(e){}
+  SYNC=0;try{POSBAR.setSyncing(0)}catch(e){}if(BGN)return;render();
+  if(er.length)toast('Gagal tersimpan ke server, data dikembalikan: '+er.join('; '),1)}
 async function muatUlang(){var d=await api({act:'load'});simpanCache(JSON.parse(JSON.stringify(d)));D=prep(d)}
-/* ---------------- UBAH SETORAN PER TANGGAL (v1.1) ----------------
+/* ---------------- UBAH SETORAN PER TANGGAL (v1.1, simpan cepat v1.2) ----------------
    Semua setoran manual di satu tanggal: ubah jenis/ukuran/jumlah/reject/harga, hapus, tambah baris, ganti tanggal.
    Baris dari Produksi hanya ditampilkan (jumlahnya mengikuti menu Produksi); baris yang sudah dibayar terkunci. */
 var TG=null;
 var ldOn=function(t){var e=$('ldp');if(!e){e=document.createElement('div');e.id='ldp';e.className='ldp';e.setAttribute('role','status');e.innerHTML='<div><span class="spn"></span><span id="ldpt"></span></div>'}
   var dl=$('dlg'),par=dl&&dl.open?dl:document.body;if(e.parentNode!==par)par.appendChild(e);$('ldpt').textContent=t||'Menyimpan…';e.classList.add('on')};
 var ldOff=function(){var e=$('ldp');if(e)e.classList.remove('on')};
-function tgBuka(day,ev){if(ev){ev.preventDefault();ev.stopPropagation()}
+function tgBuka(day,ev){if(ev){ev.preventDefault();ev.stopPropagation()}if(BGN)return toast('Masih menyimpan ke server, tunggu sebentar lalu buka lagi.',1);
   var B=baris(SEL).filter(function(x){return x.day===day}),rows=[],prod=[],paid=[];
   B.forEach(function(x){var man=x.p.manual||x.r.src==='manual';if(!man){prod.push(x);return}if(x.lunas){paid.push(x);return}
     var mj=jvid(x.vid),o={id:x.id,jid:mj?mj.jid:'',g:mj?mj.g:'d',q:+x.r.q||0,rj:x.rj||0,hrg:+x.r.hrg||0,alasan:x.r.alasan||'',no:x.r.no||'Setoran',note:x.r.note||'',asal:x.r.name||'',del:false};
@@ -499,12 +521,9 @@ async function tgSimpan(b){if(!TG.tgl||!/^\d{4}-\d{2}-\d{2}$/.test(TG.tgl))retur
   if(!job.length)return toast('Tidak ada perubahan',1);
   var nh=job.filter(function(j){return j.t==='hapus'});
   if(nh.length&&!confirm('Hapus '+nh.length+' baris: '+nh.map(function(j){return j.nm}).join(', ')+'?'))return;
-  b.disabled=true;var gagal=[],ok=0;
-  for(var k=0;k<job.length;k++){var j=job[k];ldOn('Menyimpan setoran '+(k+1)+' / '+job.length+'…');
-    try{if(j.t==='hapus')await api({act:'manualHapus',id:j.r.id});else await api(j.p);ok++}catch(e){gagal.push(j.nm+': '+e.message)}}
-  ldOn('Memuat ulang tagihan…');try{await muatUlang()}catch(e){}ldOff();b.disabled=false;
-  if(gagal.length){toast(ok+' tersimpan, gagal: '+gagal.join('; '),1);tgBuka(TG.tgl);return}
-  toast('✓ Setoran '+fdl(TG.tgl)+' tersimpan ('+ok+' perubahan)');$('dlg').close();if(TG.tgl<DARI)DARI=TG.tgl;if(TG.tgl>SAMPAI)SAMPAI=TG.tgl;CHK={};render()}
+  job.forEach(function(j){if(j.t==='hapus'){lokHapus(j.r.id);j.p={act:'manualHapus',id:j.r.id}}else{if(!j.p.id)j.p.id=j.p.tid='tmp'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);lokManual(j.p)}});
+  if(TG.tgl<DARI)DARI=TG.tgl;if(TG.tgl>SAMPAI)SAMPAI=TG.tgl;
+  cepatTutup('Setoran '+fdl(TG.tgl)+' tersimpan ('+job.length+' perubahan)',job.map(function(j){return{p:j.p,nm:j.nm}}))}
 
 /* ---------------- SETORAN (centang beberapa produk sekaligus) ---------------- */
 function setorList(){var t=tfLast()||{},o=[];(t.j||[]).forEach(function(j){['d','a'].forEach(function(g){var vid='J:'+j.id+':'+g;o.push({vid:vid,name:j.n+' '+(g==='a'?'Anak':'Dewasa'),tarif:tval(t,SEL,vid)})})});return o}
