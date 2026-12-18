@@ -175,6 +175,13 @@ button.lnk{padding:0;border:0;background:none;font:inherit;cursor:pointer;text-d
 /* ===== MODE TERANG: semua judul kolom tabel dibuat lebih gelap ===== */
 html[data-theme="light"] thead th:where(:not(.ia th):not(#nota th):not(.slip th):not(.ntb th):not(.dtbl th):not(.at th):not(body.plbr th)),
 html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):not(#nota th):not(.slip th):not(.ntb th):not(.dtbl th):not(.at th):not(body.plbr th)){background-color:#d5d5cb!important;color:#1a1a17!important;font-weight:700!important;box-shadow:inset 0 -2px 0 rgba(0,0,0,.30)!important}
+/* ---- v1.4 salin gambar, urutan jenis, alamat 1 baris ---- */
+#nota .ia .ak.a1{white-space:nowrap}
+#nota .ia .lns{display:inline-block;margin-top:3mm;padding:1mm 4mm;border:2px solid #1f9d55;color:#1f9d55;font:800 12pt/1 Arial,sans-serif;letter-spacing:3px;border-radius:2mm;transform:rotate(-4deg)}
+.jgr{cursor:grab;color:var(--mu);display:inline-grid;place-items:center;width:24px;flex:none}.jgr:active{cursor:grabbing}.jgr .mi{font-size:20px}
+.jud{display:inline-flex;flex-direction:column;flex:none}.jud button{border:0;background:none;color:var(--mu);padding:0;height:17px;line-height:1}.jud button:hover:not(:disabled){color:var(--ac)}.jud button:disabled{opacity:.25}.jud .mi{font-size:18px}
+tr.jov td{box-shadow:inset 0 2px 0 var(--ac)}
+@media(hover:hover){.jud{display:none}}
 /* ---- v1.3 tanpa centang (mode Pilih) ---- */
 .lr.np{grid-template-columns:0 minmax(0,1fr) auto 112px;column-gap:0;padding-left:12px}.lr.np>.qt{padding-left:8px}.lr.np>.jm{padding-left:8px}.lr.sel{background:#11160a}
 .pilbar{background:rgba(20,10,10,.94);border-top-color:#4a2a2a}
@@ -311,7 +318,7 @@ function vTagihan(L){var h=mkKartu(L,'pilihMk');if(!SEL)return h;
    +chip('<span class=mi>'+(LUNAS_ON?'visibility':'visibility_off')+'</span>Sudah dibayar',LUNAS_ON,'LUNAS_ON=!LUNAS_ON;render()')+'</div>'
    +(TGL_ON?'<div class="row" style="margin:-2px 0 12px"><input type="date" value="'+DARI+'" onchange="DARI=this.value;CHK={};render()"><span class="mu">s/d</span><input type="date" value="'+SAMPAI+'" onchange="SAMPAI=this.value;CHK={};render()"></div>':'');
   h+='<div class="card"><div class="row tgh"><h2 style="font-size:24px">'+esc(mkN(SEL))+'</h2><span class="sp"></span>'
-   +'<button class="ib pri" title="Setoran (dan bahan diminta)" onclick="setorBuka()"><span class=mi>add</span></button><button class="ib" title="Setoran manual satu baris" onclick="manBuka()"><span class=mi>edit_note</span></button><button class="ib" title="Cetak rincian" onclick="notaTagihan()"><span class=mi>print</span></button><button class="ib" title="Kirim WA" onclick="waTagihan()"><span class=mi>chat</span></button><button class="ib'+(PIL?' pri':'')+'" title="Pilih beberapa baris (hapus / bayar sebagian)" onclick="pilMode(!PIL)"><span class=mi>checklist</span></button></div>';
+   +'<button class="ib pri" title="Setoran (dan bahan diminta)" onclick="setorBuka()"><span class=mi>add</span></button><button class="ib" title="Setoran manual satu baris" onclick="manBuka()"><span class=mi>edit_note</span></button><button class="ib" title="Cetak rincian" onclick="notaTagihan()"><span class=mi>print</span></button><button class="ib" title="Salin rincian sebagai gambar (tempel di WA)" onclick="salinTagihan()"><span class=mi>content_copy</span></button><button class="ib" title="Kirim WA" onclick="waTagihan()"><span class=mi>chat</span></button><button class="ib'+(PIL?' pri':'')+'" title="Pilih beberapa baris (hapus / bayar sebagian)" onclick="pilMode(!PIL)"><span class=mi>checklist</span></button></div>';
   var G={},days=[],put=function(d){if(!G[d]){G[d]={s:[],b:[]};days.push(d)}return G[d]};
   V.forEach(function(x){put(x.day).s.push(x)});H.B.forEach(function(r){put(r.day).b.push(r)});days.sort();
   if(!days.length)h+='<div class="mu" style="padding:18px 4px">Tidak ada setoran di tanggal ini.</div>'+(un.length?'<div class="warn" style="padding:0 4px 8px">Masih ada '+un.length+' baris belum dibayar sejak '+fdl(un[0].day)+'.</div>':'');
@@ -382,7 +389,7 @@ async function simpanBayar(b){var H=hitBayar(),k=+$('bk').value||0,e=bayarCek(H,
   var r=await run({act:'bayar',mk:SEL,baris:H.S.map(function(x){return{rid:x.id,tarif:x.tarif}}),bhn:H.BS.map(function(x){return x.id}),kasbon:k,tgl:$('bd').value,cara:$('bc').value,catatan:$('bn').value,dari:DARI,sampai:SAMPAI},'Pembayaran tersimpan',b);
   if(!r)return;r.data=r.data||{};D.byr.push(r);if(r.data.ksbAuto)D.ksb.push({id:r.data.ksbAuto,date:r.data.tgl,mk:SEL,jml:r.data.bhnKs,ket:'Sisa ambil bahan (nota '+r.no+')',by:r.by,st:''});
   CHK={};CHBK='';PIL=false;$('dlg').close();render();muatUlang().then(render).catch(function(){});
-  var d=$('dlg');d.innerHTML='<h2 style="font-size:26px">Tersimpan · '+esc(r.no)+'</h2><p>'+esc(mkN(SEL))+' dibayar <b class="ac">'+rp(r.data.total)+'</b>.'+(r.data.bhnKs?'<br><span class="warn">Sisa bahan '+rp(r.data.bhnKs)+' dicatat sebagai kasbon.</span>':'')+'</p><div class="row"><span class="sp"></span><button class="btn" onclick="waNota(\''+r.id+'\')">Kirim WA</button><button class="btn pri" onclick="cetakNota(\''+r.id+'\')">Cetak nota</button></div>';d.showModal()}
+  var d=$('dlg');d.innerHTML='<h2 style="font-size:26px">Tersimpan · '+esc(r.no)+'</h2><p>'+esc(mkN(SEL))+' dibayar <b class="ac">'+rp(r.data.total)+'</b>.'+(r.data.bhnKs?'<br><span class="warn">Sisa bahan '+rp(r.data.bhnKs)+' dicatat sebagai kasbon.</span>':'')+'</p><div class="row"><span class="sp"></span><button class="btn" onclick="salinNota(\''+r.id+'\')"><span class=mi>content_copy</span> Salin gambar</button><button class="btn" onclick="waNota(\''+r.id+'\')">Kirim WA</button><button class="btn pri" onclick="cetakNota(\''+r.id+'\')">Cetak nota</button></div>';d.showModal()}
 /* catat ambil bahan langsung dari Tagihan */
 function ambilBuka(){var A=bSet().L.filter(function(x){return !x.ar}),d=$('dlg');d.style.width='';
   d.innerHTML='<h2 style="font-size:26px">Ambil bahan · '+esc(mkN(SEL))+'</h2>'+(A.length?'':'<p class="warn">Master bahan masih kosong. Isi dulu di Master → Bahan baku.</p>')
@@ -601,8 +608,8 @@ function notaHtml(mk,X,info){var c=kop(),days=[],G={};X.forEach(function(x){var 
   var J=function(x){return x.jml!=null?x.jml:x.q*x.tarif},sub=X.reduce(function(a,x){return a+J(x)},0),pcs=X.reduce(function(a,x){return a+x.q},0),bh=info.bhn||[],bTot=bh.reduce(function(a,r){return a+(+r.jml||0)},0);
   var rows=days.map(function(d){var Y=G[d];return '<tr class="le"><td colspan="4"><b>'+fd(d)+' '+d.slice(0,4)+'</b></td><td class="r"><b>'+nf(Y.reduce(function(a,x){return a+J(x)},0))+'</b></td></tr>'
     +Y.map(function(x){var p=prodOf(x.vid);return '<tr class="in"><td>&nbsp;&nbsp;'+esc(p.name||x.name)+(p.color?' '+esc(p.color):'')+(x.no&&x.no!=='Setoran'?'<div class="m">&nbsp;&nbsp;'+esc(x.no)+'</div>':'')+(x.rj?'<div class="m">&nbsp;&nbsp;reject '+x.rj+' pcs tidak dibayar</div>':'')+'</td><td class="c">'+esc(p.size||'-')+'</td><td class="c">'+nf(x.q)+'</td><td class="r">'+nf(x.tarif)+'</td><td class="r">'+nf(J(x))+'</td></tr>'}).join('')}).join('');
-  return '<div class="page ia"><div class="ah"><div class="al"><img src="'+esc(c.logo)+'" alt="">'+(c.sub?'<div class="as">'+esc(c.sub)+'</div>':'')+(c.kontak.length?'<div class="ak">'+c.kontak.map(esc).join(' &nbsp;·&nbsp; ')+'</div>':'')+(c.alamat?'<div class="ak pl">'+esc(c.alamat)+'</div>':'')+'</div>'
-   +'<div class="ar"><div class="aTitle">'+esc(info.judul)+'</div>'+(info.no?'<div class="aN">No. <b>'+esc(info.no)+'</b></div>':'')+'</div></div>'
+  return '<div class="page ia"><div class="ah"><div class="al"><img src="'+esc(c.logo)+'" alt="">'+(c.sub?'<div class="as">'+esc(c.sub)+'</div>':'')+(c.kontak.length?'<div class="ak">'+c.kontak.map(esc).join(' &nbsp;·&nbsp; ')+'</div>':'')+(c.alamat?'<div class="ak a1">'+esc(String(c.alamat).split(/\s*\n+\s*/).filter(Boolean).join(', '))+'</div>':'')+'</div>'
+   +'<div class="ar"><div class="aTitle">'+esc(info.judul)+'</div>'+(info.no?'<div class="aN">No. <b>'+esc(info.no)+'</b></div><div class="lns">LUNAS</div>':'')+'</div></div>'
    +'<div class="ap"><div><div class="aLbl">Kepada</div><div class="aB">'+esc(mkN(mk))+'</div><div>Makloon jahit</div></div><table class="am"><tr><td>Tanggal</td><td>'+esc(info.tgl)+'</td></tr><tr><td>Periode setor</td><td>'+esc(info.periode)+'</td></tr>'+(info.cara?'<tr><td>Cara bayar</td><td>'+esc(info.cara)+'</td></tr>':'')+'</table></div>'
    +'<div class="aSec">Rincian setoran</div><table class="at"><thead><tr><th>Tanggal / item</th><th class="c" style="width:24mm">Ukuran</th><th class="c" style="width:16mm">Qty</th><th class="r" style="width:24mm">Tarif</th><th class="r" style="width:28mm">Jumlah</th></tr></thead><tbody>'+(rows||'<tr><td colspan="5" class="c">-</td></tr>')
    +'<tr class="tot"><td colspan="2">Jumlah</td><td class="c">'+nf(pcs)+'</td><td></td><td class="r">'+nf(sub)+'</td></tr></tbody></table>'
@@ -617,12 +624,30 @@ function cetak(html){$('nota').innerHTML=html;setTimeout(function(){window.print
 function notaBayar(b){var X=(b.data.baris||[]).map(function(x){var r=D.cat.filter(function(c){return c.id===x.rid})[0]||{};var rj=D.cat.filter(function(c){return c.jenis==='reject'&&c.st!=='hapus'&&c.mk===b.mk&&c.no===x.no&&c.vid===x.vid&&dayOf(c.date)===dayOf(x.date)}).reduce(function(a,c){return a+c.q},0);return Object.assign({},x,{rj:rj})});
   var ds=X.map(function(x){return dayOf(x.date)}).sort();return{X:X,info:{judul:'NOTA UPAH MAKLOON',no:b.no,tgl:fdl(b.data.tgl||b.date),periode:ds.length?fdl(ds[0])+' – '+fdl(ds[ds.length-1]):'-',kasbon:b.data.kasbon,bahan:b.data.bahan,bhn:b.data.bhn||[],bhnKs:b.data.bhnKs,cara:b.data.cara,catatan:b.data.catatan}}}
 function cetakNota(id){var b=D.byr.filter(function(x){return x.id===id})[0];if(!b)return;var n=notaBayar(b);cetak(notaHtml(b.mk,n.X,n.info))}
-function notaTagihan(){var H=hitBayar();if(!H.S.length&&!H.BS.length)return toast('Centang baris dulu',1);cetak(notaHtml(SEL,H.S,{judul:'RINCIAN TAGIHAN',tgl:fdl(TODAY),periode:fdl(DARI)+' – '+fdl(SAMPAI),bhn:H.BS,bahan:H.bahan,bhnKs:H.lebih,kasbon:H.pot}))}
+function notaTagihan(){var H=hitBayar();if(!H.S.length&&!H.BS.length)return toast('Belum ada setoran berharga di periode ini',1);cetak(notaHtml(SEL,H.S,{judul:'RINCIAN TAGIHAN',tgl:fdl(TODAY),periode:fdl(DARI)+' – '+fdl(SAMPAI),bhn:H.BS,bahan:H.bahan,bhnKs:H.lebih,kasbon:H.pot}))}
+/* ---- v1.4: salin nota / rincian sebagai gambar (tempel di WA) ---- */
+function muatH2C(){if(window.html2canvas)return Promise.resolve();return new Promise(function(ok,no){var sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';sc.onload=ok;sc.onerror=function(){no(new Error('Gagal memuat alat gambar. Cek koneksi internet.'))};document.head.appendChild(sc)})}
+function notaBlob(html){var n=$('nota');n.innerHTML=html;n.style.cssText='display:block;position:fixed;left:-10000px;top:0;background:#fff';
+  return muatH2C().then(function(){var im=[].slice.call(n.querySelectorAll('img'));return Promise.all(im.map(function(i){return i.complete?1:new Promise(function(r){i.onload=i.onerror=r;setTimeout(r,3000)})}))})
+   .then(function(){var pg=n.querySelector('.page');pg.style.minHeight='0';return window.html2canvas(pg,{scale:2,backgroundColor:'#ffffff',useCORS:true})})
+   .then(function(cv){return new Promise(function(r){cv.toBlob(r,'image/png')})})
+   .finally(function(){n.style.cssText='';n.innerHTML=''})}
+async function salinGambar(html,nama){ldOn('Menyiapkan gambar…');var pb=notaBlob(html);
+  try{if(!navigator.clipboard||!window.ClipboardItem)throw new Error('x');
+    await navigator.clipboard.write([new ClipboardItem({'image/png':pb})]);ldOff();toast('✓ Gambar disalin · tempel di WA (Ctrl+V / tahan → Tempel)');return}
+  catch(e){}
+  try{var blob=await pb;ldOff();var f=new File([blob],nama+'.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:nama})}catch(e){}return}
+    var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nama+'.png';a.click();toast('Browser ini tidak bisa menyalin gambar, jadi diunduh sebagai PNG')}
+  catch(e){ldOff();toast('Gagal membuat gambar: '+e.message,1)}}
+function salinTagihan(){var H=hitBayar();if(!H.S.length&&!H.BS.length)return toast('Belum ada setoran berharga di periode ini',1);
+  salinGambar(notaHtml(SEL,H.S,{judul:'RINCIAN TAGIHAN',tgl:fdl(TODAY),periode:fdl(DARI)+' – '+fdl(SAMPAI),bhn:H.BS,bahan:H.bahan,bhnKs:H.lebih,kasbon:H.pot}),'Tagihan-'+mkN(SEL).replace(/[^\w]+/g,'-')+'-'+TODAY)}
+function salinNota(id){var b=D.byr.filter(function(x){return x.id===id})[0];if(!b)return;var n=notaBayar(b);salinGambar(notaHtml(b.mk,n.X,n.info),'Nota-'+String(b.no).replace(/[^\w]+/g,'-'))}
 function waText(mk,X,head,foot){var G={},days=[];X.forEach(function(x){var d=dayOf(x.date||x.day);if(!G[d]){G[d]=[];days.push(d)}G[d].push(x)});days.sort();
   return head+'\n'+days.map(function(d){return '\n*'+fd(d)+'*\n'+G[d].map(function(x){var p=prodOf(x.vid);return '- '+x.no+' '+(p.name||x.name)+(p.size?' ('+p.size+')':'')+': '+x.q+' × '+nf(x.tarif)+' = '+nf(x.q*x.tarif)+(x.rj?' (reject '+x.rj+')':'')}).join('\n')}).join('\n')+'\n\n'+foot}
 function waBahan(L,ks){return (L&&L.length?'\n*Ambil bahan*\n'+L.map(function(r){return '- '+fd(r.date)+' '+r.nama+': '+qf(r.q)+' '+r.sat+' × '+nf(r.hrg)+' = '+nf(r.jml)}).join('\n')+'\n':'')+(ks?'(sisa bahan '+rp(ks)+' dicatat sebagai kasbon)\n':'')}
 function waBuka(mk,t){var n=String(setMk(mk).wa||'').replace(/\D/g,'').replace(/^0/,'62');window.open('https://wa.me/'+n+'?text='+encodeURIComponent(t),'_blank')}
-function waTagihan(){var H=hitBayar();if(!H.S.length&&!H.BS.length)return toast('Centang baris dulu',1);
+function waTagihan(){var H=hitBayar();if(!H.S.length&&!H.BS.length)return toast('Belum ada setoran berharga di periode ini',1);
   waBuka(SEL,waText(SEL,H.S,'Rincian upah makloon *'+mkN(SEL)+'* ('+fdl(DARI)+' – '+fdl(SAMPAI)+')',waBahan(H.BS,H.lebih)+'Upah: '+rp(H.sub)+(H.bahan?'\nPotong bahan: '+rp(H.bahan):'')+(H.pot?'\nPotong kasbon: '+rp(H.pot):'')+'\nTotal: *'+rp(H.total)+'*'))}
 function waNota(id){var b=D.byr.filter(function(x){return x.id===id})[0];if(!b)return;var n=notaBayar(b);
   waBuka(b.mk,waText(b.mk,n.X,'Nota upah makloon *'+b.no+'* · '+mkN(b.mk),waBahan(b.data.bhn,b.data.bhnKs)+'Subtotal: '+rp(b.data.sub)+(+b.data.bahan?'\nPotong bahan: '+rp(b.data.bahan):'')+(b.data.kasbon?'\nPotong kasbon: '+rp(b.data.kasbon):'')+'\nDibayar: *'+rp(b.data.total)+'* ('+(b.data.cara||'')+', '+fdl(b.data.tgl)+')'))}
@@ -699,7 +724,7 @@ function vJenisHarga(L){var t=tw(),kos={},cnt={};
    +'<div class="scroll"><table class="mjh" style="min-width:'+(500+L.length*200)+'px;border-collapse:separate;border-spacing:0"><tr><th rowspan="2" style="vertical-align:bottom">JENIS BARANG</th>'+gh(-1,'HARGA DASAR',!nL)
    +L.map(function(m,k){return gh(k,esc(m.name).toUpperCase()+(kos[m.id]?' <span class="bad">· '+kos[m.id]+' kosong</span>':''),k===nL-1)}).join('')+'<th rowspan="2"></th></tr>'
    +'<tr>'+sh(-1,!nL)+L.map(function(m,k){return sh(k,k===nL-1)}).join('')+'</tr>'
-   +t.j.map(function(j,i){return '<tr><td style="min-width:220px"><input value="'+esc(j.n)+'" maxlength="60" style="width:100%" onchange="jUbah('+i+',this.value)"><div class="mu" style="font-size:11px;margin-top:3px">'+(cnt[j.id]||0)+' produk POS terhubung</div></td>'
+   +t.j.map(function(j,i){return '<tr class="jrow" data-i="'+i+'" ondragover="jOver(event,'+i+')" ondrop="jDrop(event,'+i+')" ondragleave="this.classList.remove(\'jov\')"><td style="min-width:250px"><div class="row" style="gap:4px;flex-wrap:nowrap"><span class="jgr" draggable="true" title="Seret untuk memindah urutan" ondragstart="jStart(event,'+i+')" ondragend="jEnd()"><span class=mi>drag_indicator</span></span><span class="jud"><button title="Naik"'+(i?'':' disabled')+' onclick="jGeser('+i+',-1)"><span class=mi>keyboard_arrow_up</span></button><button title="Turun"'+(i<t.j.length-1?'':' disabled')+' onclick="jGeser('+i+',1)"><span class=mi>keyboard_arrow_down</span></button></span><input value="'+esc(j.n)+'" maxlength="60" style="flex:1;min-width:0" onchange="jUbah('+i+',this.value)"></div><div class="mu" style="font-size:11px;margin-top:3px">'+(cnt[j.id]||0)+' produk POS terhubung</div></td>'
      +cell(j.id,'','a',-1,!nL)+cell(j.id,'','d',-1,!nL)+L.map(function(m,k){return cell(j.id,m.id,'a',k,k===nL-1)+cell(j.id,m.id,'d',k,k===nL-1)}).join('')
      +'<td style="width:44px"><button class="btn sm dg" title="Hapus jenis" onclick="jHapus('+i+')"><span class=mi>close</span></button></td></tr>'}).join('')
    +(t.j.length?'':'<tr><td colspan="'+(4+L.length*2)+'" class="mu">Belum ada jenis. Contoh: Kaos lengan pendek, Kaos lengan panjang, Jersey raglan, Jersey krah, Setelan training, Celana.</td></tr>')+'</table></div>'
@@ -725,6 +750,13 @@ function vProdukMap(){var t=tw(),u=usedPids(),cats={};D.prod.forEach(function(p)
    +'<div class="note">Ukuran anak dikenali otomatis (anak, angka 2–12). Centang "semua ukuran anak" bila produk itu khusus anak tapi ukurannya S/M/L.</div></div>'}
 function jTambah(){var n=($('jn').value||'').trim();if(!n)return;var t=tw();if(t.j.some(function(j){return j.n.toLowerCase()===n.toLowerCase()}))return toast('Jenis itu sudah ada',1);
   t.j.push({id:'j'+Date.now().toString(36),n:n});render();setTimeout(function(){var e=$('jn');if(e)e.focus()},0)}
+var JDR=-1;
+function jPindah(a,b){var t=tw();if(a===b||a<0||b<0||a>=t.j.length||b>=t.j.length)return;var x=t.j.splice(a,1)[0];t.j.splice(b,0,x);render()}
+function jGeser(i,d){jPindah(i,i+d)}
+function jStart(e,i){JDR=i;try{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',String(i));var tr=e.target.closest('tr');if(tr)e.dataTransfer.setDragImage(tr,20,20)}catch(x){}}
+function jOver(e,i){if(JDR<0)return;e.preventDefault();var tr=e.currentTarget;document.querySelectorAll('tr.jov').forEach(function(r){if(r!==tr)r.classList.remove('jov')});tr.classList.add('jov')}
+function jDrop(e,i){e.preventDefault();var a=JDR;JDR=-1;jPindah(a,i)}
+function jEnd(){JDR=-1;document.querySelectorAll('tr.jov').forEach(function(r){r.classList.remove('jov')})}
 function jUbah(i,v){v=String(v||'').trim();if(!v){toast('Nama jenis tidak boleh kosong',1);render();return}tw().j[i].n=v;sbar()}
 function jHapus(i){var t=tw(),j=t.j[i],n=Object.keys(t.jm).filter(function(p){return t.jm[p]===j.id}).length;
   if(!confirm('Hapus jenis "'+j.n+'"?'+(n?' '+n+' produk POS akan jadi belum ada jenis.':'')+' Harga jenis ini ikut terhapus (tagihan yang sudah dibayar tidak berubah).'))return;
@@ -805,7 +837,7 @@ function vRiwayat(L){var B=D.byr.filter(function(b){return !RM||b.mk===RM}).slic
    +B.map(function(b){var X=b.data.baris||[],ds=X.map(function(x){return dayOf(x.date)}).sort(),bt=b.st==='batal';
      return '<tr class="'+(bt?'paid':'')+'"><td><b>'+esc(b.no)+'</b>'+(bt?' <span class="pill bad">batal</span><div style="font-size:11px">'+esc((b.data.batal||{}).alasan||'')+'</div>':'')+'</td><td>'+fd(b.data.tgl||b.date)+' '+dayOf(b.data.tgl||b.date).slice(0,4)+'<div class="mu" style="font-size:11px">'+esc(b.by)+'</div></td><td>'+esc(mkN(b.mk))+'</td><td>'+(ds.length?fd(ds[0])+(ds.length>1&&ds[0]!==ds[ds.length-1]?' – '+fd(ds[ds.length-1]):''):'')+' <span class="mu">· '+X.length+' baris</span></td>'
       +'<td class="num">'+nf(X.reduce(function(a,x){return a+x.q},0))+'</td><td class="num">'+rp(b.data.sub)+'</td><td class="num warn">'+(+b.data.bahan?'− '+rp(b.data.bahan):'')+'</td><td class="num warn">'+(+b.data.kasbon?'− '+rp(b.data.kasbon):'')+'</td><td class="num"><b>'+rp(b.data.total)+'</b></td><td>'+esc(b.data.cara||'')+'</td>'
-      +'<td class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn sm" onclick="cetakNota(\''+b.id+'\')">Nota</button><button class="btn sm" onclick="waNota(\''+b.id+'\')">WA</button>'+(bt?'':'<button class="btn sm dg" onclick="batalBayar(\''+b.id+'\',this)">Batalkan</button>')+'</td></tr>'}).join('')
+      +'<td class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn sm" onclick="cetakNota(\''+b.id+'\')">Nota</button><button class="btn sm" title="Salin nota sebagai gambar" onclick="salinNota(\''+b.id+'\')"><span class=mi>content_copy</span></button><button class="btn sm" onclick="waNota(\''+b.id+'\')">WA</button>'+(bt?'':'<button class="btn sm dg" onclick="batalBayar(\''+b.id+'\',this)">Batalkan</button>')+'</td></tr>'}).join('')
    +(B.length?'':'<tr><td colspan="11" class="mu">Belum ada pembayaran.</td></tr>')+'</table></div><div class="note">Pembayaran yang dibatalkan membuat barisnya kembali muncul di Tagihan dan potongan kasbon dan bahannya kembali ke sisa utang.</div></div>';
   return h}
 async function batalBayar(id,b){var a=prompt('Alasan membatalkan pembayaran ini?');if(a===null)return;if(!a.trim())return toast('Alasan wajib diisi',1);
@@ -859,6 +891,7 @@ function ubahan(){var P=[];if(!D||D.staf)return P;
     var tb=b.j.filter(function(j){return !ai[j.id]}).map(function(j){return j.n}),hp=a.j.filter(function(j){return !bi[j.id]}).map(function(j){return j.n}),gn=b.j.filter(function(j){return ai[j.id]&&ai[j.id].n!==j.n});
     if(tb.length)T.push('Jenis baru: '+nm1(tb));if(hp.length)T.push('Jenis dihapus: '+nm1(hp));gn.forEach(function(j){T.push('Ganti nama jenis: '+esc(ai[j.id].n)+' → '+esc(j.n))});
     var nh=nBeda(hFlat(a),hFlat(b));if(nh)T.push(nh+' harga upah diubah');var np=nBeda(a.jm,b.jm)+nBeda(a.anakP,b.anakP);if(np)T.push(np+' produk POS dihubungkan ulang');
+    if(!tb.length&&!hp.length&&a.j.map(function(j){return j.id}).join()!==b.j.map(function(j){return j.id}).join())T.push('Urutan jenis diubah');
     if(!T.length)T.push('Pengaturan jenis & harga diubah');P.push({k:'tarif',j:'Jenis & harga upah',t:T})}}
   if(BW){var A=bSet();if(stab(A)!==stab(BW)){var T2=[],ia={};A.L.forEach(function(x){ia[x.id]=x});var ib={};BW.L.forEach(function(x){ib[x.id]=x});
     var t2=BW.L.filter(function(x){return !ia[x.id]}).map(function(x){return x.n}),h2=A.L.filter(function(x){return !ib[x.id]}).map(function(x){return x.n}),u2=BW.L.filter(function(x){return ia[x.id]&&stab(ia[x.id])!==stab(x)}).length;
