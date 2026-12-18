@@ -1,5 +1,5 @@
 /* =====================================================================
-   STOK DTF — sambungan ke server Stok DTF (v1.1 · 18 Des 2026: kirim SKU untuk pencocokan lewat Peta SKU)
+   STOK DTF — sambungan ke server Stok DTF (v1.2 · 18 Des 2026; v1.1: kirim SKU untuk pencocokan lewat Peta SKU)
    Dipakai oleh: dtf.html (menu Stok DTF) dan order-marketplace.html
    (setiap order marketplace dimuat/diunggah, baris order dikirim ke server DTF
    supaya stok DTF terpotong otomatis — order yang sama hanya dipotong sekali).
@@ -42,5 +42,5 @@
     return jalan[sid];
   }
 
-  window.DTF = { versi: '1.1', api: url, kirim: kirim, sinkronRows: sinkronRows, cred: cred };
+  window.DTF = { versi: '1.2', api: url, kirim: kirim, sinkronRows: sinkronRows, cred: cred };
 })();
