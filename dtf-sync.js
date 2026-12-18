@@ -1,5 +1,5 @@
 /* =====================================================================
-   STOK DTF — sambungan ke server Stok DTF (v1.0 · 18 Des 2026)
+   STOK DTF — sambungan ke server Stok DTF (v1.0.1 · 18 Des 2026: URL server terpasang)
    Dipakai oleh: dtf.html (menu Stok DTF) dan order-marketplace.html
    (setiap order marketplace dimuat/diunggah, baris order dikirim ke server DTF
    supaya stok DTF terpotong otomatis — order yang sama hanya dipotong sekali).
@@ -7,7 +7,7 @@
    ===================================================================== */
 (function () {
   if (window.DTF) return;
-  var DTF_API = ''; /* ← tempel URL Web App server Stok DTF di sini */
+  var DTF_API = 'https://script.google.com/macros/s/AKfycbzufRS7UbJf7yq1jehFXB-7qCoGzFBDMAKlysOdOrShsplMlIXexph3yhcP-RmIMBEh/exec'; /* ← tempel URL Web App server Stok DTF di sini */
 
   function cred() {
     try { var o = JSON.parse(localStorage.getItem('positif_cred') || sessionStorage.getItem('positif_cred') || 'null'); return o && o.u && o.t ? o : null; } catch (e) { return null; }
