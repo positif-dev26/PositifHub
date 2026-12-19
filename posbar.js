@@ -89,11 +89,12 @@
     var kws = any(['kinerja_r', 'kinerja_k']), kcek = any(['kinerja_cek', 'kinerja_gaji']), kin = kws ? [
       ['Jobdesk saya', 'kinerja.html#saya', 'Jobdesk saya', 'saya', !kcek],
       ['Hasil kerja', 'kinerja.html#hasil', 'Hasil kerja', 'hasil', kcek],
+      /* Menu Gaji v1.0 (19 Des 2026): Kehadiran + Gaji & Tunjangan + Aturan gaji jadi satu sub-menu Gaji */
+      ['Gaji', 'kinerja.html#hadir', 'Gaji', 'hadir', kcek],
       ['Setor hasil', 'kinerja.html#jobdesk', 'Setor hasil', 'jobdesk', !kcek && can('kinerja_input')],
       /* 10 Des 2026: Peraturan jadi sub-menu sendiri untuk semua peran (mengubah tetap hanya Owner) */
       ['Peraturan', 'kinerja.html#peraturan', 'Peraturan', 'peraturan', true],
       ['Jobdesk & SOP', 'kinerja.html#jsop', 'Jobdesk & SOP', 'jsop', true],
-      ['Kehadiran', 'kinerja.html#hadir', 'Kehadiran', 'hadir', kcek],
       ['Data karyawan', 'kinerja.html#atur', 'Data karyawan', 'atur', kcek]].filter(function (x) { return x[4]; }) : [];
     return [
       ['kasir', 'receipt', 'Kasir', 'kasir.html', can('kasir')],
