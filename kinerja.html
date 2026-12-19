@@ -333,6 +333,15 @@ html[data-theme="light"] .sbk{background:rgba(107,122,0,.07);border-color:rgba(1
 .sbtn{background:#0a0a0a;color:#fff;border-color:#3a3a3a}.sbtn.pri{background:var(--ac);color:#0a0a0a;border-color:var(--ac)}
 .rpi{text-align:right}
 html[data-theme="light"] .sbtn:not(.pri){background:#111;color:#fff;border-color:#111}
+.gjro{opacity:.75;cursor:not-allowed;background:transparent!important}
+.gjc{position:relative}.gjdot{position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--bl)}.gjdot.aj{background:var(--or)}.gjdot.tl{background:var(--rd)}
+.gjtab td.gjc{padding:10px 4px}
+.sliph{display:flex;align-items:center;gap:12px;padding-bottom:8px;margin-bottom:6px;border-bottom:2px solid #000}.slipl{height:42px;width:auto;filter:none!important}
+#tabs .wsb{display:none}.wsm{display:none!important}
+.wsbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;font-size:13px}.wsbar b{color:var(--ac);font-size:15px}
+.wstg{display:inline-flex;padding:3px;border:1px solid var(--line);border-radius:999px;background:#0c0c0c}.wstg a,.wstg span{padding:7px 18px;border-radius:999px;font-weight:700;font-size:14px;text-decoration:none;color:var(--mu)}.wstg a:hover{color:var(--tx)}.wstg .on{background:var(--ac);color:#0a0a0a}
+.wsx2{font-size:12px;color:var(--ac);text-decoration:none}
+html[data-theme="light"] .wstg{background:#fff}html[data-theme="light"] .wstg .on{color:#fff}
 .gjsave{position:sticky;bottom:0;padding:10px 0;background:var(--bg);z-index:3}
 html[data-theme="light"] .gjtg{background:#ccc}html[data-theme="light"] .gjn,html[data-theme="light"] .gjsw input:checked+.gjtg::after{color:#fff}
 </style>
@@ -362,6 +371,8 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
        karyawan punya Workshop dan Unit (mis. Tim Jahit Wonodadi). v3: server HRD terpisah.
    v6: Owner mengubah Peraturan Kerja & Jobdesk dari menu Peraturan; tanda "Menyimpan…" + notifikasi berhasil; simpan karyawan lebih cepat.
    v5: buka cepat (data terakhir disimpan di perangkat, barang produksi diambil terpisah), layar penuh, nama menu "Kinerja".
+   Menu Gaji v1.3 (19 Des 2026): batas uang makan penuh otomatis (jam pulang − jam masuk − istirahat); simpan Aturan gaji ikut memperbarui tabel jam Peraturan Bab 2;
+       kotak Kehadiran cukup jam masuk–pulang; logo di slip; ganti workshop lewat tombol geser di atas judul.
    Menu Gaji v1.2 (19 Des 2026): Simpan di kanan atas (hitam → lime bila ada perubahan); isian uang berformat Rp 9.000; uang makan masuk kotak Upah;
        tabel upah: nama, upah/jam, sistem, posisi; Data karyawan satu halaman; slip per karyawan (Lihat / Copy gambar); tabel rekap bergaris.
    Menu Gaji v1.1 (19 Des 2026): tabel Upah per karyawan di Aturan gaji (simpan hanya yang berubah); cara uang makan workshop tetap (Kedawung: minimal jam).
@@ -523,7 +534,14 @@ function render(){
   if(f&&grupOf(TAB)==='hasil'&&TAB!=='hasil'){var f0=f;f=function(){return kepHasil()+f0()}}
   if(f&&grupOf(TAB)==='hadir'){var f1=f;f=function(){return kepGaji()+f1()}}
   var wb=$('tabs').querySelector('.wsb');
-  $('v').innerHTML=(wb?'<div class="wsm">'+wb.innerHTML+'</div>':'')+(f?f():'<div class="card">Akun ini belum punya izin Kinerja.</div>')}
+  /* v1.3: ganti workshop lewat tombol geser di atas judul halaman (menu samping tidak lagi memuat pilihan workshop) */
+  $('v').innerHTML=wsBar(semuaWs,nmW)+(f?f():'<div class="card">Akun ini belum punya izin Kinerja.</div>')}
+function wsBar(semua,nmW){var m=D.me,h='<div class="wsbar"><span class="mu">Workshop</span>';
+  if(semua)h+='<div class="wstg" role="group" aria-label="Pilih workshop">'+(D.gudang||[]).map(function(g){var id=String(g.id);return id===WS?'<span class="on" aria-current="true">'+nmW(id)+'</span>':'<a href="kinerja.html?ws='+encodeURIComponent(id)+location.hash+'">'+nmW(id)+'</a>'}).join('')+'</div>';
+  else h+='<b>'+nmW(WS)+'</b>';
+  if(m.lintas)h+='<span class="pill warn">setoran saja</span>'+(m.wsAkun?'<a class="wsx2" href="kinerja.html?ws='+encodeURIComponent(m.wsAkun)+'">kembali ke '+esc(gN(m.wsAkun))+'</a>':'');
+  else h+=(m.lintasWs||[]).filter(function(w){return w!==WS}).map(function(w){return '<a class="wsx2" href="kinerja.html?ws='+encodeURIComponent(w)+'">setoran '+esc(gN(w).replace(/^Workshop\s+/,''))+'</a>'}).join('');
+  return h+'</div>'}
 function go(t){TAB=t;try{history.replaceState(null,'',location.pathname+location.search+'#'+t)}catch(e){}try{barPasang()}catch(e){}if(t!=='jobdesk')keluar(true);render();scrollTo(0,0);if(perluJobs()&&(!D.jobsOk||Date.now()-JOBS_AT>60000))loadJobs()}
 /* pindah sub-menu dari dropdown menu atas tanpa memuat ulang halaman */
 addEventListener('hashchange',function(){var t=tabHash();if(!D){TAB=t;return}if(HASH_LEMBAR&&D.K[HASH_LEMBAR]){HK=HASH_LEMBAR;HS='lembar';HASH_LEMBAR=''}try{barPasang()}catch(e){}if(t&&t!==TAB){TAB=t;prep();render();scrollTo(0,0)}else if(HS==='lembar')render()});
@@ -979,7 +997,7 @@ function vHasil(){
 /* Kehadiran (vHadir) pindah ke Menu Gaji v1.0 — lihat bagian 'Menu Gaji' */
 /* judul & sub-tab Data karyawan, dipakai juga di atas Gaji & Tunjangan */
 function kepData(){var own=!!D.me.gaji;
-  return '<div class="row" style="margin-bottom:10px"><h1 style="font-size:30px">Data karyawan</h1><span class="pill ok">'+esc(gN(WS))+'</span><span class="sp"></span>'+((own||D.me.karyawan)?'<button class="btn" onclick="karEdit()">+ Karyawan</button>':'')+(own?sBtn('dkSimpan'):'')+'</div>'}
+  return '<div class="row" style="margin-bottom:10px"><h1 style="font-size:30px">Data karyawan</h1><span class="sp"></span>'+((own||D.me.karyawan)?'<button class="btn" onclick="karEdit()">+ Karyawan</button>':'')+(own?sBtn('dkSimpan'):'')+'</div>'}
 /* jam ceklok tanpa uang: supervisor bisa melihat; di workshop dengan ajuan koreksi, bisa mengajukan */
 function hCeklok(){if(!CW)CW=mingguBawaan();
   var mode=D.me.gaji?'owner':D.cfg.korAjuan?'ajuan':'lihat';
@@ -1395,7 +1413,7 @@ function cetak(){$('slips').innerHTML=D.kar.filter(function(k){return !RF||kG(k)
 /* v1.2: slip satu karyawan (dipakai Cetak semua, Lihat, dan Copy gambar) */
 function slipHtml(k){var G=RG&&RG.data||{},S=RG&&RG.status==='final'&&G.nilai?G.nilai:null,fin=RG&&RG.status==='final';{var x=(G.ck||{})[k.id],o=(G.ov||{})[k.id]||{},sv=S&&S[k.id]&&S[k.id].v===4?S[k.id]:null,n=sv?Object.assign(nilai(k.id,RW,x,o,G.ck||{}),sv):nilai(k.id,RW,x,o,G.ck||{});
     var b=bayar(kBayar(k,sv),x,n,o),sat=n.poin?'poin':(k.satuan||'pcs'),c=D.cfg,kl=ckKorList(k.id),B=b.bor;
-    return '<div class="slip"><div style="font-size:10pt">SLIP GAJI · POSITIF CLOTHING · '+esc(gN(kG(k))).toUpperCase()+'</div><h2>'+esc(k.nama)+'</h2><div>'+esc(k.unit||k.bagian||'')+' · '+fdl(RW)+' – '+fdl(addD(RW,6))+'</div>'
+    return '<div class="slip"><div class="sliph"><img src="logo-positif.png" alt="Positif" class="slipl"><div style="font-size:10pt">SLIP GAJI · POSITIF CLOTHING<br>'+esc(gN(kG(k))).toUpperCase()+'</div></div><h2>'+esc(k.nama)+'</h2><div>'+esc(k.unit||k.bagian||'')+' · '+fdl(RW)+' – '+fdl(addD(RW,6))+'</div>'
      +(!SKOR?'':'<h3 style="margin-top:10px">Nilai minggu ini: '+n.g+(n.uji&&c.tunjOn!==false?' (masa uji minggu '+n.uji+')':'')+'</h3><table>'
      +'<tr><td>Hasil</td><td>'+LBK[n.H]+'</td><td>'+(n.unit?'Unit '+esc(n.unit)+' ':'')+nf(n.U)+' '+sat+(n.T?' dari target '+nf(n.T)+' ('+Math.round(n.r)+'%)':'')+(n.unit?' · bagian Anda '+nf(Math.round(n.bag*10)/10)+' '+sat:'')+'</td></tr>'
      +'<tr><td>Mutu</td><td>'+LBK[n.M]+'</td><td>reject '+n.rj+' pcs</td></tr>'
@@ -1413,7 +1431,9 @@ function slipLihat(kid){var k=D.K[kid];if(!k)return;var d=$('dlg');
   d.showModal()}
 var H2C=null;function h2cMuat(){if(window.html2canvas)return Promise.resolve();if(H2C)return H2C;H2C=new Promise(function(ok,no){var sc=document.createElement('script');sc.src='lib/html2canvas.min.js';sc.onload=ok;sc.onerror=function(){H2C=null;no(new Error('Gagal memuat alat gambar. Cek internet.'))};document.head.appendChild(sc)});return H2C}
 function slipGambar(kid){var k=D.K[kid];return h2cMuat().then(function(){var w=document.createElement('div');w.className='slipv slipx';w.innerHTML=slipHtml(k);document.body.appendChild(w);
-  return html2canvas(w.firstChild,{backgroundColor:'#ffffff',scale:2}).then(function(c){w.remove();return new Promise(function(r){c.toBlob(r,'image/png')})},function(e){w.remove();throw e})})}
+  var foto=function(){return html2canvas(w.firstChild,{backgroundColor:'#ffffff',scale:2,useCORS:true}).then(function(c){return new Promise(function(r,no){try{c.toBlob(r,'image/png')}catch(e){no(e)}})})};
+  /* bila logo tidak bisa ikut digambar (browser menolak), slip tetap dibuat tanpa logo */
+  return foto().catch(function(){var im=w.querySelector('img');if(im)im.remove();return foto()}).then(function(b){w.remove();return b},function(e){w.remove();throw e})})}
 /* copy slip sebagai gambar (siap tempel di WA); bila browser menolak, gambar diunduh */
 async function slipCopy(kid,btn){var k=D.K[kid],nm='Slip '+k.nama+' '+RW+'.png',lbl=btn?btn.innerHTML:'';if(btn){btn.disabled=true;btn.innerHTML='Menyiapkan…'}
   var pb=slipGambar(kid);
@@ -1487,6 +1507,9 @@ function jbSemua(on){var bs=jbSaya();JOPEN={};if(on)((DOC&&DOC.jobs)||[]).forEac
 /* angka di teks Peraturan mengikuti Aturan gaji workshop ini (batas telat & berapa kali telat seminggu) */
 function perAngka(md){var c=D.cfg||{};md=String(md||'');
   if(c.batas)md=md.replace(/(batas toleransi\s*)\[?\d{1,2}[:.]\d{2}\]?/gi,'$1'+c.batas);
+  /* v1.3: isian kosong "[isi, saat ini 08.15]" / "lebih dari [isi] kali" juga diisi dari Aturan gaji */
+  if(c.batas)md=md.replace(/(batas toleransi\s*)\[isi[^\]]*\]/gi,'$1'+String(c.batas).replace(':','.'));
+  if(c.telatMaks!=null&&c.telatMaks!=='')md=md.replace(/(Telat lebih dari\s*)\[isi[^\]]*\](\s*kali)/gi,'$1'+c.telatMaks+'$2');
   if(c.telatMaks!=null&&c.telatMaks!=='')md=md.replace(/(Telat lebih dari\s*)\[?\d+\]?(\s*kali)/gi,'$1'+c.telatMaks+'$2');
   return md}
 var PK='per',POPEN={},SOPEN={},PF_SET=0;
@@ -1908,7 +1931,7 @@ function kotor(){var b=$('sbtn');if(b)b.classList.add('pri')}
 var GJF=0;
 function kepGaji(){var own=!!D.me.gaji;if(!RW)RW=mingguBawaan();CW=RW;
   var T=[['hadir','Kehadiran'],['rekap','Gaji &amp; Tunjangan'],['aturgaji','Aturan gaji']],ms=(CKD&&CKD.w===RW&&!CKD.loading)?ckMasalah(RW):{merah:0,ajuan:0};
-  return '<div class="row" style="margin-bottom:10px"><h1 style="font-size:30px">Gaji</h1><span class="pill ok">'+esc(gN(WS))+'</span><span class="sp"></span>'
+  return '<div class="row" style="margin-bottom:10px"><h1 style="font-size:30px">Gaji</h1><span class="sp"></span>'
    +(TAB!=='aturgaji'?'<select style="width:auto" aria-label="Minggu" onchange="RW=this.value;CW=this.value;RG=null;CKD=null;RD=\'\';render()">'+weeks().map(function(w){return '<option value="'+w+'"'+(w===RW?' selected':'')+'>'+fdl(w)+' – '+fdl(addD(w,6))+'</option>'}).join('')+'</select>':(own?sBtn('gjSimpan'):''))+'</div>'
    +(own?'<div class="seg">'+T.map(function(t){var n=t[0]==='hadir'?ms.merah+ms.ajuan:0;return '<button class="'+(TAB===t[0]?'on':'')+'" onclick="go(\''+t[0]+'\')">'+t[1]+(n?'<span class="n">'+n+'</span>':'')+'</button>'}).join('')+'</div>':'')}
 function vHadir(){if(!RW)RW=mingguBawaan();var own=!!D.me.gaji,mode=own?'owner':(D.cfg.korAjuan?'ajuan':'lihat');
@@ -1936,18 +1959,19 @@ function vHadir(){if(!RW)RW=mingguBawaan();var own=!!D.me.gaji,mode=own?'owner':
   h+='<div class="gjk">'+V.map(function(r){var x=r.x;return '<div class="card gjkr"><div class="row" style="gap:8px"><b style="font-size:17px">'+esc(r.k.nama)+'</b><span class="sp"></span>'
      +(x.kurang?'<span class="pill bad">'+x.kurang+' kurang</span>':'')+(x.telat?'<span class="pill warn">telat '+x.telat+'×</span>':'')+'<span class="pill">'+nf(x.jam)+' jam</span></div>'
      +'<div class="gjh">'+x.log.filter(function(l){return l.tanda!=='libur'}).map(function(l){var s=sel(r.k,l);return '<div class="gjc '+s.c+'"'+s.on+'><small>'+HRP[new Date(l.d+'T00:00').getDay()].slice(0,3)+' '+(+l.d.slice(8))+'</small>'+s.t+'</div>'}).join('')+'</div></div>'}).join('')+'</div>';
-  h+='<div class="mu gjleg"><span class="gjc ctl">telat</span><span class="gjc ckr">ceklok kurang</span><span class="gjc cab">tidak ada scan</span><span><span class=mi>edit</span> dikoreksi</span>'+(own?'<span>Ketuk kotak untuk mengoreksi.</span>':mode==='ajuan'?'<span>Ketuk kotak untuk mengajukan koreksi ke Owner.</span>':'')+'</div>';
+  h+='<div class="mu gjleg"><span class="gjc ctl">telat</span><span class="gjc ckr">ceklok kurang</span><span class="gjc cab">tidak ada scan</span><span><i class="gjdot" style="position:static;display:inline-block"></i> dikoreksi</span>'+(own?'<span>Ketuk kotak untuk mengoreksi.</span>':mode==='ajuan'?'<span>Ketuk kotak untuk mengajukan koreksi ke Owner.</span>':'')+'</div>';
   return h}
 function gjKelas(l){if(l.tanda==='libur')return 'clb';if(l.tanda==='status')return 'cst';if(l.tanda==='absen')return 'cab';if(l.tanda==='kurang')return 'ckr';return l.telat?'ctl':''}
 function gjTeks(l){var t;
   if(l.tanda==='libur')t='<span class="mu">libur</span>';
   else if(l.tanda==='status')t='<b>'+esc(l.status.charAt(0).toUpperCase()+l.status.slice(1))+'</b>';
   else if(l.tanda==='absen')t='<span class="mu">—</span>';
-  else if(l.tanda==='kurang')t='<b>'+esc(l.scan[0]||'')+' – ?</b><span class="gjs">'+l.scan.length+' scan</span>';
-  else t='<b>'+esc(l.masuk)+'–'+esc(l.pulang)+'</b><span class="gjs">'+nf(l.jam)+' j</span>';
-  if(l.src==='koreksi')t+=' <span class=mi title="dikoreksi">edit</span>';
-  if(l.kor&&l.kor.st==='ajuan')t+='<span class="gjs warn">ajuan</span>';
-  if(l.kor&&l.kor.st==='tolak')t+='<span class="gjs bad">ditolak</span>';
+  else if(l.tanda==='kurang')t='<b>'+esc(l.scan[0]||'')+' – ?</b>';
+  else t='<b>'+esc(l.masuk)+'–'+esc(l.pulang)+'</b>';
+  /* v1.3: kotak cukup jam masuk–pulang; tanda kecil di pojok bila dikoreksi / ada ajuan */
+  if(l.src==='koreksi')t+='<i class="gjdot" title="dikoreksi"></i>';
+  if(l.kor&&l.kor.st==='ajuan')t+='<i class="gjdot aj" title="ajuan koreksi"></i>';
+  if(l.kor&&l.kor.st==='tolak')t+='<i class="gjdot tl" title="koreksi ditolak"></i>';
   return t}
 /* ---- Aturan gaji: urut seperti slip (jam kerja → upah → uang makan → tunjangan) + sakelar skor + contoh hitungan ---- */
 function aturGaji(){var c=D.cfg,jm=c.makanMode==='jam',a=aturan(),pt=Object.keys(c.poin||{}),hk=HKD(),HR=['Min','Sen','Sel','Rab','Kam','Jum','Sab'],sk=!!c.skorOn;
@@ -1971,7 +1995,7 @@ function aturGaji(){var c=D.cfg,jm=c.makanMode==='jam',a=aturan(),pt=Object.keys
    +'<details class="gjdt"'+(c.sistemUpah==='borongan'?' open':'')+'><summary>Tarif borongan</summary><div class="gjg">'+fr('Tarif kategori lain (per pcs)','c_td',+c.tarifDef||'')+'</div>'
    +'<label class="f" style="margin-top:8px">Tarif per kategori POS (satu baris: kategori = Rp/pcs)</label>'+tx('c_tarif',Object.keys(c.tarif||{}).map(function(k){return k+' = '+c.tarif[k]}).join('\n'),'kaos polos = 2000')+'</details>'
    +'<div class="gjsub"><b>Uang makan</b><div class="mu" style="font-size:12px">'+(jm?'Dapat uang makan bila jam kerja sehari mencapai batas minimal.':'Penuh bila datang tepat waktu dan jam kerja cukup; setengah bila jam kerja kurang.')+'</div></div>'
-   +'<div'+(jm?' style="display:none"':'')+'><div class="gjg">'+fr('Uang makan per hari','c_makan',c.makan)+f('Penuh bila kerja ≥ (jam)','c_penuh',c.penuh,'number',' step="0.1"')+f('Setengah bila kerja ≥ (jam)','c_setengah',c.setengah,'number',' step="0.1"')+'</div>'
+   +'<div'+(jm?' style="display:none"':'')+'><div class="gjg">'+fr('Uang makan per hari','c_makan',c.makan)+f('Penuh bila kerja ≥ (jam) <span class="mu">· otomatis</span>','c_penuh',jamPenuh(c.jamMasuk,c.jamPulang,c.istirahat)||c.penuh,'number',' step="0.01" readonly tabindex="-1" class="gjro" title="Jam pulang − jam masuk (− istirahat)"')+f('Setengah bila kerja ≥ (jam)','c_setengah',c.setengah,'number',' step="0.1"')+'</div>'
    +'<div class="mu" style="font-size:12px;margin:10px 0 4px">Jumat</div><div class="gjg">'+f('Batas telat Jumat','c_jumBatas',c.jumBatas,'time')+f('Penuh bila ≥ (jam)','c_jumPenuh',c.jumPenuh,'number',' step="0.1"')+f('Setengah bila ≥ (jam)','c_jumSetengah',c.jumSetengah,'number',' step="0.1"')+'</div></div>'
    +'<div class="gjg"'+(jm?'':' style="display:none"')+'>'+fr('Uang makan per hari','c_mr',c.makanRp!=null?c.makanRp:7500)+f('Dapat bila kerja ≥ (jam)','c_mj',c.makanJam!=null?c.makanJam:6.5,'number',' step="0.1"')+'</div></div>'
    +gjUpahTabel()
@@ -2012,7 +2036,10 @@ function no2(n,t,s){return '<div class="gjhd"><span class="gjn" style="font-size
 function gjUpahBeda(){var L=[];document.querySelectorAll('.gju').forEach(function(e){var k=D.K[e.dataset.k];if(!k)return;var sel=document.querySelector('.gjs2[data-k="'+k.id+'"]'),u=rpv(e),s=sel?sel.value:(k.sistem||'');
     if(u!==(+k.upah||0)||s!==(k.sistem||''))L.push({k:k,upah:u,sistem:s})});return L}
 var GJD=0;
-function gjUbah(ev){var t=ev&&ev.target;gjContoh();if(!t||!t.id&&!t.classList)return;if(t.id&&t.id.indexOf('gx_')===0)return;
+/* v1.3: jam kerja penuh sehari = jam pulang − jam masuk − istirahat (format istirahat "12:00-13:00") */
+function jamPenuh(m,p,ist){if(!m||!p)return 0;var mn=mnt(p)-mnt(m),x=String(ist||'').replace(/\./g,':').match(/(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})/);if(x)mn-=Math.max(0,mnt(x[2])-mnt(x[1]));return mn>0?Math.round(mn/60*100)/100:0}
+function gjPenuh(){var e=$('c_penuh');if(!e)return;var v=jamPenuh($('c_jm').value,$('c_jp').value,$('c_ist').value);if(v)e.value=v}
+function gjUbah(ev){var t=ev&&ev.target;if(t&&/^c_(jm|jp|ist)$/.test(t.id))gjPenuh();gjContoh();if(!t||!t.id&&!t.classList)return;if(t.id&&t.id.indexOf('gx_')===0)return;
   if(!(t.classList.contains('gju')||t.classList.contains('gjs2')))GJD=1;if(GJD||gjUpahBeda().length)kotor()}
 async function gjUpahKirim(L){var n=0,gagal=[];
   for(var i=0;i<L.length;i++){var k=L[i].k;ldTeks('Menyimpan upah '+k.nama+' ('+(i+1)+'/'+L.length+')…');
@@ -2020,16 +2047,34 @@ async function gjUpahKirim(L){var n=0,gagal=[];
       upah:L[i].upah,sistem:L[i].sistem,target:k.target||0,pin:'',jobdesk:k.jobdesk||'',cek:k.cek||[],urut:k.urut});
       if(r&&r.kar){var j=D.kar.findIndex(function(x){return x.id===r.kar.id});if(j>=0){D.kar[j]=r.kar;D.K[r.kar.id]=r.kar}}n++}catch(e){gagal.push(k.nama+': '+e.message)}}
   return {n:n,gagal:gagal}}
+/* v1.3: tabel jam kerja & kalimat "bekerja N hari" di Peraturan Bab 2 dibuat ulang dari Aturan gaji */
+function bab2Teks(md,c){md=String(md||'');var a=md.search(/^##\s*Bab 2\b/m);if(a<0)return md;var b=md.indexOf('\n## ',a+3);if(b<0)b=md.length;
+  var sec=md.slice(a,b),HR=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'],urut=[6,0,1,2,3,4,5],hk=(c.hariKerja&&c.hariKerja.length?c.hariKerja:[1,2,3,4,5,6]).map(Number);
+  var kerja=urut.filter(function(d){return hk.indexOf(d)>=0&&d!==5}),libur=urut.filter(function(d){return hk.indexOf(d)<0});
+  var rentang=function(L){if(!L.length)return '';var idx=L.map(function(d){return urut.indexOf(d)}),ok=idx.every(function(v,i){return !i||v===idx[i-1]+1});return L.length>2&&ok?HR[L[0]]+'–'+HR[L[L.length-1]]:L.map(function(d){return HR[d]}).join(', ')};
+  var J=function(t){return String(t||'').replace(':','.')},ist=c.istirahat?J(c.istirahat).replace(/:/g,'.'):'—';
+  var t='| Hari | Jam masuk | Batas telat | Istirahat | Jam pulang |\n| --- | --- | --- | --- | --- |\n';
+  if(kerja.length)t+='| '+rentang(kerja)+' | '+J(c.jamMasuk)+' | '+J(c.batas)+' | '+ist+' | '+J(c.jamPulang)+' |\n';
+  if(hk.indexOf(5)>=0)t+='| Jumat | '+J(c.jamMasuk)+' | '+J(c.jumBatas||c.batas)+' | '+(c.istirahat?ist+' (salat Jumat)':'salat Jumat')+' | '+J(c.jamPulang)+' |\n';
+  if(libur.length)t+='| Libur mingguan | '+rentang(libur)+' | — | — | — |\n';
+  var L=sec.split('\n'),i=L.findIndex(function(x){return /^\s*\|/.test(x)});
+  if(i>=0){var j=i;while(j<L.length&&/^\s*\|/.test(L[j]))j++;L.splice(i,j-i,t.replace(/\n$/,''))}
+  sec=L.join('\n').replace(/bekerja\s+\d+\s+hari\s+seminggu/i,'bekerja '+hk.length+' hari seminggu');
+  return md.slice(0,a)+perAngka(sec)+md.slice(b)}
+async function bab2Simpan(){try{var d=await docPrefetch();if(!d||!d.md)return '';var md=bab2Teks(d.md,D.cfg);if(md===d.md)return '';
+  var m=d.meta||{};var r=await kj('docSave',{md:md,jobs:docJobsRapi(d.jobs||[]),meta:{nomor:m.nomor||'',status:m.status||'draf',berlaku:m.berlaku||'',setor:m.setor||{}}});
+  if(r&&r.doc){DOC=r.doc;DOCF=1;try{localStorage.setItem('kj_doc',JSON.stringify(DOC))}catch(e){}}return 'Peraturan Bab 2'}catch(e){return 'GAGAL:'+e.message}}
 /* satu tombol Simpan: aturan gaji (bila diubah) + upah karyawan yang berubah */
 async function gjSimpan(btn){var L=gjUpahBeda(),p=GJD?cfgPayload():null;if(GJD&&!p)return;
   if(!p&&!L.length)return toast('Belum ada yang diubah');
   btn.disabled=true;ldOn(p?'Menyimpan aturan gaji…':'Menyimpan upah karyawan…');sync(1);var msg=[],err=[];
-  try{if(p){try{var r=await kj('cfgSave',p);if(r&&r.cfg){D.cfg=r.cfg;SKOR=!!D.cfg.skorOn;msg.push('aturan gaji');if(r.cfg.skorOn===undefined&&p.skorOn)err.push('sakelar Skor belum tersimpan: server HRD perlu v19 (Hrd.gs)')}}catch(e){err.push(e.message)}}
+  try{if(p){try{var r=await kj('cfgSave',p);if(r&&r.cfg){D.cfg=r.cfg;SKOR=!!D.cfg.skorOn;msg.push('aturan gaji');if(r.cfg.skorOn===undefined&&p.skorOn)err.push('sakelar Skor belum tersimpan: server HRD perlu v19 (Hrd.gs)');
+      ldTeks('Menyesuaikan Peraturan Bab 2…');var b2=await bab2Simpan();if(b2.indexOf('GAGAL:')===0)err.push('Peraturan Bab 2 belum ikut berubah ('+b2.slice(6)+')');else if(b2)msg.push(b2)}}catch(e){err.push(e.message)}}
     if(L.length){var u=await gjUpahKirim(L);if(u.n)msg.push('upah '+u.n+' karyawan');err=err.concat(u.gagal)}}
   finally{ldOff();sync(0);btn.disabled=false}
   GJD=0;simpanCache();render();
   if(err.length)toast((msg.length?'Tersimpan: '+msg.join(' & ')+'. ':'')+'Gagal: '+err.join('; '),1);else toast('✓ Tersimpan: '+msg.join(' & '))}
-function vAturGaji(){if(!D.me.gaji){go('hadir');return ''}setTimeout(gjContoh,0);return aturGaji()}
+function vAturGaji(){if(!D.me.gaji){go('hadir');return ''}setTimeout(function(){gjContoh();var c=D.cfg,v=jamPenuh(c.jamMasuk,c.jamPulang,c.istirahat);if(v&&v!==+c.penuh){GJD=1;kotor()}},0);return aturGaji()}
 
 function aturAkun(){var m=D.cfgAkun||{},B=akunBelum(),LT=D.cfgLintas||{};
   return '<div class="card"><h2 style="font-size:22px">Workshop per akun</h2><div class="mu" style="font-size:13px;margin-bottom:8px">Berlaku untuk semua workshop. Akun <b>supervisor &amp; staf</b> hanya bisa membuka menu Kinerja workshopnya. Akun yang belum diatur tidak bisa membuka menu Kinerja mana pun. Owner &amp; Admin bisa membuka semua workshop.</div>'
@@ -2056,7 +2101,7 @@ function cfgPayload(){var poin={},bad='';$('cp').value.split('\n').forEach(funct
   var tarif={},btf='';$('c_tarif').value.split('\n').forEach(function(l){if(!l.trim())return;var m=l.split('=');var k=(m[0]||'').trim().toLowerCase(),v=parseFloat(String(m[1]||'').replace(/\./g,'').replace(',','.'));if(k&&v>=0)tarif[k]=v;else btf=l});
   if(btf){toast('Baris tarif tidak valid: '+btf,1);return null}
   var hk=[...document.querySelectorAll('#c_hk input:checked')].map(function(e){return +e.value});if(!hk.length){toast('Pilih minimal satu hari kerja',1);return null}
-  var p={poin:poin,batas:$('c_batas').value,makan:N('c_makan'),penuh:+$('c_penuh').value,setengah:+$('c_setengah').value,jumBatas:$('c_jumBatas').value,jumPenuh:+$('c_jumPenuh').value,jumSetengah:+$('c_jumSetengah').value,
+  var p={poin:poin,batas:$('c_batas').value,makan:N('c_makan'),penuh:+$('c_penuh').value||0,setengah:+$('c_setengah').value,jumBatas:$('c_jumBatas').value,jumPenuh:+$('c_jumPenuh').value,jumSetengah:+$('c_jumSetengah').value,
     hadir:{6:N('h6'),5:N('h5'),4:N('h4')},kerja:{A:N('kA'),B:N('kB'),C:N('kC'),D:N('kD')},telatMaks:+$('c_telat').value,hasilB:+$('a_hB').value,hasilC:+$('a_hC').value,mutuB:+$('a_mB').value,mutuC:+$('a_mC').value,jobB:+$('a_jB').value,jobC:+$('a_jC').value,ujiMulai:$('a_uM').value,ujiMinggu:+$('a_uN').value||0,targetUnit:tu,
     hariKerja:hk,jamMasuk:$('c_jm').value,jamPulang:$('c_jp').value,jamDari:$('c_jd').value,bulat:+$('c_bl').value||0,istirahat:$('c_ist').value.trim(),upahDef:N('c_upah'),targetDef:+$('c_tgt').value||0,
     sistemUpah:$('c_sis').value,tarif:tarif,tarifDef:N('c_td'),makanJam:+$('c_mj').value||0,makanRp:N('c_mr'),tunjOn:$('c_tj').checked,korAjuan:$('c_ka').checked,skorOn:$('c_skor').checked};
