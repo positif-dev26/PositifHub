@@ -108,7 +108,8 @@
       ['nota', 'nota', 'Nota Langganan', 'nota-langganan.html', can('app_nota')], /* 16 Des 2026: menu sendiri (nota & tagihan pelanggan langganan) */
       ['ordermp', 'ordermp', 'Order Marketplace', 'order-marketplace.html', !!me() && ['owner', 'admin', 'supervisor'].indexOf(me().role) >= 0], /* 13 Des 2026: unggah 5 toko, paket per hari */
       ['retur', 'retur', 'Retur', 'retur.html', any(['retur', 'retur_kelola']), [['Retur', 'retur.html', 'Retur', ''], ['Reject', 'retur.html?m=reject', 'Reject', '?m=reject', 'block']]], /* dropdown: Retur & Reject */
-      ['kinerja', 'users', 'Karyawan', 'kinerja.html', kin.length > 0, kin],
+      /* v1.9 (20 Des 2026): menu utama Kinerja tanpa dropdown — langsung membuka halaman; sub-menu ada di menu samping halaman Kinerja */
+      ['kinerja', 'users', 'Kinerja', kin.length ? kin[0][1] : 'kinerja.html', kin.length > 0],
       ['makloon', 'payments', 'Makloon', 'makloon.html', !!me() && (me().role === 'owner' || can('makloon_posisi') || can('makloon_ambil'))] /* non-Owner: sub menu sesuai izin */
     ];
   }

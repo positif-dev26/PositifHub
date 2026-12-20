@@ -148,13 +148,15 @@ const navH=()=>(can('kasir')?nb('kasir','Kasir'):'')+hubR()
  +(SALES.some(s=>can(s[0]))?`<button class="nv${SALES.some(s=>s[0]===tab)?' on':''}" title="Penjualan" aria-label="Penjualan" onclick="go('${SALES.find(s=>can(s[0]))[0]}')">${IC(MIK('penjualan','monitoring'))}<span class="nl">Penjualan</span></button>`:'')
  +[['@stok'],['@produksi'],['@order'],['nota','Nota Langganan'],['@retur'],['@kinerja'],['makloon','Makloon']].map(t=>t[0][0]==='@'?grpB(t[0].slice(1)):tabOk(t[0])?nb(t[0],t[1]):'').join('')+hubD();
 /* menu bergrup (Produksi, Kinerja): 1 tombol + dropdown. Kalau akun hanya boleh 1 pilihan, tombol langsung membuka halaman itu. */
-const GRP={produksi:{l:'Produksi',ic:'factory',it:[['produksi','Produksi Jersey','Jersey'],['produksiK','Produksi Kaos','Kaos']]},kinerja:{l:'Karyawan',ic:'badge',it:[['karY','Jobdesk saya','Jobdesk saya'],['karH','Hasil kerja','Hasil kerja'],['karC','Gaji','Gaji'],['karS','Setor hasil','Setor hasil'],['karP','Peraturan','Peraturan'],['karJ','Jobdesk & SOP','Jobdesk & SOP'],['karD','Data karyawan','Data karyawan']]},retur:{l:'Retur',ic:'retur',it:[['retur','Retur','Retur'],['reject','Reject','Reject']]},
+const GRP={produksi:{l:'Produksi',ic:'factory',it:[['produksi','Produksi Jersey','Jersey'],['produksiK','Produksi Kaos','Kaos']]},kinerja:{l:'Kinerja',ic:'badge',it:[['karY','Jobdesk saya','Jobdesk saya'],['karH','Hasil kerja','Hasil kerja'],['karC','Gaji','Gaji'],['karS','Setor hasil','Setor hasil'],['karP','Peraturan','Peraturan'],['karJ','Jobdesk & SOP','Jobdesk & SOP'],['karD','Data karyawan','Data karyawan']]},retur:{l:'Retur',ic:'retur',it:[['retur','Retur','Retur'],['reject','Reject','Reject']]},
  /* 16 Des 2026 — Menu Order v1.0: Marketplace → Rekap Order → Kaos Custom (urutan & nama sama dengan order-menu.js) */
  order:{l:'Order',ic:'shopping_bag',it:[['ordermp','Marketplace','Marketplace'],['rekap','Rekap Order','Rekap'],['pesanan','Kaos Custom','Kaos Custom']]},
  /* 18 Des 2026 — Menu Stok v1.0: Stok Produk → Stok Bahan Baku → Stok DTF (sama dengan stok-menu.js) */
  stok:{l:'Stok',ic:'inventory_2',it:[['produk','Stok Produk','Produk'],['bahan','Stok Bahan Baku','Bahan Baku'],['dtf','Stok DTF','DTF']]}};
 const grpN=k=>k==='produksi'?lowN('jersey'):k==='produksiK'?lowN('kaos'):0;
-const grpB=g=>{const G=GRP[g],ok=G.it.filter(t=>tabOk(t[0]));if(!ok.length)return'';if(ok.length===1)return nb(ok[0][0],ok[0][1]);const cur=ok.find(t=>t[0]===tab),n=ok.reduce((s,t)=>s+grpN(t[0]),0);
+const grpB=g=>{const G=GRP[g],ok=G.it.filter(t=>tabOk(t[0]));if(!ok.length)return'';if(ok.length===1)return nb(ok[0][0],ok[0][1]);
+ /* v1.9: Kinerja tanpa dropdown — satu tombol ke halaman pertama yang boleh dibuka */
+ if(g==='kinerja')return nb(ok[0][0],'Kinerja');const cur=ok.find(t=>t[0]===tab),n=ok.reduce((s,t)=>s+grpN(t[0]),0);
  return `<button class="nv grp${cur?' on':''}" data-g="${g}" title="${G.l}" aria-label="${G.l}" aria-haspopup="true" onclick="grpToggle(event,'${g}')" onmouseenter="grpOpen('${g}',1)" onmouseleave="grpClose(1)">${IC(MIK(g,G.ic))}<span class="nl">${G.l}${cur?' · '+cur[2]:''}</span><span class="grc mi">arrow_drop_down</span>${n?'<span class="bgn">'+n+'</span>':''}</button>`};
 let grpT=null;
 function grpOpen(g,hov){if(hov&&!matchMedia('(hover:hover)').matches)return;clearTimeout(grpT);hubClose(0);ddClose(0);dsClose(0);const b=document.querySelector('.grp[data-g="'+g+'"]');if(!b)return;
