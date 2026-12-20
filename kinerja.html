@@ -380,6 +380,8 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
        karyawan punya Workshop dan Unit (mis. Tim Jahit Wonodadi). v3: server HRD terpisah.
    v6: Owner mengubah Peraturan Kerja & Jobdesk dari menu Peraturan; tanda "Menyimpan…" + notifikasi berhasil; simpan karyawan lebih cepat.
    v5: buka cepat (data terakhir disimpan di perangkat, barang produksi diambil terpisah), layar penuh, nama menu "Kinerja".
+   Kinerja v2.3 (20 Des 2026): pengaturan Denda SP di Aturan gaji (bawaan SP 1 = ½ hari, SP 2 = 1 hari, SP 3 = 2 hari upah; status SP berlaku 2 bulan untuk naik tahap);
+       tunjangan hangus sesuai Peraturan Bab 5; denda dibatasi 50% gaji minggu itu; tabel sanksi Bab 5 ikut angka Aturan gaji. Butuh HRD v23.
    Kinerja v2.2 / Menu Gaji v1.8 (20 Des 2026): uang makan setengah hanya bila datang paling lambat jam masuk + N menit (Aturan gaji, bawaan 15), lewat dari itu Rp 0;
        tombol SP 1–3 di Gaji & Tunjangan (berlaku 1 minggu, denda upah 1/2/3 hari otomatis terpotong di slip, tanda merah di kartu bagian). Butuh HRD v22.
    Kinerja v2.1 (20 Des 2026): PIN karyawan pindah ke Akun & akses (Owner & Admin bisa mengisi/mengubah, butuh HRD v21); tombol Tampilkan nonaktif + Aktifkan lagi.
@@ -634,7 +636,10 @@ function bayar(k,x,n,o){var c=D.cfg,u=+k.upah||0,tepat=x?Math.max(0,(+x.hadir||0
   if(!SKOR){tk=0;tkAsli=0}
   if(c.tunjOn===false){th=0;tk=0;tkAsli=0}
   /* v1.8: denda SP = tahap × upah sehari (upah/jam × jam penuh), dipotong di minggu tanggal mulai SP */
-  var sp=spMinggu(k.id,RW),uh=Math.round((u||+c.upahDef||0)*(+c.penuh||jamPenuh(c.jamMasuk,c.jamPulang,c.istirahat)||7)),dn=sp?Math.min(sp.tahap*uh,jamU+mk+th+tk+bn):0;
+  var sp=spMinggu(k.id,RW),uh=Math.round((u||+c.upahDef||0)*(+c.penuh||jamPenuh(c.jamMasuk,c.jamPulang,c.istirahat)||7));
+  /* v2.3: SP 1 = tunjangan kinerja hangus; SP 2 & 3 = tunjangan kinerja & kehadiran hangus (Peraturan Bab 5). Denda paling banyak 50% gaji minggu itu */
+  if(sp){tk=0;tkAsli=0;if(sp.tahap>=2)th=0}
+  var dn=sp?Math.min(Math.round(spD(sp.tahap)*uh),Math.floor((jamU+mk+th+tk+bn)/2)):0;
   return{u:u,sis:sis,bor:bor,tepat:tepat,hd:hd,jamU:jamU,mk:mk,th:th,tk:tk,tkAsli:tkAsli,bn:bn,sp:sp,uh:uh,dn:dn,t:jamU+mk+th+tk+bn-dn}}
 function kBayar(k,sv){return sv?Object.assign({},k,{upah:sv.upah,_sis:sv.sis||'jam',_bor:sv.bor||null}):k}
 var gH=function(g){return '<span class="grade g'+g+'">'+g+'</span>'};
@@ -1461,7 +1466,7 @@ function slipHtml(k){var G=RG&&RG.data||{},S=RG&&RG.status==='final'&&G.nilai?G.
        :'<tr><td>Upah pokok ('+(x?nf(x.jam):0)+' jam × '+rp(b.u)+')</td><td style="text-align:right">'+rp(b.jamU)+'</td></tr>')
      +'<tr><td>Uang makan'+(c.makanMode==='jam'&&x&&x.log?' ('+x.log.filter(function(l){return l.um}).length+' hari ≥ '+nf(c.makanJam)+' jam)':'')+'</td><td style="text-align:right">'+rp(b.mk)+'</td></tr>'
      +(c.tunjOn===false?'':!SKOR?'<tr><td>Tunjangan kehadiran ('+b.hd+' hari masuk)</td><td style="text-align:right">'+rp(b.th)+'</td></tr>':'<tr><td>Tunjangan kehadiran ('+b.tepat+' hari tepat waktu)</td><td style="text-align:right">'+rp(b.th)+'</td></tr><tr><td>Tunjangan kinerja (nilai '+n.g+(n.uji&&b.tk!==b.tkAsli?', masa uji dibayar penuh':'')+')</td><td style="text-align:right">'+rp(b.tk)+'</td></tr>')+(b.bn?'<tr><td>Bonus</td><td style="text-align:right">'+rp(b.bn)+'</td></tr>':'')+'<tr><th>Total diterima</th><th style="text-align:right">'+rp(b.t)+'</th></tr></table>'
-     +(b.dn?'<table style="margin-top:4px"><tr><td>Denda SP '+b.sp.tahap+' ('+b.sp.tahap+' hari × '+rp(b.uh)+')'+(b.sp.alasan?' — '+esc(b.sp.alasan):'')+'</td><td style="text-align:right">−'+rp(b.dn)+'</td></tr><tr><td><b>Total diterima</b></td><td style="text-align:right"><b>'+rp(b.t)+'</b></td></tr></table>':'')
+     +(b.dn?'<table style="margin-top:4px"><tr><td>Denda SP '+b.sp.tahap+' ('+hariTeks(spD(b.sp.tahap))+' × '+rp(b.uh)+(b.dn<Math.round(spD(b.sp.tahap)*b.uh)?', dibatasi 50%':'')+')'+(b.sp.alasan?' — '+esc(b.sp.alasan):'')+'</td><td style="text-align:right">−'+rp(b.dn)+'</td></tr><tr><td><b>Total diterima</b></td><td style="text-align:right"><b>'+rp(b.t)+'</b></td></tr></table>':'')
      /* v1.7: jam ceklok per hari (masuk, pulang, jam kerja, uang makan) */
      +(x&&x.log&&x.log[0]&&x.log[0].d?'<h3 style="margin-top:10px">Ceklok</h3><table class="slipck"><tr><th>Hari</th><th>Masuk</th><th>Pulang</th><th>Jam</th><th>Makan</th></tr>'+x.log.filter(function(l){return l.tanda!=='libur'}).map(function(l){var tg=HRP[new Date(l.d+'T00:00').getDay()]+' '+(+l.d.slice(8)),J=function(t){return t?String(t).replace(':','.'):'–'};
        if(l.tanda==='status')return '<tr><td>'+tg+'</td><td colspan="4">'+esc(l.status.charAt(0).toUpperCase()+l.status.slice(1))+'</td></tr>';
@@ -2058,9 +2063,10 @@ function aturGaji(){var c=D.cfg,jm=c.makanMode==='jam',a=aturan(),pt=Object.keys
    +'<details class="gjdt"'+(c.sistemUpah==='borongan'?' open':'')+'><summary>Tarif borongan</summary><div class="gjg">'+fr('Tarif kategori lain (per pcs)','c_td',+c.tarifDef||'')+'</div>'
    +'<label class="f" style="margin-top:8px">Tarif per kategori POS (satu baris: kategori = Rp/pcs)</label>'+tx('c_tarif',Object.keys(c.tarif||{}).map(function(k){return k+' = '+c.tarif[k]}).join('\n'),'kaos polos = 2000')+'</details></div></div>'
    +gjUpahTabel()
-   +buka(4)+no(4,'Tunjangan kehadiran &amp; potongan','Denda SP mengikuti Peraturan: SP 1/2/3 = potong upah 1/2/3 hari.')+isi(4)
+   +buka(4)+no(4,'Tunjangan kehadiran &amp; denda SP','Denda SP dalam hari upah (upah/jam × jam kerja penuh), dipotong sekali di minggu SP keluar.')+isi(4)
    +cek('c_tj',c.tunjOn!==false,'Tunjangan berlaku di workshop ini')
-   +'<div class="gjg">'+fr('Hadir 6 hari','h6',c.hadir[6]||0)+fr('Hadir 5 hari','h5',c.hadir[5]||0)+fr('Hadir 4 hari','h4',c.hadir[4]||0)+f('Telat lebih dari (×/minggu) = hangus <span class="mu">(bila skor menyala)</span>','c_telat',c.telatMaks)+'</div></div></div>'
+   +'<div class="gjg">'+fr('Hadir 6 hari','h6',c.hadir[6]||0)+fr('Hadir 5 hari','h5',c.hadir[5]||0)+fr('Hadir 4 hari','h4',c.hadir[4]||0)+f('Telat lebih dari (×/minggu) = hangus <span class="mu">(bila skor menyala)</span>','c_telat',c.telatMaks)+'</div>'
+   +'<div class="mu" style="font-size:12px;margin:12px 0 4px">Denda SP (hari upah) · berlaku untuk semua workshop</div><div class="gjg">'+f('SP 1','sp_d1',spD(1),'number',' step="0.5" min="0" max="6"')+f('SP 2','sp_d2',spD(2),'number',' step="0.5" min="0" max="6"')+f('SP 3','sp_d3',spD(3),'number',' step="0.5" min="0" max="6"')+f('Status SP berlaku (bulan)','sp_bl',spBln(),'number',' step="1" min="1" max="6"')+'</div></div></div>'
    +buka(5)+no(5,'Skor kinerja','Nilai A–D, poin produk, tunjangan kinerja, dan masa uji. Nyalakan bila sistem skor sudah siap dipakai.')+isi(5)
    +'<label class="gjsw"><input type="checkbox" id="c_skor"'+(sk?' checked':'')+' onchange="$(\'gjsk\').style.display=this.checked?\'\':\'none\';this.parentNode.lastChild.textContent=this.checked?\'Skor menyala\':\'Skor mati\'"><span class="gjtg"></span><span>'+(sk?'Skor menyala':'Skor mati')+'</span></label>'
    +'<div id="gjsk" style="'+(sk?'':'display:none')+'">'
@@ -2095,7 +2101,8 @@ function gjRingkas(){if(!$('gjf'))return;var V=function(id){var e=$(id);return e
   put(2,R([['Sistem upah bawaan',bor?'Borongan':'Per jam'],['Upah per jam bawaan',rpf(N('c_upah'))||'—'],bor?['Tarif kategori lain',rpf(N('c_td'))||'—']:null]));
   var rows=[...document.querySelectorAll('.gju')].map(function(e){var k=D.K[e.dataset.k],sl=document.querySelector('.gjs2[data-k="'+e.dataset.k+'"]'),sv=sl?sl.value:'';return '<tr><td><b>'+esc(k.nama)+'</b></td><td class="num">'+(rpf(rpv(e))||'<span class="mu">bawaan '+(rpf(N('c_upah'))||'—')+'</span>')+'</td><td>'+(sv==='jam'?'Per jam':sv==='borongan'?'Borongan':'<span class="mu">Ikut workshop</span>')+'</td><td class="mu">'+esc(k.posisi||k.bagian||'')+'</td></tr>'});
   put(3,rows.length?'<div class="scroll"><table class="gjup gjln"><tr><th>NAMA</th><th class="num">UPAH / JAM</th><th>SISTEM UPAH</th><th>POSISI</th></tr>'+rows.join('')+'</table></div>':'<div class="mu">Belum ada karyawan.</div>');
-  put(4,C('c_tj')?R([['Hadir 6 hari',rpf(N('h6'))||'Rp 0'],['Hadir 5 hari',rpf(N('h5'))||'Rp 0'],['Hadir 4 hari',rpf(N('h4'))||'Rp 0'],C('c_skor')?['Telat hangus','lebih dari '+V('c_telat')+'× seminggu']:null]):'<div class="mu">Tunjangan kehadiran tidak berlaku di workshop ini.</div>');
+  var spR=['Denda SP','SP 1 '+hariTeks(V('sp_d1'))+' · SP 2 '+hariTeks(V('sp_d2'))+' · SP 3 '+hariTeks(V('sp_d3'))],spB=['Status SP berlaku',(+V('sp_bl')||2)+' bulan'];
+  put(4,C('c_tj')?R([['Hadir 6 hari',rpf(N('h6'))||'Rp 0'],['Hadir 5 hari',rpf(N('h5'))||'Rp 0'],['Hadir 4 hari',rpf(N('h4'))||'Rp 0'],C('c_skor')?['Telat hangus','lebih dari '+V('c_telat')+'× seminggu']:null,spR,spB]):R([['Tunjangan kehadiran','Tidak berlaku di workshop ini'],spR,spB]));
   put(5,C('c_skor')?R([['Status','<span style="color:var(--ac)">Menyala</span>'],['Tunjangan kinerja','A '+rpf(N('kA'))+' · B '+rpf(N('kB'))+' · C '+(rpf(N('kC'))||'Rp 0')+' · D '+(rpf(N('kD'))||'Rp 0')]]):R([['Status','Mati'],['Keterangan','Nilai A–D & tunjangan kinerja tidak dihitung']]))}
 /* contoh hitungan memakai isian di layar (belum disimpan); uang makan dianggap penuh tiap hari masuk */
 function gjContoh(){var o=$('gx_o');if(!o)return;var v=function(id){return rpv($(id))};
@@ -2166,7 +2173,17 @@ function bab3Teks(md,c){md=String(md||'');var a=md.search(/^##\s*Bab 3\b/m);if(a
     :'Uang makan '+R(c.makan)+' per hari: penuh bila datang paling lambat '+J(c.batas)+' dan bekerja minimal '+nf(c.penuh)+' jam (Jumat '+nf(c.jumPenuh)+' jam); setengah bila telat paling lambat jam '+jamTeks(mnt(c.jamMasuk||'08:00')+umTel(c)).replace(':','.')+' dan pulang sesuai jam pulang; tidak dapat bila datang lewat dari itu atau pulang sebelum jam pulang.';
   sec=sec.replace(/^(\s*\d+\.\s*)(\*\*)?Uang makan.*$/m,'$1'+um).replace(/\s*\[isi\/ubah\]/g,'').replace(/Upah per jam \[isi per orang\]/g,'Upah per jam (berbeda tiap orang, tertulis di slip)');
   return md.slice(0,a)+sec+md.slice(b)}
-async function bab2Simpan(){try{if(!/wonodadi/i.test(gN(WS)))return '';var d=await docPrefetch();if(!d||!d.md)return '';var md=babUrut(bab3Teks(bab2Teks(d.md,D.cfg),D.cfg));if(md===d.md)return '';
+/* v2.3: tabel Tahapan sanksi & kalimat masa berlaku SP di Bab 5 ikut Denda SP di Aturan gaji */
+function bab5Teks(md,c){md=String(md||'');var a=md.search(/^##\s*Bab 5\b/m);if(a<0)return md;var b=md.indexOf('\n## ',a+3);if(b<0)b=md.length;
+  var sec=md.slice(a,b),n=spBln(),bl=n+' bulan',d=function(t){return hariTeks(spD(t))};
+  sec=sec.replace(/^\| *SP 1 *\|.*$/m,'| SP 1 | 3 teguran lisan dalam 1 bulan, atau pelanggaran sedang (setoran tidak sesuai, mangkir). | Denda upah '+d(1)+' kerja + tunjangan kinerja minggu itu hangus. | Owner |')
+   .replace(/^\| *SP 2 *\|.*$/m,'| SP 2 | Pelanggaran lagi dalam '+bl+' sejak SP 1. | Denda upah '+d(2)+' kerja + tunjangan kinerja & tunjangan kehadiran minggu itu hangus. | Owner |')
+   .replace(/^\| *SP 3[^|]*\|.*$/m,'| SP 3 (terakhir) | Pelanggaran lagi dalam '+bl+' sejak SP 2. | Denda upah '+d(3)+' kerja + semua tunjangan minggu itu hangus. Pelanggaran berikutnya dalam '+bl+' bisa berujung pemutusan hubungan kerja dengan hak sesuai aturan. | Owner |')
+   .replace(/\| *Konsekuensi \(berlaku[^|]*\|/,'| Konsekuensi |')
+   .replace(/^(Konsekuensi tiap SP berlaku|Denda dan tunjangan yang hangus berlaku sekali).*$/m,'Denda dan tunjangan yang hangus berlaku sekali, di minggu kerja SP diberikan. Status SP berlaku '+bl+' sejak diberikan untuk naik ke tahap berikutnya; lewat '+bl+' tanpa pelanggaran, tahap kembali ke SP 1. Jumlah seluruh potongan upah (denda dan ganti rugi) paling banyak 50% dari upah yang dibayarkan minggu itu.')
+   .replace(/Surat Peringatan \(SP\) 1, 2, dan 3\.[^\n]*/,'Surat Peringatan (SP) 1, 2, dan 3. Denda tiap SP dipotong sekali di minggu SP diberikan; status SP berlaku '+bl+' untuk naik tahap.');
+  return md.slice(0,a)+sec+md.slice(b)}
+async function bab2Simpan(){try{if(!/wonodadi/i.test(gN(WS)))return '';var d=await docPrefetch();if(!d||!d.md)return '';var md=babUrut(bab5Teks(bab3Teks(bab2Teks(d.md,D.cfg),D.cfg),D.cfg));if(md===d.md)return '';
   var m=d.meta||{};var r=await kj('docSave',{md:md,jobs:docJobsRapi(d.jobs||[]),meta:{nomor:m.nomor||'',status:m.status||'draf',berlaku:m.berlaku||'',setor:m.setor||{}}});
   if(r&&r.doc){DOC=r.doc;DOCF=1;try{localStorage.setItem('kj_doc',JSON.stringify(DOC))}catch(e){}}return 'Peraturan Bab 2–3'}catch(e){return 'GAGAL:'+e.message}}
 /* satu tombol Simpan: aturan gaji (bila diubah) + upah karyawan yang berubah */
@@ -2211,6 +2228,7 @@ function cfgPayload(){var poin={},bad='';$('cp').value.split('\n').forEach(funct
     hadir:{6:N('h6'),5:N('h5'),4:N('h4')},kerja:{A:N('kA'),B:N('kB'),C:N('kC'),D:N('kD')},telatMaks:+$('c_telat').value,hasilB:+$('a_hB').value,hasilC:+$('a_hC').value,mutuB:+$('a_mB').value,mutuC:+$('a_mC').value,jobB:+$('a_jB').value,jobC:+$('a_jC').value,ujiMulai:$('a_uM').value,ujiMinggu:+$('a_uN').value||0,targetUnit:tu,
     hariKerja:hk,jamMasuk:$('c_jm').value,jamPulang:$('c_jp').value,jamDari:$('c_jd').value,bulat:+$('c_bl').value||0,istirahat:$('c_ist').value.trim(),upahDef:N('c_upah'),targetDef:+$('c_tgt').value||0,
     sistemUpah:$('c_sis').value,tarif:tarif,tarifDef:N('c_td'),makanJam:+$('c_mj').value||0,makanRp:N('c_mr'),tunjOn:$('c_tj').checked,korAjuan:$('c_ka').checked,skorOn:$('c_skor').checked};
+  if($('sp_d1')){var d5=function(id){return Math.max(0,Math.min(6,Math.round((+$(id).value||0)*2)/2))};p.spDenda={1:d5('sp_d1'),2:d5('sp_d2'),3:d5('sp_d3')};p.spBulan=Math.max(1,Math.min(6,Math.round(+$('sp_bl').value||2)))}
   if($('c_umT'))p.umTelat=Math.max(0,Math.min(120,Math.round(+$('c_umT').value||0)));
   p.makanMode=D.cfg.makanMode==='jam'?'jam':'lama';
   if(p.skorOn&&!(p.hasilB>p.hasilC&&p.mutuB<=p.mutuC&&p.jobB>p.jobC)){toast('Batas Baik harus lebih ketat dari batas Cukup.',1);return null}
@@ -2557,23 +2575,27 @@ async function karPreset13(){if(!DOCF)await docPrefetch();var bag=posisiList();
     try{var r=await kj('karSave',karDariBagian(k,BAG13[String(k.nama).trim().toLowerCase()]));if(r&&r.kar){var j=D.kar.findIndex(function(x){return x.id===r.kar.id});if(j>=0)D.kar[j]=r.kar}n++}catch(e){gagal.push(k.nama+' ('+e.message+')')}}}
   finally{ldOff();prep();simpanCache();render()}
   toast(gagal.length?'Tersimpan '+n+', gagal: '+gagal.join(', '):'✓ '+n+' karyawan mengikuti bagian barunya',gagal.length?1:0);load()}
-/* ===== v2.2: Surat Peringatan (SP 1–3) — berlaku 1 minggu sejak tanggal mulai, denda upah 1/2/3 hari ===== */
+/* ===== v2.2–2.3: Surat Peringatan (SP 1–3) — denda & masa berlaku diatur di Aturan gaji (spDenda, spBulan) ===== */
 function spList(kid){return (D.sp||[]).filter(function(x){return x.kid===kid&&x.st!=='batal'}).sort(function(a,b){return String(b.mulai).localeCompare(String(a.mulai))})}
 function spMinggu(kid,w){if(!w)return null;var e=addD(w,6);return spList(kid).filter(function(x){return x.mulai>=w&&x.mulai<=e}).sort(function(a,b){return b.tahap-a.tahap})[0]||null}
-function spAktif(kid){var t=ymd(new Date()),a=addD(t,-6);return spList(kid).filter(function(x){return x.mulai<=t&&x.mulai>=a})[0]||null}
-function spBadge(kid,kecil){var x=spAktif(kid);return x?' <span class="spbg" title="SP '+x.tahap+' berlaku s.d. '+fdl(addD(x.mulai,6))+(x.alasan?' — '+esc(x.alasan):'')+'">SP '+x.tahap+'</span>':''}
-function spSaran(kid){var t=ymd(new Date()),L=spList(kid).filter(function(x){return x.mulai>=addD(t,-28)});return L.length?Math.min(3,Math.max.apply(null,L.map(function(x){return x.tahap}))+1):1}
+function spD(t){var v=((D.cfg||{}).spDenda||{})[t];return v===''||v==null||isNaN(+v)?[0,.5,1,2][t]||0:+v}
+function spBln(){var v=+(D.cfg||{}).spBulan;return v>0?v:2}
+function spSampai(m){var d=new Date(m+'T00:00');d.setMonth(d.getMonth()+spBln());d.setDate(d.getDate()-1);return ymd(d)}
+function hariTeks(v){v=+v||0;return (v===.5?'½':String(v).replace('.',','))+' hari'}
+function spAktif(kid){var t=ymd(new Date());return spList(kid).filter(function(x){return x.mulai<=t&&spSampai(x.mulai)>=t})[0]||null}
+function spBadge(kid,kecil){var x=spAktif(kid);return x?' <span class="spbg" title="SP '+x.tahap+' berlaku s.d. '+fdl(spSampai(x.mulai))+(x.alasan?' — '+esc(x.alasan):'')+'">SP '+x.tahap+'</span>':''}
+function spSaran(kid){var t=ymd(new Date()),L=spList(kid).filter(function(x){return spSampai(x.mulai)>=t});return L.length?Math.min(3,Math.max.apply(null,L.map(function(x){return x.tahap}))+1):1}
 function spPop(kid){var k=D.K[kid];if(!k||!D.me.gaji)return;var d=$('dlg'),s=spSaran(kid),L=spList(kid),c=D.cfg,uh=Math.round((+k.upah||+c.upahDef||0)*(+c.penuh||jamPenuh(c.jamMasuk,c.jamPulang,c.istirahat)||7));
-  d.innerHTML='<h3>Surat peringatan — '+esc(k.nama)+'</h3><div class="mu" style="font-size:13px;margin:-4px 0 12px">Berlaku 1 minggu sejak tanggal mulai. Denda upah dipotong otomatis di slip minggu tanggal mulai (1 hari = '+rp(uh)+').</div>'
-   +'<div class="chips" id="spT">'+[1,2,3].map(function(t){return '<button type="button" class="chip'+(t===s?' on':'')+'" data-t="'+t+'" onclick="[].forEach.call($(\'spT\').children,function(e){e.classList.remove(\'on\')});this.classList.add(\'on\')">SP '+t+' <small class="mu">· denda '+t+' hari</small></button>'}).join('')+'</div>'
-   +(s>1?'<div class="mu" style="font-size:12px;margin-top:6px">Disarankan SP '+s+': ada SP dalam 4 minggu terakhir.</div>':'')
+  d.innerHTML='<h3>Surat peringatan — '+esc(k.nama)+'</h3><div class="mu" style="font-size:13px;margin:-4px 0 12px">Status SP berlaku '+spBln()+' bulan untuk naik tahap. Denda dipotong sekali di slip minggu tanggal mulai (1 hari = '+rp(uh)+', paling banyak 50% gaji minggu itu), dan tunjangan minggu itu hangus sesuai Peraturan Bab 5.</div>'
+   +'<div class="chips" id="spT">'+[1,2,3].map(function(t){return '<button type="button" class="chip'+(t===s?' on':'')+'" data-t="'+t+'" onclick="[].forEach.call($(\'spT\').children,function(e){e.classList.remove(\'on\')});this.classList.add(\'on\')">SP '+t+' <small class="mu">· denda '+hariTeks(spD(t))+'</small></button>'}).join('')+'</div>'
+   +(s>1?'<div class="mu" style="font-size:12px;margin-top:6px">Disarankan SP '+s+': masih ada SP yang berlaku ('+spBln()+' bulan).</div>':'')
    +'<div class="g2" style="margin-top:10px"><label class="f">Tanggal mulai<input id="spM" type="date" value="'+ymd(new Date())+'"></label><label class="f">Alasan<input id="spA" maxlength="120" placeholder="mis. mangkir 2 hari"></label></div>'
-   +(L.length?'<div class="fsec"><b>Riwayat</b></div>'+L.map(function(x){return '<div class="akr"><div><b>SP '+x.tahap+'</b> <span class="mu" style="font-size:13px">'+fdl(x.mulai)+' – '+fdl(addD(x.mulai,6))+(x.alasan?' · '+esc(x.alasan):'')+'</span></div><button class="btn bs" onclick="spBatal(\''+esc(x.id)+'\',this)">Batalkan</button></div>'}).join(''):'')
+   +(L.length?'<div class="fsec"><b>Riwayat</b></div>'+L.map(function(x){return '<div class="akr"><div><b>SP '+x.tahap+'</b> <span class="mu" style="font-size:13px">'+fdl(x.mulai)+' – '+fdl(spSampai(x.mulai))+(x.alasan?' · '+esc(x.alasan):'')+'</span></div><button class="btn bs" onclick="spBatal(\''+esc(x.id)+'\',this)">Batalkan</button></div>'}).join(''):'')
    +'<div class="dfoot row"><span class="sp"></span><button class="btn" onclick="$(\'dlg\').close()">Tutup</button><button class="btn pri" onclick="spSimpan(\''+kid+'\',this)">Aktifkan SP</button></div>';
   d.showModal()}
 async function spSimpan(kid,btn){var t=+(($('spT').querySelector('.on')||{}).dataset||{}).t||0,m=$('spM').value,a=$('spA').value.trim();
   if(!t)return toast('Pilih SP 1, 2 atau 3',1);if(!/^\d{4}-\d{2}-\d{2}$/.test(m))return toast('Isi tanggal mulai',1);if(!a)return toast('Tulis alasannya',1);
-  var r=await run('spSave',{kid:kid,tahap:t,mulai:m,alasan:a},'',btn);if(!r)return;D.sp=(D.sp||[]).concat([r.sp]);$('dlg').close();simpanCache();render();toast('✓ SP '+t+' '+D.K[kid].nama+' aktif sampai '+fdl(addD(m,6)))}
+  var r=await run('spSave',{kid:kid,tahap:t,mulai:m,alasan:a},'',btn);if(!r)return;D.sp=(D.sp||[]).concat([r.sp]);$('dlg').close();simpanCache();render();toast('✓ SP '+t+' '+D.K[kid].nama+' berlaku sampai '+fdl(spSampai(m)))}
 async function spBatal(id,btn){if(!(await yakin('Batalkan SP ini?','Denda di slip ikut hilang.','Ya, batalkan')))return;var r=await run('spBatal',{id:id},'SP dibatalkan',btn);if(!r)return;(D.sp||[]).forEach(function(x){if(x.id===id)x.st='batal'});simpanCache();render()}
 /* ===== v2.0 (20 Des 2026): data karyawan di kartu bagian Jobdesk & SOP ===== */
 function karBisa(){return !!(D.me.gaji||D.me.karyawan)}
