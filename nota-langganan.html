@@ -289,7 +289,7 @@ tr.click{cursor:pointer} tr.click:hover td{background:var(--panel2)}
 <body>
 <header>
   <div class="hbar">
-    <div class="logo"><b>POSITIF</b> Nota Langganan <small>v1.9</small></div>
+    <div class="logo"><b>POSITIF</b> Nota Langganan <small>v2.0</small></div>
     <div class="sp"></div>
     <div class="sync" id="nlSync"><span class="dot" id="dot"></span><span id="syncTxt" class="hide-m">Perangkat</span></div>
     <button class="ico" id="btnReload" title="Ambil data terbaru"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
@@ -324,7 +324,7 @@ tr.click{cursor:pointer} tr.click:hover td{background:var(--panel2)}
 <div id="print"></div>
 
 <script>
-const VERSI='1.9';
+const VERSI='2.0';
 const SIZES=['XS','S','M','L','XL','XXL','3XL'];
 /* v1.4 — jenis ukuran per produk: Anak / Dewasa.
    Anak  : S, M, L, XL, XXL (anak) lalu XS dewasa sebagai ukuran terbesar.
@@ -341,7 +341,9 @@ const DATA_LAMA={"harga":[{"produk":"Setelan PE Anak","harga":{"XS":33000,"S":28
 const XSVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6 6 18M6 6l12 12"/></svg>';
 
 let S={pelanggan:[],harga:[],nota:[],item:[],bayar:[]};
-let SET={url:'',kunci:'',aktif:''};
+/* v2.0 — server tertanam: langsung tersambung di semua perangkat, tanpa isi URL/kunci */
+const NL_URL='https://script.google.com/macros/s/AKfycbz_AMLl9FDU-ndKaDE7qwdVlGwxrWY9Gb75G6yycuhTkrfvK3IOyhQjhQ8Y2OcuJnl9/exec', NL_KUNCI='notapelanggan';
+let SET={url:NL_URL,kunci:NL_KUNCI,aktif:''};
 let TAB='ringkasan', FILTER='semua', CARI='';
 let hargaDraft=null;
 
@@ -752,8 +754,7 @@ function bukaSet(){
   buka(`<h3>Pengaturan</h3>
   <h2 style="margin-top:0">Server Google Sheets</h2>
   <div class="f"><label>URL Web App (…/exec)</label><input id="sUrl" class="inp" value="${esc(SET.url)}" placeholder="https://script.google.com/macros/s/…/exec"></div>
-  <div class="f"><label>Kunci server</label><input id="sKey" class="inp" type="password" value="${esc(SET.kunci)}"></div>
-  <p class="note">Kosongkan URL untuk menyimpan di perangkat ini saja (uji coba). Data tersimpan di tab baru NOTA_* pada spreadsheet BAMBANG; tab lama tidak diubah.</p>
+  <p class="note">Sudah tersambung otomatis ke sheet BAMBANG di semua perangkat. Ubah URL hanya bila server Apps Script dipasang ulang (kosongkan untuk kembali ke server bawaan).</p>
   <div class="row"><button class="btn pri" onclick="simpanSet()">Simpan & sambungkan</button></div>
   <h2>Kop nota</h2>
   ${(()=>{const c=kop();return `<div class="fg"><div class="f"><label>Sub judul</label><input id="kSub" class="inp" value="${esc(c.sub)}" placeholder="mis. Konveksi · Kaos & Jersey Custom"></div><div class="f"><label>No. HP / WA</label><input id="kWa" class="inp" inputmode="tel" value="${esc(kopNL().wa||(c.kontak.find(x=>x.startsWith('WA '))||'').slice(3))}" placeholder="08…"></div></div>
@@ -775,7 +776,7 @@ function simpanKop(){
   S.harga=S.harga.filter(h=>h.pelanggan_id!==KOPID).concat(row);tutup();kirim('simpanHarga',{pelanggan_id:KOPID,list:[row]},'Kop nota tersimpan');
 }
 async function simpanSet(){
-  SET.url=$('#sUrl').value.trim(); SET.kunci=$('#sKey').value; SET.ver=''; localStorage.setItem(LS_SET,JSON.stringify(SET)); setDot(); tutup();
+  SET.url=$('#sUrl').value.trim()||NL_URL; SET.kunci=NL_KUNCI; SET.ver=''; localStorage.setItem(LS_SET,JSON.stringify(SET)); setDot(); tutup();
   if(SET.url){
     // data di perangkat yang belum ada di server ditawarkan untuk dikirim
     loading('Menghubungkan server…');
@@ -874,6 +875,7 @@ document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{if((TAB==='harga'||T
 $('#btnSet').onclick=bukaSet;
 $('#btnReload').onclick=()=>SET.url?muatServer(1):(render(),toast('Mode perangkat — data sudah terbaru'));
 try{SET={...SET,...JSON.parse(localStorage.getItem(LS_SET)||'{}')}}catch(e){}
+if(!SET.url)SET.url=NL_URL; SET.kunci=NL_KUNCI;
 try{const d=localStorage.getItem(LS_DATA);if(d)S=normal(JSON.parse(d))}catch(e){}
 if(window.POSBAR){POSBAR.mount({active:'nota',replace:'.hbar',tools:['#nlSync','#btnReload','#btnSet']})}
 setDot(); render(); if(SET.url) muatServer();
