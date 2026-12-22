@@ -468,6 +468,7 @@ body.vrw #view.panel{box-shadow:none!important}
 </style>
 <script src="posbar.js?v=20261220a"></script>
 <script src="popback.js?v=20261203b"></script>
+<script src="kain-cacat.js?v=1"></script>
 <link rel="stylesheet" href="ikon.css?v=20261130b">
 <style id="tema-terang-stok">
 /* ===== MODE TERANG — Stok Bahan Baku (aktif hanya saat <html data-theme="light">) ===== */
@@ -858,10 +859,10 @@ function render(){
   var ch=function(s){return lv.filter(function(b){return sts(b)==s}).map(function(b){return'<i onclick="goItem(\''+b.id+'\')" title="Buka di Order restok"><em class="ad">'+esc(dn(b.divisi))+'</em><span class="an">'+esc(fn(b))+'</span></i>'}).join("")};
   $("alerts").innerHTML=(c.habis?'<div class="al r"><b><span class=mi>warning</span> Stok habis ('+c.habis+')</b>'+ch("habis")+'</div>':"")+(c.tipis?'<div class="al y"><b>Stok menipis ('+c.tipis+')</b>'+ch("tipis")+'</div>':"");
   if(!READY){$("hm").style.display="none";$("view").style.display="";$("view").className="panel";$("view").innerHTML='<div class="mu" style="padding:34px;text-align:center;font-size:18px">Memuat data stok...</div>';return}
-  $("view").className="panel"+(view=="stok"||view=="riwayat"||view=="kain"?" flat":"");$("view").innerHTML={home:vHome,ambil:vAmbil,stok:vStok,kain:vKain,order:vOrder,alat:vAlat,lap:vLap,riwayat:vRiwayat}[view]();document.body.classList.toggle("vrw",view=="riwayat");document.body.classList.toggle("vhm",view=="home");if(view=="riwayat")rwInit();rwBar();hmBar();
+  $("view").className="panel"+(view=="stok"||view=="riwayat"||view=="kain"?" flat":"");$("view").innerHTML={home:vHome,ambil:vAmbil,stok:vStok,kain:vKain,cacat:vCacat,order:vOrder,alat:vAlat,lap:vLap,riwayat:vRiwayat}[view]();document.body.classList.toggle("vrw",view=="riwayat");document.body.classList.toggle("vhm",view=="home");if(view=="riwayat")rwInit();rwBar();hmBar();
   if(foc){var el=$("r-"+foc);if(el){el.scrollIntoView({block:"center",behavior:"smooth"});el.classList.add("fl")}foc=null}
 }
-var NV=[["home","Ringkasan Stok","dash","Ringkasan"],["ambil","Pengambilan","hand_package","Ambil"],["stok","Stok persediaan","box","Stok"],["kain","Stok kain","stroke_full","Kain"],["order","Order restok","trolley","Restok"],["alat","Inventaris alat","scanner","Alat",1],["lap","Laporan pemakaian","hourglass_bottom","Laporan",1],["riwayat","Riwayat stok","hist","Riwayat",1]];
+var NV=[["home","Ringkasan Stok","dash","Ringkasan"],["ambil","Pengambilan","hand_package","Ambil"],["stok","Stok persediaan","box","Stok"],["kain","Stok kain","stroke_full","Kain"],["cacat","Kain reject (strip leher)","content_cut","Reject",1],["order","Order restok","trolley","Restok"],["alat","Inventaris alat","scanner","Alat",1],["lap","Laporan pemakaian","hourglass_bottom","Laporan",1],["riwayat","Riwayat stok","hist","Riwayat",1]];
 var COL={habis:"var(--red)",tipis:"var(--yel)",aman:"var(--grn)"};
 var isKd=function(d){return!!d&&/^kain$/i.test(String(d.nama).trim())};
 var isK=function(b){return isKd(DV[b.divisi])};
@@ -1459,22 +1460,24 @@ dItem=function(id){var m=gb(id);if(m&&isK(m)){if($("dlg").open)X();var p=m.paren
 
 function kDlg(h,col){var d=$("dlg");d.classList.add("kd");d.style.width="min(560px,96vw)";d.style.setProperty("--w",col||"var(--ac)");d.innerHTML=h;d.onclose=function(){d.classList.remove("kd")};if(!d.open)d.showModal()}
 var kXB='<button class="ic xb" onclick="X()" aria-label="Tutup">'+IC("x")+'</button>';
-var KTB=[["edit","edit","Edit"],["masuk","login","Masuk"],["ambil","logout","Ambil"],["opname","fact_check","Opname"]];
+var KTB=[["edit","edit","Edit"],["masuk","login","Masuk"],["ambil","logout","Ambil"],["opname","fact_check","Opname"],["reject","content_cut","Reject"]];
 
 /* ---------- popup warna: Edit / Masuk / Ambil / Opname ---------- */
 function dKW(id,t){var x=gb(id);if(!x)return X();var m=gb(x.parent),c=kCfg(m),mm=kM(x,c),mn=x.min*kF(x,c),s=kSt(mm,mn),r=kRibOf(m.id,x),rm=kRM(r),rs=kRs(rm),ed=kelola(),o=actOrder(x.id);
-  kW=id;kTab=ed?(t||(kTab&&kTab!=""?kTab:"edit")):"ambil";
+  kW=id;kTab=ed?(t||(kTab&&kTab!=""?kTab:"edit")):((t||kTab)=="reject"?"reject":"ambil");
   kDlg('<div class="kdh">'+kXB+'<h3><span class="kdot" style="background:'+cOf(x.nama)+'"></span>'+esc(x.nama)+'</h3><p>'+esc(m.nama)+' · '+nf(c.mkg,2)+' m/kg · min '+nf(mn)+' m</p></div>'
   +'<div class="kdb"><div class="kbig"><div class="kbx ks-'+s+'"><small>Kain</small><div class="n">'+nf(mm)+'<i>m</i></div><div class="k">('+kRK(c,mm)+')</div></div>'
   +'<div class="kbx'+(c.rib?" ks-"+rs:"")+'"><small>Rib</small>'+(c.rib?'<div class="n">'+nf(rm)+'<i>m</i></div><div class="k">('+nf(rm/c.rib)+' kg)</div>':'<div class="n" style="color:var(--mu)">—</div><div class="k">tanpa rib</div>')+'</div></div>'
   +(o?'<div class="khint" style="margin-top:10px">Restok: <button class="opb" onclick="dOrdDet(\''+o.id+'\')">'+opill(o)+'</button></div>':'<div class="khint" style="margin-top:10px"><button class="lnk" onclick="kMinta(\''+x.id+'\')">Minta restok warna ini</button></div>')
-  +(ed?'<div class="ktabs" role="tablist">'+KTB.map(function(b){return'<button role="tab" class="'+(b[0]==kTab?"on":"")+'" aria-selected="'+(b[0]==kTab)+'" onclick="kTab=\''+b[0]+'\';dKW(\''+id+'\')">'+IC(b[1])+b[2]+'</button>'}).join("")+'</div>':'<div class="ksh">'+IC("logout")+'Ambil</div>')
+  +(1?'<div class="ktabs" role="tablist" style="grid-template-columns:repeat('+(ed?5:2)+',minmax(0,1fr))">'+KTB.filter(function(b){return ed||b[0]=="ambil"||b[0]=="reject"}).map(function(b){return'<button role="tab" class="'+(b[0]==kTab?"on":"")+'" aria-selected="'+(b[0]==kTab)+'" onclick="kTab=\''+b[0]+'\';dKW(\''+id+'\')">'+IC(b[1])+b[2]+'</button>'}).join("")+'</div>':"")
   +'<div id="kpane"></div></div>',cOf(x.nama));kPane()}
 function kMinta(id){var x=gb(id);if(!x)return;X();dMinta([x]).then(function(){render()})}
 function kCur(){var x=gb(kW),m=x&&gb(x.parent);return x&&m?{x:x,m:m,c:kCfg(m),r:kRibOf(m.id,x)}:null}
 var kv_=function(i){var e=$(i);return e?parseFloat(String(e.value).replace(",","."))||0:0};
 var kIn=function(id,val,ph){return'<input id="'+id+'" class="nsp" type="number" min="0" step="any" inputmode="decimal"'+(val!=null?' value="'+val+'"':"")+' placeholder="'+(ph||"0")+'" oninput="kCalc(this)">'};
 function kPane(){var K=kCur();if(!K)return;var x=K.x,c=K.c,r=K.r,P=$("kpane");kS={};
+  if(kTab=="reject"){KCACAT.form(P,{ws:wsOf(x),kain:K.m.nama,warna:x.nama,stok:{id:x.id,satuan:x.satuan,stok:Number(x.stok||0),mkg:c.mkg},
+    sesudah:function(r){if($("dlg").open)X();toast("✓ "+nf(r.kg,2)+" kg "+K.m.nama+" "+x.nama+" masuk Kain Reject");KCACAT.muat();VER=-1;refresh()}});return}
   if(kTab=="edit"){P.innerHTML='<label class="l" for="kwn">Nama warna</label><input id="kwn" value="'+esc(x.nama)+'">'
     +'<div class="kg2"><div><label class="l" for="kwm">Stok kain (meter)</label>'+kIn("kwm",rd(kM(x,c)))+'</div><div><label class="l" for="kwmin">Minimum kain (meter)</label>'+kIn("kwmin",rd(x.min*kF(x,c)))+'</div></div>'
     +(c.rib?'<label class="l" for="kwr">Stok rib (meter)</label>'+kIn("kwr",rd(kRM(r))):"")
@@ -1574,6 +1577,11 @@ async function svKain(id){if(!need())return;var n=$("ken").value.trim(),a=kv_("k
     if(!(await setStok(xid,w.s,"Stok awal")))return;
     if(c.rib&&w.rb>0){var rr=await kRibRow(p,gb(xid));if(!rr||!(await setStok(rr.id,w.rb,"Stok awal rib")))return}}
   X();view="kain";foc=pid;render();toast("✓ Kain "+n+" tersimpan")}
+
+/* ---------- KAIN REJECT v1.0 (22 Des 2026): kumpulan kain reject untuk strip leher, lihat kain-cacat.js ---------- */
+KCACAT.api=API;KCACAT.auth=AUTH;KCACAT.toast=toast;KCACAT.ws=function(){return String(W)};
+KCACAT.gambar=function(){if(view=="cacat")render()};
+function vCacat(){return KCACAT.view(String(W),cOf)}
 
 (async function(){
   var c=POSBAR.cred();if(!c){POSBAR.block();return}
