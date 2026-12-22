@@ -13,7 +13,7 @@
 <link rel="icon" type="image/x-icon" sizes="48x48" href="favicon.ico?v=2">
 <link rel="icon" type="image/svg+xml" sizes="any" href="icon.svg?v=2">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&family=Saira+Extra+Condensed:wght@700;900&display=swap" rel="stylesheet">
 <style>
 /* Tema mengikuti Positif POS: gelap futuristik, aksen lime, huruf Barlow */
 :root{--bg:#060606;--card:#0f0f0f;--card2:#151515;--text:#f4f4f2;--muted:#8f8f8a;--line:rgba(255,255,255,.1);--acc:#d4ff3f;--acc-t:#0a0a0a;--ok:#4ddf9a;--bad:#ff6b6b;--warn:#ffc247;--blue:#6fb8ff;--hh:62px}
@@ -1047,6 +1047,37 @@ html[data-theme="light"] .login img{filter:none}
 .sx .szmt thead th.on{color:var(--acc-x,var(--acc));opacity:1}
 .sx .szmt thead th.on small,.sx .szmt thead th.on .muted,.sx .szmt thead th.on span{color:var(--acc-x,var(--acc));opacity:.85}
 .sx .szmt td.sqc.on input{border-color:var(--acc);color:var(--acc-x,var(--acc));font-weight:700;background:rgba(212,255,63,.08)}
+
+/* ===== Kaos Custom v1.9: pricelist jersey 1 lembar A4 + sakelar bahan ready ===== */
+.page.plj{height:297mm;padding:44px 46px 40px;background:#fff;color:#111;font:500 16px/1.35 Barlow,Arial,sans-serif;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.plj .jt,.plj .jq,.plj .jn,.plj .jw{font-family:"Saira Extra Condensed","Arial Narrow",Arial,sans-serif}
+.plj .jh{display:flex;justify-content:space-between;align-items:flex-end;gap:24px}
+.plj .jt{font-size:72px;line-height:.9;font-weight:900;text-transform:uppercase}.plj .jt.pj{font-size:50px}
+.plj .js{margin-top:10px}.plj .jl{flex:none;text-align:right;font-size:14px}
+.plj .jl img{display:block;width:auto;height:auto;max-width:310px;max-height:92px;margin:0 0 10px auto}
+.plj .jg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:30px;row-gap:26px}
+.plj .jg.satu{grid-template-columns:minmax(0,1fr)}
+.plj .jq{background:#111;color:#fff;padding:7px 12px 9px;font-size:34px;line-height:1;font-weight:900}
+.plj .jr{display:grid;align-items:center;border-bottom:1px solid #bbb;font-size:15px;font-weight:600}
+.plj .jr>div:first-child{padding-left:8px}
+.plj .jr.hd{border-bottom:2px solid #111;font-size:14px;font-weight:700;line-height:1.1;padding:8px 0 7px;min-height:38px;box-sizing:border-box}
+.plj .jr.hd>div+div{text-align:center;padding:0 2px}
+.plj .jr.ut{background:#eeffb3}
+.plj .jn{text-align:center;font-weight:700;line-height:1}
+.plj .jf{display:flex;justify-content:space-between;align-items:center;gap:24px;background:#d4ff3f;padding:14px 18px;font-size:15px;line-height:1.4;font-weight:600}
+.plj .jw{flex:none;white-space:nowrap;font-size:35px;line-height:1;font-weight:900}
+.plj .jx{padding:60px 40px;text-align:center;font-size:19px;font-weight:600}
+@media print{#printArea .page.plj{height:297mm;min-height:0}}
+.brd-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 6px}
+.brd-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));column-gap:22px}
+.brd-s{width:100%;min-height:46px;padding:0;border:0;border-bottom:1px solid var(--line);background:none;color:var(--text);font:600 14px/1.2 Barlow,sans-serif;display:flex;align-items:center;gap:10px;text-align:left;cursor:pointer}
+.brd-s>span:first-child{flex:1;min-width:0}.brd-s small{font-size:12px;font-weight:600;color:var(--muted)}
+.brd-s i{flex:none;position:relative;width:44px;height:26px;border-radius:13px;background:#6a6e76}
+.brd-s i:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
+.brd-s[aria-checked="true"] i{background:var(--acc)}.brd-s[aria-checked="true"] i:after{left:21px;background:#131416}
+.brd-s[aria-checked="false"]>span:first-child{color:var(--muted)}
+.brd-s:disabled{cursor:default;opacity:.75}
+@media (prefers-reduced-motion:reduce){.brd-s i:after{transition:none}}
 </style>
 </head>
 <body>
@@ -1656,6 +1687,10 @@ function priceKey(useKey, nama, M, legacy) {
   if (b && b.pakai && b.pakai[useKey] != null && b.pakai[useKey] !== '') return b.pakai[useKey];
   return legacy ? legacy() : null;
 }
+/* v1.9: bahan jersey yang sedang tidak ready disimpan di produk (p.bahanOff). Harganya tidak dihapus. */
+function bahanReady(p, nama) { const n = String(nama || '').trim().toLowerCase(); return !((p && p.bahanOff) || []).some(x => String(x).trim().toLowerCase() === n); }
+/* sakelar ready hanya diubah lewat menu Pricelist: saat menu Harga disimpan, ikuti keadaan terakhir (jangan tertimpa salinan lama) */
+function bawaReady(M) { (M.produk || []).forEach(p => { const x = ((S.master || {}).produk || []).find(y => y.id === p.id); if (x && x.bahanOff) p.bahanOff = x.bahanOff.slice(); else delete p.bahanOff; }); return M; }
 function bahanFor(useKey, M) { return ((M || S.master).bahan || []).filter(b => b.pakai && b.pakai[useKey] != null && b.pakai[useKey] !== ''); }
 function useList(M) {
   const out = [];
@@ -2277,7 +2312,7 @@ function newItem(pid) { return { id: uid('i'), produkId: pid || '', desain: '', 
 function setProduk(it) {
   it.bahan = ''; it.bahanCelana = ''; it.addons = []; it.rows.forEach(r => { r.manual = false; });
   const p = prodById(it.produkId), tipe = it.produkId ? (p ? p.tipe : 'lg') : '';
-  if (p && p.tipe !== 'setelan' && p.tipe !== 'bebas') { const l = bahanFor(p.id); if (l.length === 1) it.bahan = l[0].nama; else if (!l.length && (p.bahan || []).length === 1 && p.bahanSumber !== 'jersey') it.bahan = p.bahan[0]; }
+  if (p && p.tipe !== 'setelan' && p.tipe !== 'bebas') { const l = bahanFor(p.id).filter(b => bahanReady(p, b.nama)); if (l.length === 1) it.bahan = l[0].nama; else if (!l.length && (p.bahan || []).length === 1 && p.bahanSumber !== 'jersey') it.bahan = p.bahan[0]; }
   if (gridPakai(tipe)) it.rows = it.rows.filter(r => String(r.ukuran || '').trim() || num(r.qty));
   else if (!it.rows.length) it.rows.push({ ukuran: '', qty: 0, harga: 0, p: 0, l: 0, ket: '' });
 }
@@ -2423,15 +2458,16 @@ function bahanSelect(o, it, i) {
   if (!p || p.tipe === 'bebas') return `<label class="f"><span>Bahan / keterangan</span><input data-b="items.${i}.bahan" value="${esc(it.bahan)}"></label><label class="f"><span>Warna</span><input data-b="items.${i}.warna" value="${esc(it.warna)}" placeholder="opsional"></label>`;
   const top = p.tipe === 'setelan' ? prodById(p.atasan) : p;
   const sel = (useKey, path, val, label, groupLabels, legacyList) => {
-    const list = bahanFor(useKey);
-    const jn = useKey === top.id && top.bahanSumber === 'jersey' ? Object.keys(top.hargaBahan || {}).sort((a, b) => a.localeCompare(b)) : [];
+    const jer = useKey === top.id && top.bahanSumber === 'jersey', rdy = n => !jer || bahanReady(top, n), off = val && !rdy(val) ? ' (nonaktif)' : '';
+    const list = bahanFor(useKey).filter(b => rdy(b.nama));
+    const jAll = jer ? Object.keys(top.hargaBahan || {}).sort((a, b) => a.localeCompare(b)) : [], jn = jAll.filter(rdy);
     let inner;
-    if (jn.length) { inner = opts(jn.map(n => [n, n]), val); if (val && jn.indexOf(val) < 0) inner = `<option selected>${esc(val)}</option>` + inner; }
+    if (jAll.length || (jer && !list.length && bahanFor(useKey).length)) { inner = opts(jn.map(n => [n, n]), val); if (val && jn.indexOf(val) < 0) inner = `<option value="${esc(val)}" selected>${esc(val)}${off}</option>` + inner; }
     else if (list.length) {
       const groups = {};
       list.forEach(b => { const g = b.pakai[useKey]; (groups[g] = groups[g] || []).push(b); });
       inner = Object.keys(groups).map(g => `<optgroup label="${esc(groupLabels(g))}">${opts(groups[g].map(b => [b.nama, b.nama + (b.gramasi ? ' · ' + b.gramasi : '')]), val)}</optgroup>`).join('');
-      if (val && !list.some(b => b.nama === val)) inner = `<option selected>${esc(val)}</option>` + inner;
+      if (val && !list.some(b => b.nama === val)) inner = `<option value="${esc(val)}" selected>${esc(val)}${off}</option>` + inner;
     } else inner = opts(legacyList || [], val);
     const k = priceKey(useKey, val, M, () => null);
     const gl = val && k != null ? String(groupLabels(k)) : '';
@@ -3432,11 +3468,83 @@ function plProduk(p, sel, agen, M) {
   }
   return '';
 }
+/* ---------- v1.9: pricelist jersey — 1 lembar A4, blok per jumlah pesanan, kolom per bahan yang ready ---------- */
+const PLJ_MAKS = 4; // bahan per lembar
+const isJer = p => p.tipe === 'tabel' && p.bahanSumber === 'jersey';
+/* Owner & Admin (bukan Supervisor) */
+function bolehReady() { if (!S.user) return false; if (S.user.role === 'pemilik') return true; if (S.user.role !== 'admin') return false; if (S.demo) return true; const m = posMe(); return !!m && (m.role === 'admin' || m.role === 'owner'); }
+/* daftar dan harga bahan dibuat sama dengan yang dipakai form pesanan */
+function pljBahan(p, M) { const n = Object.keys(p.hargaBahan || {}); return (n.length ? n : bahanFor(p.id, M).map(b => b.nama)).sort((a, b) => a.localeCompare(b)); }
+function pljOff(p) { const d = (S.ui.plOff || {})[p.id]; return d || p.bahanOff || []; }
+function pljAktif(p, M) { const x = { bahanOff: pljOff(p) }; return pljBahan(p, M).filter(n => bahanReady(x, n)); }
+function pljArr(p, nama, baris, lp, M) {
+  const jb = p.hargaBahan ? jbKey(p, nama) : null, src = jb ? (lp ? p.hargaBahanLP : p.hargaBahan) : (lp ? p.hargaLP : p.harga);
+  const key = jb || priceKey(p.id, nama, M, () => kelasBahanJersey(nama, M));
+  const a = (((src || {})[key]) || {})[baris] || [], out = [];
+  (p.tingkat || [1]).forEach((t, i) => { let v = num(a[i]); for (let k = i; !v && k >= 0; k--) v = num(a[k]); out.push(v); });
+  return out;
+}
+function plLembarJersey(p) {
+  const M = S.master, c = plCfg(), agen = c.versi === 'agen', k = NC(), tg = p.tingkat || [1], bs = barisOf(p, M), akt = pljAktif(p, M);
+  const hg = (n, b, i, lp) => plHarga(p, pljArr(p, n, b.nama, lp, M), i, agen);
+  // lengan panjang: selisih sama di semua harga = cukup 1 kalimat; kalau berbeda-beda = lembar sendiri
+  const beda = new Set(); let adaLP = false, kurang = false;
+  if (p.lp) akt.forEach(n => bs.forEach(b => tg.forEach((t, i) => { const a = hg(n, b, i, false), l = hg(n, b, i, true); if (l) { adaLP = true; if (a) beda.add(l - a); } else if (a) kurang = true; })));
+  const lpSama = adaLP && !kurang && beda.size === 1 ? [...beda][0] : 0, modes = adaLP && !lpSama ? [false, true] : [false];
+  const tam = (p.tambahan || []).filter(a => num(a.harga) && !(adaLP && LP_RE.test(a.nama))).map(a => esc(a.nama) + ' +' + rbS(a.harga));
+  if (lpSama) tam.unshift('Lengan panjang +' + rbS(lpSama));
+  const dp = k.sy.filter(x => x.inv && /\bdp\b/i.test(x.t))[0];
+  const kaki = [p.catatan && !/per kelas/i.test(p.catatan) ? esc(p.catatan) : 'Krah V, lengan pendek.', tam.join('. ') + (tam.length ? '.' : ''), dp ? esc(dp.t) : '', c.cat ? esc(c.cat) : ''].filter(Boolean);
+  const nk = tg.length > 1 ? 2 : 1, nb = Math.ceil(tg.length / nk), nU = Math.max(1, bs.length);
+  const tinggi = Math.max(17, Math.min(42, Math.floor(((770 - (nb - 1) * 26) / nb - 90) / nU))), huruf = Math.min(30, Math.round(tinggi * .74));
+  const iU = bs.findIndex(b => (b.ukuran || []).some(u => /^(s|m|l|xl)$/i.test(String(u).trim())));
+  const uk = b => b.nama.replace(/\s*dewasa\s*$/i, ''), hu = tinggi < 26 ? 12.5 : nk === 2 && bs.some(b => uk(b).length > 12) ? 12 : 14.5;
+  const hal = [];
+  modes.forEach(lp => { for (let x = 0; x < Math.max(1, akt.length); x += PLJ_MAKS) hal.push({ lp, n: akt.slice(x, x + PLJ_MAKS) }); });
+  return hal.map((h, hi) => {
+    const kol = `grid-template-columns:${nk === 1 ? 150 : 92}px repeat(${Math.max(1, h.n.length)},minmax(0,1fr))`;
+    const pjg = Math.max(0, ...h.n.map(n => Math.max(...n.split(/\s+/).map(w => w.length)))), hf = h.n.length > 3 ? (pjg > 8 ? 11 : 12.5) : 14;
+    const judul = 'Harga ' + p.nama, nm = p.nama + (h.lp ? ' lengan panjang' : '') + (hal.length > 1 ? ' ' + (hi + 1) : '');
+    const blok = tg.map((t, i) => `<div><div class="jq">${esc(tierLabel(tg, i))}</div>
+        <div class="jr hd" style="${kol}"><div>Ukuran</div>${h.n.map(n => `<div style="font-size:${hf}px">${esc(n)}</div>`).join('')}</div>
+        ${bs.map((b, bi) => `<div class="jr${bi === iU ? ' ut' : ''}" style="${kol};height:${tinggi}px"><div style="font-size:${hu}px;line-height:1.05">${esc(uk(b))}</div>${h.n.map(n => `<div class="jn" style="font-size:${huruf}px">${rbS(hg(n, b, i, h.lp)).replace('rb', '')}</div>`).join('')}</div>`).join('')}</div>`).join('');
+    return `<div class="page plj" data-pn="${esc(nm)}"><div class="jh"><div><div class="jt${judul.length > 14 ? ' pj' : ''}">${esc(judul)}</div>
+        <div class="js">${agen ? '<b>Harga agen.</b> ' : ''}${h.lp ? '<b>Lengan panjang.</b> ' : ''}Cari jumlah pesanan, lalu bandingkan bahannya.<br>Harga per ${esc(p.satuan || 'pcs')}, dalam ribu rupiah.</div></div>
+      <div class="jl"><img src="${esc(k.logo ? imgSrc(k.logo) : LOGO)}" alt="">Berlaku mulai ${esc(fmtPendek(c.tgl))}${hal.length > 1 ? ' · lembar ' + (hi + 1) + '/' + hal.length : ''}</div></div>
+      ${akt.length ? `<div class="jg${nk === 1 ? ' satu' : ''}">${blok}</div>` : '<div class="jx">Belum ada bahan yang ready. Aktifkan minimal satu bahan.</div>'}
+      <div class="jf"><div>${kaki.map(t => h.lp ? t.replace(/lengan pendek/i, 'lengan panjang') : t).join('<br>')}</div>${k.wa ? `<div class="jw">WA ${esc(k.wa)}</div>` : ''}</div></div>`;
+  }).join('');
+}
+function readyCard(p) {
+  const M = S.master, all = pljBahan(p, M), akt = pljAktif(p, M), own = bolehReady(), ubah = !!(S.ui.plOff || {})[p.id], hal = Math.ceil(akt.length / PLJ_MAKS);
+  return `<div class="card"><h3>Bahan ready · ${esc(p.nama)}<span class="spacer"></span>${ubah ? '<span class="chip amber">belum disimpan</span>' : ''}${own ? `<button class="btn sm pri" data-act="rdSave" data-pid="${p.id}" ${ubah ? '' : 'disabled'}>${ic('save')} Simpan</button>` : ''}</h3>
+    <div class="muted small" style="margin-bottom:8px">Bahan nonaktif tidak muncul di pricelist dan pilihan pesanan baru. Harga dan pesanan lama tetap.${own ? '' : ' Hanya Owner dan Admin yang bisa mengubah.'}</div>
+    <div class="brd-h"><b class="small">${akt.length} dari ${all.length} bahan ready${hal > 1 ? ', jadi ' + hal + ' lembar' : ''}</b><span class="spacer" style="flex:1"></span>${own && all.length > 1 ? `<button class="btn sm ghost" data-act="rdAll" data-pid="${p.id}" data-v="1">Aktifkan semua</button><button class="btn sm ghost" data-act="rdAll" data-pid="${p.id}" data-v="0">Nonaktifkan semua</button>` : ''}</div>
+    <div class="brd-l">${all.map(n => { const on = akt.indexOf(n) > -1; return `<button type="button" class="brd-s" role="switch" aria-checked="${on}" data-act="rdTog" data-pid="${p.id}" data-n="${esc(n)}" ${own ? '' : 'disabled'}><span>${esc(n)}</span><small>${on ? 'Ready' : 'Nonaktif'}</small><i></i></button>`; }).join('') || '<div class="muted small">Belum ada bahan jersey di menu Harga.</div>'}</div></div>`;
+}
+async function rdSimpan(pid) {
+  if (!bolehReady() || !(S.ui.plOff || {})[pid]) return;
+  const off = S.ui.plOff[pid].slice(); loading(true, 'Menyimpan bahan ready…');
+  try {
+    // ambil data terakhir dulu supaya perubahan harga dari perangkat lain tidak tertimpa
+    const j = await api('bootstrap'); if (j.master) applyData(j);
+    const M = clone(S.master), p = prodById(pid, M); if (!p) throw new Error('Produk tidak ditemukan.');
+    p.bahanOff = off;
+    await api('saveMaster', { master: M });
+    S.master = M; if (S.mEdit) bawaReady(S.mEdit);
+    delete S.ui.plOff[pid]; snapSave(); toast('Bahan ready disimpan');
+  } catch (e) { toast('Belum tersimpan: ' + e.message, true); }
+  finally { loading(false); rerenderMain(); }
+}
+/* setelah sakelar diklik, pratinjau langsung menunjukkan lembar jersey-nya */
+function plKeJersey(p) { const b = document.getElementById('plPrev'), x = b && [...b.querySelectorAll('.plj')].find(e => String(e.dataset.pn).indexOf(p.nama) === 0); if (x) b.scrollTop += x.getBoundingClientRect().top - b.getBoundingClientRect().top - 10; }
+const rdBelum = () => Object.keys(S.ui.plOff || {}).length > 0;
+async function rdTinggal() { if (S.view !== 'pricelist' || !rdBelum()) return true; if (!(await ask('Perubahan bahan ready belum disimpan. Tinggalkan?'))) return false; S.ui.plOff = {}; return true; }
 /* Des 2026: 1 lembar = 1 produk (PDF berisi beberapa halaman, gambar diunduh satu per produk) */
 function plProdukDipilih() { const M = S.master, c = plCfg(); return M.produk.filter(p => p.tipe !== 'bebas' && !p.arsip && (c.pilih[p.id] || {}).on); }
 function plPage() {
   const ps = plProdukDipilih();
-  return ps.length ? ps.map(p => plLembar(p)).join('') : plLembar(null);
+  return ps.length ? ps.map(p => isJer(p) ? plLembarJersey(p) : plLembar(p)).join('') : plLembar(null);
 }
 function plLembar(p) {
   const M = S.master, c = plCfg(), agen = c.versi === 'agen', k = NC();
@@ -3450,16 +3558,17 @@ function plLembar(p) {
 function pricelistView() {
   const M = S.master, c = plCfg();
   const prods = M.produk.filter(p => p.tipe !== 'bebas' && !p.arsip);
-  return `${pfh('Pricelist', 'Pilih produk dan versi harga. Setiap produk jadi 1 lembar: PDF berisi beberapa halaman, gambar diunduh satu per produk.', ibc('plBack', 'back', 'Kembali') + ibc('plPdf', 'print', 'Unduh PDF') + ibc('plPng', 'img', 'Unduh gambar', '', 'pri'))}
+  return `${pfh('Pricelist', 'Pilih produk dan versi harga. Setiap produk jadi lembar sendiri: PDF berisi beberapa halaman, gambar diunduh satu per lembar.', ibc('plBack', 'back', 'Kembali') + ibc('plPdf', 'print', 'Unduh PDF') + ibc('plPng', 'img', 'Unduh gambar', '', 'pri'))}
   <div class="ngrid"><div class="grid">
     <div class="card"><h3>Pengaturan</h3>
       <div class="seg" style="margin-bottom:10px">${[['umum', 'Umum'], ['agen', 'Agen']].map(([v, t]) => `<button class="btn ${c.versi === v ? 'on' : ''}" data-act="plVersi" data-v="${v}">${t}</button>`).join('')}</div>
       <div class="grid g2"><label class="f"><span>Berlaku mulai</span><input type="date" data-pl="tgl" value="${esc(c.tgl)}"></label></div>
       <label class="f" style="margin-top:10px"><span>Catatan (opsional)</span><input data-pl="cat" value="${esc(c.cat)}" placeholder="mis. Harga belum termasuk ongkir"></label>
     </div>
+    ${prods.filter(p => isJer(p) && c.pilih[p.id].on).map(readyCard).join('')}
     <div class="card"><h3>Produk</h3>
       ${prods.map(p => { const s = c.pilih[p.id]; return `<div class="nsy"><label class="row" style="gap:8px"><input type="checkbox" data-act-change="plOn" data-pid="${p.id}" ${s.on ? 'checked' : ''} style="width:auto"> <b>${esc(p.nama)}</b></label>
-        ${s.on && p.tipe === 'tabel' && (p.bahan || []).length > 1 ? `<div class="ntog">${p.bahan.map(k => `<label><input type="checkbox" data-act-change="plKey" data-pid="${p.id}" data-k="${esc(k)}" ${s.keys.indexOf(k) > -1 ? 'checked' : ''}> ${esc(p.bahanSumber === 'jersey' ? kelasNama(k, M) : k)}</label>`).join('')}</div>` : ''}</div>`; }).join('')}
+        ${s.on && p.tipe === 'tabel' && !isJer(p) && (p.bahan || []).length > 1 ? `<div class="ntog">${p.bahan.map(k => `<label><input type="checkbox" data-act-change="plKey" data-pid="${p.id}" data-k="${esc(k)}" ${s.keys.indexOf(k) > -1 ? 'checked' : ''}> ${esc(p.bahanSumber === 'jersey' ? kelasNama(k, M) : k)}</label>`).join('')}</div>` : ''}</div>`; }).join('')}
     </div>
   </div>
   <div class="card nprev"><h3>Pratinjau</h3><div class="npv" id="plPrev">${plPage()}</div></div></div>`;
@@ -3474,6 +3583,7 @@ async function plPng() {
   const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-10000px;top:0;background:#fff'; box.innerHTML = plPage(); document.body.appendChild(box);
   try {
     const pgs = [...box.querySelectorAll('.page')];
+    if (document.fonts) await Promise.all(['700 30px', '900 30px'].map(f => document.fonts.load(f + ' "Saira Extra Condensed"').catch(() => 0)));
     for (const pg of pgs) {
       pg.style.minHeight = '0';
       const cv = await window.html2canvas(pg, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
@@ -3481,7 +3591,7 @@ async function plPng() {
       const a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = 'Pricelist-Positif' + (S.ui.pl.versi === 'agen' ? '-Agen' : '') + (nm ? '-' + nm : '') + '-' + S.ui.pl.tgl + '.png'; a.click();
       await new Promise(r => setTimeout(r, 400)); // jeda supaya browser mengizinkan beberapa unduhan
     }
-    if (pgs.length > 1) toast(pgs.length + ' gambar diunduh, 1 per produk');
+    if (pgs.length > 1) toast(pgs.length + ' gambar diunduh, 1 per lembar');
   } catch (e) { toast('Gagal membuat gambar: ' + e.message, true); }
   finally { box.remove(); loading(false); }
 }
@@ -4611,7 +4721,7 @@ const ACT = {
     try {
       if (S.demo) localStorage.setItem('ppc_hpp', JSON.stringify(S.hpp)); else await api('saveHpp', { hpp: S.hpp });
       S.hppDirty = false;
-      await api('saveMaster', { master: S.mEdit }); S.master = clone(S.mEdit); kopSimpan(); S.mDirty = false;
+      await api('saveMaster', { master: bawaReady(S.mEdit) }); S.master = clone(S.mEdit); kopSimpan(); S.mDirty = false;
       rerenderMain(); toast('Harga jersey diterapkan: ' + r.bahan + ' bahan');
     } catch (e) { toast(e.message, true); } finally { loading(false); }
   },
@@ -4659,7 +4769,10 @@ const ACT = {
     recalcItem(o, it); markDirty(); rerenderMain();
   },
   plOpen: () => { S.plFrom = S.view; S.view = 'pricelist'; render(); },
-  plBack: () => { S.view = S.plFrom && S.plFrom !== 'pricelist' ? S.plFrom : 'list'; render(); },
+  rdTog: el => { const p = prodById(el.dataset.pid), n = el.dataset.n; if (!p || !bolehReady()) return; const a = pljOff(p), on = bahanReady({ bahanOff: a }, n); (S.ui.plOff = S.ui.plOff || {})[p.id] = on ? a.concat(n) : a.filter(x => lc(x) !== lc(n)); rerenderMain(); plKeJersey(p); },
+  rdAll: el => { const p = prodById(el.dataset.pid); if (!p || !bolehReady()) return; (S.ui.plOff = S.ui.plOff || {})[p.id] = el.dataset.v === '1' ? [] : pljBahan(p, S.master); rerenderMain(); plKeJersey(p); },
+  rdSave: el => rdSimpan(el.dataset.pid),
+  plBack: async () => { if (!(await rdTinggal())) return; S.view = S.plFrom && S.plFrom !== 'pricelist' ? S.plFrom : 'list'; render(); },
   plVersi: el => { plCfg().versi = el.dataset.v; rerenderMain(); },
   plPdf: () => printDoc(plPage()),
   plPng: () => plPng(),
@@ -5037,7 +5150,7 @@ const ACT = {
         S.mEdit.produk.filter(x => x.bahanSumber === 'jersey' && S.hpp && S.hpp.jer && S.hpp.jer[x.id]).forEach(jp => { if (jp.hargaBahan || Object.keys(S.hpp.jer[jp.id].meter || {}).length) jerseyGenerate(jp, S.mEdit); });
         if (S.hppDirty) { if (S.demo) localStorage.setItem('ppc_hpp', JSON.stringify(S.hpp)); else await api('saveHpp', { hpp: S.hpp }); S.hppDirty = false; }
       }
-      await api('saveMaster', { master: S.mEdit }); S.master = clone(S.mEdit); kopSimpan(); S.mDirty = false; rerenderMain(); toast('Master disimpan'); }
+      await api('saveMaster', { master: bawaReady(S.mEdit) }); S.master = clone(S.mEdit); kopSimpan(); S.mDirty = false; rerenderMain(); toast('Master disimpan'); }
     catch (e) { toast(e.message, true); } finally { loading(false); }
   },
   mAddBaris: el => { const p = S.mEdit.produk[+el.dataset.pi]; (p.baris = p.baris || []).push({ nama: 'Baris ' + (p.baris.length + 1), ukuran: [] }); S.mDirty = true; rerenderMain(); },
@@ -5145,6 +5258,7 @@ const ACT = {
 };
 
 async function leaveEdit() {
+  if (!(await rdTinggal())) return false;
   if (S.view === 'order' && S.kp && S.kp.dirty) { if (!(await ask('Daftar kaos polos belum disimpan. Tinggalkan?'))) return false; S.kp = null; }
   if (S.view === 'order' && S.edit && S.editDirty && S.user.role === 'pemilik') return await ask('Perubahan pesanan belum disimpan. Tinggalkan halaman ini?');
   if (MASTER_VIEWS.indexOf(S.view) > -1 && S.mDirty) { if (!(await ask('Perubahan master belum disimpan. Tinggalkan?'))) return false; S.mEdit = clone(S.master); S.mDirty = false; }
