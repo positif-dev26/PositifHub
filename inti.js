@@ -67,7 +67,11 @@ const allV=()=>S.products.flatMap(p=>p.variants.map(v=>({p,v})));
 const findV=id=>allV().find(x=>x.v.id===id);
 const isJ=v=>v.stock>=9999;
 const stt=v=>isJ(v)?'Jasa':v.stock<1?'Habis':v.stock<=S.low?'Menipis':'Aman';
-function logS(x,type,before,after,note){S.log.unshift({id:nid(),date:new Date().toISOString(),name:cn(x.p,x.v),type,before,after,note:note||''});if(S.log.length>1000)S.log.length=1000}
+function logS(x,type,before,after,note){S.log.unshift({id:nid(),date:new Date().toISOString(),name:cn(x.p,x.v),type,before,after,note:note||''});logCut()}
+/* batas riwayat stok: 1000 catatan selain penjualan + 300 catatan penjualan (penjualan lengkap ada di S.sales).
+   Dibuang paling banyak 3 per jenis tiap ada catatan baru, supaya penyimpanan tidak tersendat. */
+function logCut(){const cut=(f,max)=>{let n=0;for(const e of S.log)if(f(e))n++;for(let i=S.log.length-1,k=Math.min(3,n-max);i>=0&&k>0;i--)if(f(S.log[i])){S.log.splice(i,1);k--}};
+ cut(e=>e.type==='Penjualan',300);cut(e=>e.type!=='Penjualan',1000)}
 
 const ICO={};/* SVG lama dihapus: semua ikon = Google Material Symbols (lihat MSN di bawah) */
 /* ===== IKON GOOGLE (Material Symbols Sharp): nonaktif outline, aktif filled ===== */

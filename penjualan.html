@@ -62,6 +62,25 @@ body.rzing,body.rzing *{cursor:col-resize!important;user-select:none!important;-
  .rt .rz::after{content:"";position:absolute;right:5px;top:22%;bottom:22%;width:1px;background:var(--line,#444)}
  .rt .rz:hover::after{width:2px;right:4px;background:currentColor;opacity:.7}
 }
+/* ===== v1.1: filter 1 hari / 7 hari / 1 bulan + daftar Barang keluar ===== */
+.rfh{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;flex:none;margin:0 0 10px}
+.rfg{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.rfg button{font:600 14px Barlow,sans-serif;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:0 13px;height:40px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.rfg button.on{background:var(--acc);color:var(--acc-t);border-color:var(--acc)}
+.rfg button:disabled{opacity:.4;cursor:default}
+.rfg .ar{width:40px;padding:0;font-size:20px}
+.rfg input{height:40px;box-sizing:border-box;border-radius:10px;width:150px}
+.rfp{color:var(--muted);font-size:14px}
+.rfs{display:flex;flex-wrap:wrap;gap:6px 22px;flex:none;margin:0 0 10px;color:var(--muted);font-size:14px}
+.rfs b{color:var(--text);font-size:19px;margin-right:4px}
+.rfn{flex:none;margin:0 0 10px;font-size:13px;color:var(--muted)}
+.bk{width:100%;border-collapse:collapse}
+.bk th.n,.bk td.n{text-align:right;white-space:nowrap}
+.bk td{vertical-align:top}
+.bk td.pn{overflow-wrap:anywhere;width:42%}
+.bk td.pn small{display:block;color:var(--muted);margin-top:2px}
+.bk tbody+tbody tr:first-child td{border-top:1px solid var(--line)}
+@media(max-width:760px){.bk th,.bk td{padding-left:5px;padding-right:5px;font-size:14px}.bk td.pn{width:38%}.rfg .btx{display:none}}
 
 </style>
 <style id="th-terang">
@@ -99,7 +118,7 @@ html[data-theme="light"] .card.lp .lh{background-color:#d5d5cb!important}
 <div id="zm" class="modal" onclick="if(event.target===this)zClose()"><div class="card wide" id="zmc"></div></div>
 <div id="plabels"></div>
 <script>window.PAGE_TABS=["riwayat", "laporan"];window.PAGE_HOME="riwayat";</script>
-<script src="inti.js?v=20261220a"></script>
+<script src="inti.js?v=20261222a"></script>
 <script src="popback.js?v=20261203b"></script>
 <script>
 /* ---------- PENJUALAN: sub menu Riwayat · Laporan ---------- */
@@ -116,13 +135,13 @@ function rwTbl(){
  const its=s=>{const a=s.items.map(i=>`${esc(i.name)} x${i.qty}`),n=a.length,head=`<b>${n} item · ${nf(pcs(s))} pcs</b>`;
   if(n<2)return head+`<div class="il">${a[0]||''}</div>`;
   return head+`<div class="il">${a[0]} <button class="lnk" style="display:inline" onclick="tgIx(this)">+${n-1} item lainnya</button></div><div class="ix" hidden>${a.slice(1).map(x=>`<div class="il">${x}</div>`).join('')}<div class="il"><button class="lnk" style="display:inline" onclick="tgIx(this)">Ringkas</button></div></div>`};
- let L=S.sales.slice();
+ let L=rfSales();
  if(rwS.k){const f={id:s=>s.id,date:s=>+new Date(s.date),item:pcs,pay:s=>String(s.pay),total:s=>s.total}[rwS.k];
   L.sort((a,b)=>{const x=f(a),y=f(b);return (typeof x==='string'?x.localeCompare(y,'id',{numeric:true}):x-y)*rwS.d})}
  const H=[['id','No.',''],['date','Waktu',''],['item','Item',''],['pay','Bayar',''],['total','Total','r']];
  const th=H.map(([k,l,c],i)=>`<th class="sh ${c}" aria-sort="${rwS.k===k?(rwS.d>0?'ascending':'descending'):'none'}" title="Klik untuk mengurutkan" onclick="rwSort('${k}')">${l}${rwS.k===k?`<i class="sa"><span class=mi>${rwS.d>0?'arrow_drop_up':'arrow_drop_down'}</span></i>`:''}<span class="rz" data-i="${i}" title="Geser untuk ubah lebar · klik 2x untuk reset" onclick="event.stopPropagation()"></span></th>`).join('')+'<th></th>';
  return `<colgroup>${rwW().map(w=>`<col style="width:${w}px">`).join('')}</colgroup><tr>${th}</tr>`+
- (L.length?L.map(s=>`<tr><td class="mo">${s.id}</td><td>${dt(s.date)}<br><small>${tm(s.date)}</small></td><td class="it">${its(s)}</td><td><span class="badge">${s.pay}</span></td><td class="r"><b>${rp(s.total)}</b></td><td><button class="btn sec" onclick="receipt(S.sales.find(x=>x.id==='${s.id}'))">Struk</button></td></tr>`).join(''):'<tr><td colspan="6" class="muted">Belum ada transaksi. Selesaikan penjualan pertama di menu Kasir.</td></tr>')
+ (L.length?L.map(s=>`<tr><td class="mo">${s.id}</td><td>${dt(s.date)}<br><small>${tm(s.date)}</small></td><td class="it">${its(s)}</td><td><span class="badge">${s.pay}</span></td><td class="r"><b>${rp(s.total)}</b></td><td><button class="btn sec" onclick="receipt(S.sales.find(x=>x.id==='${s.id}'))">Struk</button></td></tr>`).join(''):'<tr><td colspan="6" class="muted">'+(S.sales.length?'Tidak ada transaksi di rentang tanggal ini.':'Belum ada transaksi. Selesaikan penjualan pertama di menu Kasir.')+'</td></tr>')
 }
 function tgIx(b){const td=b.closest('td'),p=td.querySelector('.ix'),o=td.querySelector('.il .lnk');p.hidden=!p.hidden;o.style.display=p.hidden?'inline':'none'}
 function rwSort(k){if(Date.now()-(window._rzEnd||0)<200)return;rwS=rwS.k===k?{k,d:-rwS.d}:{k,d:1};$('rwt').innerHTML=rwTbl();rwBar()}
@@ -151,8 +170,48 @@ document.addEventListener('pointerdown',e=>{
   if(!moved&&ev.pointerType!=='mouse'){const n=Date.now();if(rwTap.i===i&&n-rwTap.t<400){rwTap.t=0;rwReset(t);return}rwTap={t:n,i}}
   rwSave(cols.map(c=>Math.round(parseFloat(c.style.width))));rwBar()};
  addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)});
+/* ---------- v1.1: filter tanggal + Barang keluar ----------
+   Terjual = isi transaksi (S.sales). Manual = tombol Keluar di Stok Produk (log 'Kurangi'); opname tidak dihitung. */
+const RF={r:1,d:null,v:'brg'};/* r: 1/7/30 hari · d: tanggal (null = hari ini) · v: brg/trx */
+const d0=x=>{const d=new Date(x);d.setHours(0,0,0,0);return d},dAdd=(x,n)=>{const d=d0(x);d.setDate(d.getDate()+n);return d};
+const dIso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dTx=(d,w)=>d.toLocaleDateString('id-ID',{...(w?{weekday:'long'}:{}),day:'numeric',month:'short',year:'numeric'});
+function rfRg(){const t=d0(new Date());if(RF.r===1){const a=RF.d?d0(RF.d+'T00:00:00'):t;return[a,dAdd(a,1)]}return[dAdd(t,1-RF.r),dAdd(t,1)]}
+const rfIn=([a,b])=>x=>{const t=+new Date(x.date);return t>=+a&&t<+b};
+function rfSales(){return S.sales.filter(rfIn(rfRg()))}
+function rfGoods(){
+ const byId=new Map(),byName=new Map();allV().forEach(x=>{byId.set(String(x.v.id),x);const n=cn(x.p,x.v);if(!byName.has(n))byName.set(n,x)});
+ const M=new Map();
+ const add=(x,name,q,k)=>{q=+q||0;if(!q)return;name=String(name||'(tanpa nama)');
+  let g,s,j=false;if(x){g=x.p.name+(x.v.color?' · '+x.v.color:'');s=x.v.size||'-';j=isJ(x.v)}
+  else{const m=name.match(/^(.*) \(([^()]*)\)$/),c=m?m[2].split(' / '):[];s=c.length>1?c.pop():'-';g=m?m[1]+' · '+c.join(' / '):name}
+  const gk=(x?'p'+x.p.id:'n')+'|'+g;let G=M.get(gk);if(!G)M.set(gk,G={g,j,t:0,z:new Map()});
+  let z=G.z.get(s);if(!z)G.z.set(s,z={s,jual:0,man:0});z[k]+=q;G.t+=q};
+ rfSales().forEach(s=>s.items.forEach(i=>add(byId.get(String(i.id))||byName.get(i.name),i.name,i.qty,'jual')));
+ S.log.filter(e=>e.type==='Kurangi').filter(rfIn(rfRg())).forEach(e=>add(byName.get(e.name),e.name,(+e.before||0)-(+e.after||0),'man'));
+ return[...M.values()].map(G=>({...G,z:[...G.z.values()].sort((a,b)=>b.jual+b.man-a.jual-a.man)})).sort((a,b)=>b.t-a.t||a.g.localeCompare(b.g,'id',{numeric:true}))
+}
+function rfGTbl(L){
+ if(!L.length)return'<p class="muted">Tidak ada barang keluar di rentang tanggal ini.</p>';
+ const n=x=>x?nf(x):'<span class="muted">-</span>';
+ return'<table class="bk"><thead><tr><th>Produk</th><th>Ukuran</th><th class="n">Terjual</th><th class="n">Manual</th><th class="n">Total</th></tr></thead>'+L.map(G=>'<tbody>'+G.z.map((z,i)=>'<tr>'+(i?'':`<td class="pn" rowspan="${G.z.length}"><b>${esc(G.g)}</b>${G.j?'<small>Jasa, tidak dihitung di total pcs</small>':G.z.length>1?`<small>${nf(G.t)} pcs</small>`:''}</td>`)+`<td>${esc(z.s)}</td><td class="n">${n(z.jual)}</td><td class="n">${n(z.man)}</td><td class="n"><b>${nf(z.jual+z.man)}</b></td></tr>`).join('')+'</tbody>').join('')+'</table>'
+}
+function rfSet(o){Object.assign(RF,o);if(RF.d&&RF.d>=dIso(new Date()))RF.d=null;vRiwayat()}
+function rfGo(n){rfSet({d:dIso(dAdd(rfRg()[0],n))})}
 function vRiwayat(){
- salesShell();$('pbody').innerHTML=`<div class="card fl rw"><h2 class="fn" style="margin:0 0 10px">Riwayat penjualan</h2><div class="scroll fs"><table class="rt" id="rwt" style="${rwTs()}">${rwTbl()}</table></div></div>`;rwBind($('rwt'));rwFit()
+ const R=rfRg(),L=rfSales(),G=rfGoods(),one=RF.r===1,now=one&&!RF.d;
+ let j=0,m=0;G.forEach(g=>{if(!g.j)g.z.forEach(z=>{j+=z.jual;m+=z.man})});
+ const old=S.log.reduce((a,e)=>{const t=+new Date(e.date);return t<a?t:a},Infinity),gap=RF.v==='brg'&&old<Infinity&&+d0(old)>+R[0];
+ const B=(on,l,c)=>`<button type="button" class="${on?'on':''}" aria-pressed="${!!on}" onclick="${c}">${l}</button>`;
+ salesShell();$('pbody').innerHTML=`<div class="card fl rw"><h2 class="fn" style="margin:0 0 10px">Riwayat penjualan <small class="muted" style="font:500 12px Barlow,sans-serif">v1.1</small></h2>
+ <div class="rfh"><div class="rfg">${B(one,'1 hari','rfSet({r:1,d:null})')}${B(RF.r===7,'7 hari','rfSet({r:7})')}${B(RF.r===30,'1 bulan','rfSet({r:30})')}</div>
+ ${one?`<div class="rfg"><button type="button" class="ar" aria-label="Hari sebelumnya" title="Hari sebelumnya" onclick="rfGo(-1)">&lsaquo;</button><input type="date" aria-label="Pilih tanggal" value="${dIso(R[0])}" max="${dIso(new Date())}" onchange="if(this.value)rfSet({d:this.value})"><button type="button" class="ar" aria-label="Hari berikutnya" title="Hari berikutnya" ${now?'disabled':''} onclick="rfGo(1)">&rsaquo;</button></div>`:''}
+ <span class="rfp">${one?(now?'Hari ini, ':'')+dTx(R[0],1):dTx(R[0])+' - '+dTx(dAdd(R[1],-1))}</span></div>
+ <div class="rfs"><span><b>${nf(j+m)}</b>pcs keluar (${nf(j)} terjual, ${nf(m)} manual)</span><span><b>${nf(L.length)}</b>transaksi</span><span><b>${rp(L.reduce((a,s)=>a+(+s.total||0),0))}</b>omzet</span></div>
+ <div class="rfh"><div class="rfg">${B(RF.v==='brg','Barang keluar',"rfSet({v:'brg'})")}${B(RF.v==='trx','Transaksi',"rfSet({v:'trx'})")}</div></div>
+ ${gap?`<p class="rfn">Catatan manual hanya tersedia mulai ${dTx(new Date(old))}.</p>`:''}
+ <div class="scroll fs">${RF.v==='brg'?rfGTbl(G):`<table class="rt" id="rwt" style="${rwTs()}">${rwTbl()}</table>`}</div></div>`;
+ if($('rwt'))rwBind($('rwt'));rwFit()
 }
 function rwMeasure(){rwBar()}
 function rwFit(){rwBar();requestAnimationFrame(rwBar);setTimeout(rwBar,300);setTimeout(rwBar,1200)}
