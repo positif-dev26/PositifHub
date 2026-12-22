@@ -74,14 +74,38 @@ body.rzing,body.rzing *{cursor:col-resize!important;user-select:none!important;-
 .rfs{display:flex;flex-wrap:wrap;gap:6px 22px;flex:none;margin:0 0 10px;color:var(--muted);font-size:14px}
 .rfs b{color:var(--text);font-size:19px;margin-right:4px}
 .rfn{flex:none;margin:0 0 10px;font-size:13px;color:var(--muted)}
-.bk{width:100%;border-collapse:collapse}
-.bk th.n,.bk td.n{text-align:right;white-space:nowrap}
-.bk td{vertical-align:top}
-.bk td.pn{overflow-wrap:anywhere;width:42%}
-.bk td.pn small{display:block;color:var(--muted);margin-top:2px}
-.bk tbody+tbody tr:first-child td{border-top:1px solid var(--line)}
-@media(max-width:760px){.bk th,.bk td{padding-left:5px;padding-right:5px;font-size:14px}.bk td.pn{width:38%}.rfg .btx{display:none}}
-
+/* v1.2: papan 4 kolom (Kaos PE, Kaos Katun, Kolor, Jersey) gaya menu Produksi */
+.bkw{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
+.bkb{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:minmax(0,1fr);gap:12px}
+.bkt{display:none}
+.bkc.sb{min-height:0;padding:12px 10px;gap:8px;border-radius:16px;overflow:hidden;border-color:color-mix(in srgb,var(--sc) 55%,transparent)!important;background:linear-gradient(165deg,color-mix(in srgb,var(--sc) 11%,transparent),transparent 45%),var(--card)!important;box-shadow:0 0 26px -12px var(--sc)!important}
+.bkc .sbh{justify-content:space-between;align-items:baseline;gap:8px;padding:0 4px;flex:none}
+.bkc .sbh b{color:var(--sc);font-size:19px;white-space:nowrap}
+.bkc .sbh span{font-weight:700;font-size:17px;white-space:nowrap}
+.bkc .sbl{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;gap:8px;padding-right:2px}
+.bkc .vg{padding-top:8px}
+.bkc .vgn{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px;padding:6px 8px;margin-bottom:2px;background:color-mix(in srgb,var(--sc) 12%,transparent);border-color:color-mix(in srgb,var(--sc) 40%,transparent)}
+.bkc .vgn>span{min-width:0;overflow-wrap:anywhere}.bkc .vgn>b{flex:none}
+.bkc .vgn small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+.bkc .vr{cursor:default;padding:5px 8px}
+.bkc .vr .vs{color:var(--text)}
+.bkc .vr .vq small{font-weight:400;color:var(--muted);font-size:12px}
+.bkc .kos{color:var(--muted);text-align:center;padding:18px 0;margin:0}
+.bkl{flex:none;max-height:26%;overflow:auto;border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:14px}
+.bkl>b{margin-right:6px}
+.bkl .li{display:inline-block;margin:4px 6px 0 0;padding:4px 10px;border:1px solid var(--line);border-radius:99px}
+.bkl small{color:var(--muted)}
+html[data-theme="light"] .bkc.sb{--sc:var(--sl)!important}
+@media(min-width:761px) and (max-width:1000px){.bkb{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){
+ .bkb{display:block}.bkc.sb{display:none}.bkc.sb.on{display:flex}
+ .bkc .sbl{overflow:visible}
+ .bkt{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+ .bkt button{font:600 13px/1.2 Barlow,sans-serif;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 2px;min-height:48px;cursor:pointer}
+ .bkt button b{display:block;font-size:15px}
+ .bkt button.on{border-color:var(--sc);box-shadow:inset 0 0 0 1px var(--sc);background:color-mix(in srgb,var(--sc) 16%,var(--bg))}
+ .bkl{max-height:none}
+}
 </style>
 <style id="th-terang">
 /* ===== MODE TERANG: judul kolom tabel (resize + urut) dibuat lebih gelap agar jelas ===== */
@@ -172,7 +196,10 @@ document.addEventListener('pointerdown',e=>{
  addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)});
 /* ---------- v1.1: filter tanggal + Barang keluar ----------
    Terjual = isi transaksi (S.sales). Manual = tombol Keluar di Stok Produk (log 'Kurangi'); opname tidak dihitung. */
-const RF={r:1,d:null,v:'brg'};/* r: 1/7/30 hari · d: tanggal (null = hari ini) · v: brg/trx */
+const RF={r:1,d:null,v:'brg',k:'pe'};/* r: 1/7/30 hari · d: tanggal (null = hari ini) · v: brg/trx · k: kolom yang tampil di HP */
+const RFK=[['pe','Kaos PE','#4da3ff','#1c62b0'],['katun','Kaos Katun','#2dd4bf','#0c7468'],['kolor','Kolor','#ff9f43','#a45408'],['jersey','Jersey','#d4ff3f','#4b6300']];
+/* aturan jenis: sama dengan pJenis di produksi.html */
+const rfJen=s=>{s=String(s||'').toLowerCase();return /kolor|celana/.test(s)?'kolor':/satin|bendera|umbul|\btc\b/.test(s)?'satin':/jersey|milano|embos|topo|drill|setelan|krah/.test(s)?'jersey':/\bpe\b|polyester|\bpoly\b/.test(s)?'pe':/combed|katun|cotton|cvc|kaos|t-?shirt/.test(s)?'katun':'lain'};
 const d0=x=>{const d=new Date(x);d.setHours(0,0,0,0);return d},dAdd=(x,n)=>{const d=d0(x);d.setDate(d.getDate()+n);return d};
 const dIso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const dTx=(d,w)=>d.toLocaleDateString('id-ID',{...(w?{weekday:'long'}:{}),day:'numeric',month:'short',year:'numeric'});
@@ -183,18 +210,23 @@ function rfGoods(){
  const byId=new Map(),byName=new Map();allV().forEach(x=>{byId.set(String(x.v.id),x);const n=cn(x.p,x.v);if(!byName.has(n))byName.set(n,x)});
  const M=new Map();
  const add=(x,name,q,k)=>{q=+q||0;if(!q)return;name=String(name||'(tanpa nama)');
-  let g,s,j=false;if(x){g=x.p.name+(x.v.color?' · '+x.v.color:'');s=x.v.size||'-';j=isJ(x.v)}
-  else{const m=name.match(/^(.*) \(([^()]*)\)$/),c=m?m[2].split(' / '):[];s=c.length>1?c.pop():'-';g=m?m[1]+' · '+c.join(' / '):name}
-  const gk=(x?'p'+x.p.id:'n')+'|'+g;let G=M.get(gk);if(!G)M.set(gk,G={g,j,t:0,z:new Map()});
+  let g,s,w='',pn,j=false;if(x){pn=x.p.name;w=x.v.color||'';g=pn+'|'+w;s=x.v.size||'-';j=isJ(x.v)}
+  else{const m=name.match(/^(.*) \(([^()]*)\)$/),c=m?m[2].split(' / '):[];s=c.length>1?c.pop():'-';pn=m?m[1]:name;w=c.join(' / ');g=pn+'|'+w}
+  const gk=(x?'p'+x.p.id:'n')+'|'+g;let G=M.get(gk);if(!G)M.set(gk,G={g:pn+(w?' · '+w:''),pn,w,j,kj:j?'lain':rfJen((x?x.p.cat+' ':'')+pn),t:0,z:new Map()});
   let z=G.z.get(s);if(!z)G.z.set(s,z={s,jual:0,man:0});z[k]+=q;G.t+=q};
  rfSales().forEach(s=>s.items.forEach(i=>add(byId.get(String(i.id))||byName.get(i.name),i.name,i.qty,'jual')));
  S.log.filter(e=>e.type==='Kurangi').filter(rfIn(rfRg())).forEach(e=>add(byName.get(e.name),e.name,(+e.before||0)-(+e.after||0),'man'));
  return[...M.values()].map(G=>({...G,z:[...G.z.values()].sort((a,b)=>b.jual+b.man-a.jual-a.man)})).sort((a,b)=>b.t-a.t||a.g.localeCompare(b.g,'id',{numeric:true}))
 }
+const rfMan=m=>m?` <small>(${nf(m)} manual)</small>`:'';
+function rfKol(k){RF.k=k;document.querySelectorAll('.bkc,.bkt button').forEach(e=>{const on=e.dataset.k===k;e.classList.toggle('on',on);if(e.tagName==='BUTTON')e.setAttribute('aria-pressed',on)})}
 function rfGTbl(L){
- if(!L.length)return'<p class="muted">Tidak ada barang keluar di rentang tanggal ini.</p>';
- const n=x=>x?nf(x):'<span class="muted">-</span>';
- return'<table class="bk"><thead><tr><th>Produk</th><th>Ukuran</th><th class="n">Terjual</th><th class="n">Manual</th><th class="n">Total</th></tr></thead>'+L.map(G=>'<tbody>'+G.z.map((z,i)=>'<tr>'+(i?'':`<td class="pn" rowspan="${G.z.length}"><b>${esc(G.g)}</b>${G.j?'<small>Jasa, tidak dihitung di total pcs</small>':G.z.length>1?`<small>${nf(G.t)} pcs</small>`:''}</td>`)+`<td>${esc(z.s)}</td><td class="n">${n(z.jual)}</td><td class="n">${n(z.man)}</td><td class="n"><b>${nf(z.jual+z.man)}</b></td></tr>`).join('')+'</tbody>').join('')+'</table>'
+ const by={};RFK.forEach(([k])=>by[k]=[]);const ot=[];L.forEach(G=>(by[G.kj]||ot).push(G));
+ const tt=A=>A.reduce((a,G)=>a+G.t,0);
+ const grp=G=>`<div class="vg"><div class="vgn"><span>${esc(G.w||G.pn)}${G.w?`<small>${esc(G.pn)}</small>`:''}</span><b>${nf(G.t)}</b></div>${G.z.map(z=>`<div class="vr"><span class="vs">${esc(z.s==='-'?'Standar':z.s)}</span><span class="vq">${nf(z.jual+z.man)}${rfMan(z.man)}</span></div>`).join('')}</div>`;
+ return`<div class="bkw"><div class="bkt">${RFK.map(([k,n,c])=>`<button type="button" data-k="${k}" class="${RF.k===k?'on':''}" aria-pressed="${RF.k===k}" style="--sc:${c}" onclick="rfKol('${k}')">${n}<b>${nf(tt(by[k]))}</b></button>`).join('')}</div>
+ <div class="bkb">${RFK.map(([k,n,c,l])=>`<section class="sb bkc ${RF.k===k?'on':''}" data-k="${k}" style="--sc:${c};--sl:${l}"><div class="sbh"><b>${n}</b><span>${nf(tt(by[k]))} pcs</span></div><div class="sbl">${by[k].map(grp).join('')||'<p class="kos">Tidak ada yang keluar</p>'}</div></section>`).join('')}</div>
+ ${ot.length?`<div class="bkl"><b>Lainnya</b>${ot.map(G=>G.z.map(z=>`<span class="li">${esc(G.g)}${z.s==='-'?'':' · '+esc(z.s)} <b>${nf(z.jual+z.man)}</b>${rfMan(z.man)}${G.j?' <small>jasa, di luar total pcs</small>':''}</span>`).join('')).join('')}</div>`:''}</div>`
 }
 function rfSet(o){Object.assign(RF,o);if(RF.d&&RF.d>=dIso(new Date()))RF.d=null;vRiwayat()}
 function rfGo(n){rfSet({d:dIso(dAdd(rfRg()[0],n))})}
@@ -203,14 +235,14 @@ function vRiwayat(){
  let j=0,m=0;G.forEach(g=>{if(!g.j)g.z.forEach(z=>{j+=z.jual;m+=z.man})});
  const old=S.log.reduce((a,e)=>{const t=+new Date(e.date);return t<a?t:a},Infinity),gap=RF.v==='brg'&&old<Infinity&&+d0(old)>+R[0];
  const B=(on,l,c)=>`<button type="button" class="${on?'on':''}" aria-pressed="${!!on}" onclick="${c}">${l}</button>`;
- salesShell();$('pbody').innerHTML=`<div class="card fl rw"><h2 class="fn" style="margin:0 0 10px">Riwayat penjualan <small class="muted" style="font:500 12px Barlow,sans-serif">v1.1</small></h2>
+ salesShell();$('pbody').innerHTML=`<div class="card fl rw"><h2 class="fn" style="margin:0 0 10px">Riwayat penjualan <small class="muted" style="font:500 12px Barlow,sans-serif">v1.2</small></h2>
  <div class="rfh"><div class="rfg">${B(one,'1 hari','rfSet({r:1,d:null})')}${B(RF.r===7,'7 hari','rfSet({r:7})')}${B(RF.r===30,'1 bulan','rfSet({r:30})')}</div>
  ${one?`<div class="rfg"><button type="button" class="ar" aria-label="Hari sebelumnya" title="Hari sebelumnya" onclick="rfGo(-1)">&lsaquo;</button><input type="date" aria-label="Pilih tanggal" value="${dIso(R[0])}" max="${dIso(new Date())}" onchange="if(this.value)rfSet({d:this.value})"><button type="button" class="ar" aria-label="Hari berikutnya" title="Hari berikutnya" ${now?'disabled':''} onclick="rfGo(1)">&rsaquo;</button></div>`:''}
  <span class="rfp">${one?(now?'Hari ini, ':'')+dTx(R[0],1):dTx(R[0])+' - '+dTx(dAdd(R[1],-1))}</span></div>
  <div class="rfs"><span><b>${nf(j+m)}</b>pcs keluar (${nf(j)} terjual, ${nf(m)} manual)</span><span><b>${nf(L.length)}</b>transaksi</span><span><b>${rp(L.reduce((a,s)=>a+(+s.total||0),0))}</b>omzet</span></div>
  <div class="rfh"><div class="rfg">${B(RF.v==='brg','Barang keluar',"rfSet({v:'brg'})")}${B(RF.v==='trx','Transaksi',"rfSet({v:'trx'})")}</div></div>
  ${gap?`<p class="rfn">Catatan manual hanya tersedia mulai ${dTx(new Date(old))}.</p>`:''}
- <div class="scroll fs">${RF.v==='brg'?rfGTbl(G):`<table class="rt" id="rwt" style="${rwTs()}">${rwTbl()}</table>`}</div></div>`;
+ ${RF.v==='brg'?rfGTbl(G):`<div class="scroll fs"><table class="rt" id="rwt" style="${rwTs()}">${rwTbl()}</table></div>`}</div>`;
  if($('rwt'))rwBind($('rwt'));rwFit()
 }
 function rwMeasure(){rwBar()}
