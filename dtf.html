@@ -186,6 +186,18 @@ details summary{cursor:pointer;font-weight:600;color:var(--muted);margin:6px 0}
   .it{flex-wrap:wrap}.it .ac{width:100%;justify-content:stretch}.it .ac .btn{flex:1}
   .ops{grid-template-columns:repeat(3,1fr)}
 }
+/* tabel DataGrid, warna mengikuti tema DTF */
+table:not(.dg-table):not(.polos){display:none}
+.tscroll{overflow:visible;max-height:none!important}
+.dg-wrap{--dg-card:var(--card);--dg-bg:var(--card2);--dg-ink:var(--text);--dg-muted:var(--muted);--dg-line:var(--line);--dg-accent:var(--acc);--dg-shadow:#0007}
+html[data-theme=light] .dg-wrap{--dg-accent:#5a7a00;--dg-shadow:#00000026}
+.dg-wrap .dg-table{--dg-grid:var(--line)}
+.dg-wrap .dg-table th{background:var(--card2)}
+.dg-wrap .dg-table td{vertical-align:middle}
+.dg-table .th{width:32px;height:32px;font-size:12px;border-radius:8px}
+.dg-table tbody tr[data-dg-i]{cursor:default}
+#pg-stok .dg-table tbody tr[data-dg-i],#pg-master .dg-table tbody tr[data-dg-i]{cursor:pointer}
+.dg-table tfoot td{position:sticky;bottom:0;background:var(--card2);font-weight:700;border-top:1px solid var(--line);border-bottom:0}
 </style>
 </head>
 <body>
@@ -319,6 +331,283 @@ details summary{cursor:pointer;font-weight:600;color:var(--muted);margin:6px 0}
 <div class="ld" id="ld" hidden><div><i></i><span id="ldTxt">Memuat…</span></div></div>
 <input type="file" id="fGambar" accept="image/*" hidden>
 
+<script>
+/*!
+ * DataGrid 1.0.0
+ * Tabel ala Details di Windows Explorer. Satu file, tanpa dependensi, CSS sudah di dalamnya.
+ *
+ *  - Lebar tiap kolom bisa diseret, dan tidak memengaruhi kolom lain (termasuk kolom terakhir)
+ *  - Lebar tabel = jumlah lebar kolom, tidak dikunci ke lebar layar. Kalau lebih lebar, tabel bisa digeser
+ *  - Ruang kosong setelah kolom terakhir, supaya pegangan kolom terakhir mudah dipegang
+ *  - Urut naik/turun per kolom, header tetap terlihat saat digulir, bayangan tipis saat tergulir
+ *  - Klik dua kali pada pembatas: lebar disesuaikan isi. Keyboard: panah kiri/kanan pada pembatas
+ *  - Lebar kolom disimpan di perangkat (localStorage) per "key"
+ *  - Tema terang/gelap otomatis, bisa dipaksa lewat <html data-theme="light|dark">
+ *
+ * Pemakaian singkat:
+ *   const grid = DataGrid.create('#tabel', {
+ *     key: 'kandang',
+ *     columns: [{ id: 'nama', label: 'Nama', width: 200 }, { id: 'kapasitas', label: 'Kapasitas', type: 'number' }],
+ *     rows: [{ id: 1, nama: 'Box A', kapasitas: 20 }],
+ *     actions: { buttons: [{ id: 'edit', label: 'Ubah' }] },
+ *     onAction: (id, row) => console.log(id, row)
+ *   });
+ */
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.DataGrid = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const END_ID = '__end', ACT_ID = '__actions';
+
+  // ---------- CSS (disuntikkan sekali) ----------
+  // Warna bisa diganti lewat variabel --dg-* di elemen mana pun di atas tabel.
+  const CSS = `
+:root{--dg-card:#fff;--dg-bg:#FAF8F4;--dg-ink:#3F3936;--dg-muted:#6B625D;--dg-line:#E8E1D8;--dg-accent:#9C5337;--dg-off:#6F6F6F;--dg-shadow:#00000026}
+:root[data-theme=dark]{--dg-card:#2A2624;--dg-bg:#1F1C1A;--dg-ink:#F4EFE9;--dg-muted:#BDB3AA;--dg-line:#423C38;--dg-accent:#E59A7C;--dg-off:#A8A8A8;--dg-shadow:#0007}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--dg-card:#2A2624;--dg-bg:#1F1C1A;--dg-ink:#F4EFE9;--dg-muted:#BDB3AA;--dg-line:#423C38;--dg-accent:#E59A7C;--dg-off:#A8A8A8;--dg-shadow:#0007}}
+.dg-wrap{overflow:auto;max-height:max(240px,calc(100vh - 250px));max-height:var(--dg-max-h,max(240px,calc(100dvh - 250px)));background:var(--dg-card);color:var(--dg-ink);border:1px solid var(--dg-line);border-radius:14px;font-size:15px}
+.dg-table{--dg-grid:#D1CAC2;--dg-grid:color-mix(in srgb,var(--dg-line) 80%,var(--dg-muted));border-collapse:separate;border-spacing:0;table-layout:fixed;white-space:nowrap;margin:0}
+.dg-table th,.dg-table td{text-align:left;height:40px;padding:0 10px;border-bottom:1px solid var(--dg-grid);border-right:1px solid var(--dg-grid);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dg-table tbody tr:last-child td{border-bottom:0}
+.dg-table th:last-child,.dg-table td:last-child{border-right:0}
+.dg-table th.dg-end,.dg-table td.dg-end{padding:0;border-right:0}
+.dg-table td.dg-end{border-bottom-color:transparent}
+.dg-table th{position:sticky;top:0;z-index:2;padding:0;background:var(--dg-card);background:color-mix(in srgb,var(--dg-line) 45%,var(--dg-card));font-weight:600;border-right:0}
+.dg-wrap.dg-scrolled .dg-table th{box-shadow:0 2px 3px -1px var(--dg-shadow)}
+.dg-table tbody tr:hover td{background:var(--dg-bg)}
+.dg-table tr.dg-off td{color:var(--dg-off)}
+.dg-table td.dg-right,.dg-table th.dg-right .dg-sort{text-align:right;justify-content:flex-end}
+.dg-sort{display:flex;align-items:center;gap:6px;width:100%;min-height:40px;height:40px;margin:0;padding:0 14px 0 10px;border:0;border-radius:0;background:none;color:inherit;text-align:left;font:inherit;cursor:pointer}
+.dg-sort span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dg-sort i{flex:none;font-style:normal;font-size:11px;color:var(--dg-accent)}
+.dg-sort:focus-visible,.dg-btn:focus-visible{outline:2px solid var(--dg-accent);outline-offset:-2px}
+.dg-label{display:block;padding:0 14px 0 10px;line-height:40px;overflow:hidden;text-overflow:ellipsis}
+.dg-rs{position:absolute;top:0;right:0;width:12px;height:100%;cursor:col-resize;touch-action:none;z-index:3}
+.dg-rs::after{content:"";position:absolute;right:0;top:9px;bottom:9px;width:2px;border-radius:1px;background:#9A918A;background:color-mix(in srgb,var(--dg-muted) 60%,transparent)}
+.dg-rs:hover::after,.dg-rs:focus-visible::after,.dg-rs.dg-drag::after{width:3px;top:0;bottom:0;background:var(--dg-accent)}
+.dg-rs:focus-visible{outline:none}
+.dg-btn{margin:0 6px 0 0;min-height:30px;padding:0 10px;border:1px solid var(--dg-line);border-radius:10px;background:var(--dg-card);color:var(--dg-ink);font-family:inherit;font-weight:600;font-size:14px;cursor:pointer}
+.dg-btn:hover{background:var(--dg-bg)}
+.dg-table td.dg-none{height:64px;color:var(--dg-muted);white-space:normal}
+.dg-table td a{color:var(--dg-accent)}
+`;
+  let cssReady = false;
+  function injectCss() {
+    if (cssReady || typeof document === 'undefined') return;
+    cssReady = true;
+    const s = document.createElement('style');
+    s.setAttribute('data-datagrid', '');
+    s.textContent = CSS;
+    document.head.appendChild(s);
+  }
+
+  const esc = v => String(v).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  const readLs = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } };
+  const writeLs = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* penyimpanan penuh atau diblokir */ } };
+  const DEFAULT_W = { number: 120, date: 140, text: 180 };
+
+  function create(host, options) {
+    injectCss();
+    if (typeof host === 'string') host = document.querySelector(host);
+    if (!host) throw new Error('DataGrid: elemen tujuan tidak ditemukan.');
+    const o = Object.assign({
+      columns: [], rows: [], key: null, persist: true,
+      sortable: true, resizable: true, sort: null, actions: null,
+      endSpace: 72, minWidth: 60, maxWidth: 1200, maxHeight: null, locale: undefined,
+      emptyText: 'Belum ada data', rowClass: null
+    }, options);
+    const L = Object.assign({ actions: 'Aksi', resize: 'Ubah lebar kolom', sortBy: 'Urutkan menurut' }, o.labels);
+    const lsKey = o.key && o.persist ? 'dg:' + o.key : null;
+    let rows = o.rows || [], cols = [], sort = o.sort ? Object.assign({}, o.sort) : null, view = [], dead = false;
+    let widths = lsKey ? readLs(lsKey) : {};
+
+    const normalize = () => {
+      cols = (o.columns || []).map(c => Object.assign({ type: 'text', sortable: o.sortable, resizable: o.resizable }, c, { width: undefined, w0: c.width }));
+      if (o.actions) cols.push({ id: ACT_ID, label: o.actions.label || L.actions, type: 'actions', sortable: false, resizable: o.resizable, w0: o.actions.width || 170, minWidth: 90 });
+    };
+    normalize();
+    const widthOf = c => widths[c.id] || c.w0 || DEFAULT_W[c.type] || DEFAULT_W.text;
+    const clamp = (c, w) => Math.min(c.maxWidth || o.maxWidth, Math.max(c.minWidth || o.minWidth, Math.round(w)));
+
+    // ---------- Isi sel ----------
+    const raw = (c, r) => c.render ? c.render(r) : r[c.id];
+    const cellValue = (c, r) => {
+      let v = raw(c, r);
+      if (v === null || v === undefined) return '';
+      if (!c.render && c.type === 'number' && v !== '' && !isNaN(v)) v = Number(v).toLocaleString(o.locale);
+      return v;
+    };
+    const sortKey = (c, r) => {
+      if (c.sortValue) return c.sortValue(r);
+      const v = r[c.id];
+      if (v === null || v === undefined || v === '') return null;
+      if (c.type === 'number') return isNaN(v) ? null : Number(v);
+      return String(c.render ? c.render(r) : v);
+    };
+    const sorted = () => {
+      const c = sort && cols.find(k => k.id === sort.id);
+      if (!c) return rows.slice();
+      const m = sort.dir === 'desc' ? -1 : 1;
+      return rows.slice().sort((a, b) => {
+        const p = sortKey(c, a), q = sortKey(c, b);
+        if (p === null || q === null) return p === q ? 0 : p === null ? 1 : -1; // kosong selalu di bawah
+        return (typeof p === 'number' && typeof q === 'number' ? p - q : String(p).localeCompare(String(q), o.locale, { numeric: true, sensitivity: 'base' })) * m;
+      });
+    };
+
+    // ---------- Gambar ----------
+    const handle = (c, w) => c.resizable === false ? '' : `<span class="dg-rs" role="separator" aria-orientation="vertical" aria-label="${esc(L.resize + ' ' + (c.label || ''))}" aria-valuenow="${w}" aria-valuemin="${c.minWidth || o.minWidth}" aria-valuemax="${c.maxWidth || o.maxWidth}" tabindex="0" data-dg-rs="${esc(c.id)}"></span>`;
+    function html() {
+      view = sorted();
+      const w = cols.map(widthOf), total = w.reduce((a, b) => a + b, 0) + o.endSpace;
+      const head = cols.map((c, i) => {
+        const on = sort && sort.id === c.id;
+        const inner = c.sortable && c.type !== 'actions'
+          ? `<button type="button" class="dg-sort" data-dg-sort="${esc(c.id)}" title="${esc(L.sortBy + ' ' + (c.label || ''))}"><span>${esc(c.label || '')}</span><i aria-hidden="true">${on ? (sort.dir === 'desc' ? '▼' : '▲') : ''}</i></button>`
+          : `<span class="dg-label">${esc(c.label || '')}</span>`;
+        return `<th scope="col" class="${c.align === 'right' ? 'dg-right' : ''}"${on ? ` aria-sort="${sort.dir === 'desc' ? 'descending' : 'ascending'}"` : ''}>${inner}${handle(c, w[i])}</th>`;
+      }).join('') + '<th class="dg-end" aria-hidden="true"></th>';
+      const body = view.length ? view.map((r, i) => {
+        const cls = o.rowClass ? o.rowClass(r) : '';
+        const tds = cols.map(c => {
+          if (c.type === 'actions') return `<td>${o.actions.buttons.map(b => `<button type="button" class="dg-btn ${esc(b.className || '')}" data-dg-act="${esc(b.id)}" data-dg-i="${i}"${b.title ? ` title="${esc(b.title)}" aria-label="${esc(b.title)}"` : ''}>${esc(b.label)}</button>`).join('')}</td>`;
+          const v = cellValue(c, r), t = c.html ? '' : String(v);
+          return `<td${c.align === 'right' ? ' class="dg-right"' : ''}${c.html ? '' : ` title="${esc(t)}"`}>${c.html ? v : esc(t)}</td>`;
+        }).join('');
+        return `<tr data-dg-i="${i}"${cls ? ` class="${esc(cls)}"` : ''}>${tds}<td class="dg-end"></td></tr>`;
+      }).join('') : `<tr><td class="dg-none" colspan="${cols.length + 1}">${esc(o.emptyText)}</td></tr>`;
+      return `<table class="dg-table" style="width:${total}px"><colgroup>${w.map(x => `<col style="width:${x}px">`).join('')}<col style="width:${o.endSpace}px"></colgroup><thead><tr>${head}</tr></thead><tbody>${body}</tbody>${o.foot ? '<tfoot><tr>' + cols.map((c, i) => `<td${c.align === 'right' ? ' class="dg-right"' : ''}>${o.foot[i] || ''}</td>`).join('') + '<td class="dg-end"></td></tr></tfoot>' : ''}</table>`;
+    }
+    const wrap = document.createElement('div');
+    wrap.className = 'dg-wrap';
+    if (o.maxHeight) wrap.style.setProperty('--dg-max-h', o.maxHeight);
+    host.appendChild(wrap);
+
+    function draw(focusSort) {
+      const kiri = wrap.scrollLeft, atas = wrap.scrollTop;
+      wrap.innerHTML = html();
+      wrap.scrollLeft = kiri;
+      wrap.scrollTop = atas;
+      wrap.classList.toggle('dg-scrolled', atas > 0);
+      if (focusSort) { const b = wrap.querySelector(`[data-dg-sort="${CSS_ESC(focusSort)}"]`); if (b) b.focus(); }
+    }
+    const CSS_ESC = s => String(s).replace(/["\\]/g, '\\$&');
+
+    // ---------- Lebar kolom ----------
+    const colEls = () => wrap.querySelectorAll('col');
+    function setWidth(i, w, save) {
+      const c = cols[i], el = colEls();
+      if (!c || !el[i]) return;
+      w = clamp(c, w);
+      el[i].style.width = w + 'px';
+      wrap.querySelector('table').style.width = [...el].reduce((a, x) => a + parseFloat(x.style.width), 0) + 'px'; // jumlah kolom, bukan lebar layar
+      const h = wrap.querySelectorAll('th')[i].querySelector('.dg-rs');
+      if (h) h.setAttribute('aria-valuenow', w);
+      widths[c.id] = w;
+      if (save) persist();
+      return w;
+    }
+    const persist = () => {
+      if (lsKey) writeLs(lsKey, widths);
+      if (o.onWidthChange) o.onWidthChange(Object.assign({}, widths));
+    };
+    function fit(i) {
+      const c = cols[i];
+      if (c.type === 'actions') return setWidth(i, c.w0 || 170, true);
+      const cx = document.createElement('canvas').getContext('2d');
+      let max = 0;
+      wrap.querySelectorAll('tr').forEach(tr => {
+        const cell = tr.cells[i];
+        if (!cell || cell.classList.contains('dg-none')) return;
+        const s = getComputedStyle(cell);
+        cx.font = `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+        max = Math.max(max, cx.measureText(cell.textContent).width + 36);
+      });
+      setWidth(i, Math.min(480, max), true);
+    }
+
+    // ---------- Peristiwa ----------
+    const idx = el => el.closest('th').cellIndex;
+    function onClick(e) {
+      const s = e.target.closest('[data-dg-sort]');
+      if (s) {
+        const id = s.dataset.dgSort;
+        sort = sort && sort.id === id ? { id, dir: sort.dir === 'asc' ? 'desc' : 'asc' } : { id, dir: 'asc' };
+        draw(id);
+        if (o.onSort) o.onSort(Object.assign({}, sort));
+        return;
+      }
+      const b = e.target.closest('[data-dg-act]');
+      if (b) { if (o.onAction) o.onAction(b.dataset.dgAct, view[+b.dataset.dgI], e); return; }
+      const tr = e.target.closest('tbody tr[data-dg-i]');
+      if (tr && o.onRowClick && !e.target.closest('a,button,input,select,textarea')) o.onRowClick(view[+tr.dataset.dgI], e);
+    }
+    function onDown(e) {
+      const h = e.target.closest('.dg-rs');
+      if (!h || (e.button !== undefined && e.button > 0)) return;
+      e.preventDefault();
+      const i = idx(h), x0 = e.clientX, w0 = parseFloat(colEls()[i].style.width);
+      try { h.setPointerCapture(e.pointerId); } catch (x) { /* tidak didukung: pendengar di document tetap jalan */ }
+      h.classList.add('dg-drag');
+      const move = ev => setWidth(i, w0 + ev.clientX - x0);
+      const up = () => {
+        document.removeEventListener('pointermove', move);
+        document.removeEventListener('pointerup', up);
+        document.removeEventListener('pointercancel', up);
+        h.classList.remove('dg-drag');
+        persist();
+      };
+      document.addEventListener('pointermove', move);
+      document.addEventListener('pointerup', up);
+      document.addEventListener('pointercancel', up);
+    }
+    function onDbl(e) { const h = e.target.closest('.dg-rs'); if (h) fit(idx(h)); }
+    function onKey(e) {
+      const h = e.target.closest && e.target.closest('.dg-rs');
+      if (!h || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+      e.preventDefault();
+      const i = idx(h), d = (e.shiftKey ? 50 : 10) * (e.key === 'ArrowRight' ? 1 : -1);
+      setWidth(i, parseFloat(colEls()[i].style.width) + d, true);
+    }
+    const onScroll = () => wrap.classList.toggle('dg-scrolled', wrap.scrollTop > 0);
+    wrap.addEventListener('click', onClick);
+    wrap.addEventListener('pointerdown', onDown);
+    wrap.addEventListener('dblclick', onDbl);
+    wrap.addEventListener('keydown', onKey);
+    wrap.addEventListener('scroll', onScroll, { passive: true });
+    draw();
+
+    // ---------- API ----------
+    return {
+      el: wrap,
+      setRows(r) { rows = r || []; draw(); },
+      getRows: () => rows.slice(),
+      setFoot(f) { o.foot = f; },
+      setColumns(c) { o.columns = c; normalize(); draw(); },
+      sortBy(id, dir) { sort = id ? { id, dir: dir === 'desc' ? 'desc' : 'asc' } : null; draw(); },
+      getSort: () => (sort ? Object.assign({}, sort) : null),
+      getWidths: () => Object.assign({}, widths),
+      setWidth(id, w) { const i = cols.findIndex(c => c.id === id); return i < 0 ? undefined : setWidth(i, w, true); },
+      resetWidths() { widths = {}; if (lsKey) writeLs(lsKey, {}); draw(); if (o.onWidthChange) o.onWidthChange({}); },
+      refresh: () => draw(),
+      destroy() {
+        if (dead) return;
+        dead = true;
+        wrap.removeEventListener('click', onClick);
+        wrap.removeEventListener('pointerdown', onDown);
+        wrap.removeEventListener('dblclick', onDbl);
+        wrap.removeEventListener('keydown', onKey);
+        wrap.removeEventListener('scroll', onScroll);
+        wrap.remove();
+      }
+    };
+  }
+
+  return { create, esc, version: '1.0.0' };
+});
+</script>
 <script>
 /* =====================================================================
    STOK DTF v1.4 (18 Des 2026)
@@ -516,7 +805,7 @@ function renderStok() {
   const th = (k, t, c) => '<th data-s="' + k + '" class="' + (c || '') + (SRT.k === k ? ' srt' : '') + '">' + t + (SRT.k === k ? (SRT.dir > 0 ? ' ▲' : ' ▼') : '') + '</th>';
   $('tbStok').innerHTML = D.length ? '<tr><th class="hm"></th>' + th('nama', 'Desain') + th('kat', 'Kategori', 'hm') + th('S', 'S / Topi', 'n') + th('XL', 'XL', 'n') + th('DW', 'Dewasa', 'n') + th('dik', 'Dikirim', 'n') + th('st', 'Status') + '</tr>' +
     D.map(d => { const h = H[d.id];
-      return '<tr class="rw" onclick="detail(\'' + d.id + '\')"><td class="hm" style="width:52px">' + thumb(d) + '</td><td><b>' + esc(d.nama) + '</b></td><td class="hm">' + (isTopi(d) ? 'Topi' : 'Kaos') + '</td>' + sel(d, 'S') + sel(d, 'XL') + sel(d, 'DW') + '<td class="n">' + (h.dik ? '<span class="tr">+' + nf(h.dik) + '</span>' : '<span style="color:var(--muted)">–</span>') + '</td><td>' + (h.arsip ? '<span class="tag">Arsip</span>' : ST[h.st]) + '</td></tr>'; }).join('')
+      return '<tr class="rw" onclick="detail(\'' + d.id + '\')"><td class="hm" style="width:52px">' + thumb(d) + '</td><td><b>' + esc(d.nama) + '</b></td><td class="hm">' + (isTopi(d) ? 'Topi' : 'Kaos') + '</td>' + sel(d, 'S') + sel(d, 'XL') + sel(d, 'DW') + '<td class="n">' + (h.dik ? '<span class="tr">+' + nf(h.dik) + '</span>' : '<span style="color:var(--muted)">–</span>') + '</td><td data-v="' + rk[h.st] + '">' + (h.arsip ? '<span class="tag">Arsip</span>' : ST[h.st]) + '</td></tr>'; }).join('')
     : '<tr><td class="empty">' + (L.length ? 'Tidak ada desain yang cocok.' : 'Belum ada desain. Buat desain di menu <b>Master</b>, lalu pilih di Peta SKU (menu Retur). Setelah itu isi stok awal lewat Opname.') + '</td></tr>';
 }
 
@@ -573,7 +862,7 @@ function renderKirim() {
   const R = (S.kirim || []).filter(k => k.status === 'diterima').sort((a, b) => String(b.tgl_terima).localeCompare(String(a.tgl_terima)));
   $('tbTerima').innerHTML = R.length ? '<tr><th>Diterima</th><th>Desain / pemesan</th><th>Dicetak</th><th>Diterima</th><th class="n">Panjang</th><th>Oleh</th></tr>' + R.map(k => { const cu = k.sumber === 'custom' || !k.desain_id, a = rinci(k), b = cu ? { S: int(k.terima_s) } : rinci(k, 'terima_'), beda = Object.keys(Object.assign({}, a, b)).some(x => int(a[x]) !== int(b[x]));
     const f = r => cu ? nf(jml(r)) + ' pcs' : fmtR(k.desain_id, r);
-    return '<tr><td>' + wkt(k.tgl_terima) + '</td><td>' + tagKirim(k) + esc(namaKirim(k)) + '</td><td>' + f(a) + '</td><td' + (beda ? ' style="color:var(--bad);font-weight:700"' : '') + '>' + f(b) + '</td><td class="n">' + (k.meter ? cmT(k.meter) : '-') + '</td><td>' + esc(k.oleh) + ' → ' + esc(k.penerima) + '</td></tr>'; }).join('') : '<tr><td class="empty">Belum ada.</td></tr>';
+    return '<tr><td data-v="' + esc(k.tgl_terima) + '">' + wkt(k.tgl_terima) + '</td><td>' + tagKirim(k) + esc(namaKirim(k)) + '</td><td>' + f(a) + '</td><td' + (beda ? ' style="color:var(--bad);font-weight:700"' : '') + '>' + f(b) + '</td><td class="n" data-v="' + (k.meter ? num(k.meter) : '') + '">' + (k.meter ? cmT(k.meter) : '-') + '</td><td>' + esc(k.oleh) + ' → ' + esc(k.penerima) + '</td></tr>'; }).join('') : '<tr><td class="empty">Belum ada.</td></tr>';
 }
 
 function renderOrder() {
@@ -623,19 +912,19 @@ function renderRiwayat() {
   const tm = KC.reduce((a, k) => a + num(k.meter), 0), tp = KC.reduce((a, k) => a + jml(rinci(k)), 0), tb = KC.reduce((a, k) => a + num(k.meter) * num(k.harga), 0);
   $('cetakRingkas').innerHTML = KC.length ? '<span class="tot">' + KC.length + ' cetakan · ' + cmM(tm) + ' film · ' + nf(tp) + ' pcs</span>' + (tm ? ' · rata-rata ' + dec(tp / tm, 0) + ' pcs/m' : '') + (tb ? ' · biaya film ' + rp(tb) : '') : 'Panjang film dan hasil per ukuran setiap kali cetak.';
   $('tbCetak').innerHTML = KC.length ? '<tr><th>Tanggal</th><th>Desain / pemesan</th><th class="n">Panjang</th><th>Hasil per ukuran</th><th class="n">Total</th><th class="n">pcs/m</th><th class="n">Biaya/pcs</th><th>Status</th></tr>' + KC.map(k => { const r = rinci(k), t = jml(r), m = num(k.meter), b = biayaPcs(m, t, num(k.harga)), cu = k.sumber === 'custom' || !k.desain_id;
-    return '<tr><td style="white-space:nowrap">' + wkt(k.tgl) + '</td><td>' + tagKirim(k) + esc(namaKirim(k)) + '</td><td class="n">' + (m ? cmT(m) : '-') + '</td><td>' + (cu ? '-' : rincianM(k)) + '</td><td class="n"><b>' + nf(t) + '</b></td><td class="n">' + (m && t ? dec(t / m, 0) : '-') + '</td><td class="n">' + (b ? rp(b) : '-') + '</td><td>' + (k.status === 'dikirim' ? '<span class="tag mid">Dikirim</span>' : '<span class="tag ok">Diterima</span>') + '</td></tr>'; }).join('') : '<tr><td class="empty">Belum ada cetakan.</td></tr>';
+    return '<tr><td data-v="' + esc(k.tgl) + '">' + wkt(k.tgl) + '</td><td>' + tagKirim(k) + esc(namaKirim(k)) + '</td><td class="n" data-v="' + (m || '') + '">' + (m ? cmT(m) : '-') + '</td><td>' + (cu ? '-' : rincianM(k)) + '</td><td class="n"><b>' + nf(t) + '</b></td><td class="n">' + (m && t ? dec(t / m, 0) : '-') + '</td><td class="n">' + (b ? rp(b) : '-') + '</td><td>' + (k.status === 'dikirim' ? '<span class="tag mid">Dikirim</span>' : '<span class="tag ok">Diterima</span>') + '</td></tr>'; }).join('') : '<tr><td class="empty">Belum ada cetakan.</td></tr>';
   /* rekap 14 hari */
   const film = {}; (S.kirim || []).forEach(k => { if (k.status === 'batal') return; const t = String(k.tgl).slice(0, 10); film[t] = (film[t] || 0) + num(k.meter); });
   const rows = []; for (let i = 0; i < 14; i++) { const t = geserHari(-i); if (tglD(t).getDay() === 0) continue; const p = pisahUk(keluarHari(t)); rows.push([t, p[0], p[1], p[2], film[t] || 0]); }
   const sum = k => rows.reduce((a, r) => a + r[k], 0);
-  $('tbHari').innerHTML = '<tr><th>Tanggal</th><th class="n">Keluar S / Topi</th><th class="n">Keluar XL</th><th class="n">Keluar Dewasa</th><th class="n">Total</th><th class="n">Film dicetak</th></tr>' + rows.map(r => '<tr><td>' + tglH(r[0]) + '</td><td class="n">' + nf(r[1]) + '</td><td class="n">' + nf(r[2]) + '</td><td class="n">' + nf(r[3]) + '</td><td class="n"><b>' + nf(r[1] + r[2] + r[3]) + '</b></td><td class="n">' + (r[4] ? cmT(r[4]) : '-') + '</td></tr>').join('') +
+  $('tbHari').innerHTML = '<tr><th>Tanggal</th><th class="n">Keluar S / Topi</th><th class="n">Keluar XL</th><th class="n">Keluar Dewasa</th><th class="n">Total</th><th class="n">Film dicetak</th></tr>' + rows.map(r => '<tr><td data-v="' + r[0] + '">' + tglH(r[0]) + '</td><td class="n">' + nf(r[1]) + '</td><td class="n">' + nf(r[2]) + '</td><td class="n">' + nf(r[3]) + '</td><td class="n"><b>' + nf(r[1] + r[2] + r[3]) + '</b></td><td class="n" data-v="' + (r[4] || '') + '">' + (r[4] ? cmT(r[4]) : '-') + '</td></tr>').join('') +
     '<tr class="tot"><td>Total</td><td class="n">' + nf(sum(1)) + '</td><td class="n">' + nf(sum(2)) + '</td><td class="n">' + nf(sum(3)) + '</td><td class="n">' + nf(sum(1) + sum(2) + sum(3)) + '</td><td class="n">' + cmT(sum(4)) + '</td></tr>';
   const J = [['', 'Semua']].concat(Object.entries(JENIS).map(([k, v]) => [k, v[0]]));
   $('fJenis').innerHTML = J.map(j => '<button class="chip' + (fJenis === j[0] ? ' on' : '') + '" data-j="' + j[0] + '">' + j[1] + '</button>').join('');
   const G = (S.gerak || []).filter(g => !fJenis || g.jenis === fJenis).sort((a, b) => String(b.tgl).localeCompare(String(a.tgl))).slice(0, 400);
   $('tbGerak').innerHTML = G.length ? '<tr><th>Waktu</th><th>Jenis</th><th>Desain</th><th>Perubahan</th><th>Sisa</th><th>Keterangan</th><th>Oleh</th></tr>' + G.map(g => { const j = JENIS[g.jenis] || [g.jenis, ''];
     const sisa = g.sisa_s === '' ? '-' : fmtR(g.desain_id, Object.assign({ S: int(g.sisa_s), XL: isTopi(DS(g.desain_id)) ? 0 : int(g.sisa_xl) }, jp(g.sisa_lain)));
-    return '<tr><td style="white-space:nowrap">' + wkt(g.tgl) + '</td><td><span class="tag ' + j[1] + '">' + j[0] + '</span></td><td>' + esc(namaD(g.desain_id)) + '</td><td>' + fmtR(g.desain_id, rinci(g), true) + '</td><td>' + sisa + '</td><td>' + esc(g.ket) + (g.cek ? (g.dicek ? ' <span class="tag ok">dicek</span>' : ' <span class="tag bad">perlu dicek</span>') : '') + '</td><td>' + esc(g.oleh) + '</td></tr>'; }).join('') : '<tr><td class="empty">Belum ada riwayat.</td></tr>';
+    return '<tr><td data-v="' + esc(g.tgl) + '">' + wkt(g.tgl) + '</td><td><span class="tag ' + j[1] + '">' + j[0] + '</span></td><td>' + esc(namaD(g.desain_id)) + '</td><td>' + fmtR(g.desain_id, rinci(g), true) + '</td><td>' + sisa + '</td><td>' + esc(g.ket) + (g.cek ? (g.dicek ? ' <span class="tag ok">dicek</span>' : ' <span class="tag bad">perlu dicek</span>') : '') + '</td><td>' + esc(g.oleh) + '</td></tr>'; }).join('') : '<tr><td class="empty">Belum ada riwayat.</td></tr>';
 }
 
 /* ---------- popup (tutup hanya lewat ikon silang) ---------- */
@@ -676,7 +965,7 @@ function detail(id) {
       (isAdm() ? '<button class="btn" onclick="formMaster(\'' + id + '\')"><span class="ms">edit</span>Edit master</button>' +
       '<button class="btn" onclick="formGabung(\'' + id + '\')"' + (h.arsip ? ' disabled' : '') + '><span class="ms">merge</span>Gabung</button>' : '') +
     '</div>' +
-    '<details' + (G.length ? ' open' : '') + '><summary>Riwayat terakhir</summary>' + (G.length ? '<div class="tscroll" style="max-height:260px"><table><tr><th>Waktu</th><th>Jenis</th><th>Perubahan</th><th>Ket</th></tr>' + G.slice(0, 30).map(g => '<tr><td style="white-space:nowrap">' + wkt(g[0]) + '</td><td>' + esc(g[1]) + '</td><td>' + g[2] + '</td><td>' + esc(g[3]) + '</td></tr>').join('') + '</table></div>' : '<div class="note">Belum ada.</div>') + '</details>', true);
+    '<details' + (G.length ? ' open' : '') + '><summary>Riwayat terakhir</summary>' + (G.length ? '<div class="tscroll" style="max-height:260px"><table><tr><th>Waktu</th><th>Jenis</th><th>Perubahan</th><th>Ket</th></tr>' + G.slice(0, 30).map(g => '<tr><td data-v="' + esc(g[0]) + '">' + wkt(g[0]) + '</td><td>' + esc(g[1]) + '</td><td>' + g[2] + '</td><td>' + esc(g[3]) + '</td></tr>').join('') + '</table></div>' : '<div class="note">Belum ada.</div>') + '</details>', true);
 }
 
 /* ---------- v1.4: cari desain dengan mengetik ---------- */
@@ -1062,5 +1351,35 @@ $('btnR30').addEventListener('click', rekap30);
   try { const x = JSON.parse(localStorage.getItem(LS) || 'null'); if (x && x.S) { S = x.S; VER = x.VER || ''; render(); } } catch (e) { }
   muat().then(() => ambilOrder(true));
 })();
+
+/* ---------- tabel: setiap <table> yang dirender dijadikan DataGrid ---------- */
+const LEBAR = { '': 56, 'Desain': 220, 'Desain / pemesan': 240, 'Kategori': 110, 'Ukuran DTF & sesi cetak': 340, 'Lokasi file': 240, 'Keterangan': 260, 'Ket': 180, 'Hasil per ukuran': 260, 'Perubahan': 200, 'Sisa': 200, 'Waktu': 150, 'Tanggal': 150, 'Diterima': 150, 'Dicetak': 180, 'Status': 140 };
+const HP = matchMedia('(max-width:620px)');
+function nilaiSel(td) {
+  if (td.dataset.v !== undefined) { const v = td.dataset.v; return v === '' ? null : isNaN(v) ? v : Number(v); }
+  const t = td.textContent.trim(); if (!t || t === '-' || t === '–') return null;
+  const m = t.replace(/−/g, '-').match(/^(?:Rp\s*)?([+-]?\d[\d.]*(?:,\d+)?)/);
+  return m ? Number(m[1].replace(/\./g, '').replace(',', '.')) : t;
+}
+function kisi(t) {
+  const trs = [...t.rows]; if (!trs.length) return;
+  const head = [...trs[0].cells];
+  if (head[0].tagName !== 'TH') { if (t._g) { t._g.destroy(); t._g = null; } t.classList.add('polos'); return; }
+  t.classList.remove('polos');
+  const isi = td => '<span title="' + DataGrid.esc(td.childElementCount ? '' : td.textContent) + '"' + (td.style.color ? ' style="color:' + td.style.color + ';font-weight:' + (td.style.fontWeight || 'inherit') + '"' : '') + '>' + td.innerHTML + '</span>';
+  const body = trs.slice(1), tot = body.find(r => r.classList.contains('tot'));
+  const rows = body.filter(r => r !== tot).map(tr => ({ tr, h: [...tr.cells].map(isi), v: [...tr.cells].map(nilaiSel) }));
+  const pakai = head.map((th, i) => i).filter(i => !(HP.matches && head[i].classList.contains('hm')));
+  const columns = pakai.map(i => { const l = head[i].textContent.replace(/[▲▼]/g, '').trim();
+    return { id: l || 'gambar', label: l, html: true, render: r => r.h[i], sortValue: r => r.v[i], sortable: !!l, align: head[i].classList.contains('n') ? 'right' : '', width: LEBAR[l] || 110, minWidth: l ? 60 : 48 }; });
+  const foot = tot ? pakai.map(i => tot.cells[i].innerHTML) : null;
+  const tinggi = t.closest('.mod') ? '260px' : /^tb(Stok|Master|RekapHk)$/.test(t.id) ? 'none' : '560px';
+  if (!t._g) t._g = DataGrid.create(t.parentNode, { key: 'dtf-' + (t.id || (t.closest('.mod') ? 'detail' : 'r30')), columns, foot, maxHeight: tinggi, onRowClick: r => r.tr.click() });
+  t._g.setFoot(foot); t._g.setColumns(columns); t._g.setRows(rows);
+  t.replaceChildren();
+}
+const semuaKisi = () => document.querySelectorAll('table:not(.dg-table)').forEach(kisi);
+new MutationObserver(semuaKisi).observe(document.body, { childList: true, subtree: true });
+HP.addEventListener('change', () => { if (S) render(); });
 </script>
 </body></html>
