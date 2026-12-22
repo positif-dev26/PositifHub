@@ -187,8 +187,9 @@ details summary{cursor:pointer;font-weight:600;color:var(--muted);margin:6px 0}
   .ops{grid-template-columns:repeat(3,1fr)}
 }
 /* tabel DataGrid, warna mengikuti tema DTF */
-:root{--tg:max(240px,calc(100dvh - var(--pbh,0px) - 100px))}
-@media (max-width:760px){:root{--tg:max(240px,calc(100dvh - var(--pbh,0px) - 180px))}}
+div.dg-wrap{overflow-x:auto;overflow-y:hidden;max-height:none}
+.dg-wrap .dg-table th{position:relative;top:var(--geser,0px)}
+.dg-wrap.kunci .dg-table th{box-shadow:0 2px 3px -1px var(--dg-shadow)}
 table:not(.dg-table):not(.polos){display:none}
 .tscroll{overflow:visible;max-height:none!important}
 .dg-wrap{--dg-card:var(--card);--dg-bg:var(--card2);--dg-ink:var(--text);--dg-muted:var(--muted);--dg-line:var(--line);--dg-accent:var(--acc);--dg-shadow:#0007}
@@ -1375,12 +1376,23 @@ function kisi(t) {
   const columns = pakai.map(i => { const l = head[i].textContent.replace(/[▲▼]/g, '').trim();
     return { id: l || 'gambar', label: l, html: true, render: r => r.h[i], sortValue: r => r.v[i], sortable: !!l, align: head[i].classList.contains('n') ? 'right' : '', width: LEBAR[l] || 110, minWidth: l ? 60 : 48 }; });
   const foot = tot ? pakai.map(i => tot.cells[i].innerHTML) : null;
-  const tinggi = t.closest('.mod') ? '260px' : /^tb(Stok|Master|RekapHk)$/.test(t.id) ? 'var(--tg)' : 'min(560px,var(--tg))';
-  if (!t._g) t._g = DataGrid.create(t.parentNode, { key: 'dtf-' + (t.id || (t.closest('.mod') ? 'detail' : 'r30')), columns, foot, maxHeight: tinggi, onRowClick: r => r.tr.click() });
+  if (!t._g) t._g = DataGrid.create(t.parentNode, { key: 'dtf-' + (t.id || (t.closest('.mod') ? 'detail' : 'r30')), columns, foot, onRowClick: r => r.tr.click() });
   t._g.setFoot(foot); t._g.setColumns(columns); t._g.setRows(rows);
   t.replaceChildren();
 }
-const semuaKisi = () => document.querySelectorAll('table:not(.dg-table)').forEach(kisi);
+/* header ikut gulir halaman, terkunci begitu menyentuh navbar (di popup: tepi atas popup) */
+function kunciHeader() {
+  const nav = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pbh') || getComputedStyle(document.body).getPropertyValue('--pbh')) || 0;
+  document.querySelectorAll('.dg-wrap').forEach(w => {
+    const th = w.querySelector('th'); if (!th) return;
+    const box = w.closest('.mod .box'), batas = box ? box.getBoundingClientRect().top + 1 : nav;
+    const g = Math.max(0, Math.min(batas - w.getBoundingClientRect().top - 1, w.querySelector('table').offsetHeight - th.offsetHeight * 2));
+    w.style.setProperty('--geser', g + 'px'); w.classList.toggle('kunci', g > 0);
+  });
+}
+document.addEventListener('scroll', kunciHeader, { capture: true, passive: true });
+addEventListener('resize', kunciHeader);
+const semuaKisi = () => { document.querySelectorAll('table:not(.dg-table)').forEach(kisi); kunciHeader(); };
 new MutationObserver(semuaKisi).observe(document.body, { childList: true, subtree: true });
 HP.addEventListener('change', () => { if (S) render(); });
 </script>
