@@ -201,6 +201,13 @@ html[data-theme=light] .dg-wrap{--dg-accent:#5a7a00;--dg-shadow:#00000026}
 .dg-table tbody tr[data-dg-i]{cursor:default}
 #pg-stok .dg-table tbody tr[data-dg-i],#pg-master .dg-table tbody tr[data-dg-i]{cursor:pointer}
 .dg-table tfoot td{position:sticky;bottom:0;background:var(--card2);font-weight:700;border-top:1px solid var(--line);border-bottom:0}
+/* zoom gambar desain (perilaku sama dengan Kasir) */
+.th:has(img){cursor:zoom-in}
+#zm{z-index:350}
+#zm .zi{overflow:auto;height:min(62vh,560px);display:flex;background:#fff;border-radius:12px;margin-bottom:10px}
+#zm .zi img{margin:auto;max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;touch-action:none;cursor:zoom-in;user-select:none}
+#zm .zi img.z2{flex:none;cursor:grab}#zm .zi.dr img{cursor:grabbing}
+#zm .nav{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px}
 </style>
 </head>
 <body>
@@ -1395,5 +1402,49 @@ addEventListener('resize', kunciHeader);
 const semuaKisi = () => { document.querySelectorAll('table:not(.dg-table)').forEach(kisi); kunciHeader(); };
 new MutationObserver(semuaKisi).observe(document.body, { childList: true, subtree: true });
 HP.addEventListener('change', () => { if (S) render(); });
+
+/* ---------- zoom gambar desain ---------- */
+let ZL = [], ZI = 0;
+function zoomD(src) {
+  ZL = (S.desain || []).filter(d => d.gambar && d.aktif !== 'gabung' && d.aktif !== 'tolak').sort((a, b) => String(a.nama).localeCompare(String(b.nama), 'id'));
+  ZI = ZL.findIndex(d => d.gambar === src); if (ZI < 0) { ZL = [{ gambar: src, nama: 'Gambar desain' }]; ZI = 0; }
+  let m = $('zm'); if (!m) { m = document.createElement('div'); m.className = 'mod'; m.id = 'zm'; document.body.appendChild(m); }
+  zShow();
+}
+function zShow() {
+  const d = ZL[ZI];
+  $('zm').innerHTML = '<div class="box lebar"><button class="x" onclick="zClose()" aria-label="Tutup">✕</button><h3>' + esc(d.nama) + '</h3><p class="ket">' + (d.id ? (isTopi(d) ? 'Topi' : 'Kaos') : '') + '</p><div class="zi"><img src="' + esc(d.gambar) + '" alt="' + esc(d.nama) + '" draggable="false"></div><div class="nav"><button class="btn" onclick="zNav(-1)">‹ Sebelumnya</button><span>' + (ZI + 1) + ' / ' + ZL.length + '</span><button class="btn" onclick="zNav(1)">Berikutnya ›</button></div></div>';
+  zPan();
+}
+function zPan(){const c=document.querySelector('.zi'),im=c&&c.firstElementChild;if(!im)return;
+ /* zoom halus: roda mouse (atau cubit di trackpad), cubit dua jari di HP, klik/ketuk untuk zoom cepat; geser untuk menggeser foto */
+ const MAXK=6,P=new Map();let k=1,w0=0,h0=0,mv=0,pan=null,pin=null;
+ const setZ=(nk,cx,cy,rx,ry)=>{nk=Math.max(1,Math.min(MAXK,nk));
+  const r=im.getBoundingClientRect();
+  if(rx==null){rx=r.width?Math.max(0,Math.min(1,(cx-r.left)/r.width)):.5;ry=r.height?Math.max(0,Math.min(1,(cy-r.top)/r.height)):.5}
+  if(nk<1.02){k=1;im.classList.remove('z2');im.style.width=im.style.height=im.style.maxWidth=im.style.maxHeight='';c.style.height='';c.scrollLeft=c.scrollTop=0;return}
+  if(k===1){w0=r.width;h0=r.height;c.style.height=c.clientHeight+'px'} /* kunci tinggi bingkai: popup tetap seukuran semula */
+  k=nk;im.classList.add('z2');
+  im.style.maxWidth=im.style.maxHeight='none';im.style.width=(w0*k)+'px';im.style.height=(h0*k)+'px';
+  const r2=im.getBoundingClientRect();
+  c.scrollLeft+=r2.left+rx*r2.width-cx;c.scrollTop+=r2.top+ry*r2.height-cy};
+ c.addEventListener('wheel',e=>{e.preventDefault();const f=Math.exp(-e.deltaY*(e.ctrlKey?.012:.0016));setZ(k*f,e.clientX,e.clientY)},{passive:false});
+ const dist=()=>{const a=[...P.values()];return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1};
+ const mid=()=>{const a=[...P.values()];return{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2}};
+ im.onpointerdown=e=>{P.set(e.pointerId,{x:e.clientX,y:e.clientY});try{im.setPointerCapture(e.pointerId)}catch(_){}
+  if(P.size===2){const m=mid(),r=im.getBoundingClientRect();pin={d:dist(),k:k,rx:Math.max(0,Math.min(1,(m.x-r.left)/(r.width||1))),ry:Math.max(0,Math.min(1,(m.y-r.top)/(r.height||1)))};pan=null;mv=1}
+  else if(P.size===1){mv=0;pin=null;if(k>1){pan={x:e.clientX,y:e.clientY,l:c.scrollLeft,t:c.scrollTop};c.classList.add('dr')}}
+  e.preventDefault()};
+ im.onpointermove=e=>{const p=P.get(e.pointerId);if(!p)return;p.x=e.clientX;p.y=e.clientY;
+  if(P.size>=2&&pin){const m=mid();setZ(pin.k*dist()/pin.d,m.x,m.y,pin.rx,pin.ry);mv=1;return}
+  if(pan){const dx=e.clientX-pan.x,dy=e.clientY-pan.y;if(Math.abs(dx)+Math.abs(dy)>4)mv=1;c.scrollLeft=pan.l-dx;c.scrollTop=pan.t-dy}};
+ im.onpointerup=im.onpointercancel=e=>{P.delete(e.pointerId);if(P.size<2)pin=null;if(!P.size){pan=null;c.classList.remove('dr')}
+  else if(P.size===1&&k>1){const q=[...P.values()][0];pan={x:q.x,y:q.y,l:c.scrollLeft,t:c.scrollTop}}};
+ im.onclick=e=>{if(mv){mv=0;return}setZ(k>1?1:2.5,e.clientX,e.clientY)}}
+function zNav(d) { ZI = (ZI + d + ZL.length) % ZL.length; zShow(); }
+function zClose() { const m = $('zm'); if (m) m.remove(); }
+/* capture: klik thumbnail tidak ikut membuka detail baris */
+document.addEventListener('click', e => { const i = e.target.closest('.th img'); if (!i || i.closest('.ta-it,#gbPrev')) return; e.stopPropagation(); e.preventDefault(); zoomD(i.getAttribute('src')); }, true);
+document.addEventListener('keydown', e => { if (!$('zm')) return; if (e.key === 'Escape') { zClose(); e.stopImmediatePropagation(); e.preventDefault(); } else if (e.key === 'ArrowLeft') zNav(-1); else if (e.key === 'ArrowRight') zNav(1); }, true);
 </script>
 </body></html>
