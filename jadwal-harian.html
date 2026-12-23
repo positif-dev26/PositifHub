@@ -159,7 +159,7 @@ dialog .dx{position:sticky;top:-16px;float:right;margin:-6px -8px 0 8px;width:40
 const API_REKAP='https://script.google.com/macros/s/AKfycbzws96uZeH4gZ0XMW7jI2spZsQdia7xSQ5Y5AmmyslZ3MKivzJIFUODB1DZSWsz7gvx/exec';
 const API_KAOS='https://script.google.com/macros/s/AKfycbw-FqOIohjsjl0z3xcYyAruy3oQ5oGbpXZGYp_pXlFPZ574kyfe78QNDsFY26uyM5dL/exec';
 const API_KINERJA='https://script.google.com/macros/s/AKfycbxmcTx5di5toLD-244l40UoLyQQ7mzXXCPD5T2wjXVxnpKZWmFdd8adx1_VekVF4oK5/exec';
-const API_RESI='https://script.google.com/macros/s/AKfycbxvgi8zUkxdByFB78J6gKaTE0mdHlUtH8j747cBJdwIMQCEGJEB_tbQAKRZIFVd5x7s/exec';
+const API_RESI='https://resi-server.ekowahyu64.workers.dev/api'; /* 23 Des 2026: server Resi di Cloudflare */
 const API_POS='https://script.google.com/macros/s/AKfycbwUEqf4lS9mn3Gdyo3vpDmTl3u9gxQzIEIf83dJMeopMDDQpHu_-pcG9puoPFHfMOOBkA/exec';
 const API_BAHAN='https://script.google.com/macros/s/AKfycbxIEy8C4YY0H_DJJHRWjAA38YvpD2M01Kb7H-zcvaXqnFWJk0HWnIgg2Vtj0MMivl41/exec';
 const WS='g2';               /* workshop Wonodadi (Rejosari) di server Kinerja */
@@ -288,9 +288,9 @@ async function ambilTimLama(c){if(STAF)throw new Error('server HRD belum diperba
  const d=j.data||{},kar=(d.kar||[]).filter(k=>k&&k.nama&&k.on!==false&&(!k.gud||k.gud===WS));if(!kar.length)throw new Error('daftar karyawan kosong');
  return{list:kar.map(k=>({id:k.id,nama:String(k.nama).trim(),posisi:String(k.posisi||k.bagian||'').trim()})),akt:Array.isArray(d.akt)?d.akt:[],me:d.me||{}}}
 
-/* Resi Print: daftar resi (kolom A = dicetak, B = sudah dipacking/video, C = diserahkan ke kurir) — tanpa login, sama seperti aplikasi Resi */
-async function ambilResi(){let r;try{r=await fetch(API_RESI,{redirect:'follow'})}catch(e){throw new Error('server tidak bisa dihubungi')}
- let j;try{j=await r.json()}catch(e){throw new Error('balasan server tidak dikenali')}if(!j||j.status!=='SUCCESS'||!Array.isArray(j.data))throw new Error('gagal');return j.data}
+/* Resi Print: resi yang di-print sejak kemarin (kolom B = sudah dipacking, C = diserahkan ke kurir) — server Resi v1.2, memakai login Positif POS */
+async function ambilResi(){const c=window.POSBAR&&POSBAR.cred(),j=await postJSON(API_RESI,{fn:'cetak',tok:c&&c.t||'',dari:addD(ymd(new Date()),-1)});
+ if(!j||j.status!=='SUCCESS'||!Array.isArray(j.data))throw new Error(j&&j.code==='AUTH'?'sesi berakhir':'gagal');return j.data}
 async function ambilBahan(c){const j=await postJSON(API_BAHAN,{op:'load',auth:{user:c.u,tok:c.t},ver:-1});if(!j.ok)throw new Error(/AUTH/.test(j.err||'')?'sesi berakhir':(j.err||'gagal'));return j.data||{}}
 async function ambilRetur(c){const j=await postJSON(API_POS,{fn:'retur',tok:c.t,a:['init',{}]});if(!j.ok)throw new Error(/Akses ditolak/.test(j.error||'')?'akun tidak punya izin Retur':(j.error||'gagal'));return j.data||{}}
 /* urutan potong & jahit stok: disimpan Beranda (meja Manajer Produksi) di perangkat ini */

@@ -3,6 +3,7 @@
 <head>
 <script src="akses.js" data-app="app_resi_video"></script>
     <script src="posbar.js?v=20261220a"></script>
+    <script src="resi-klien.js?v=1.2"></script>
     <meta charset="UTF-8">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -10,7 +11,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
     <title>Resi Video Packing</title>
     <!-- zxing-wasm (ZXing-C++ via WebAssembly), versi dipin -->
-    <script src="https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.1/dist/iife/reader/index.js"></script>
+    <!-- v1.1: mesin pemindai diambil dari server sendiri (dulu dari jsdelivr.net, gagal bila situs itu tidak terjangkau) -->
+    <script src="lib/zxing-reader-3.1.1.js"></script>
+    <script>if (window.ZXingWASM) ZXingWASM.prepareZXingModule({ overrides: { locateFile: (f, awal) => f.endsWith('.wasm') ? new URL('lib/zxing_reader-3.1.1.wasm', document.baseURI).href : awal + f } });</script>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -448,14 +451,9 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
     </div>
 
 <script>
-    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxvgi8zUkxdByFB78J6gKaTE0mdHlUtH8j747cBJdwIMQCEGJEB_tbQAKRZIFVd5x7s/exec";
+    // Server Resi v1.2 (Cloudflare): lihat resi-klien.js
 
-    // Mode konfirmasi dari Apps Script:
-    //  "json"   = doPost mengembalikan {status:"SUCCESS"} (AMAN, disarankan, perlu app script baru)
-    //  "legacy" = app script lama tanpa konfirmasi (item dianggap terkirim bila request selesai tanpa error)
-    const ACK_MODE = "json";
-    const SYNC_INTERVAL_MS = 60000;   // sync berkala saat online
-    const POST_TIMEOUT_MS = 20000;
+    const SYNC_INTERVAL_MS = 20000;   // sync berkala saat online (hanya yang berubah)
 
     let masterRecords = [];
     let offlineQueue = [];   // dimuat di DOMContentLoaded
@@ -463,6 +461,8 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
     let needResync = false;
     let lastSyncOk = null;
     let syncError = false;
+    let syncPesan = '';          // alasan gagal sinkron, mis. sesi login berakhir
+    let dataServer = null;
     let highlightTimerVideo = null;
     let currentMatchResiVideo = "";
 
@@ -687,43 +687,20 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
         return item;
     }
 
-    // ================= KIRIM KE SHEET =================
-    async function postItem(item) {
-        const body = JSON.stringify(item);
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), POST_TIMEOUT_MS);
-        try {
-            if (ACK_MODE === "legacy") {
-                await fetch(WEB_APP_URL, {
-                    method: "POST", mode: "no-cors",
-                    headers: { "Content-Type": "text/plain" }, body: body, signal: ctrl.signal
-                });
-                return true;
-            }
-            const res = await fetch(WEB_APP_URL, {
-                method: "POST",
-                headers: { "Content-Type": "text/plain;charset=utf-8" },
-                body: body, signal: ctrl.signal
-            });
-            const j = await res.json();
-            if (j && j.status === "REJECTED") console.warn("Item ditolak sheet, dibuang dari antrean:", item, j.message);
-            return !!(j && (j.status === "SUCCESS" || j.status === "REJECTED"));
-        } finally {
-            clearTimeout(timer);
-        }
-    }
-
-    // Kirim satu per satu, urut waktu scan. Hapus dari antrean HANYA setelah terkonfirmasi.
+    // ================= KIRIM KE SERVER =================
+    // Antrean dikirim sekaligus (maks 40 per kiriman). Hapus dari antrean HANYA yang sudah terkonfirmasi.
+    // Balasan server sekaligus berisi data terbaru, jadi tidak perlu mengunduh ulang semuanya.
     async function flushQueue() {
-        while (offlineQueue.length > 0 && navigator.onLine) {
-            const item = offlineQueue[0];
-            let ok = false;
-            try { ok = await postItem(item); } catch (e) { ok = false; }
-            if (!ok) return false;               // berhenti, item tetap di antrean, coba lagi nanti
-            offlineQueue = loadOfflineQueue().filter(q => q.id !== item.id);
+        do {
+            const kirim = offlineQueue.slice(0, RESI.MAKS);
+            dataServer = await RESI.sinkron(kirim);
+            if (!kirim.length) break;
+            const selesai = new Set(dataServer.selesai);
+            offlineQueue = loadOfflineQueue().filter(q => !selesai.has(q.id));
             saveOfflineQueue();
             acquireSyncLock();               // perpanjang lock selama antrean masih diproses
-        }
+            if (!selesai.size) { syncPesan = 'Akun ini tidak punya izin mengirim scan'; return false; }
+        } while (offlineQueue.length > 0 && navigator.onLine);
         return offlineQueue.length === 0;
     }
 
@@ -740,17 +717,6 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
             timeC: item.timeC || "",
             dateC: parseDateString(item.timeC)
         }));
-    }
-
-    async function fetchSheet() {
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), POST_TIMEOUT_MS);
-        try {
-            const res = await fetch(WEB_APP_URL, { signal: ctrl.signal });
-            return await res.json();
-        } finally {
-            clearTimeout(timer);
-        }
     }
 
     // Terapkan satu scan ke sekumpulan record (idempotent: aman dipanggil berulang).
@@ -794,9 +760,10 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
         updateSyncStatus();
         try {
             offlineQueue = loadOfflineQueue();
+            dataServer = null; syncPesan = '';
             await flushQueue();
 
-            const json = await fetchSheet();
+            const json = dataServer;
             if (json && json.status === "SUCCESS" && Array.isArray(json.data)) {
                 const fresh = buildRecordsFromSheet(json.data);
                 // replay scan yang belum terkirim supaya tidak hilang dari tampilan
@@ -817,6 +784,7 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
             }
         } catch (err) {
             syncError = true;
+            if (err && err.kode) syncPesan = err.message;
             console.warn("Sync gagal, tetap memakai data lokal.", err);
         } finally {
             releaseSyncLock();
@@ -835,7 +803,7 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
         const info = n > 0 ? ` (${n} belum terlapor)` : "";
         if (!navigator.onLine) POSBAR.setStatus('off', 'Offline, data disimpan di perangkat' + info);
         else if (isSyncing) POSBAR.setStatus('syn', 'Menyinkronkan' + info);
-        else if (syncError) POSBAR.setStatus('off', 'Sinkron gagal, data tetap di perangkat' + info);
+        else if (syncError || syncPesan) POSBAR.setStatus('off', (syncPesan ? syncPesan.replace(/\.$/, '') : 'Sinkron gagal') + ', data tetap di perangkat' + info);
         else if (n > 0) POSBAR.setStatus('syn', 'Menunggu kirim' + info);
         else POSBAR.setStatus('ok', 'Semua sudah terlapor');
     }

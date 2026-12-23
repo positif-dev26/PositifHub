@@ -350,7 +350,7 @@ table.kt td.rs{font-variant-numeric:tabular-nums}.kt .lama{color:var(--mid);font
 const API_URL='https://script.google.com/macros/s/AKfycbwUEqf4lS9mn3Gdyo3vpDmTl3u9gxQzIEIf83dJMeopMDDQpHu_-pcG9puoPFHfMOOBkA/exec';
 /* Pembaca barcode kamera (sama dengan Resi Video Packing). */
 /* Server Resi (Resi Print / Video Packing / Pickup Kurir) -- hanya dibaca untuk cek kapan paket dikirim. */
-const RESI_URL='https://script.google.com/macros/s/AKfycbxvgi8zUkxdByFB78J6gKaTE0mdHlUtH8j747cBJdwIMQCEGJEB_tbQAKRZIFVd5x7s/exec';
+const RESI_URL='https://resi-server.ekowahyu64.workers.dev/api'; /* 23 Des 2026: server Resi di Cloudflare */
 /* Mode halaman: retur.html = Retur, retur.html?m=reject = Reject (dipilih dari dropdown menu atas) */
 const MODE=new URLSearchParams(location.search).get('m')==='reject'?'reject':'retur';
 const ZX_URL='https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.1/dist/iife/reader/index.js';
@@ -526,7 +526,7 @@ let RQ=0,RT=null;
 async function cekResi(){clearTimeout(RT);const r=(F.resi||'').trim();if(clean(r).length<6){F.kirim=null;riShow();return}if(F.kirim&&F.kirim.resi===r&&F.kirim.st!=='err')return;
  const my=++RQ;F.kirim={resi:r,st:'load'};riShow();
  try{const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),15000);
-  const res=await fetch(RESI_URL+'?resi='+encodeURIComponent(r),{signal:ctl.signal,redirect:'follow'});clearTimeout(to);const j=await res.json();if(my!==RQ)return;
+  const res=await fetch(RESI_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:'cari',tok:TOK,resi:r}),signal:ctl.signal});clearTimeout(to);const j=await res.json();if(my!==RQ)return;
   let k=null;
   if(j&&j.found!==undefined)k=j.found?{print:j.print||'',packing:j.packing||'',pickup:j.pickup||''}:null;
   else if(j&&Array.isArray(j.data)){/* server Resi belum diperbarui: cari sendiri di data lengkap */

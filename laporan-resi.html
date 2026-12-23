@@ -7,9 +7,9 @@
 <title>Laporan Resi · Positif</title>
 <meta name="theme-color" content="#060606">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="posbar.js?v=20261220a"></script>
+<script src="resi-klien.js?v=1.2"></script>
 <style>
 :root{--bg:#060606;--card:#0f0f0f;--card2:#141414;--text:#f4f4f2;--muted:#8f8f8a;--line:rgba(255,255,255,.1);--acc:#d4ff3f;--acc-t:#0a0a0a;--ok:#4ddf9a;--bad:#ff6b6b;--mid:#ffc247;
   --s-print:#4a90f0;--s-pack:#82ab1c;--s-pick:#c56ae0;--grid:rgba(255,255,255,.07)}
@@ -259,8 +259,8 @@ tr:hover td{background:rgba(255,255,255,.025)}
 <div class="tip" id="tip" hidden></div>
 
 <script>
-const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxvgi8zUkxdByFB78J6gKaTE0mdHlUtH8j747cBJdwIMQCEGJEB_tbQAKRZIFVd5x7s/exec";
-const CACHE_KEY = 'laporan_resi_cache_v2'; // { 'hari|2026-12-18|2026-12-18': {t, data} }
+// Server Resi v1.2 (Cloudflare): lihat resi-klien.js
+const CACHE_KEY = 'laporan_resi_cache_v3'; // { 'hari|2026-12-18|2026-12-18': {t, data} }
 let muatCtrl = null;
 function bacaCache() { try { return JSON.parse(localStorage.getItem(CACHE_KEY) || '{}') || {}; } catch (e) { return {}; } }
 function simpanCache(k, data) { try { const c = bacaCache(); c[k] = { t: Date.now(), data }; const ks = Object.keys(c).sort((a, b) => c[b].t - c[a].t); ks.slice(8).forEach(x => delete c[x]); localStorage.setItem(CACHE_KEY, JSON.stringify(c)); } catch (e) {} }
@@ -314,8 +314,7 @@ async function muat() {
   $('alertSrv').hidden = true;
   const tm = setTimeout(() => ctrl.abort(), 45000);
   try {
-    const res = await fetch(WEB_APP_URL + '?laporan=1&dari=' + dari + '&sampai=' + sampai, { signal: ctrl.signal });
-    const j = await res.json();
+    const j = await RESI.panggil('laporan', { dari, sampai });
     if (muatCtrl !== ctrl) return; // sudah diganti periode lain
     if (!j || j.status !== 'SUCCESS') throw new Error((j && j.message) || 'Balasan server tidak dikenal');
     if (!Array.isArray(j.harian)) {
@@ -543,13 +542,9 @@ $('alOk').addEventListener('click', async () => {
   if (x) { x.alasan = teks; x.alasanOleh = oleh; x.tunggu = true; hitungRekapAlasan(DATA); renderTinggal(); }
   tutupMod('modAlasan');
   try {
-    const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), 45000);
-    const res = await fetch(WEB_APP_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: ctrl.signal,
-      body: JSON.stringify({ id: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8), action: 'alasan_tunda', resi, alasan: teks, oleh,
-        ts: now.toISOString(), time: fmtWaktuSheet(now), date: ymd(now) }) });
-    clearTimeout(tm);
-    const j = await res.json();
-    if (!j || j.status !== 'SUCCESS') throw new Error((j && j.message) || 'Balasan server tidak dikenal');
+    const j = await RESI.sinkron([{ id: Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8), action: 'alasan_tunda', resi, alasan: teks, oleh,
+        ts: now.toISOString(), time: fmtWaktuSheet(now), date: ymd(now) }]);
+    if (!j.selesai.length) throw new Error('akun ini tidak punya izin');
     const t = bacaTunda(); t[cleanQ(resi)] = { alasan: teks, oleh, t: Date.now() };
     try { localStorage.setItem(AL_TUNDA_KEY, JSON.stringify(t)); } catch (e) {}
     if (x) delete x.tunggu;
@@ -598,8 +593,7 @@ async function rwMuat() {
   $('ld').hidden = false; $('ldTxt').textContent = 'Memuat riwayat resi…';
   $('rwAlert').hidden = true;
   try {
-    const ambil = async url => { const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), 45000); try { const r = await fetch(url, { signal: ctrl.signal }); return await r.json(); } finally { clearTimeout(tm); } };
-    const [j, h] = await Promise.all([ambil(WEB_APP_URL), ambil(WEB_APP_URL + '?terhapus=1').catch(() => null)]);
+    const [j, h] = await Promise.all([RESI.riwayat(), RESI.panggil('terhapus').catch(() => null)]);
     if (!j || j.status !== 'SUCCESS' || !Array.isArray(j.data)) throw new Error((j && j.message) || 'Balasan server tidak dikenal');
     RW = bangunRiwayat(j.data);
     rwSrvSiap = !!(h && h.status === 'SUCCESS' && Array.isArray(h.terhapus));
@@ -665,12 +659,7 @@ $('hpKet').addEventListener('input', setAlasan);
 async function kirimRw(action, resi, alasan, teksLd) {
   $('ld').hidden = false; $('ldTxt').textContent = teksLd;
   try {
-    const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), 45000);
-    const res = await fetch(WEB_APP_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, signal: ctrl.signal,
-      body: JSON.stringify({ action, resi, alasan: alasan || '', u: ME.u || '', role: ME.role || '', oleh: ME.name || ME.u || '' }) });
-    clearTimeout(tm);
-    const j = await res.json();
-    if (!j || j.status !== 'SUCCESS') throw new Error((j && j.message) || 'Balasan server tidak dikenal');
+    await RESI.panggil(action === 'hapus_resi' ? 'hapus' : 'pulihkan', { resi, alasan: alasan || '' });
     return true;
   } catch (e) {
     $('ld').hidden = true;
