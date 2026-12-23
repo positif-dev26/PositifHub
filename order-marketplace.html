@@ -52,6 +52,13 @@ main{padding:16px clamp(10px,2.2vw,28px) 40px;max-width:1400px;margin:0 auto}
 .tk .tb button.tp{border-color:rgba(212,255,63,.45);color:var(--acc)}
 .tk .ke{font-size:12px;color:var(--mid)}
 .uhd{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px}.uhd .btn{padding:8px 13px;font-size:14px;border-color:rgba(212,255,63,.45);color:var(--acc)}
+/* unggah BigSeller (v1.1) */
+.uhd>div:first-child{flex:1 1 420px;min-width:0}.uhd .ub{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.uhd .btn.bs{background:var(--acc);border-color:var(--acc);color:var(--acc-t)}
+.ver{font:600 12px Barlow,sans-serif;color:var(--muted);letter-spacing:0;margin-left:6px;vertical-align:middle}
+.mod .box.lebar{width:min(580px,100%);max-height:calc(100dvh - 32px);overflow:auto}
+.bsd{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:7px}
+.bst{margin-top:12px}.bst td{white-space:normal}.bst .sm{color:var(--muted);font-size:12.5px}
+.bsw{margin-top:10px;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,194,71,.45);background:rgba(255,194,71,.08);color:#ffd88a;font-size:13.5px}
 /* ringkasan */
 .kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-bottom:14px}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;min-width:0}
@@ -117,7 +124,7 @@ td.n,th.n{text-align:right}tr.tot td{font-weight:700;border-top:1px solid var(--
 <div id="hd"></div>
 <main id="app" hidden>
   <div class="top">
-    <h1>Order Marketplace</h1>
+    <h1>Order Marketplace<span class="ver">v1.1</span></h1>
     <div class="chips" id="hari">
       <button class="chip" data-h="-1">Sebelumnya</button>
       <button class="chip on" data-h="0">Kirim hari ini</button>
@@ -132,9 +139,10 @@ td.n,th.n{text-align:right}tr.tot td{font-weight:700;border-top:1px solid var(--
   <section class="card" id="cardUnggah">
     <div class="uhd"><div><h2>Unggah file "Perlu dikirim"</h2>
     <div class="sub">Pilih toko, lalu pilih file export-nya. Setelah print resi terakhir, tekan <b>Tutup</b>: order yang dibuat sesudah order terakhir otomatis masuk hari kirim berikutnya. Minggu libur (masuk Senin).</div></div>
-    <button class="btn" id="btnTutupSemua" hidden>Tutup semua toko</button></div>
+    <div class="ub"><button class="btn" id="btnTutupSemua" hidden>Tutup semua toko</button><button class="btn bs" id="btnBs">⇪ Unggah BigSeller (3 toko)</button></div></div>
     <div class="tokos" id="tokos"></div>
     <input type="file" id="file" hidden accept=".xlsx,.xls,.csv">
+    <input type="file" id="fileBs" hidden accept=".xlsx,.xls,.csv">
   </section>
 
   <section class="kpis" id="kpis"></section>
@@ -173,6 +181,15 @@ td.n,th.n{text-align:right}tr.tot td{font-weight:700;border-top:1px solid var(--
   <div class="res" id="hsRes"></div>
   <div id="hsRk"></div>
   <div class="acts"><button class="btn" data-tutup>Tutup</button></div>
+</div></div>
+
+<div class="mod" id="modBs" hidden><div class="box lebar">
+  <button class="x" data-tutup aria-label="Tutup">✕</button>
+  <h3 id="bsJudul"></h3>
+  <p id="bsSub"></p>
+  <div class="bst"><table id="bsTb"></table></div>
+  <div id="bsNote"></div>
+  <div class="acts"><button class="btn" data-tutup id="bsBatal">Batal</button><button class="btn" id="bsOk" style="background:var(--acc);border-color:var(--acc);color:var(--acc-t)">Simpan</button></div>
 </div></div>
 
 <div class="mod" id="modRk" hidden><div class="box">
@@ -427,6 +444,7 @@ async function unggah(f) {
   busy(1, 'Membaca file ' + toko + '…');
   try {
     const wb = XLSX.read(await f.arrayBuffer(), { type: 'array', cellDates: false });
+    if (bsLembar(wb)) { busy(0); bsSiap(wb, f.name); return; } /* file BigSeller lewat tombol toko: tetap dibagi per toko */
     const sn = wb.SheetNames.find(n => (XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1 })[0] || []).some(c => /No\.?\s*Pesanan|^Order ID$/i.test(String(c).trim())));
     if (!sn) throw new Error('Format file tidak dikenali. Gunakan export pesanan Shopee atau TikTok Shop.');
     const P = bacaFile(wb.Sheets[sn]);
@@ -449,6 +467,98 @@ async function unggah(f) {
     await muat();
   } catch (e) { busy(0); toast(pesanError(e), 1); }
 }
+
+/* =====================================================================
+   BIGSELLER (v1.1, 23 Des 2026): 1 file ekspor "Order SKU" BigSeller berisi beberapa toko.
+   Toko dikenali dari kolom Marketplace + nama toko, lalu tiap toko disimpan lewat mpUpload seperti unggahan biasa.
+   Order custom hanya DITAMBAHKAN ke Rekap Order (file hanya berisi status "Menunggu Diproses").
+   ===================================================================== */
+const BS_TOKO = { 'shopee|positif kids': 1, 'shopee|jrsy project': 2, 'tiktok|positif merch': 4, 'tiktok|positif kids': 4, 'tiktok|positif kids tiktok': 4 };
+let BS = null;
+const bsLembar = wb => wb.SheetNames.find(n => { const h = (XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1 })[0] || []).map(c => String(c).trim().toLowerCase()); return h.includes('nomor pesanan') && h.includes('marketplace') && h.includes('toko marketplace'); });
+function bsBaca(ws) {
+  const raw = XLSX.utils.sheet_to_json(ws, { defval: '', raw: false }), G = {}, asing = {}; let lewat = new Set();
+  const kunci = v => String(v).trim().toLowerCase().replace(/\s+/g, ' ');
+  raw.forEach(r0 => {
+    const r = {}; for (const k in r0) r[k.trim()] = r0[k];
+    const g = k => { const v = String(r[k] == null ? '' : r[k]).trim(); return v === '--' || /^\*+$/.test(v) ? '' : v; };
+    const no = g('Nomor Pesanan').replace(/\s+/g, '').toUpperCase(); if (!no) return;
+    const st = g('Status Pesanan'), sm = g('Status Marketplace');
+    if (/batal|selesai|pengembalian|retur|^(sudah |telah )?dikirim$/i.test(st) || /cancel|complete|return|^shipped$|^delivered$|in[_ ]transit/i.test(sm)) { lewat.add(no); return; }
+    const mp = kunci(g('Marketplace')).replace(/^tiktok.*/, 'tiktok'), nm = g('Toko Marketplace'), nb = g('Nama Panggilan Toko BigSeller');
+    let i = BS_TOKO[mp + '|' + kunci(nm)]; if (i == null) i = BS_TOKO[mp + '|' + kunci(nb)];
+    if (i == null) { const k = g('Marketplace') + ' · ' + (nm || nb || 'tanpa nama'); (asing[k] = asing[k] || new Set()).add(no); return; }
+    const pf = TOKO[i][1], resi = g('Nomor Resi'), sku = g('SKU'), nama = g('Nama Produk'), vr = g('Nama Variasi'), qty = Math.max(1, parseInt(g('Jumlah')) || 1);
+    const dibuat = rkTgl(g('Waktu Pesanan Dibuat')), dl = rkTgl(g('Waktu Kedaluwarsa'));
+    const x = G[i] = G[i] || { i, toko: TOKO[i][0], pf, rows: [], rk: [], no: new Set(), pcs: 0, cus: new Set() };
+    const jenis = jenisDari(sku, nama);
+    x.no.add(no); x.pcs += qty; if (jenis !== 'ready') x.cus.add(no);
+    x.rows.push({ pf, dibuat, no, resi, kurir: kurirDari(g('Nama Jasa Kirim') || g('Jasa Kirim yang Dipilih Pembeli'), resi), batas: dl, sku, nama, var: vr, qty, jenis });
+    x.rk.push({ no, dl, dibuat, skuI: '', skuR: sku, nama, var: vr, qty, harga: uang(g('Harga Satuan')), total: uang(g('Total Pesanan')), note: g('Pesan dari Pembeli'), user: g('Nama Pembeli') });
+  });
+  return { T: Object.values(G).sort((a, b) => a.i - b.i), asing: Object.entries(asing).map(([k, v]) => [k, v.size]), lewat: lewat.size };
+}
+const bsNama = x => '<span class="bsd" style="background:' + WARNA_TOKO[x.i] + '"></span>' + esc(x.toko);
+function bsSiap(wb, fname) {
+  const b = bsBaca(wb.Sheets[bsLembar(wb)]);
+  if (!b.T.length) { toast(b.asing.length ? 'Toko di file ini tidak dikenali: ' + b.asing.map(a => a[0]).join(', ') : 'Tidak ada pesanan yang perlu dikirim di file ini.', 1); return; }
+  BS = { ...b, fname, jalan: false };
+  const jp = b.T.reduce((a, x) => a + x.no.size, 0), jq = b.T.reduce((a, x) => a + x.pcs, 0), jc = b.T.reduce((a, x) => a + x.cus.size, 0);
+  const w = b.T.map(x => x.rows.map(r => r.dibuat).filter(Boolean)).flat().sort();
+  $('bsJudul').textContent = 'Cek dulu sebelum disimpan';
+  $('bsSub').textContent = 'BigSeller · ' + fname + (w.length ? ' · order ' + tglPendek(w[0].slice(0, 10)) + ' ' + jam(w[0]) + ' – ' + tglPendek(w[w.length - 1].slice(0, 10)) + ' ' + jam(w[w.length - 1]) : '');
+  $('bsTb').innerHTML = '<thead><tr><th>Toko</th><th class="n">Pesanan</th><th class="n">Pcs</th><th class="n">Custom</th></tr></thead><tbody>' +
+    b.T.map(x => '<tr><td>' + bsNama(x) + '</td><td class="n">' + nf(x.no.size) + '</td><td class="n">' + nf(x.pcs) + '</td><td class="n">' + nf(x.cus.size) + '</td></tr>').join('') +
+    '<tr class="tot"><td>Total</td><td class="n">' + nf(jp) + '</td><td class="n">' + nf(jq) + '</td><td class="n">' + nf(jc) + '</td></tr></tbody>';
+  const N = [];
+  const tak = [1, 2, 4].filter(i => !b.T.some(x => x.i === i)).map(i => TOKO[i][0]);
+  if (tak.length) N.push('Tidak ada pesanan <b>' + esc(tak.join(', ')) + '</b> di file ini.');
+  if (b.asing.length) N.push('Toko tidak dikenali, <b>tidak disimpan</b>: ' + b.asing.map(a => esc(a[0]) + ' (' + nf(a[1]) + ' pesanan)').join(', ') + '.');
+  if (b.lewat) N.push(nf(b.lewat) + ' pesanan batal/selesai/sudah dikirim dilewati.');
+  if (jc) N.push('Harga order custom disensor BigSeller, isi manual di Rekap Order.');
+  $('bsNote').innerHTML = N.length ? '<div class="bsw">' + N.join('<br>') + '</div>' : '';
+  $('bsBatal').textContent = 'Batal'; $('bsOk').hidden = false; $('bsOk').textContent = 'Simpan ' + nf(jp) + ' pesanan';
+  $('modBs').hidden = false;
+}
+async function bsSimpan() {
+  if (!BS || BS.jalan) return; BS.jalan = true; $('modBs').hidden = true;
+  for (const x of BS.T) {
+    if (!x.hasil) {
+      busy(1, 'Menyimpan pesanan ' + x.toko + '…'); x.galat = '';
+      try { x.hasil = await call('mpUpload', { toko: x.toko, rows: x.rows }); } catch (e) { x.galat = pesanError(e); continue; }
+    }
+    if (!x.rkOk && x.rows.length) {
+      busy(1, 'Mengirim order custom ke Rekap Order…'); x.rkGalat = '';
+      try { x.rkOk = await rkKirim({ toko: x.toko, pf: x.pf, rows: x.rk, fname: BS.fname, tambahSaja: true }); } catch (e) { x.rkGalat = String(e.message || e).replace(/^(AUTH|AKSES)\s*/, ''); }
+    }
+  }
+  BS.jalan = false; busy(0); bsHasil(); await muat();
+}
+function bsHasil() {
+  const gagal = BS.T.filter(x => x.galat).length, rkG = BS.T.filter(x => x.rkGalat);
+  $('bsJudul').textContent = gagal ? nf(gagal) + ' toko belum tersimpan' : 'Unggahan BigSeller tersimpan';
+  $('bsSub').textContent = gagal ? 'Tekan Coba lagi. Toko yang sudah tersimpan tidak diunggah dua kali.' : BS.fname;
+  $('bsTb').innerHTML = '<thead><tr><th>Toko</th><th class="n">Baru</th><th class="n">Sisa</th><th class="n">Sudah ada</th></tr></thead><tbody>' + BS.T.map(x => {
+    const r = x.hasil; if (!r) return '<tr><td>' + bsNama(x) + '<div class="sm" style="color:var(--bad)">✗ ' + esc(x.galat) + '</div></td><td class="n">-</td><td class="n">-</td><td class="n">-</td></tr>';
+    const sus = (r.hari || []).filter(h => h.hk !== r.hk).map(h => ' · susulan Kirim ' + tglPendek(h.hk) + ': ' + nf(h.baru)).join('');
+    return '<tr><td>' + bsNama(x) + '<div class="sm">' + esc((r.kosong ? 'Tidak ada pesanan baru' : (r.hk ? 'Kirim ' + tglPendek(r.hk) + ' · ' : '') + 'Gel. ' + r.gel) + sus) + (x.rkOk && x.rkOk.baru ? ' · ' + nf(x.rkOk.baru) + ' custom ke Rekap Order' : '') + '</div></td><td class="n">' + nf(r.baru) + '</td><td class="n">' + nf(r.sisa) + '</td><td class="n">' + nf(r.lewat) + '</td></tr>';
+  }).join('') + '</tbody>';
+  $('bsNote').innerHTML = rkG.length ? '<div class="bsw"><b>Rekap Order gagal</b>: ' + rkG.map(x => esc(x.toko + ' (' + x.rkGalat + ')')).join(', ') + '</div>' : '';
+  $('bsBatal').textContent = 'Tutup'; $('bsOk').hidden = !(gagal || rkG.length); $('bsOk').textContent = 'Coba lagi';
+  $('modBs').hidden = false;
+}
+async function bsUnggah(f) {
+  if (!window.XLSX) { toast('Pembaca Excel belum termuat. Periksa internet lalu muat ulang halaman.', 1); return; }
+  busy(1, 'Membaca file BigSeller…');
+  try {
+    const wb = XLSX.read(await f.arrayBuffer(), { type: 'array', cellDates: false }); busy(0);
+    if (!bsLembar(wb)) throw new Error('Ini bukan file ekspor BigSeller. Untuk file Shopee/TikTok, pakai tombol Unggah di kotak tokonya.');
+    bsSiap(wb, f.name);
+  } catch (e) { busy(0); toast(pesanError(e), 1); }
+}
+$('btnBs').addEventListener('click', () => $('fileBs').click());
+$('fileBs').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) bsUnggah(f); });
+$('bsOk').addEventListener('click', bsSimpan);
 
 /* =====================================================================
    REKAP ORDER: order custom dari file yang sama dikirim ke server Rekap Order
@@ -530,8 +640,8 @@ async function rkKirim(x) {
   const restore = Object.values(O).filter(o => o.cekShopee === 'AUTO' && o.status === 'KIRIM' && sama(o) && inFile.has(o.no)).map(o => o.no);
   const unflag = Object.values(O).filter(o => o.cekShopee && o.cekShopee !== 'AUTO' && inFile.has(o.no)).map(o => o.no);
   const aktifToko = Object.values(O).filter(o => rkAktif(o) && sama(o)).length;
-  let sembunyi = hilang;
-  if (hilang.length >= 5 && hilang.length > aktifToko * 0.6) {
+  let sembunyi = x.tambahSaja ? [] : hilang; /* BigSeller: hanya menambah, tidak pernah menyembunyikan */
+  if (!x.tambahSaja && hilang.length >= 5 && hilang.length > aktifToko * 0.6) {
     busy(0);
     $('rkTeks').innerHTML = '<b>' + hilang.length + ' dari ' + aktifToko + '</b> order custom aktif toko ' + esc(tokoRk) + ' di Rekap Order tidak ada di file ini dan akan disembunyikan (dianggap sudah dikirim). Pastikan file ini export “Perlu Dikirim” yang paling baru dan tokonya benar.';
     $('modRk').hidden = false;
@@ -547,7 +657,7 @@ async function rkKirim(x) {
   }
   const patches = [...sembunyi.map(no => ({ no, status: 'KIRIM', tglKirim: rkNow(), cekShopee: 'AUTO' })), ...restore.map(no => ({ no, status: ulang(no), tglKirim: '', cekShopee: '' })), ...unflag.map(no => ({ no, cekShopee: '' }))];
   if (patches.length) await rkApi('save', { orders: patches, items: [], mode: 'patch', aksi: 'order marketplace: sembunyikan otomatis', ref: x.fname });
-  return { baru: baru.length, ada: ada.length, hilang: sembunyi.length, tahan: hilang.length - sembunyi.length, tokoRk, tokoAda: (cfg.toko || []).some(t => String(t).toLowerCase() === tokoRk.toLowerCase()) };
+  return { baru: baru.length, ada: ada.length, hilang: sembunyi.length, tahan: x.tambahSaja ? 0 : hilang.length - sembunyi.length, tokoRk, tokoAda: (cfg.toko || []).some(t => String(t).toLowerCase() === tokoRk.toLowerCase()) };
 }
 async function rkJalan() {
   const el = $('hsRk'); if (!rkUlang) return;
