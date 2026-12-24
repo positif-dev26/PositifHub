@@ -1059,6 +1059,27 @@ html[data-theme="light"] .login img{filter:none}
 .brd-s[aria-checked="false"]>span:first-child{color:var(--muted)}
 .brd-s:disabled{cursor:default;opacity:.75}
 @media (prefers-reduced-motion:reduce){.brd-s i:after{transition:none}}
+
+/* ===== Kaos Custom v1.11: popup pindah tahap — Selesai semua / Selesai sebagian / Reject ===== */
+.pdh{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.pdh .btn{min-height:52px;justify-content:center;text-align:center;padding:8px 6px;white-space:normal;line-height:1.15}
+.pdh .btn.on{border-color:var(--acc-x,var(--acc));color:var(--acc-x,var(--acc))}
+.pdh .btn.rj.on{border-color:var(--bad);color:var(--bad)}
+.pdh .btn:disabled{opacity:.4;cursor:not-allowed}
+.pdf{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+
+/* ===== Kaos Custom v1.12: tanggal batas tiap tahap, tahapan selalu tampil ===== */
+.kpc .kst{flex-basis:66px}
+.kpc .kst small{font-size:12px;font-weight:600;line-height:1.2;color:var(--muted);min-height:15px;white-space:nowrap}
+.kpc .kst small.hi{color:var(--warn)}.kpc .kst small.tl{color:var(--bad)}
+/* ===== Kaos Custom v1.13: desain di faktur + tombol Lunas ===== */
+.ia .aDes{page-break-inside:avoid}.ia .aDes .dimgs{grid-template-columns:repeat(4,1fr);gap:3mm}.ia .aDes .dimgs.one{grid-template-columns:70mm}
+.ia .aDes .dimgs img{max-height:46mm}.ia .aDes .dimgs.one img{max-height:60mm}
+.btn.sak.on{border-color:var(--acc-x,var(--acc));color:var(--acc-x,var(--acc))}
+.pvh{flex-wrap:wrap;gap:8px}.pvh .btn:not(.icon){padding:8px 11px;font-size:14px}
+.sxlunas[hidden]{display:none}
+.sxlunas{width:100%;justify-content:center;margin-top:8px}
+html[data-theme="light"] .kpc .kst small.hi{color:#8a5800}html[data-theme="light"] .kpc .kst small.tl{color:#b3261e}
 </style>
 </head>
 <body>
@@ -2272,7 +2293,7 @@ function orderCard(o, money) {
     : `<span class="ocb">sisa ${rp(t.sisa)} · DP ${Math.round(t.dibayar / t.total * 100)}%</span>`;
   return `<div class="oc" data-act="openOrder" data-id="${o.id}">
     <div class="thumb" ${g ? `style="background-image:url('${thumbSrc(g)}')"` : ''}>${g ? '' : ic('shirt')}</div>
-    <div class="ocm"><div class="t1"><span class="ocn">${esc((o.pelanggan || {}).nama || '(tanpa nama)')}</span> <span class="muted small ocno">${esc(o.no || 'draf')}</span>${rejOpen(o) ? ` <span class="chip red">Reject ${rejOpen(o)}</span>` : ''}${S.user.role !== 'pemilik' && wsNow(o) === 'kedawung' ? ' <span class="chip">Kedawung</span>' : ''}${dtfAntri(o) ? ' <span class="chip blue">DTF: ' + esc(dtfNama(dtfState(o))) + '</span>' : ''}</div>
+    <div class="ocm"><div class="t1"><span class="ocn">${esc((o.pelanggan || {}).nama || '(tanpa nama)')}</span> <span class="muted small ocno">${esc(o.no || 'draf')}</span>${rejOpen(o) ? ` <span class="chip red">Reject ${rejOpen(o)}</span>` : ''}${telatChip(o)}${S.user.role !== 'pemilik' && wsNow(o) === 'kedawung' ? ' <span class="chip">Kedawung</span>' : ''}${dtfAntri(o) ? ' <span class="chip blue">DTF: ' + esc(dtfNama(dtfState(o))) + '</span>' : ''}</div>
       <div class="t2">${esc(sum || o.jenisOrder || '')}</div></div>
     <div class="occ ${S.user.role === 'pemilik' ? 'w3' : ''}">${S.user.role === 'pemilik' ? `<span class="occw" title="${esc(wsRingkas(o))}"><span class="ocw ${wsNow(o)}">${wsNow(o) === 'kedawung' ? 'Kedawung' : 'Wonodadi'}</span>${wsPerTahap(o) ? '<small>per tahap</small>' : ''}</span>` : ''}<span class="occ1"><span class="chip tah" title="${esc(tahapNama(o))}">${esc(tahapNama(o))}</span></span><span class="occ2">${dl}</span></div>
     ${money ? `<div class="money"><b class="num">${rp(t.total)}</b><div>${bayar}</div></div>` : `<div class="money"><b>${t.qty}</b> <span class="muted">pcs</span></div>`}
@@ -2361,16 +2382,8 @@ function itemSimpel(o, it, i) {
     </div></div>
   </div>`;
 }
-/* kartu proses: 1 baris, buka untuk pindah tahap / file desain */
-function prodMini(o) {
-  if ((S.ui.kpOpen || {})[o.id]) return `<div class="sxkp-open">${prodCard(o)}<button class="sxl" data-act="kpTog">Tutup proses ▴</button></div>`;
-  const st = stepsOf(o), i = tahapIdx(o), k = st[i], fs = (o.fileDesain || []).length, rj = rejOpen(o);
-  return `<div class="sxkp" data-act="kpTog" title="Buka proses produksi">
-    <span class="sxlbl">Proses</span><span class="sxdots">${st.map((x, j) => `<i class="${j < i ? 'done' : j === i ? 'on' : ''}" title="${esc(tNama(x))}"></i>`).join('')}</span>
-    <b>${i >= st.length ? 'Selesai' : esc(tNama(k))}</b><span class="muted small">${Math.min(i + 1, st.length)}/${st.length} · ${esc(wsRingkas(o))}</span>
-    ${belumDP(o) ? '<span class="chip amber">Belum DP</span>' : ''}${rj ? `<span class="chip red">Reject ${rj}</span>` : ''}
-    <span class="spacer" style="flex:1"></span><span class="muted small">${ic('attach_file')} ${fs} file</span><span class="sxl">Buka ▾</span></div>`;
-}
+/* v1.12: tahapan proses selalu tampil, tidak bisa ditutup */
+function prodMini(o) { return `<div class="sxkp-open">${prodCard(o)}</div>`; }
 /* panel kanan: jadwal + pembayaran inti; sisanya di "Detail" */
 function sidePanel(o) {
   const r = dpRow(o) || {}, mb = S.master.opsi.metodeBayar || ['Transfer', 'Tunai', 'QRIS'], tgl = o.tglDP || o.tglOrder, base = tgl || todayISO();
@@ -2386,6 +2399,7 @@ function sidePanel(o) {
       <div class="sxchips right">${mb.map(m => `<button class="sxc ${(r.metode || mb[0]) === m ? 'on' : ''}" data-act="dpMetode" data-v="${esc(m)}">${esc(m)}</button>`).join('')}</div>
       <div class="sxtt sisa"><span>Sisa</span><b id="psSisa"></b></div>
       <div id="psWarn"></div>
+      ${isOwnerHpp() ? `<button class="btn sxlunas" id="psLunas" data-act="lunas" ${orderTotals(o).sisa > 0 ? '' : 'hidden'}>${ic('check')} Lunas</button>` : ''}
       <button class="sxl" data-act="pyTog">${det ? 'Tutup detail ▴' : 'Detail pembayaran ▾'}</button>
       ${det ? `<div class="sxdet">
         <div class="pr"><span>Tanggal DP</span>${dateBtn('data-dp="tgl"', tgl)}</div>
@@ -2691,6 +2705,7 @@ function patchOrder() {
   const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
   set('psQty', T.qty + ' pcs'); set('psTot', rp(T.total)); set('psBayar', rp(T.dibayar) + ' (' + pct + '%)');
   set('psSisa', T.sisa > 0 ? rp(T.sisa) : 'LUNAS'); set('psDpL', 'DP minimal ' + dpMin + '%'); set('psDp', rp(Math.ceil(T.total * dpMin / 100 / 1000) * 1000));
+  const bl = document.getElementById('psLunas'); if (bl) bl.hidden = !(T.sisa > 0);
   const ss = document.getElementById('psSisa'); if (ss) ss.style.color = T.sisa > 0 ? 'var(--warn)' : 'var(--acc)';
   const pw = document.getElementById('psWarn'); if (pw) pw.innerHTML = T.total > 0 && T.dibayar > 0 && pct < dpMin ? `<div class="warn" style="margin-top:8px">DP baru ${pct}%, di bawah minimal ${dpMin}%.</div>` : '';
   const bar = document.getElementById('sumBar');
@@ -2806,26 +2821,54 @@ function szChips(o) {
   return `<b class="ktot">${tot} pcs</b>`; // Des 2026: judul cukup total, rincian ukuran ada di Rincian order
   return sz.map(([u, q]) => `<span class="kszc"><b>${esc(szLbl(u).replace(/ · /g, '·'))}</b> ${q}</span>`).join('') + `<b class="ktot">${tot} pcs</b>`;
 }
+/* ---------- v1.12: batas hari kerja tiap tahap. Dikunci dari tanggal DP (tidak mundur kalau tahap sebelumnya telat), hari Minggu tidak dihitung ---------- */
+const TAHAP_HARI = { desain: 2, cetak: 2, siapkan: 1, cutting: 1, jahit: 2, press: 1, bordir: 2, qc: 1 };
+const isMinggu = iso => new Date(iso + 'T00:00:00').getDay() === 0;
+function tambahKerja(iso, n) { while (n > 0) { iso = isoAdd(iso, 1); if (!isMinggu(iso)) n--; } return iso; }
+/* jumlah hari kerja sesudah tanggal a sampai tanggal b (0 kalau b belum lewat) */
+function selisihKerja(a, b) { let n = 0; for (let k = 0; a < b && k < 400; k++) { a = isoAdd(a, 1); if (!isMinggu(a)) n++; } return n; }
+function tglLokal(t) { const d = new Date(t); return isNaN(d) ? '' : d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+/* { tahap: tanggal batas }. Kosong selama order belum DP. Siap diambil = deadline order. */
+function batasTahap(o) {
+  const b = {}, base = String(o.tglDP || o.tglOrder || '').slice(0, 10);
+  if (!/^\d{4}-\d\d-\d\d$/.test(base) || (!o.adaDP && !o.dpLanjut && tahapIdx(o) === 0 && !(o.pembayaran || []).some(p => num(p.nominal) > 0) && !(num(o.dibayar) > 0))) return b; // sama untuk semua akun, termasuk Staf
+  let t = base;
+  stepsOf(o).forEach(k => { if (k === 'kirim') { if (o.deadline) b[k] = String(o.deadline).slice(0, 10); return; } t = tambahKerja(t, TAHAP_HARI[k] || 1); b[k] = t; });
+  return b;
+}
+/* tahap yang sedang berjalan: telat berapa hari, atau jatuh tempo hari ini */
+function tahapTelat(o) {
+  const k = tahapKey(o); if (!TAHAP_HARI[k] || o.status === 'Selesai') return null;
+  const b = batasTahap(o)[k], h = todayISO(); if (!b || b > h) return null;
+  return { k, hari: selisihKerja(b, h) };
+}
+function telatChip(o) {
+  const t = tahapTelat(o); if (!t) return '';
+  return t.hari ? ` <span class="chip red">${esc(tNama(t.k))} telat ${t.hari} hari</span>` : ` <span class="chip amber">${esc(tNama(t.k))} batas hari ini</span>`;
+}
 function prodCard(o) {
   if (!o.id) return '';
   const st = stepsOf(o), i = tahapIdx(o), log = o.tahapLog || [], can = canTahap();
   const lastAt = k => { for (let x = log.length - 1; x >= 0; x--) if (!isDtfLog(log[x]) && log[x].dari === k && log[x].maju !== false) return log[x]; return null; };
-  const all = st.concat(['selesai']);
+  const all = st.concat(['selesai']), bt = batasTahap(o), hr = todayISO();
   const steps = all.map((k, x) => {
     const L = x < i ? lastAt(k) : null, nm = tNama(k);
-    const tip = L ? nm + ' selesai · ' + (L.oleh || '') + ' · ' + fmtJam(L.t) : x === i ? nm + ' (sekarang)' : nm;
-    return `<button class="kst ${x < i ? 'done' : x === i ? 'on' : ''} ${can && Math.abs(x - i) === 1 ? 'go' : ''}" ${can ? `data-act="tKlik" data-x="${x}"` : ''} title="${esc(tip)}"><i>${x < i ? '<span class=mi>check</span>' : k === 'selesai' ? '<span class=mi>flag</span>' : x + 1}</i><span>${nm}</span></button>`;
+    const b = bt[k], akhirT = x < i ? (L ? tglLokal(L.t) : b) : hr, tl = b ? selisihKerja(b, akhirT) : 0;
+    const tgl = b ? `<small class="${tl ? 'tl' : x === i && b <= hr ? 'hi' : ''}">${+b.slice(8)} ${BLN3[+b.slice(5, 7) - 1]}</small>` : '<small></small>';
+    const tip = (b ? 'Batas ' + fmtHari(b) + (tl ? ' · telat ' + tl + ' hari' : '') + '\n' : '') + (L ? nm + ' selesai · ' + (L.oleh || '') + ' · ' + fmtJam(L.t) : x === i ? nm + ' (sekarang)' : nm);
+    return `<button class="kst ${x < i ? 'done' : x === i ? 'on' : ''} ${can && Math.abs(x - i) === 1 ? 'go' : ''}" ${can ? `data-act="tKlik" data-x="${x}"` : ''} title="${esc(tip)}"><i>${x < i ? '<span class=mi>check</span>' : k === 'selesai' ? '<span class=mi>flag</span>' : x + 1}</i><span>${nm}</span>${tgl}</button>`;
   }).join('');
-  const rej = rejList(o), sz = sizeTotals(o), tot = sz.reduce((s, x) => s + x[1], 0);
+  const rej = rejList(o), sb = sebagianQty(o);
   return `<div class="card kpc">
     <div class="khd"><b>Proses</b><span class="muted small">${esc(ALUR[alurOf(o)].nama)}${opsiOf(o).filter(k => ALUR[alurOf(o)].st.indexOf(k) < 0).map(k => ' + ' + TAHAP[k]).join('')}${dtfAktif(o) ? ' + Cetak DTF' : ''} · ${esc(wsRingkas(o))}</span>
       <div class="ksteps">${steps}</div>
-      ${belumDP(o) ? '<span class="chip amber" title="Produksi dimulai setelah DP masuk">Belum DP · isi DP dulu</span>' : ''}
+      ${belumDP(o) ? '<span class="chip amber" title="Produksi dimulai setelah DP masuk">Belum DP · isi DP dulu</span>' : telatChip(o)}
       <div class="kic">${S.user.role === 'pemilik' ? `<select class="kstat" data-act-change="stSet" title="Status">${opts(STATUS, o.status)}</select>` : ''}${log.length ? `<button class="btn icon sm ghost" data-act="tLog" title="Riwayat tahap">${ic('history')}</button>` : ''}${can ? `<button class="btn icon sm ghost" data-act="tAlur" title="Alur produksi">${ic('gear')}</button>` : ''}</div>
     </div>
     <div class="kpx ${dtfAktif(o) ? '' : 'nodtf'}">${dtfRow(o, can)}${fileDesainBox(o)}</div>
+    ${sb && i < st.length ? `<div class="krej"><span class="chip amber">${sb} pcs sudah selesai ${esc(tNama(st[i]))} · sisa ${Math.max(0, num(orderTotals(o).qty) - sb)} pcs</span></div>` : ''}
     ${rej.length ? `<div class="krej">${rej.map(r => r.sisa > 0
-      ? `<span class="chip red" title="${esc(fmtJam(r.t))}">Reject belum diganti ${r.sisa}${r.sisa !== r.rej ? '/' + r.rej : ''} pcs · ${esc(TAHAP[r.dari] || r.dari)}${r.ket ? ' · ' + esc(r.ket) : ''}</span>${can ? `<button class="btn sm" data-act="rjGanti" data-k="${esc(r.t)}">${ic('check')} Sudah diganti</button>` : ''}`
+      ? `<span class="chip red" title="${esc(fmtJam(r.t))}">Reject ${r.sisa}${r.sisa !== r.rej ? '/' + r.rej : ''} pcs tertahan di ${esc(TAHAP[r.dari] || r.dari)}${r.ket ? ' · ' + esc(r.ket) : ''}</span>${can ? `<button class="btn sm" data-act="rjGanti" data-k="${esc(r.t)}">${ic('check')} Sudah diganti</button>` : ''}`
       : `<span class="chip ok" title="${esc(r.fix.map(f => f.qty + ' pcs · ' + (f.oleh || '') + ' · ' + fmtJam(f.t)).join('\n'))}">Reject ${r.rej} pcs · ${esc(TAHAP[r.dari] || r.dari)} · sudah diganti</span>`).join(' ')}${can && rej.some(r => r.fix.length) ? `<button class="btn sm ghost" data-act="rjRiwayat">Riwayat ganti</button>` : ''}</div>` : ''}
   </div>`;
 }
@@ -2838,6 +2881,25 @@ function rejList(o) {
   });
 }
 function rejOpen(o) { return rejList(o).reduce((a, r) => a + r.sisa, 0); }
+/* v1.11: "Selesai sebagian" dicatat di riwayat tanpa memindah order (dari = ke). Jumlahnya dibaca dari keterangan, jadi server tidak perlu diubah. */
+const SEB_RE = /^Selesai sebagian (\d+) pcs/;
+const sebQty = l => { const m = !isDtfLog(l) && l.dari === l.ke && SEB_RE.exec(l.ket || ''); return m ? +m[1] : 0; };
+/* jumlah yang sudah selesai sebagian sejak order masuk ke tahap sekarang */
+function sebagianQty(o) {
+  const L = (o.tahapLog || []).filter(l => !isDtfLog(l)), k = tahapKey(o); let n = 0;
+  for (let x = L.length - 1; x >= 0 && L[x].dari === L[x].ke; x--) if (L[x].dari === k) n += sebQty(L[x]);
+  return n;
+}
+/* pcs yang masih bisa dipindah: total - yang sudah selesai sebagian - reject yang belum diganti */
+function sisaTahap(o) { return Math.max(0, num(orderTotals(o).qty) - sebagianQty(o) - rejOpen(o)); }
+/* order tidak boleh Siap diambil / Diambil selama masih ada reject yang belum diganti */
+function tujuanAkhir(o, x) { const st = stepsOf(o); return x >= st.length || st[x] === 'kirim'; }
+/* catat di tahap sekarang tanpa pindah tahap */
+function catatTahap(o, rej, ket, msg) {
+  const st = stepsOf(o), i = tahapIdx(o), k = i >= st.length ? 'selesai' : st[i];
+  const status = k === 'kirim' && SEB_RE.test(ket) ? 'Diambil Sebagian' : o.status;
+  return saveTahap(o.id, { tahap: k, status }, { dari: k, ke: k, maju: true, oleh: meNama(), t: new Date().toISOString(), rej: rej || 0, ket: ket || '' }, msg);
+}
 async function saveProd(id, data, msg) {
   loading(true);
   try { const j = await api('setProd', Object.assign({ id }, data)); syncProdFields(j.order); if (data.kaosPolos) S.kp = null; rerenderMain(); toast(msg); return true; }
@@ -3840,13 +3902,14 @@ function poPage(o, opt) {
     ${aFoot('po')}
   </div>`;
 }
-function fakturPage(o, title) {
+function fakturPage(o, title, desain) {
   const c = NC(), g = aRows(o, true), T = orderTotals(o), p = o.pelanggan || {}, pays = o.pembayaran || [];
   return `<div class="page ia">${aHead(title || c.judul.inv, 'No. <b>' + esc(o.no || '(draf)') + '</b>')}
     <div class="ap"><div><div class="aLbl">Ditagihkan kepada</div><div class="aB">${esc(p.nama || '-')}</div>${p.telp ? `<div>${esc(hpTxt(p.telp))}</div>` : ''}</div>
       <table class="am"><tr><td>Tanggal</td><td>${esc(fmtPendek(o.tglOrder))}</td></tr><tr><td>Deadline</td><td>${esc(o.deadline ? fmtPendek(o.deadline) : '-')}</td></tr>${o.jenisOrder ? `<tr><td>Jenis order</td><td>${esc(o.jenisOrder)}</td></tr>` : ''}</table></div>
     <table class="at"><thead><tr><th class="c" style="width:9mm">No</th><th>Item</th><th class="c" style="width:1%;white-space:nowrap;padding-left:4mm;padding-right:4mm">Ukuran</th><th class="c" style="width:14mm">Qty</th><th class="r" style="width:27mm">Harga</th><th class="r" style="width:31mm">Jumlah</th></tr></thead>
     <tbody>${g.h || '<tr><td colspan="6" class="c">-</td></tr>'}</tbody></table>
+    ${desain && gambarList(o).length ? `<div class="aDes"><div class="aSec">Desain</div>${docImages(o, 8)}</div>` : ''}
     <div class="aSumW"><div class="aSl">${aStamp(T)}
       ${pays.length ? `<div class="aLbl">Riwayat pembayaran</div><table class="aPay"><tbody>${pays.map((x, k) => `<tr><td>${esc(fmtPendek(x.tgl))}</td><td>${esc(x.ket || ('DP ' + (k + 1)))}</td><td>${esc(x.metode || '')}</td><td class="r">${rp(x.nominal)}</td></tr>`).join('')}</tbody></table>` : ''}</div>
       <table class="aSum"><tr><td>Jumlah barang</td><td>${T.qty} pcs</td></tr>${num(o.diskon) ? `<tr><td>Subtotal</td><td>${rp(T.total + num(o.diskon))}</td></tr><tr><td>Diskon</td><td>-${rp(o.diskon)}</td></tr>` : ''}
@@ -3946,9 +4009,16 @@ function printDoc(html) {
   const imgs = [...pa.querySelectorAll('img')];
   Promise.all(imgs.map(im => im.complete ? 1 : new Promise(r => { im.onload = im.onerror = r; setTimeout(r, 4000); }))).then(() => setTimeout(() => window.print(), 60));
 }
-function previewDoc(html, title) {
+/* v1.13: pratinjau faktur dengan sakelar "Sertakan desain" (bawaan mati) dan tombol Lunas (hanya Owner) */
+function bolehLunas(o) { return !!o && isOwnerHpp() && orderTotals(o).sisa > 0; }
+function bukaFaktur() {
+  const o = S.edit, ada = gambarList(o).length > 0, on = ada && !!S.fkDesain;
+  previewDoc(fakturPage(o, '', on), 'Faktur', `<button class="btn sak ${on ? 'on' : ''}" data-act="fkDesain" aria-pressed="${on}" ${ada ? '' : 'disabled'} title="${ada ? 'Gambar desain ikut dicetak di faktur' : 'Order ini belum punya gambar desain'}">${ic(on ? 'check' : 'img')} Sertakan desain</button>
+    ${bolehLunas(o) ? `<button class="btn" data-act="lunas" data-fk="1">${ic('check')} Lunas</button>` : ''}`);
+}
+function previewDoc(html, title, extra) {
   modal(`<div class="row pvh"><h3 style="margin:0">${esc(title)}</h3><div class="spacer" style="flex:1"></div>
-    <button class="btn" data-act="copyNotaImg" title="Salin nota sebagai gambar, lalu tempel (Ctrl+V) di WhatsApp">${ic('image')} Salin gambar</button><button class="btn" data-act="copyNotaTxt" title="Salin ringkasan nota sebagai teks">${ic('copy')} Salin teks</button>
+    ${extra || ''}<button class="btn" data-act="copyNotaImg" title="Salin nota sebagai gambar, lalu tempel (Ctrl+V) di WhatsApp">${ic('image')} Salin gambar</button><button class="btn" data-act="copyNotaTxt" title="Salin ringkasan nota sebagai teks">${ic('copy')} Salin teks</button>
     <button class="btn pri" data-act="printNow">${ic('print')} Cetak / simpan PDF</button><button class="btn icon" data-act="closeModal">${ic('x')}</button></div>
     <div class="docwrap pvfit">${html}</div><div class="muted small" style="margin-top:8px">Untuk PDF: pilih "Simpan sebagai PDF" di jendela cetak, kertas A4, margin "Tidak ada". Cetak tidak berjalan di pratinjau claude.ai; pakai link Apps Script atau buka file HTML-nya.</div>`, 'wide');
   S._printHTML = html;
@@ -3969,6 +4039,17 @@ async function muatH2C() {
   if (window.html2canvas) return;
   await new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'; sc.onload = ok; sc.onerror = () => no(new Error('Gagal memuat alat gambar. Cek koneksi internet.')); document.head.appendChild(sc); });
 }
+/* gambar desain dari Google Drive diganti ke alamat yang boleh disalin; hasil = jumlah gambar yang tetap tidak bisa */
+async function gambarBisaDisalin(box) {
+  const muat = u => new Promise(r => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => r(true); i.onerror = () => r(false); setTimeout(() => r(false), 6000); i.src = u; });
+  const r = await Promise.all([...box.querySelectorAll('.dimgs img')].map(async im => {
+    if (/^data:/.test(im.src)) return true;
+    const m = /drive\.google\.com\/thumbnail\?id=([^&]+)/.exec(im.src), u = m ? 'https://lh3.googleusercontent.com/d/' + m[1] + '=w1600' : im.src;
+    if (!(await muat(u))) return false;
+    im.crossOrigin = 'anonymous'; await new Promise(ok => { im.onload = im.onerror = ok; setTimeout(ok, 6000); im.src = u; }); return true;
+  }));
+  return r.filter(x => !x).length;
+}
 /* salin nota sebagai gambar PNG ke clipboard (tempel di WA); bila browser tidak mendukung, gambar diunduh */
 async function salinNotaGambar() {
   const html = S._printHTML; if (!html) return;
@@ -3977,13 +4058,14 @@ async function salinNotaGambar() {
   try {
     await muatH2C();
     const imgs = [...box.querySelectorAll('img')]; await Promise.all(imgs.map(im => im.complete ? 1 : new Promise(r => { im.onload = im.onerror = r; setTimeout(r, 3000); })));
+    const hilang = await gambarBisaDisalin(box);
     const pg = box.querySelector('.page'); pg.style.minHeight = '0';
     const cv = await window.html2canvas(pg, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
     const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
     try {
       if (!navigator.clipboard || !window.ClipboardItem) throw new Error('x');
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-      toast('Nota disalin sebagai gambar · tempel (Ctrl+V) di WhatsApp');
+      toast(hilang ? 'Nota disalin, tapi gambar desain tidak ikut. Pakai Cetak / simpan PDF.' : 'Nota disalin sebagai gambar · tempel (Ctrl+V) di WhatsApp', !!hilang);
     } catch (e) {
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Nota-' + String((S.edit || {}).no || 'Positif').replace(/[^\w\-]+/g, '-') + '.png'; a.click();
       toast('Browser ini tidak bisa menyalin gambar, jadi nota diunduh sebagai PNG');
@@ -4619,6 +4701,26 @@ document.addEventListener('click', e => {
 
 /* popup "Lainnya": klik di luar tombolnya menutup popup */
 document.addEventListener('click', e => { if (e.target.closest('[data-act="moreRail"]')) return; const m = document.getElementById('rmm'); if (m) m.classList.remove('o'); });
+/* v1.11: isi popup pindah tahap. Form jumlah / reject baru tampil setelah tombolnya diklik. */
+function pdhIsi() {
+  const box = document.getElementById('pdhBox'), o = S.edit; if (!box || !o) return;
+  const { x, mode } = S.pdh, st = stepsOf(o), i = tahapIdx(o), dari = TAHAP[st[i]], ke = x >= st.length ? tNama('selesai') : TAHAP[st[x]];
+  const tot = num(orderTotals(o).qty), sb = sebagianQty(o), ro = rejOpen(o), sisa = sisaTahap(o), akhir = tujuanAkhir(o, x);
+  const tahan = ro > 0 && (akhir || (!sisa && !sb));
+  const info = [sb ? sb + ' pcs sudah selesai' : '', ro ? ro + ' pcs reject belum diganti' : ''].filter(Boolean).join(' · ');
+  box.innerHTML = `<h3>Pindahkan ke ${esc(ke)}?</h3><div class="muted small">${sisa || !tot ? sisa + ' pcs' : 'Tidak ada pcs tersisa'} di ${esc(dari)}${info ? ' · ' + info : ''}</div>
+    ${tahan ? `<div class="warn" style="margin-top:10px">Order belum bisa pindah ke ${esc(ke)}. Tekan "Sudah diganti" di kartu Proses kalau pengganti ${ro} pcs reject sudah jadi.</div>` : ''}
+    <div class="pdh"><button class="btn ${mode || tahan ? '' : 'pri'}" data-act="pdhSemua" ${tahan ? 'disabled' : ''}>Selesai semua</button>
+      <button class="btn ${mode === 'sebagian' ? 'on' : ''}" data-act="pdhMode" data-v="sebagian" ${sisa < (tahan ? 1 : 2) ? 'disabled' : ''}>Selesai sebagian</button>
+      <button class="btn rj ${mode === 'reject' ? 'on' : ''}" data-act="pdhMode" data-v="reject" ${sisa < 1 ? 'disabled' : ''}>Reject</button></div>
+    ${mode === 'sebagian' ? `<div class="pdf"><label class="f"><span>Jumlah yang selesai (dari ${sisa} pcs)</span><input id="sbQ" type="number" min="1" max="${sisa}" inputmode="numeric" placeholder="0 pcs"></label>
+      <div class="muted small" style="margin-top:8px">Sisanya tetap di ${esc(dari)}. Order pindah ke ${esc(ke)} setelah semua selesai.</div></div>` : ''}
+    ${mode === 'reject' ? `<div class="pdf"><div class="row" style="gap:8px;flex-wrap:nowrap"><input id="rjQ" type="number" min="1" max="${sisa}" inputmode="numeric" placeholder="0 pcs" aria-label="Jumlah reject" style="width:90px"><input id="rjK" placeholder="Keterangan (opsional)" aria-label="Keterangan"></div>
+      <div class="seg" id="rjA" style="margin-top:8px">${REJ_ALASAN.map(a => `<button class="btn sm" data-act="rjPick" data-v="${esc(a)}">${esc(a)}</button>`).join('')}</div>
+      <div class="muted small" style="margin-top:10px">${akhir ? `Order tetap di ${esc(dari)} sampai reject diganti.` : `Yang bagus pindah ke ${esc(ke)}, reject tertahan di ${esc(dari)} sampai diganti.`}</div></div>` : ''}
+    <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" data-act="closeModal">Batal</button>${mode ? `<button class="btn pri" data-act="${mode === 'reject' ? 'pdhReject' : 'pdhSebagian'}">${mode === 'reject' ? (akhir ? 'Catat reject' : 'Pindahkan') : 'Simpan'}</button>` : ''}</div>`;
+  const f = document.getElementById(mode === 'reject' ? 'rjQ' : 'sbQ'); if (f) f.focus();
+}
 const ACT = {
   moreRail: () => { const m = document.getElementById('rmm'); if (m) m.classList.toggle('o'); },
   nav: async el => { closeDrop(); if (!(await leaveEdit())) return; S.view = el.dataset.v; S.edit = null; S.editCustomer = null; if (MASTER_VIEWS.indexOf(el.dataset.v) > -1 && !S.mEdit) S.mEdit = clone(S.master); if (el.dataset.v === 'master' || el.dataset.v === 'settings') { if (!S.mEdit) S.mEdit = clone(S.master); } H.fresh = true; render(); window.scrollTo(0, 0); },
@@ -4655,21 +4757,31 @@ const ACT = {
     const T = orderTotals(o);
     if (x < i) { modal(`<h3>Kembalikan ke ${esc(nm(x))}?</h3><div class="muted small">Order kembali dari ${esc(nm(i))} ke ${esc(nm(x))}.</div>
       <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" data-act="closeModal">Batal</button><button class="btn pri" data-act="tDo" data-x="${x}">Kembalikan</button></div>`); return; }
-    window.RJA = REJ_ALASAN[0];
-    const ro = rejOpen(o), akhir = x >= st.length || st[x] === 'kirim';
-    modal(`<h3>Pindahkan ke ${esc(nm(x))}?</h3><div class="muted small">Semua ${T.qty} pcs pindah dari ${esc(nm(i))}.</div>
-      ${ro && akhir ? `<div class="warn" style="margin-top:10px">Masih ada reject ${ro} pcs yang belum diganti. Pastikan barang penggantinya sudah jadi.</div>` : ''}
-      <div class="muted small" style="margin:12px 0 4px">Ada reject? Kosongkan kalau tidak ada.</div>
-      <div class="row" style="gap:8px;flex-wrap:nowrap"><input id="rjQ" type="number" min="0" max="${T.qty}" inputmode="numeric" placeholder="0 pcs" style="width:90px"><input id="rjK" placeholder="Keterangan (opsional)"></div>
-      <div class="seg" id="rjA" style="margin-top:8px">${REJ_ALASAN.map((a, k) => `<button class="btn sm ${k ? '' : 'on'}" data-act="rjPick" data-v="${esc(a)}">${esc(a)}</button>`).join('')}</div>
-      <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn" data-act="closeModal">Batal</button><button class="btn pri" data-act="tDo" data-x="${x}">Pindahkan</button></div>`);
+    S.pdh = { x, mode: '' }; modal('<div id="pdhBox"></div>'); pdhIsi();
   },
-  tDo: el => {
-    const x = +el.dataset.x, q = document.getElementById('rjQ') ? num(document.getElementById('rjQ').value) : 0, k = document.getElementById('rjK') ? document.getElementById('rjK').value.trim() : '';
-    closeModal(); moveTahap(S.edit, x, q > 0 ? q : 0, q > 0 ? window.RJA + (k ? ' · ' + k : '') : k);
+  tDo: el => { closeModal(); moveTahap(S.edit, +el.dataset.x); },
+  pdhMode: el => { S.pdh.mode = S.pdh.mode === el.dataset.v ? '' : el.dataset.v; window.RJA = ''; pdhIsi(); },
+  pdhSemua: () => { const x = S.pdh.x; closeModal(); moveTahap(S.edit, x); },
+  pdhSebagian: () => {
+    const o = S.edit, x = S.pdh.x, sisa = sisaTahap(o), q = Math.floor(num(document.getElementById('sbQ').value));
+    if (q <= 0) { toast('Isi jumlah yang sudah selesai.', true); return; }
+    if (q > sisa) { toast('Paling banyak ' + sisa + ' pcs.', true); return; }
+    closeModal();
+    if (q === sisa && !(tujuanAkhir(o, x) && rejOpen(o))) { moveTahap(o, x); return; } // sisanya habis: order ikut pindah
+    catatTahap(o, 0, 'Selesai sebagian ' + q + ' pcs', q + ' pcs dicatat selesai, sisa ' + (sisa - q) + ' pcs');
+  },
+  pdhReject: () => {
+    const o = S.edit, x = S.pdh.x, sisa = sisaTahap(o), q = Math.floor(num(document.getElementById('rjQ').value)), k = document.getElementById('rjK').value.trim();
+    if (q <= 0) { toast('Isi jumlah reject.', true); return; }
+    if (q > sisa) { toast('Paling banyak ' + sisa + ' pcs.', true); return; }
+    if (!window.RJA) { toast('Pilih alasan reject.', true); return; }
+    const ket = window.RJA + (k ? ' · ' + k : '');
+    closeModal();
+    if (tujuanAkhir(o, x) || (q === sisa && !sebagianQty(o))) catatTahap(o, q, ket, 'Reject ' + q + ' pcs dicatat. Order menunggu pengganti.');
+    else moveTahap(o, x, q, ket);
   },
   tPaksa: el => { closeModal(); const o = S.edit, st = stepsOf(o), x = +el.dataset.x, ke = st[x] || 'selesai'; saveTahap(o.id, { tahap: ke, status: statusFor(Object.assign(clone(o), { tahap: ke }), x), dpLanjut: true }, { dari: st[tahapIdx(o)], ke, maju: true, oleh: meNama(), t: new Date().toISOString(), rej: 0, ket: 'Lanjut tanpa DP' }, 'Pindah ke ' + TAHAP[ke]); },
-  tLog: () => { const log = (S.edit.tahapLog || []).slice().reverse(); modal(`<h3>Riwayat tahap</h3><div class="klog">${log.map(l => `<div><span class="muted">${fmtJam(l.t)}</span> ${esc(l.oleh || '')}: ${isDtfLog(l) ? 'DTF: ' + esc(dtfNama(l.dari)) + ' &rarr; ' + esc(dtfNama(l.ke)) : esc(tNama(l.dari)) + ' &rarr; ' + esc(tNama(l.ke))}${num(l.rej) ? ' · reject ' + num(l.rej) : ''}${l.ket ? ' · ' + esc(l.ket) : ''}</div>`).join('')}</div><div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" data-act="closeModal">Tutup</button></div>`); },
+  tLog: () => { const log = (S.edit.tahapLog || []).slice().reverse(); modal(`<h3>Riwayat tahap</h3><div class="klog">${log.map(l => `<div><span class="muted">${fmtJam(l.t)}</span> ${esc(l.oleh || '')}: ${isDtfLog(l) ? 'DTF: ' + esc(dtfNama(l.dari)) + ' &rarr; ' + esc(dtfNama(l.ke)) : l.dari === l.ke ? esc(tNama(l.dari)) : esc(tNama(l.dari)) + ' &rarr; ' + esc(tNama(l.ke))}${num(l.rej) ? ' · reject ' + num(l.rej) : ''}${l.ket ? ' · ' + esc(l.ket) : ''}</div>`).join('')}</div><div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" data-act="closeModal">Tutup</button></div>`); },
   dmTog: () => { S.ui.dm = S.ui.dm || {}; const k = S.edit.id || 'baru'; S.ui.dm[k] = !dmOpen(S.edit); rerenderMain(); },
   npTog: () => { S.ui.np = S.ui.np || {}; const k = S.edit.id || 'baru'; S.ui.np[k] = !npOpen(S.edit); rerenderMain(); },
   fUpload: () => { const inp = document.getElementById('fdIn'); if (inp) inp.click(); },
@@ -4862,7 +4974,6 @@ const ACT = {
   },
   backList: async () => { if (!(await leaveEdit())) return; const dari = S.edit && isJadi(S.orders.find(x => x.id === S.edit.id) || S.edit) && bolehSelesai() ? 'selesai' : 'list'; S.edit = null; S.view = S.editCustomer ? 'customer' : dari; render(); },
   jenisPel: el => { S.edit.pelanggan.jenis = el.dataset.v; S.edit.items.forEach(bukaItem); S.edit.items.forEach(it => recalcItem(S.edit, it)); markDirty(); rerenderMain(); },
-  kpTog: () => { const id = S.edit.id; S.ui.kpOpen = S.ui.kpOpen || {}; S.ui.kpOpen[id] = !S.ui.kpOpen[id]; rerenderMain(); },
   pyTog: () => { S.ui.pyOpen = !S.ui.pyOpen; rerenderMain(); },
   itSel: el => { setItAktif(S.edit, +el.dataset.i); rerenderMain(); },
   addItem: el => { setItAktif(S.edit, S.edit.items.length); const it = newItem(); if (el.dataset.t) it.tambahan = true; bukaItem(it); S.edit.items.push(it); markDirty(); rerenderMain(); const c = document.querySelector(`[data-item="${S.edit.items.length - 1}"]`); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
@@ -5006,7 +5117,26 @@ const ACT = {
   },
   copyNotaImg: () => salinNotaGambar(),
   copyNotaTxt: () => salinNotaTeks(),
-  preview: el => { const d = el.dataset.d; if (d !== 'po' && !fakturOk()) { toast('Tidak ada akses faktur.', true); return; } previewDoc(docHTML(d, S.edit), { faktur: 'Faktur', po: 'PO Produksi', arsip: 'Arsip' }[d]); },
+  preview: el => { const d = el.dataset.d; if (d !== 'po' && !fakturOk()) { toast('Tidak ada akses faktur.', true); return; } if (d === 'faktur') { S.fkDesain = false; bukaFaktur(); return; } previewDoc(docHTML(d, S.edit), { faktur: 'Faktur', po: 'PO Produksi', arsip: 'Arsip' }[d]); },
+  fkDesain: () => { S.fkDesain = !S.fkDesain; bukaFaktur(); },
+  lunas: el => {
+    const o = S.edit; if (!bolehLunas(o)) { toast('Tombol Lunas hanya untuk Owner.', true); return; }
+    window.LNM = '';
+    modal(`<h3>Tandai lunas?</h3><div>Sisa <b>${rp(orderTotals(o).sisa)}</b> dari ${esc((o.pelanggan || {}).nama || '-')} dicatat dibayar hari ini lewat:</div>
+      <div class="seg" id="lnM" style="margin-top:12px">${(S.master.opsi.metodeBayar || ['Transfer', 'Tunai', 'QRIS']).map(m => `<button class="btn" data-act="lunasM" data-v="${esc(m)}">${esc(m)}</button>`).join('')}</div>
+      ${S.editDirty ? '<div class="warn" style="margin-top:12px">Perubahan lain di order ini yang belum disimpan akan ikut tersimpan.</div>' : ''}
+      <div class="row" style="margin-top:16px;justify-content:flex-end"><button class="btn" data-act="closeModal">Batal</button><button class="btn pri" data-act="lunasDo" data-fk="${el.dataset.fk || ''}">Lunas</button></div>`);
+  },
+  lunasM: el => { window.LNM = el.dataset.v; document.querySelectorAll('#lnM .btn').forEach(b => b.classList.toggle('on', b === el)); },
+  lunasDo: async el => {
+    const o = S.edit, fk = !!el.dataset.fk; if (!bolehLunas(o)) return;
+    if (!window.LNM) { toast('Pilih cara bayarnya.', true); return; }
+    const row = { tgl: todayISO(), nominal: orderTotals(o).sisa, metode: window.LNM, ket: 'Pelunasan' }, kotor = S.editDirty;
+    o.pembayaran.push(row); closeModal();
+    await saveOrder();
+    if (S.edit === o) { o.pembayaran = o.pembayaran.filter(p => p !== row); S.editDirty = kotor; rerenderMain(); return; } // gagal simpan: catatan pelunasan ditarik lagi
+    if (fk && orderTotals(S.edit).sisa <= 0) bukaFaktur();
+  },
   printNow: () => { printDoc(S._printHTML || ''); },
   print: el => printDoc(docHTML(el.dataset.d, S.edit)),
   ddoc: el => { S.ui.ddoc = el.dataset.d; rerenderMain(); },
