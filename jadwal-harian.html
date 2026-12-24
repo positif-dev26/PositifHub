@@ -166,7 +166,7 @@ const API_BAHAN='https://script.google.com/macros/s/AKfycbxIEy8C4YY0H_DJJHRWjAA3
 const WS='g2';               /* workshop Wonodadi (Rejosari) di server Kinerja */
 const JAM_MULAI='08.30',JAM_SELESAI='14.00';
 const JAM_KIRIM='08.00';
-const JH_VERSI='22';/* naik tiap pembaruan, untuk mengecek HP yang masih memakai versi lama */    /* tugas order hari itu dikirim otomatis ke Kinerja mulai jam ini */
+const JH_VERSI='23';/* naik tiap pembaruan, untuk mengecek HP yang masih memakai versi lama */    /* tugas order hari itu dikirim otomatis ke Kinerja mulai jam ini */
 const HARI_LIBUR=[0];       /* 0 = Minggu */
 /* order marketplace (5 akun): resi dicetak lewat pengiriman massal di tiap seller center, lalu discan di Resi Print */
 /* 13 Des 2026: print resi pindah ke jobdesk bagian Kantor & Belanja (jam 9 & 12, ikut bagian), bukan lagi per nama */
@@ -293,7 +293,7 @@ async function ambilTimLama(c){if(STAF)throw new Error('server HRD belum diperba
 async function ambilResi(){const c=window.POSBAR&&POSBAR.cred(),j=await postJSON(API_RESI,{fn:'cetak',tok:c&&c.t||'',dari:addD(ymd(new Date()),-1)});
  if(!j||j.status!=='SUCCESS'||!Array.isArray(j.data))throw new Error(j&&j.code==='AUTH'?'sesi berakhir':'gagal');return j.data}
 async function ambilBahan(c){const j=await postJSON(API_BAHAN,{op:'load',auth:{user:c.u,tok:c.t},ver:-1});if(!j.ok)throw new Error(/AUTH/.test(j.err||'')?'sesi berakhir':(j.err||'gagal'));return j.data||{}}
-async function ambilRetur(c){const j=await postJSON(API_POS,{fn:'retur',tok:c.t,a:['init',{}]});if(!j.ok)throw new Error(/Akses ditolak/.test(j.error||'')?'akun tidak punya izin Retur':(j.error||'gagal'));return j.data||{}}
+async function ambilRetur(c){const j=await postJSON(ORDER_SERVER.url+'/retur',{tok:c.t,a:['init',{}]});/* 24 Des 2026: server Retur di Cloudflare */if(!j.ok)throw new Error(/Akses ditolak/.test(j.error||'')?'akun tidak punya izin Retur':(j.error||'gagal'));return j.data||{}}
 /* urutan potong & jahit stok: disimpan Beranda (meja Manajer Produksi) di perangkat ini */
 function ambilProd(){try{const j=JSON.parse(localStorage.getItem('jh_prod')||'null');return j&&j.at?j:null}catch(e){return null}}
 /* data stok produksi: utamakan yang dibagikan lewat server (sama untuk semua perangkat, termasuk HP Staf); localStorage perangkat ini jadi cadangan kalau server HRD belum diperbarui */

@@ -6,11 +6,12 @@
 <title>Stok DTF · Positif</title>
 <meta name="theme-color" content="#060606">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="preconnect" href="https://order-server.ekowahyu64.workers.dev" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="order-server.js?v=1"></script>
 <script src="posbar.js?v=20261220a"></script>
-<script src="dtf-sync.js?v=6"></script>
+<script src="dtf-sync.js?v=7"></script>
+<!-- Stok DTF v1.6 (24 Des 2026): server pindah ke Cloudflare (satu server dengan Order & Retur); order langsung memotong stok di server -->
 <!-- Stok DTF v1.5 (24 Des 2026): Supervisor membuat / mengubah master & ACC usulan; order yang dipenuhi dari rak retur mengembalikan stok DTF -->
 <!-- Stok DTF v1.4 (18 Des 2026): cari desain dengan mengetik + usulan desain Staf (ACC Admin), panjang dalam cm, stok berupa tabel -->
 <style>
@@ -336,7 +337,7 @@ html[data-theme=light] .dg-wrap{--dg-accent:#5a7a00;--dg-shadow:#00000026}
       <div class="tscroll" style="max-height:none"><table id="tbMaster"></table></div>
     </section>
   </section>
-  <div class="ver">Stok DTF v1.5</div>
+  <div class="ver">Stok DTF v1.6</div>
 </main>
 </div>
 
@@ -622,6 +623,8 @@ html[data-theme=light] .dg-wrap{--dg-accent:#5a7a00;--dg-shadow:#00000026}
 </script>
 <script>
 /* =====================================================================
+   STOK DTF v1.6 (24 Des 2026)
+   - Server pindah ke Cloudflare (server Order v1.1). Order yang diunggah langsung memotong stok DTF di server.
    STOK DTF v1.5 (24 Des 2026)
    - Supervisor boleh membuka Stok DTF, membuat & mengubah master desain tanpa ACC, dan meng-ACC usulan Staf.
      Arsip, gabung desain, tanda dicek, dan harga film tetap Owner/Admin.
@@ -638,7 +641,7 @@ html[data-theme=light] .dg-wrap{--dg-accent:#5a7a00;--dg-shadow:#00000026}
    - Tanda bila hasil nyata jauh dari angka sesi (koreksi angka sesi di Master).
    STOK DTF v1.2: rincian cetakan & biaya/pcs, antrean manual + custom, layar penuh, label ikon.
    STOK DTF v1.1: pemetaan lewat Peta SKU, sub menu kiri.  v1.0: cetak Kedawung → terima Wonodadi, keluar otomatis.
-   Server: server/Dtf.gs (login memakai akun Positif POS).
+   Server: order-server di Cloudflare, jalur /dtf (login memakai akun Positif POS).
    ===================================================================== */
 const PERAN_SINKRON = ['owner', 'admin', 'supervisor'];
 const LS = 'dtf_cache_v4';
@@ -681,12 +684,10 @@ function busy(on, t) { $('ld').hidden = !on; if (t) $('ldTxt').textContent = t; 
 function toast(m, bad) { const t = document.createElement('div'); t.className = 'toast' + (bad ? ' bad' : ''); t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), bad ? 4500 : 2400); }
 function cekAuth(e) { if (/^AUTH/.test(e.message)) { try { POSBAR.block(e.message.replace(/^AUTH\s*/, '')); } catch (x) { } return true; } return false; }
 function cekVersi() {
-  const lama = S && S.versi && S.versi < '1.5';
-  if (lama) { $('alert').innerHTML = '<b>Server Stok DTF masih v' + esc(S.versi) + '.</b> Pasang <b>Dtf.gs v1.5</b> di Apps Script (Kelola deployment → Versi baru) supaya Supervisor bisa mengelola Master dan stok DTF kembali saat barang retur dipakai lagi.'; $('alert').hidden = false; }
   return !(S && S.versi && S.versi < '1.4');
 }
 async function muat(paksa) {
-  if (!DTF.api()) { $('alert').innerHTML = '<b>Server Stok DTF belum dipasang.</b> Pasang server/Dtf.gs di spreadsheet baru, lalu tempel URL /exec di dtf-sync.js.'; $('alert').hidden = false; return; }
+  if (!DTF.api()) { $('alert').innerHTML = '<b>Alamat server tidak ditemukan.</b> Muat ulang halaman ini.'; $('alert').hidden = false; return; }
   try { POSBAR.setSyncing(true); } catch (e) { }
   try {
     const j = await DTF.kirim('ambil', {}, paksa ? '' : VER);
@@ -1313,22 +1314,12 @@ function simpanSetel() {
   aksi('setel', d, 'Menyimpan…', 'Pengaturan tersimpan').then(tutupPop, () => { });
 }
 
-/* ambil order marketplace (Owner/Admin/Supervisor) lewat server Positif POS */
+/* order marketplace yang belum terhitung (jaga-jaga; biasanya sudah otomatis saat file diunggah). diam = hari ini saja, tombol = 3 hari kirim */
 async function ambilOrder(diam) {
   if (!bolehSinkron()) return;
-  const c = POSBAR.cred(); if (!c) return;
   if (!diam) busy(1, 'Mengambil order marketplace…');
   try {
-    let H0 = hkLokal(), tot = { baru: 0, potong: 0, belum: 0 };
-    const hari = diam ? [0] : [0, -1, -2];
-    for (const n of hari) {
-      const tgl = hkGeser(H0, n);
-      const r = await fetch(ORDER_SERVER.url + '/mp', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ tok: c.t, a: ['mpList', { tgl }] }), redirect: 'follow' }).then(r => r.json());
-      if (!r.ok) throw new Error(r.error || 'Gagal membaca Order Marketplace');
-      if (n === 0 && r.data && r.data.hariIni) H0 = r.data.hariIni;
-      const j = await DTF.sinkronRows((r.data && r.data.rows) || [], tgl);
-      if (j) { tot.baru += j.baru || 0; tot.potong += j.potong || 0; tot.belum += j.belum || 0; }
-    }
+    const tot = await DTF.kirim('ambilOrder', { hari: diam ? 1 : 3 });
     if (tot.baru || !diam) await muat(true);
     if (!diam) toast(tot.baru ? nf(tot.baru) + ' baris baru · ' + nf(tot.potong) + ' pcs terpotong' + (tot.belum ? ' · ' + tot.belum + ' belum terpasang' : '') : 'Tidak ada order baru');
   } catch (e) { if (!diam) toast(e.message, 1); }

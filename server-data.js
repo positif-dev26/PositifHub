@@ -1,5 +1,5 @@
 /* =====================================================================
-   SERVER & DATA v1.0 (24 Des 2026) — Pengaturan › Server & Data (di bawah Cadangan)
+   SERVER & DATA v1.1 (24 Des 2026: Retur & Stok DTF pindah ke Server Order) — Pengaturan › Server & Data (di bawah Cadangan)
    Menunjukkan setiap data disimpan di server mana, statusnya, dan unduh cadangan server Cloudflare.
    Lihat: Owner & Admin. Unduh cadangan: hanya Owner (dicek juga oleh servernya).
    Pindah server? Ubah daftar SRV di bawah.
@@ -8,11 +8,9 @@
 (function(){
 const G='https://script.google.com/macros/s/',ORD='https://order-server.ekowahyu64.workers.dev',RSI='https://resi-server.ekowahyu64.workers.dev';
 const SRV=[
- {id:'order',n:'Server Order',j:'cf',cek:{u:ORD+'/mp',get:1},isi:['Order Marketplace','Rekap Order (order, pelanggan, harga, riwayat)'],cad:1},
+ {id:'order',n:'Server Order',j:'cf',cek:{u:ORD+'/mp',get:1},isi:['Order Marketplace','Rekap Order (order, pelanggan, harga, riwayat)','Retur & Ambil Retur','Stok retur & reject','Peta SKU','Stok DTF & Master desain'],cad:1},
  {id:'resi',n:'Server Resi',j:'cf',cek:{u:RSI+'/api',get:1},isi:['Resi Print','Video Packing (catatan scan)','Pickup Kurir','Laporan Resi'],cad:1},
- {id:'pos',n:'Positif POS',j:'gs',sheet:'Positif POS Data',cek:{u:G+'AKfycbwUEqf4lS9mn3Gdyo3vpDmTl3u9gxQzIEIf83dJMeopMDDQpHu_-pcG9puoPFHfMOOBkA/exec',b:{fn:'whoami'}},isi:['Produk & stok','Kasir & penjualan','Produksi Jersey & Kaos','Makloon','Akun, PIN & izin'],ket:'Ikut di tombol "Buat salinan cadangan" menu Cadangan.'},
- {id:'retur',n:'Retur',j:'gs',sheet:'Positif RETUR',ikut:'pos',isi:['Paket retur','Stok retur & reject','Peta SKU','Ambil Retur'],ket:'Lewat server Positif POS. Foto retur di Google Drive.'},
- {id:'dtf',n:'Stok DTF',j:'gs',sheet:'Positif DTF',cek:{u:G+'AKfycbzufRS7UbJf7yq1jehFXB-7qCoGzFBDMAKlysOdOrShsplMlIXexph3yhcP-RmIMBEh/exec',b:{aksi:'ambil'}},isi:['Master desain','Stok & antrean cetak','Riwayat order DTF']},
+ {id:'pos',n:'Positif POS',j:'gs',sheet:'Positif POS Data',cek:{u:G+'AKfycbwUEqf4lS9mn3Gdyo3vpDmTl3u9gxQzIEIf83dJMeopMDDQpHu_-pcG9puoPFHfMOOBkA/exec',b:{fn:'whoami'}},isi:['Produk & stok','Kasir & penjualan','Produksi Jersey & Kaos','Makloon','Akun, PIN & izin'],ket:'Ikut di tombol "Buat salinan cadangan" menu Cadangan. Stok dari Retur & Reject masuk ke sini otomatis.'},
  {id:'kaos',n:'Kaos Custom',j:'gs',sheet:'Positif Kaos Custom',cek:{u:G+'AKfycbw-FqOIohjsjl0z3xcYyAruy3oQ5oGbpXZGYp_pXlFPZ574kyfe78QNDsFY26uyM5dL/exec',b:{action:'ping'}},isi:['Pesanan & pembayaran','Pelanggan','Harga & HPP'],ket:'Gambar desain di Google Drive.'},
  {id:'bahan',n:'Stok Bahan Baku',j:'gs',sheet:'stok-bahan-baku',cek:{u:G+'AKfycbxIEy8C4YY0H_DJJHRWjAA38YvpD2M01Kb7H-zcvaXqnFWJk0HWnIgg2Vtj0MMivl41/exec',b:{op:'load'}},isi:['Stok kain & bahan','Pengambilan bahan']},
  {id:'hrd',n:'Karyawan & Kinerja',j:'gs',sheet:'Positif HRD',cek:{u:G+'AKfycbxmcTx5di5toLD-244l40UoLyQQ7mzXXCPD5T2wjXVxnpKZWmFdd8adx1_VekVF4oK5/exec',b:{fn:'kinerja',a:['load',{}]}},isi:['Data karyawan','Hadir & gaji','Hasil kerja','Jobdesk, SOP & peraturan','Jadwal Harian yang terbit']},
@@ -23,7 +21,8 @@ const SRV=[
 const LAMA=[
  ['Spreadsheet Rekap Order shopee custom html','Data order sudah pindah ke Server Order.'],
  ['Spreadsheet RESI Daily Report','Data resi sudah pindah ke Server Resi.'],
- ['Lembar MP Order, MP Unggah, MP Tutup, Order Shopee (di Positif RETUR)','Data order sudah pindah ke Server Order. Lembar lain di Positif RETUR masih dipakai.']
+ ['Spreadsheet Positif RETUR','Data retur, reject, Peta SKU, dan order sudah pindah ke Server Order. Lembar Kirim POS di dalamnya masih dipakai otomatis, jadi spreadsheet ini jangan dihapus.'],
+ ['Spreadsheet Positif DTF','Data Stok DTF sudah pindah ke Server Order.']
 ];
 const JN={cf:'Cloudflare',gs:'Google Sheets',gd:'Google Drive',pc:'Perangkat'},JI={cf:'cloud',gs:'table_chart',gd:'folder',pc:'computer'};
 const OW=()=>ROLE==='owner'; /* sengaja bukan OWN(): Admin tidak boleh mengunduh data pelanggan */
@@ -63,7 +62,7 @@ async function cek1(s){const c=new AbortController(),to=setTimeout(()=>c.abort()
 async function cek(){if(jalan)return;jalan=1;SRV.forEach(s=>{if(s.cek)ST[s.id]={k:'cek',v:(ST[s.id]||{}).v}});segar();await Promise.all(SRV.filter(s=>s.cek).map(cek1));jalan=0;ST._t=Date.now();if(buka())gambar()}
 
 /* ---------- unduh cadangan (Owner) ---------- */
-const TB={order:['mp_order','mp_unggah','mp_tutup','rk_order','rk_item','rk_config','rk_log','rk_import'],resi:['resi','scan','alasan','terhapus']};
+const TB={order:['mp_order','mp_unggah','mp_tutup','rk_order','rk_item','rk_config','rk_log','rk_import','rt_retur','rt_detail','rt_reject','rt_mutasi','rt_atur','rt_rak','rt_mrak','rt_peta','rt_rket','rt_ambil','dt_desain','dt_kirim','dt_gerak','dt_order','dt_setel','dt_alias','dt_antre'],resi:['resi','scan','alasan','terhapus']};
 async function minta(id,tabel,dari){const c=getCred();if(!c||!c.t)throw new Error('Masuk ulang ke Positif POS dulu.');let j;
  try{const r=await fetch(id==='order'?ORD+'/atur':RSI+'/api',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:'ekspor',tabel,dari,tok:c.t})});j=await r.json()}catch(e){throw new Error('Server tidak menjawab. Cek internet lalu coba lagi.')}
  if(!(j.ok||j.status==='SUCCESS')){const m=String(j.error||j.message||'Gagal').replace(/^AUTH\s*/,'');throw new Error(/tidak dikenal/i.test(m)?'Server Resi belum v1.3.':m)}return j}

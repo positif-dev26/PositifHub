@@ -7,10 +7,11 @@
 <meta name="theme-color" content="#060606">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="preconnect" href="https://order-server.ekowahyu64.workers.dev" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="posbar.js?v=20261220a"></script>
-<script src="dtf-sync.js?v=6"></script>
+<script src="order-server.js?v=1"></script>
+<script src="dtf-sync.js?v=7"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
 <style>
 :root{--bg:#060606;--card:#0f0f0f;--card2:#141414;--text:#f4f4f2;--muted:#8f8f8a;--line:rgba(255,255,255,.1);--acc:#d4ff3f;--acc-t:#0a0a0a;--ok:#4ddf9a;--bad:#ff6b6b;--mid:#ffc247;--rail:rgba(15,15,15,.7)}
@@ -361,7 +362,9 @@ table.rk tr.uk{cursor:default}table.kt.rk tbody tr.uk td,table.kt.rk tbody tr.uk
 <div id="ld" class="ld"><div id="ldt">Memuat...</div></div>
 <div id="toasts"></div><div id="upd" class="upd" hidden><i></i>Memperbarui data...</div>
 <script>
-/* Retur v4.6 (24 Des 2026): papan rak: tiap warna diberi bingkai sendiri; pencarian di kiri atas. Terima retur: kamera tidak langsung menyala,
+/* Retur v4.7 (24 Des 2026): SERVER PINDAH ke Cloudflare (server Order v1.1): Retur, Reject, Peta SKU, Ambil retur. Stok produk tetap di Positif POS.
+   Cari penjualan & jumlah terjual tetap dibaca dari Positif POS. Tampilan tidak berubah.
+   Retur v4.6 (24 Des 2026): papan rak: tiap warna diberi bingkai sendiri; pencarian di kiri atas. Terima retur: kamera tidak langsung menyala,
    ditekan dulu lewat tombol "Scan resi" (scanner tangan & ketik resi tetap bisa tanpa tombol).
    Retur v4.5 (24 Des 2026): papan rak lebih padat: 1 baris per barang (desain + pcs). Tanggal masuk & lama di rak ada di panel detail (ketuk barang);
    tanda belum sama dengan Master cukup ikon.
@@ -401,7 +404,9 @@ table.rk tr.uk{cursor:default}table.kt.rk tbody tr.uk td,table.kt.rk tbody tr.uk
    Retur v3.0 (16 Des 2026): scan resi -> rekam video unboxing wajib; bukti foto disembunyikan; isi paket dari Order Marketplace;
    pilih/buat SKU bertahap (bahan -> warna -> ukuran -> desain; jersey tanpa warna); keranjang berupa tabel; nama di bawah ikon menu. */
 /* Alamat server Positif POS (sama dengan posbar.js). */
-const API_URL='https://script.google.com/macros/s/AKfycbwUEqf4lS9mn3Gdyo3vpDmTl3u9gxQzIEIf83dJMeopMDDQpHu_-pcG9puoPFHfMOOBkA/exec';
+const POS_URL='https://script.google.com/macros/s/AKfycbwUEqf4lS9mn3Gdyo3vpDmTl3u9gxQzIEIf83dJMeopMDDQpHu_-pcG9puoPFHfMOOBkA/exec';
+/* 24 Des 2026: data Retur & Reject di server Order (Cloudflare). Hanya cari penjualan & jumlah terjual yang masih dibaca dari Positif POS. */
+const API_URL=ORDER_SERVER.url+'/retur',DARI_POS={cari:1,terjual:1};
 /* Pembaca barcode kamera (sama dengan Resi Video Packing). */
 /* Server Resi (Resi Print / Video Packing / Pickup Kurir) -- hanya dibaca untuk cek kapan paket dikirim. */
 const RESI_URL='https://resi-server.ekowahyu64.workers.dev/api'; /* 23 Des 2026: server Resi di Cloudflare */
@@ -443,7 +448,7 @@ const TH=img=>'<span class="th">'+(img?'<img src="'+esc(img)+'" alt="" loading="
 /* ---------- koneksi ---------- */
 let API=API_URL,TOK='',D=null,VM={},tab=MODE==='reject'?'reject':'terima';
 async function call(fn,a,extra){let r;
- try{r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({fn,tok:TOK,a:a||[]},extra||{})),redirect:'follow'})}catch(e){throw new Error('Tidak bisa menjangkau server. Periksa internet.')}
+ try{r=await fetch(DARI_POS[a&&a[0]]?POS_URL:API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({fn,tok:TOK,a:a||[]},extra||{})),redirect:'follow'})}catch(e){throw new Error('Tidak bisa menjangkau server. Periksa internet.')}
  let j;try{j=await r.json()}catch(e){throw new Error('Balasan server tidak dikenali. Pastikan deployment server sudah diperbarui.')}
  if(!j.ok)throw new Error(j.error||'Gagal');return j.data}
 const R=(act,p)=>call('retur',[act,p||{}]);
@@ -465,7 +470,11 @@ function updOn(on){UPD=!!on;$('upd').hidden=true;if(window.POSBAR&&POSBAR.setSyn
 /* perbarui tampilan tanpa mengganggu yang sedang diisi di Terima retur (kamera, rekaman, isian tetap) */
 function soft(){prep();if(tab!=='terima'){const y=scrollY;render();scrollTo(0,y);return}
  const n=$('nav').innerHTML;render.nav();const dl=$('vl');if(dl)dl.innerHTML=D.vars.map(v=>'<option value="'+esc(v.name)+'">').join('');const tk=$('f_toko');if(tk)tk.innerHTML=tokoChips()}
-async function fetchInit(){updOn(1);try{const[d]=await Promise.all([R('init'),MODE==='reject'?rxGet():0]);D=d;cachePut();updOn(0);if(window.POSBAR)POSBAR.setSync(true);return true}catch(e){updOn(0);if(window.POSBAR&&!/AUTH|Akses ditolak/.test(e.message))POSBAR.setSync(false,'Koneksi bermasalah');throw e}}
+/* server sedang mengambil stok / produk terbaru dari Positif POS: muat sekali lagi beberapa detik kemudian (tidak saat popup terbuka / sedang mengetik) */
+let SGT=0,SGN=0;
+function segarLagi(perlu){clearTimeout(SGT);if(!perlu){SGN=0;return}if(SGN>=3)return;SGN++;
+ SGT=setTimeout(()=>{if(BGN||UPD||$('md').classList.contains('on')||/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'')){SGN--;segarLagi(1);return}fetchInit().then(soft,()=>{})},5000)}
+async function fetchInit(){updOn(1);try{const[d]=await Promise.all([R('init'),MODE==='reject'?rxGet():0]);D=d;cachePut();updOn(0);segarLagi(d.segar);if(window.POSBAR)POSBAR.setSync(true);return true}catch(e){updOn(0);if(window.POSBAR&&!/AUTH|Akses ditolak/.test(e.message))POSBAR.setSync(false,'Koneksi bermasalah');throw e}}
 async function boot(){
  if(window.POSBAR)POSBAR.mount({active:'retur',replace:'#hd',id:'hd',onRefresh:()=>{if(D)reload('Data diperbarui');else location.reload()}});
  const c=window.POSBAR&&POSBAR.cred();if(!c){gate('');return}TOK=c.t;CK='retur_cache_v1_'+c.u;
@@ -806,7 +815,7 @@ function dKey(ds){if(!ds||rflIs(ds))return ds||'';const p=(D.peta||[]).find(x=>x
 const rkCari=(vid,ds)=>D.rak.find(r=>r.vid===vid&&(r.desain||'')===(ds||''))||(ds?D.rak.find(r=>r.vid===vid&&dKey(r.desain)===dKey(ds)):undefined);
 /* kurangi rak di layar: desain yang sama bisa ada di beberapa baris */
 function rkTarik(vid,ds,q){const k=dKey(ds),L=D.rak.filter(r=>r.vid===vid&&dKey(r.desain)===k).sort((a,b)=>((b.desain||'')===(ds||''))-((a.desain||'')===(ds||'')));L.forEach(r=>{const n=Math.min(q,r.stock);if(n>0){rakKurang(r,n);q-=n}});return L[0]}
-const v34=()=>!!D.rv,butuh34=()=>{if(v34())return false;toast('Server Retur.gs v3.4 belum dipasang.',1);return true};
+const v34=()=>!!D.rv,butuh34=()=>{if(v34())return false;toast('Data belum terbaru. Muat ulang halaman ini.',1);return true};
 function dLabel(ds){if(!ds)return'';if(rflIs(ds)){const m=mRfl(ds);return m?m.nama:rflNama(ds)}const p=(D.peta||[]).find(x=>x.sku===ds);return p&&p.desain?p.desain:ds}
 const jRfl=(sku,nama)=>/reflek/i.test(sku+' '+nama)&&!/stiker|sticker/i.test(nama)&&(/kaos|baju|t-?shirt/i.test(nama)||/^(PE[-_ ])?REFLEK/i.test(sku));
 function jTebak(sku,nama){if(/jrsy|jersey/i.test(sku)||/jersey/i.test(nama))return'Jersey';if(/^TOPI|[-_ ]TOPI/i.test(sku)||/\btopi\b/i.test(nama))return'Topi';if(/^SET[-_ ]/i.test(sku)||/setelan/i.test(nama))return'Setelan';if(jRfl(sku,nama))return'Reflektif';if(/^PE[-_ ]/i.test(sku)||/\bPE\b/.test(nama))return'Kaos PE';if(/kaos|setelan|baju|t-?shirt/i.test(nama))return'Kaos Katun';return''}
@@ -836,7 +845,7 @@ const aDari=o=>(D.ambil||[]).filter(a=>a.status==='diambil'&&oKey(a)===oKey(o));
 const bahanOf=x=>{const g=rkGrp(x);return g==='Kaos PE'?'PE':g==='Kaos Katun'?'Katun':''};
 function vOrder(){ordLokal();
  $('view').innerHTML='<div class="ph1"><div><h1 class="pt">Ambil retur</h1><p class="muted">Order hari ini yang barangnya <b>ada di rak retur</b>. Ketuk kartu, ambil barangnya, lalu tekan <b>Diambil</b>.</p></div><span class="muted sm" id="o_st"></span></div>'
- +(aBisa()?'':'<div class="aw" style="margin:0 0 12px">Tombol Diambil belum aktif: server Retur.gs v3.3 belum dipasang.</div>')
+ +(aBisa()?'':'<div class="aw" style="margin:0 0 12px">Tombol Diambil belum aktif: data belum terbaru, muat ulang halaman ini.</div>')
  +'<div class="chs" id="o_tab" style="margin-bottom:12px"></div><div id="o_main"><p class="empty">Memuat order...</p></div>';
  aTab();
  if(ORD||av==='riwayat')oFill();
@@ -865,7 +874,7 @@ function oOpen(k){const o=(ORD||[]).find(x=>oKey(x)===k);if(!o)return;const t=o.
  +A.map(a=>'<div class="ri ok"><b class="ok">Diambil '+a.qty+' pcs</b><div class="sm">'+esc(a.by)+' &middot; '+fmt(a.date)+'</div>'+(D.kel?'<button class="btn sec sm" style="margin-top:8px" onclick="aKembali(\''+a.id+'\')">'+IC('balik')+' Kembalikan ke rak</button>':'')+'</div>').join('')
  +(mx>0?(kurang>0?'<div class="aw">Di rak retur hanya ada '+mx+' pcs. '+kurang+' pcs lagi harus dibuat baru.</div>':'')
   +(mx>1?'<div class="aq"><span>Jumlah diambil</span><div class="qty"><button type="button" aria-label="Kurangi" onclick="aJml(-1,'+mx+')">&minus;</button><b id="a_q">'+mx+'</b><button type="button" aria-label="Tambah" onclick="aJml(1,'+mx+')">+</button></div></div>':'')
-  +'<button class="btn big" id="a_go" style="margin-top:14px" data-k="'+esc(k)+'"'+(aBisa()?'':' disabled')+' onclick="aAmbil(this.dataset.k)">'+IC('cek')+' Diambil</button><p class="muted sm" style="margin:8px 0 0;text-align:center">'+(aBisa()?'Stok rak retur berkurang '+(mx>1?'sesuai jumlah di atas':'1 pcs')+'. Stok POS tidak berubah.':'Server Retur.gs v3.3 belum dipasang.')+'</p>'
+  +'<button class="btn big" id="a_go" style="margin-top:14px" data-k="'+esc(k)+'"'+(aBisa()?'':' disabled')+' onclick="aAmbil(this.dataset.k)">'+IC('cek')+' Diambil</button><p class="muted sm" style="margin:8px 0 0;text-align:center">'+(aBisa()?'Stok rak retur berkurang '+(mx>1?'sesuai jumlah di atas':'1 pcs')+'. Stok POS tidak berubah.':'Data belum terbaru. Muat ulang halaman ini.')+'</p>'
   :kurang>0&&A.length?'<div class="aw">Baru '+o.diambil+' dari '+o.qty+' pcs. '+kurang+' pcs lagi harus dibuat baru.</div>':''))}
 function aJml(d,mx){AQ=Math.max(1,Math.min(mx,AQ+d));$('a_q').textContent=AQ}
 function aAmbil(k){if(waitUpd())return;const o=(ORD||[]).find(x=>oKey(x)===k);if(!o)return;const t=o.t,q=Math.min(AQ,o.rak||0,o.qty-(o.diambil||0));if(q<1){toast('Barang ini sudah tidak ada di rak retur.',1);return}
@@ -1062,7 +1071,7 @@ async function smGo(){const c=SM.c,m=(DTFM||[]).find(x=>x.tipe===dsTp(c.x)&&lw(x
    if(!L.length&&v)L.push({sku:c.ds,jenis:/\bpe\b/i.test((v.cat||'')+' '+v.name)?'Kaos PE':'Kaos Katun',pid:v.pid,pid2:''});
    for(const p of L){const r=await R('petaSimpan',{sku:p.sku,jenis:p.jenis,pid:p.pid,pid2:p.pid2||'',desain:m.nama});D.peta=D.peta.filter(q=>q.sku!==r.peta.sku).concat([r.peta])}}
   cachePut();ordStale();busy(0);RKB=1;tbOk('sm_go',()=>toast('Nama disamakan: '+m.nama))}
- catch(e){busy(0);if(/^AUTH|Aksi tidak dikenal/.test(e.message)){toast('Server Dtf.gs v1.5 belum dipasang.',1);return}fail(e)}}
+ catch(e){busy(0);if(/^AUTH|Aksi tidak dikenal/.test(e.message)){toast('Akun ini belum bisa menyamakan nama. Minta Supervisor / Admin.',1);return}fail(e)}}
 /* v3.6: daftar nama desain yang sudah ada (pilihan di kolom Desain, supaya ejaan seragam untuk Stok DTF) */
 function dsDaftar(){let dl=$('dsList');if(!dl){dl=document.createElement('datalist');dl.id='dsList';document.body.appendChild(dl)}
  const m=new Map();(D.peta||[]).forEach(p=>{const n=String(p.desain||'').trim();if(n&&!m.has(n.toLowerCase()))m.set(n.toLowerCase(),n)});
