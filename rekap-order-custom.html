@@ -10,6 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+<script src="order-server.js?v=1"></script>
 <script src="posbar.js?v=20261220a"></script>
 <script src="popback.js?v=20261203b"></script>
 <style>
@@ -1023,10 +1024,10 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
 'use strict';
 /* =====================================================================
    POSITIF — REKAP ORDER CUSTOM
-   Database: Google Sheet + Apps Script (lihat Code.gs & PANDUAN)
+   v1.7 (24 Des 2026): database di server Order (Cloudflare); file desain tetap di Google Drive lewat Apps Script
    ===================================================================== */
-const APP_VER = '1.6';
-const API_URL_DEFAULT = 'https://script.google.com/macros/s/AKfycbzws96uZeH4gZ0XMW7jI2spZsQdia7xSQ5Y5AmmyslZ3MKivzJIFUODB1DZSWsz7gvx/exec'; // URL Web App Apps Script (…/exec)
+const APP_VER = '1.7';
+const API_URL_DEFAULT = ORDER_SERVER.url + '/rekap';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -1119,7 +1120,8 @@ const ymNow = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.g
 
 /* ---------- state ---------- */
 const DEMO_URL = new URLSearchParams(location.search).has('demo');
-const CONF = { api: LS.get('api', '') || API_URL_DEFAULT, demo: DEMO_URL || (!API_URL_DEFAULT && LS.get('demo', false)) };
+LS.del('api'); // alamat lama yang pernah disimpan di perangkat tidak dipakai lagi
+const CONF = { api: API_URL_DEFAULT, demo: DEMO_URL || (!API_URL_DEFAULT && LS.get('demo', false)) };
 let SES = null; // {nama, peran:'OWNER', user} — dari akun Positif POS
 LS.del('ses');
 const ST = {
@@ -1133,17 +1135,27 @@ let IMP = null; // data import yang sedang dipratinjau
 
 /* ---------- API ---------- */
 const posCred = () => (window.POSBAR ? POSBAR.cred() : null);
+/* file desain: isi file lewat Google Drive (Apps Script), catatannya di server Order */
 async function api(action, data = {}) {
   if (CONF.demo) return Demo.call(action, data);
-  if (!CONF.api) throw new Error('URL server belum diatur');
+  if (action === 'getFile') return apiKe(ORDER_SERVER.file, 'getFile', data);
+  if (action === 'upload') {
+    const o = ST.orders[data.no] || {}, f = await apiKe(ORDER_SERVER.file, 'fileSimpan', { name: (o.no5 || data.no) + ' - ' + data.name, mime: data.mime, data: data.data });
+    return apiKe(CONF.api, 'upload', { no: data.no, file: { id: f.id, name: data.name, mime: data.mime, size: f.size || data.size } });
+  }
+  const j = await apiKe(CONF.api, action, data);
+  if (action === 'deleteFile' && j.buangDrive) apiKe(ORDER_SERVER.file, 'fileBuang', { ids: [data.id] }).catch(() => { });
+  return j;
+}
+async function apiKe(url, action, data) {
   const auth = posCred();
   if (!auth) throw new Error('AUTH Masuk dulu ke Positif POS.');
   let r;
-  try { r = await fetch(CONF.api, { method: 'POST', body: JSON.stringify({ ...data, action, auth: { user: auth.u, tok: auth.t } }) }); }
+  try { r = await fetch(url, { method: 'POST', body: JSON.stringify({ ...data, action, auth: { user: auth.u, tok: auth.t } }) }); }
   catch (e) { throw new Error('Tidak bisa terhubung ke server. Cek internet.'); }
   if (!r.ok) throw new Error('Server error ' + r.status);
   let j;
-  try { j = await r.json(); } catch (e) { throw new Error('Balasan server tidak valid. Cek URL Web App & akses "Anyone".'); }
+  try { j = await r.json(); } catch (e) { throw new Error('Balasan server tidak valid. Coba lagi.'); }
   if (!j.ok) throw new Error(j.error || 'Gagal');
   return j;
 }
@@ -3022,8 +3034,7 @@ VW.atur = {
         <label>Hapus file cetak otomatis <small>hari setelah order Dikirim (0 = tidak pernah)</small><input type="number" min="0" id="cHapus" value="${esc(c.hapusHari)}"></label>
         <label>Sinkron otomatis tiap (detik)<input type="number" min="15" id="cInt" value="${esc(c.intervalSync)}"></label></div>
       <div class="card"><h3 style="margin-top:0">Koneksi (komputer ini saja)</h3>
-        <label>URL Web App Apps Script<input id="cApi" value="${esc(CONF.api)}" placeholder="https://script.google.com/macros/s/…/exec"></label>
-        <div class="row"><span class="muted sm">${CONF.demo ? '<b style="color:#ffd24a">Sedang mode demo</b> — data hanya di browser ini.' : 'Terhubung ke Google Sheet.'}</span><button class="btn sec sm" data-act="apisave">Simpan URL & muat ulang</button></div></div>
+        <div class="row"><span class="muted sm">${CONF.demo ? '<b style="color:#ffd24a">Sedang mode demo</b> — data hanya di browser ini.' : 'Terhubung ke server Order (Cloudflare).'}</span>${CONF.demo ? '<button class="btn sec sm" data-act="apisave">Keluar dari mode demo</button>' : ''}</div></div>
     </div>
     <div class="card sec" id="aturNota"><h3 style="margin-top:0">Data nota</h3>${VW.nota.mount()}</div>
     <div class="card sec"><h3 style="margin-top:0">Import data lama</h3>
@@ -3236,7 +3247,7 @@ const ACT = {
   rtreset: b => RT.reset(b.dataset.t),
   edit: b => { const k = b.dataset.k; OPEN.has(k) ? OPEN.delete(k) : OPEN.add(k); const c = $$('#mdc .icard').find(e => e.dataset.k === k); if (c) $('.iedit', c).hidden = !OPEN.has(k); const o = ST.orders[DET]; if (o) $('#dJenis').innerHTML = jenisHTML(o); },
   cfgsave: () => simpanCfg(),
-  apisave: () => { const u = $('#cApi').value.trim(); if (!u) return toast('URL kosong', 1); CONF.api = u; CONF.demo = false; LS.set('api', u); LS.set('demo', false); LS.del('ses'); location.reload(); },
+  apisave: () => { LS.set('demo', false); location.reload(); },
   logload: async () => { try { const j = await api('log'); $('#logbox').innerHTML = `<table><thead><tr><th>Waktu</th><th>User</th><th>Aksi</th><th>Ref</th><th>Detail</th></tr></thead><tbody>${j.log.map(l => `<tr><td class="sm nowrap">${esc(l.waktu)}</td><td class="sm">${esc(l.user)}</td><td class="sm">${esc(l.aksi)}</td><td class="sm">${esc(String(l.ref).slice(0, 40))}</td><td class="sm muted">${esc(String(l.detail).slice(0, 160))}</td></tr>`).join('')}</tbody></table>`; } catch (e) { toast(e.message, 1); } },
   setupsave: () => { const u = $('#sApi').value.trim(); if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)) return toast('URL harus dari script.google.com dan berakhiran /exec', 1); CONF.api = u; CONF.demo = false; LS.set('api', u); LS.set('demo', false); boot(); },
   demo: () => { CONF.demo = true; LS.set('demo', true); boot(); },

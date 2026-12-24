@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="order-server.js?v=1"></script>
 <script src="posbar.js?v=20261220a"></script>
 <script src="dtf-sync.js?v=6"></script>
 <!-- Stok DTF v1.5 (24 Des 2026): Supervisor membuat / mengubah master & ACC usulan; order yang dipenuhi dari rak retur mengembalikan stok DTF -->
@@ -639,7 +640,6 @@ html[data-theme=light] .dg-wrap{--dg-accent:#5a7a00;--dg-shadow:#00000026}
    STOK DTF v1.1: pemetaan lewat Peta SKU, sub menu kiri.  v1.0: cetak Kedawung → terima Wonodadi, keluar otomatis.
    Server: server/Dtf.gs (login memakai akun Positif POS).
    ===================================================================== */
-const POS_API = 'https://script.google.com/macros/s/AKfycbwUEqf4lS9mn3Gdyo3vpDmTl3u9gxQzIEIf83dJMeopMDDQpHu_-pcG9puoPFHfMOOBkA/exec';
 const PERAN_SINKRON = ['owner', 'admin', 'supervisor'];
 const LS = 'dtf_cache_v4';
 const ALASAN_REJECT = ['Gagal press', 'Rusak / terkelupas', 'Salah cetak', 'Hilang'];
@@ -1323,7 +1323,7 @@ async function ambilOrder(diam) {
     const hari = diam ? [0] : [0, -1, -2];
     for (const n of hari) {
       const tgl = hkGeser(H0, n);
-      const r = await fetch(POS_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'retur', tok: c.t, a: ['mpList', { tgl }] }), redirect: 'follow' }).then(r => r.json());
+      const r = await fetch(ORDER_SERVER.url + '/mp', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ tok: c.t, a: ['mpList', { tgl }] }), redirect: 'follow' }).then(r => r.json());
       if (!r.ok) throw new Error(r.error || 'Gagal membaca Order Marketplace');
       if (n === 0 && r.data && r.data.hariIni) H0 = r.data.hariIni;
       const j = await DTF.sinkronRows((r.data && r.data.rows) || [], tgl);

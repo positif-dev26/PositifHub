@@ -6,9 +6,10 @@
 <title>Order Marketplace · Positif</title>
 <meta name="theme-color" content="#060606">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="preconnect" href="https://order-server.ekowahyu64.workers.dev" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="posbar.js?v=20261220a"></script>
+<script src="order-server.js?v=1"></script>
 <script src="dtf-sync.js?v=2"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
 <style>
@@ -124,7 +125,7 @@ td.n,th.n{text-align:right}tr.tot td{font-weight:700;border-top:1px solid var(--
 <div id="hd"></div>
 <main id="app" hidden>
   <div class="top">
-    <h1>Order Marketplace<span class="ver">v1.1</span></h1>
+    <h1>Order Marketplace<span class="ver">v1.2</span></h1>
     <div class="chips" id="hari">
       <button class="chip" data-h="-1">Sebelumnya</button>
       <button class="chip on" data-h="0">Kirim hari ini</button>
@@ -216,7 +217,7 @@ td.n,th.n{text-align:right}tr.tot td{font-weight:700;border-top:1px solid var(--
 
 <script>
 /* Server Positif POS (sama dengan retur.html). Aksi Order Marketplace lewat pintu 'retur' (OrderMarketplace.gs). */
-const API_URL = 'https://script.google.com/macros/s/AKfycbwUEqf4lS9mn3Gdyo3vpDmTl3u9gxQzIEIf83dJMeopMDDQpHu_-pcG9puoPFHfMOOBkA/exec';
+const API_URL = ORDER_SERVER.url + '/mp'; /* v1.2 (24 Des 2026): server Order di Cloudflare */
 const TOKO = [
   ['Shopee SBB', 'Shopee'], ['Shopee Positif Kids', 'Shopee'], ['Shopee Jrsy Project', 'Shopee'],
   ['TikTokShop SBB', 'TikTok'], ['TikTokShop Positif Kids', 'TikTok']];
@@ -255,7 +256,7 @@ function busy(on, t) { $('ld').hidden = !on; if (t) $('ldTxt').textContent = t; 
 function toast(m, bad) { const t = document.createElement('div'); t.className = 'toast' + (bad ? ' bad' : ''); t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), bad ? 4500 : 2600); }
 function pesanError(e) {
   const m = String(e && e.message || e);
-  if (/tidak dikenal|unknown|aksi/i.test(m) && /mp/i.test(m)) return 'Server Order Marketplace belum dipasang. Pasang OrderMarketplace.gs di Apps Script Positif POS, lalu Deploy versi baru.';
+  if (/tidak dikenal|unknown|aksi/i.test(m) && /mp/i.test(m)) return 'Server Order belum mengenal perintah ini. Muat ulang halaman, lalu coba lagi.';
   return m;
 }
 
@@ -263,11 +264,14 @@ function pesanError(e) {
 async function muat() {
   busy(1, 'Memuat order…'); $('alert').hidden = true;
   try {
-    DATA = await call('mpList', { tgl: TGL });
+    /* v1.2: kirim versi data di perangkat; bila tidak ada perubahan server tidak mengirim ulang isinya */
+    const minta = TGL, punya = DATA && DATA.tgl === minta && DATA.ver ? DATA : null, j = await call('mpList', { tgl: minta, ver: punya ? punya.ver : '' });
+    if (minta !== TGL) return; // pengguna sudah pindah tanggal
+    DATA = j.sama ? punya : j;
     try { localStorage.setItem('om_cache_' + TGL, JSON.stringify(DATA)); } catch (e) {}
     render();
     /* 18 Des 2026 — Stok DTF v1.0: order ready stock dikirim ke server Stok DTF (stok DTF terpotong otomatis, order sama hanya sekali) */
-    try { if (window.DTF) DTF.sinkronRows(DATA.rows || [], TGL); } catch (e) {}
+    try { if (window.DTF && ORDER_SERVER.hub) DTF.sinkronRows(DATA.rows || [], TGL); } catch (e) {}
   } catch (e) {
     if (/AUTH/.test(e.message)) { try { POSBAR.block(e.message.replace(/^AUTH\s*/, '')); } catch (x) {} return; }
     $('alert').innerHTML = '<b>Gagal memuat.</b> ' + esc(pesanError(e));
@@ -566,14 +570,12 @@ $('bsOk').addEventListener('click', bsSimpan);
    order custom baru ditambahkan, order aktif toko itu yang tidak ada lagi di file = sudah dikirim (disembunyikan).
    Aturan custom (kata kunci, SKU custom, bahan) dibaca dari Pengaturan Rekap Order.
    ===================================================================== */
-const RK_API = 'https://script.google.com/macros/s/AKfycbzws96uZeH4gZ0XMW7jI2spZsQdia7xSQ5Y5AmmyslZ3MKivzJIFUODB1DZSWsz7gvx/exec';
 const RK_TOKO = { 'Shopee SBB': 'soundbalapblitar', 'Shopee Positif Kids': 'positif kids', 'Shopee Jrsy Project': 'jrsy project', 'TikTokShop SBB': 'tiktok sbb', 'TikTokShop Positif Kids': 'tiktok positif kids' };
 const RK_DEF = { kataKunci: ['cetak', 'desain sendiri'], skuCustom: CUSTOM_SKU, bahanRules: [['MESH', 'mesh|jaring'], ['SATIN', 'satin|bendera'], ['BONTAK', 'bontak|cromo'], ['TOPI', 'topi'], ['JORAN', 'joran'], ['VINYL', 'vynil|vinyl|visu|vynyl|stiker|sticker']] };
 let rkUlang = null, rkJawab = null;
-function rkUrl() { try { const v = localStorage.getItem('rko_api'); if (v) return JSON.parse(v) || RK_API; } catch (e) {} return RK_API; }
 async function rkApi(action, data) {
   const c = window.POSBAR && POSBAR.cred(); if (!c) throw new Error('AUTH Masuk dulu ke Positif POS.');
-  let r; try { r = await fetch(rkUrl(), { method: 'POST', body: JSON.stringify({ ...(data || {}), action, auth: { user: c.u, tok: c.t } }) }); }
+  let r; try { r = await fetch(ORDER_SERVER.url + '/rekap', { method: 'POST', body: JSON.stringify({ ...(data || {}), action, auth: { user: c.u, tok: c.t } }) }); }
   catch (e) { throw new Error('Tidak bisa terhubung ke server Rekap Order.'); }
   let j; try { j = await r.json(); } catch (e) { throw new Error('Balasan server Rekap Order tidak dikenali.'); }
   if (!j.ok) throw new Error(j.error || 'Gagal');
