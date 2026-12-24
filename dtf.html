@@ -11,7 +11,7 @@
 <script src="order-server.js?v=1"></script>
 <script src="posbar.js?v=20261220a"></script>
 <script src="dtf-sync.js?v=7"></script>
-<!-- Stok DTF v1.6 (24 Des 2026): server pindah ke Cloudflare (satu server dengan Order & Retur); order langsung memotong stok di server -->
+<!-- Stok DTF v1.7 (25 Des 2026): topi &amp; reflektif dibaca dari variasi. v1.6: server pindah ke Cloudflare (satu server dengan Order & Retur); order langsung memotong stok di server -->
 <!-- Stok DTF v1.5 (24 Des 2026): Supervisor membuat / mengubah master & ACC usulan; order yang dipenuhi dari rak retur mengembalikan stok DTF -->
 <!-- Stok DTF v1.4 (18 Des 2026): cari desain dengan mengetik + usulan desain Staf (ACC Admin), panjang dalam cm, stok berupa tabel -->
 <style>
@@ -290,8 +290,8 @@ html[data-theme=light] .dg-wrap{--dg-accent:#5a7a00;--dg-shadow:#00000026}
       <div class="ls" id="lsUk"></div>
     </section>
     <section class="card" id="cardBelum">
-      <h2>SKU belum dipetakan</h2>
-      <div class="sub">Order dari SKU ini belum memotong stok. Petakan sekali di <b>Peta SKU</b> (menu Retur) — pilih jenis & desain dari Master. Kalau desainnya belum ada, Supervisor/Admin membuatnya di <b>Master</b>. Order yang tertunda langsung diproses.</div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h2 style="flex:1">Order belum terbaca</h2><button class="btn kc pr" id="btnTopi" hidden onclick="topiBanyak()"></button></div>
+      <div class="sub">Order dari SKU ini belum memotong stok. Petakan sekali di <b>Peta SKU</b> (menu Retur) — pilih jenis & desain dari Master. Untuk topi dan reflektif, desainnya dibaca dari variasi order. Kalau desainnya belum ada, Supervisor/Admin membuatnya di <b>Master</b>. Order yang tertunda langsung diproses.</div>
       <div class="ls" id="lsBelum"></div>
     </section>
     <section class="card">
@@ -337,7 +337,7 @@ html[data-theme=light] .dg-wrap{--dg-accent:#5a7a00;--dg-shadow:#00000026}
       <div class="tscroll" style="max-height:none"><table id="tbMaster"></table></div>
     </section>
   </section>
-  <div class="ver">Stok DTF v1.6</div>
+  <div class="ver">Stok DTF v1.7</div>
 </main>
 </div>
 
@@ -623,6 +623,9 @@ html[data-theme=light] .dg-wrap{--dg-accent:#5a7a00;--dg-shadow:#00000026}
 </script>
 <script>
 /* =====================================================================
+   STOK DTF v1.7 (25 Des 2026)
+   - Topi & kaos reflektif: desain dibaca dari VARIASI order. Reflektif sekarang ikut memotong stok DTF (stok terpisah per desain + warna).
+   - Desain variasi yang belum ada di Master dikelompokkan per desain; topi bisa dibuat sekaligus ("Buat semua topi").
    STOK DTF v1.6 (24 Des 2026)
    - Server pindah ke Cloudflare (server Order v1.1). Order yang diunggah langsung memotong stok DTF di server.
    STOK DTF v1.5 (24 Des 2026)
@@ -893,15 +896,16 @@ function renderOrder() {
     varian(DS(o.desain_id)).map(v => '<button class="btn kc" onclick="setUk(\'' + encodeURIComponent(o.kunci) + '\',\'' + v.k + '\')">' + esc(v.nm) + '</button>').join('') + '</div></div>').join('');
   /* belum dipetakan — dikelompokkan per SKU */
   const B = (S.belum || []).filter(o => o.ket !== 'Ukuran tidak dikenali'), G = new Map();
-  B.forEach(o => { const k = String(o.sku || '').toUpperCase() || '(tanpa SKU) ' + norm(o.nama); let g = G.get(k); if (!g) { g = { sku: String(o.sku || '').toUpperCase(), nama: o.nama, toko: new Set(), n: 0, pcs: 0, vars: new Set(), ket: o.ket, kunci: [] }; G.set(k, g); } g.toko.add(o.toko); g.n++; g.pcs += int(o.qty); g.vars.add(o.var); g.kunci.push(o.kunci); });
+  B.forEach(o => { const vr = o.jenis === 'Topi' || o.jenis === 'Reflektif', k = vr && o.dsn ? o.jenis + '|' + norm(o.dsn) : String(o.sku || '').toUpperCase() || '(tanpa SKU) ' + norm(o.nama); let g = G.get(k); if (!g) { g = { sku: String(o.sku || '').toUpperCase(), nama: o.nama, toko: new Set(), n: 0, pcs: 0, vars: new Set(), ket: o.ket, kunci: [], vr, dsn: vr ? o.dsn || '' : '', jenis: o.jenis || '' }; G.set(k, g); } g.toko.add(o.toko); g.n++; g.pcs += int(o.qty); g.vars.add(o.var); g.kunci.push(o.kunci); });
   const GL = [...G.values()].sort((a, b) => b.pcs - a.pcs);
   $('cardBelum').hidden = !GL.length && UK.length > 0;
-  $('lsBelum').innerHTML = GL.length ? GL.map((g, i) => '<div class="it"><div class="bd"><div class="t1">' + (g.sku ? esc(g.sku) + ' · ' : '') + esc(g.nama) + '</div><div class="t2"><b>' + nf(g.pcs) + ' pcs</b> · ' + g.n + ' baris · ' + esc([...g.toko].join(', ')) + (g.ket && g.ket !== 'SKU belum dipetakan' ? ' · <span class="tag mid">' + esc(g.ket) + '</span>' : '') + '</div><div class="t2">' + esc([...g.vars].slice(0, 6).join(' · ')) + (g.vars.size > 6 ? ' …' : '') + '</div></div><div class="ac">' +
+  $('lsBelum').innerHTML = GL.length ? GL.map((g, i) => '<div class="it"><div class="bd"><div class="t1">' + (g.dsn ? '<span class="tag">' + esc(g.jenis) + '</span> ' + esc(g.dsn) : (g.sku ? esc(g.sku) + ' · ' : '') + esc(g.nama)) + '</div><div class="t2"><b>' + nf(g.pcs) + ' pcs</b> · ' + g.n + ' baris · ' + esc([...g.toko].join(', ')) + (g.ket && g.ket !== 'SKU belum dipetakan' ? ' · <span class="tag mid">' + esc(g.ket) + '</span>' : '') + '</div><div class="t2">' + esc([...g.vars].slice(0, 6).join(' · ')) + (g.vars.size > 6 ? ' …' : '') + '</div></div><div class="ac">' +
     '<button class="btn kc" onclick="abaikan(' + i + ')" title="Bukan DTF / order lama">Abaikan</button>' +
     (g.ket === 'Desain belum ada di Master' && isKel() ? '<button class="btn kc pr" onclick="formMaster(\'\',' + i + ')"><span class="ms">add</span>Buat di Master</button>' : '') +
     (g.sku && g.ket === 'SKU belum dipetakan' ? (bolehPeta() ? '<a class="btn kc pr" href="' + RETUR_PETA + '" target="_blank" rel="noopener">Peta SKU</a>' : '<span class="tag">Minta Supervisor/Admin memetakan</span>') : '') + '</div></div>').join('')
     : '<div class="empty">Semua order sudah terbaca.</div>';
   window._GL = GL;
+  const TP = topiKurang(); $('btnTopi').hidden = !TP.length || !isKel(); $('btnTopi').innerHTML = '<span class="ms">add</span>Buat semua topi (' + TP.length + ')';
   /* keluar per hari kirim */
   const K = S.baru || [], hks = [...new Set(K.map(o => o.hk || String(o.tgl).slice(0, 10)))].sort().reverse();
   if (!hks.includes(HK)) HK = hks[0] || '';
@@ -973,7 +977,7 @@ function detail(id) {
   G.sort((a, b) => String(b[0]).localeCompare(String(a[0])));
   pop('<div class="hdD">' + thumb(d) + '<div><h3>' + esc(d.nama) + '</h3><div class="ket" style="margin:0"><span class="tag">' + (isTopi(d) ? 'Topi' : 'Kaos') + '</span> ' + (h.arsip ? '<span class="tag">Diarsipkan</span> ' : '') + (d.file ? '<span class="ms" style="font-size:16px">folder</span> ' + esc(d.file) : '') + (d.catatan ? ' · ' + esc(d.catatan) : '') + '</div></div></div>' +
     '<div class="st2">' + h.V.map(z).join('') + '</div>' +
-    '<div class="note" style="margin:-2px 0 8px">SKU di Peta SKU: ' + ((d.skus || []).length ? (d.skus || []).map(esc).join(', ') : '<span class="tag mid">belum ada — pilih desain ini di Peta SKU (menu Retur)</span>') + '</div>' +
+    '<div class="note" style="margin:-2px 0 8px">SKU di Peta SKU: ' + ((d.skus || []).length ? (d.skus || []).map(esc).join(', ') : (isTopi(d) || /^reflektif\b/i.test(d.nama) ? 'dibaca dari variasi order' : '<span class="tag mid">belum ada — pilih desain ini di Peta SKU (menu Retur)</span>')) + '</div>' +
     '<div class="ops">' +
       '<button class="btn" onclick="formCetak(\'' + id + '\')"><span class="ms">print</span>Catat cetak</button>' +
       '<button class="btn" onclick="formAntre(\'mp\',\'' + id + '\')"><span class="ms">playlist_add</span>Antre cetak</button>' +
@@ -1047,7 +1051,7 @@ function formMaster(id, gi, simpanKetik, opsi) {
   const d = id ? DS(id) : null, us = isUsul(d);
   if (opsi) MBALIK = opsi.balik || null; else if (!simpanKetik) MBALIK = null;
   let nama = d ? d.nama : simpanKetik ? String(v('mNm') || '') : opsi && opsi.nama ? opsi.nama : '';
-  if (!d && gi != null && gi !== '') { const g = (window._GL || [])[gi], pb = g && S.petaBelum && S.petaBelum[g.sku]; if (pb) { nama = pb.desain; MK = pb.jenis === 'Topi' ? 'topi' : 'kaos'; } }
+  if (!d && gi != null && gi !== '') { const g = (window._GL || [])[gi], pb = g && (g.dsn ? { jenis: g.jenis, desain: g.dsn } : S.petaBelum && S.petaBelum[g.sku]); if (pb) { nama = pb.desain; MK = pb.jenis === 'Topi' ? 'topi' : 'kaos'; } }
   if (d) MK = isTopi(d) ? 'topi' : 'kaos';
   GBR = d ? d.gambar || '' : '';
   const ses = d ? jp(d.sesi) : {}, a = d ? ukAktif(d) : ['S', 'XL'];
@@ -1266,9 +1270,22 @@ async function simpanOpname(id) {
 }
 
 /* baris order yang bukan DTF (mis. order lama tanpa SKU) */
+/* v1.7: desain topi dari variasi order yang belum ada di Master */
+const topiKurang = () => (window._GL || []).filter(g => g.jenis === 'Topi' && g.dsn && g.ket === 'Desain belum ada di Master');
+function topiBanyak() {
+  const L = topiKurang(); if (!L.length) return;
+  pop('<h3>Buat ' + L.length + ' master desain topi</h3><p class="ket">Nama diambil dari variasi order. Hapus centang bila sebenarnya sama dengan desain yang sudah ada.</p><div style="max-height:50vh;overflow:auto">' +
+    L.map((g, i) => '<label style="display:flex;gap:10px;align-items:center;padding:8px 2px"><input type="checkbox" class="tpC" data-i="' + i + '" checked><b style="flex:1">' + esc(g.dsn) + '</b><span class="note" style="margin:0">' + nf(g.pcs) + ' pcs menunggu</span></label>').join('') +
+    '</div><div class="note">Sesi cetak dan stok awal diisi setelah ini di Master dan Opname.</div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn" onclick="tutupPop()">Batal</button><button class="btn pr" onclick="topiSimpan()">Buat</button></div>');
+  window._TP = L;
+}
+async function topiSimpan() {
+  const nama = [...document.querySelectorAll('.tpC:checked')].map(c => window._TP[+c.dataset.i].dsn); if (!nama.length) { toast('Pilih minimal 1 desain.', 1); return; }
+  try { await aksi('masterBanyak', { nama }, 'Membuat master topi…', j => j.dibuat.length + ' desain topi masuk Master' + (j.lewat.length ? ', ' + j.lewat.length + ' sudah ada' : '')); tutupPop(); } catch (e) { }
+}
 async function abaikan(i) {
   const g = (window._GL || [])[i]; if (!g) return;
-  pop('<h3>Abaikan order ini?</h3><p class="ket">' + esc((g.sku ? g.sku + ' · ' : '') + g.nama) + ' · ' + nf(g.pcs) + ' pcs. Baris order ini tidak akan memotong stok DTF. Pakai kalau produknya memang bukan DTF atau order lama.</p><div class="acts"><button class="btn pr" onclick="abaikanYa(' + i + ')">Abaikan</button></div>');
+  pop('<h3>Abaikan order ini?</h3><p class="ket">' + esc(g.dsn ? g.jenis + ' ' + g.dsn : (g.sku ? g.sku + ' · ' : '') + g.nama) + ' · ' + nf(g.pcs) + ' pcs. Baris order ini tidak akan memotong stok DTF. Pakai kalau produknya memang bukan DTF atau order lama.</p><div class="acts"><button class="btn pr" onclick="abaikanYa(' + i + ')">Abaikan</button></div>');
 }
 async function abaikanYa(i) {
   const g = (window._GL || [])[i]; if (!g) return;

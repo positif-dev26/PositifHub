@@ -230,6 +230,10 @@ button.or:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .dsb .sug{color:var(--text)}.dsb .sug .new{color:var(--acc)}:root[data-theme="light"] .dsb .sug .new{color:#4d6300}.dsb .sug[hidden]{display:none}.dsb .sug .akt{background:rgba(212,255,63,.12)}
 .dsb input.tb{border-color:var(--mid)}.dsb .dst{font-size:12px;margin-top:4px;color:var(--mid)}
 .mu{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);color:var(--text);font-size:15px;cursor:pointer}.mu span span{display:block;color:var(--muted);font-size:13px}
+/* v4.8: variasi topi & reflektif */
+.pvs{margin-top:10px}.pvs .chs{flex-wrap:wrap;gap:6px;margin-top:6px}.pvs .kc.blm{cursor:pointer;font:inherit;font-size:13px;background:none;color:var(--mid,#ffc53d);border:1px dashed currentColor}
+.tpb{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px;padding:12px 14px;border:1px solid rgba(255,197,61,.45);border-radius:14px}
+.tpl{max-height:50vh;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
 /* peta SKU: 1 baris per SKU */
 .pls{display:flex;flex-direction:column;gap:8px}
 .pc{border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--card)}
@@ -362,7 +366,10 @@ table.rk tr.uk{cursor:default}table.kt.rk tbody tr.uk td,table.kt.rk tbody tr.uk
 <div id="ld" class="ld"><div id="ldt">Memuat...</div></div>
 <div id="toasts"></div><div id="upd" class="upd" hidden><i></i>Memperbarui data...</div>
 <script>
-/* Retur v4.7 (24 Des 2026): SERVER PINDAH ke Cloudflare (server Order v1.1): Retur, Reject, Peta SKU, Ambil retur. Stok produk tetap di Positif POS.
+/* Retur v4.8 (25 Des 2026): Peta SKU TOPI: cukup pilih topi polosnya, desain dibaca dari VARIASI order (kode TPI-NAMA). Tiap variasi topi & reflektif
+   tampil dengan status Master DTF: hijau = sudah terhubung, kuning = belum (ketuk untuk menyamakan nama atau membuat). Tombol "Buat semua topi".
+   Butuh server Order v1.2.
+   Retur v4.7 (24 Des 2026): SERVER PINDAH ke Cloudflare (server Order v1.1): Retur, Reject, Peta SKU, Ambil retur. Stok produk tetap di Positif POS.
    Cari penjualan & jumlah terjual tetap dibaca dari Positif POS. Tampilan tidak berubah.
    Retur v4.6 (24 Des 2026): papan rak: tiap warna diberi bingkai sendiri; pencarian di kiri atas. Terima retur: kamera tidak langsung menyala,
    ditekan dulu lewat tombol "Scan resi" (scanner tangan & ketik resi tetap bisa tanpa tombol).
@@ -750,6 +757,13 @@ const rflIs=k=>/^RFL-/i.test(String(k||''));
 function rflKode(nama,motif){const b=String(nama||'').replace(/[^A-Za-z0-9]+/g,' ').replace(/\b(reflektif|reflective|ref)\b/ig,' '),m=String(motif||'').replace(/[^A-Za-z0-9]+/g,' ').trim().replace(/^hitam\b/i,' ');
  const k=(b+' '+m).replace(/\bhologram\b/ig,'Holo').replace(/\s+/g,' ').trim();return k?('RFL-'+k).toUpperCase().slice(0,60):''}
 const rflNama=k=>'Reflektif '+String(k).slice(4).toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase());
+/* v4.8: topi, desain dari variasi. Aturannya sama dengan tpVar_ di server */
+const TPW=/^(hitam|putih|merah|biru|navy|maroon|marun|abu|abu-abu|coklat|cokelat|hijau|kuning|orange|oranye|oren|krem|cream|pink|ungu|army|tosca|black|white|grey|gray)( (tua|muda|polos|dongker|army|botol|benhur))?$/i;
+const TPU=/^(-|topi|default|bawaan|polos|all ?size|one ?size|free ?size|satu ukuran|dewasa|anak|kids?|\d{2} ?(cm)?)$/i;
+const tpiIs=k=>/^TPI-/i.test(String(k||'')),TPN={},tpiNama=k=>TPN[k]||String(k).slice(4);
+function tpVar(v){const a=String(v||'').split(',').map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);return{nama:a.filter(x=>!TPW.test(x)&&!TPU.test(x)).join(' ').slice(0,56),warna:a.find(x=>TPW.test(x))||''}}
+const tpiKode=n=>{if(!n)return'';const k=('TPI-'+n).toUpperCase().slice(0,60);if(!TPN[k])TPN[k]=n;return k};/* TPN: ejaan asli dari variasi */
+const mTpi=ds=>{const k=lw(tpiNama(ds));return(DTFM||[]).find(m=>m.tipe==='topi'&&(lw(m.nama).replace(/\s*\(topi\)$/,'')===lw(k)||lw(m.nama)===k||(m.alias||[]).some(a=>lw(a)===k)))||null};
 /* desain reflektif yang sudah dikenal: dari order, rak, dan riwayat */
 function rflAda(){const S=new Set(),t=k=>{if(rflIs(k))S.add(k)};[ORD,ORDP].forEach(L=>(L||[]).forEach(o=>t(o.t&&o.t.desain)));D.rak.forEach(x=>t(x.desain));D.mrak.forEach(x=>t(x.desain));(D.ambil||[]).forEach(x=>t(x.desain));D.retur.forEach(x=>x.items.forEach(i=>t(i.desain)));return[...S].sort()}
 function setDs(i,v){const it=F.items[i];it.desain=v;if(v&&it.dec==='jual')it.dec='rak';fItems()}
@@ -811,18 +825,18 @@ async function simpan(force){
 const PJ=['Jersey','Kaos PE','Kaos Katun','Setelan','Topi','Reflektif'];
 const skuK=s=>String(s||'').trim().toUpperCase();
 /* v4.1: kunci pencocokan = NAMA desain (sama dengan rtDkey_ di Retur.gs): dua SKU dengan nama desain sama = barang yang sama */
-function dKey(ds){if(!ds||rflIs(ds))return ds||'';const p=(D.peta||[]).find(x=>x.sku===ds),n=p&&p.desain?lw(p.desain):'';return n?'N:'+n:ds}
+function dKey(ds){if(!ds||rflIs(ds))return ds||'';if(tpiIs(ds))return'N:'+lw(tpiNama(ds));const p=(D.peta||[]).find(x=>x.sku===ds),n=p&&p.desain?lw(p.desain):'';return n?'N:'+n:ds}
 const rkCari=(vid,ds)=>D.rak.find(r=>r.vid===vid&&(r.desain||'')===(ds||''))||(ds?D.rak.find(r=>r.vid===vid&&dKey(r.desain)===dKey(ds)):undefined);
 /* kurangi rak di layar: desain yang sama bisa ada di beberapa baris */
 function rkTarik(vid,ds,q){const k=dKey(ds),L=D.rak.filter(r=>r.vid===vid&&dKey(r.desain)===k).sort((a,b)=>((b.desain||'')===(ds||''))-((a.desain||'')===(ds||'')));L.forEach(r=>{const n=Math.min(q,r.stock);if(n>0){rakKurang(r,n);q-=n}});return L[0]}
 const v34=()=>!!D.rv,butuh34=()=>{if(v34())return false;toast('Data belum terbaru. Muat ulang halaman ini.',1);return true};
-function dLabel(ds){if(!ds)return'';if(rflIs(ds)){const m=mRfl(ds);return m?m.nama:rflNama(ds)}const p=(D.peta||[]).find(x=>x.sku===ds);return p&&p.desain?p.desain:ds}
+function dLabel(ds){if(!ds)return'';if(rflIs(ds)){const m=mRfl(ds);return m?m.nama:rflNama(ds)}if(tpiIs(ds)){const m=mTpi(ds);return m?m.nama:tpiNama(ds)}const p=(D.peta||[]).find(x=>x.sku===ds);return p&&p.desain?p.desain:ds}
 const jRfl=(sku,nama)=>/reflek/i.test(sku+' '+nama)&&!/stiker|sticker/i.test(nama)&&(/kaos|baju|t-?shirt/i.test(nama)||/^(PE[-_ ])?REFLEK/i.test(sku));
 function jTebak(sku,nama){if(/jrsy|jersey/i.test(sku)||/jersey/i.test(nama))return'Jersey';if(/^TOPI|[-_ ]TOPI/i.test(sku)||/\btopi\b/i.test(nama))return'Topi';if(/^SET[-_ ]/i.test(sku)||/setelan/i.test(nama))return'Setelan';if(jRfl(sku,nama))return'Reflektif';if(/^PE[-_ ]/i.test(sku)||/\bPE\b/.test(nama))return'Kaos PE';if(/kaos|setelan|baju|t-?shirt/i.test(nama))return'Kaos Katun';return''}
 let ORD=null,ORDM=null,of='semua',oq='',ORDP=null;
 /* v2.9: order diambil dari menu Order Marketplace (tidak ada unggahan di Retur). riw=1 -> riwayat 90 hari untuk Peta SKU */
 async function getOrd(riw){const r=await R('orderList',riw?{riwayat:1}:{});if(!riw)ORDM=r;return r.orders}
-const OST={kolor:'Ukuran kolor tidak ada di POS',ok:'Cocok, tidak ada di rak retur',peta:'SKU belum dipetakan',ukuran:'Ukuran tidak ada di POS',warna:'Warna tidak ada di POS',bahan:'Bahan reflektif toko ini belum diatur',desain:'Desain reflektif tidak terbaca'};
+const OST={kolor:'Ukuran kolor tidak ada di POS',ok:'Cocok, tidak ada di rak retur',peta:'SKU belum dipetakan',ukuran:'Ukuran tidak ada di POS',warna:'Warna tidak ada di POS',bahan:'Bahan reflektif toko ini belum diatur',desain:'Desain tidak terbaca dari variasi'};
 const oCls=o=>o.diambil>0&&!(o.rak>0)?'ambil':o.t.st!=='ok'?(o.t.st==='peta'?'peta':'beda'):o.rak>0?'rak':'ok';
 const ordSiap=()=>(ORD||[]).filter(o=>oCls(o)==='rak').length;
 let oFull=false,otk='semua';
@@ -951,7 +965,7 @@ function pRows(){const m={},by={};D.peta.forEach(p=>m[p.sku]=p);
  return Object.values(by).map(x=>{const e=PE[x.sku]||{};x.peta=m[x.sku]||null;x.j=e.jenis||(x.peta&&aBisa()&&/^Kaos /.test(x.peta.jenis)&&jRfl(x.sku,x.nama)?'Reflektif':x.peta&&x.peta.jenis)||x.jenis||'Kaos Katun';return x})}
 const pDone=x=>!!(x.peta&&x.peta.jenis===x.j&&!PE[x.sku]);
 function pVals(x){const e=PE[x.sku]||{},p=x.peta&&x.peta.jenis===x.j?x.peta:null;
- return{pid2:e.pid2!=null?e.pid2:(p&&p.pid2?p.pid2:pGuess(x,x.j==='Reflektif'?'Kaos PE':'Kolor')),pid:e.pid!=null?e.pid:(p?p.pid:pGuess(x,x.j)),desain:e.desain!=null?e.desain:(p&&p.desain?p.desain:x.j==='Reflektif'&&x.peta&&x.peta.desain?x.peta.desain:dsGuess(x.raw)),saved:p,guess:!p&&e.pid==null}}
+ return{pid2:e.pid2!=null?e.pid2:(p&&p.pid2?p.pid2:pGuess(x,x.j==='Reflektif'?'Kaos PE':'Kolor')),pid:e.pid!=null?e.pid:(p?p.pid:pGuess(x,x.j)),desain:e.desain!=null?e.desain:(p&&(p.desain||x.j==='Topi')?p.desain:x.j==='Reflektif'&&x.peta&&x.peta.desain?x.peta.desain:dsGuess(x.raw)),saved:p,guess:!p&&e.pid==null}}
 function vPeta(){if(!D.kel){go('order');return}
  $('view').innerHTML='<div class="ph1"><div><h1 class="pt">Peta SKU</h1><p class="muted">Hubungkan SKU Shopee dengan produk POS, cukup <b>sekali</b> per SKU. Warna &amp; ukuran = katalog POS: <b class="dsn">hijau</b> ada di order Shopee, <span style="color:var(--bad)">merah &#10005;</span> ada di order tapi tidak ada di katalog. Kotak kuning = tebakan, cek dulu. Ketik nama desain untuk memilih dari <b>Master DTF</b>, atau buat baru dari situ.</p></div></div>'
  +'<div class="row" style="flex-wrap:wrap;margin-bottom:12px"><div class="chs" id="p_tabs" style="flex:1"></div><input id="p_q" placeholder="Cari SKU / nama produk" value="'+esc(pq)+'" oninput="pq=this.value;pFill()" style="max-width:260px"></div><div id="p_list"><p class="empty">Memuat SKU dari order 90 hari...</p></div>';
@@ -969,8 +983,8 @@ function dtfMaster(paksa){if(!window.DTF||!DTF.api()||DTFM_L)return;if(DTFM_S&&!
 function mRfl(ds){const k=dsK(rflNama(ds));return(DTFM||[]).find(m=>m.tipe!=='topi'&&(dsK(m.nama)===k||(m.alias||[]).some(a=>dsK(a)===k)))||null}
 const mAlias=(x,nama)=>(DTFM||[]).find(m=>m.tipe===dsTp(x)&&(m.alias||[]).some(a=>lw(a)===lw(nama)))||null;
 /* nama desain sebuah kode sudah sama dengan Master? null = sama (atau Master belum termuat) */
-function dCek(ds){if(!ds||!DTFM||!DTFM.length)return null;const rf=rflIs(ds),p=D.peta.find(o=>o.sku===ds),nm=rf?rflNama(ds):p&&p.desain?p.desain:ds,x={j:p&&p.jenis==='Topi'?'Topi':''};
- if(rf?mRfl(ds):dsMaster(x,nm))return null;return{ds,nama:nm,x,rf,p,saran:rf?null:mAlias(x,nm)||dsCari(x,nm,1)[0]||null,usul:!!DSU[dsTp(x)+'|'+dsK(nm)]}}
+function dCek(ds){if(!ds||!DTFM||!DTFM.length)return null;const tp=tpiIs(ds),rf=rflIs(ds),p=D.peta.find(o=>o.sku===ds),nm=rf?rflNama(ds):tp?tpiNama(ds):p&&p.desain?p.desain:ds,x={j:tp||p&&p.jenis==='Topi'?'Topi':''};
+ if(tp?mTpi(ds):rf?mRfl(ds):dsMaster(x,nm))return null;return{ds,nama:nm,x,rf:rf||tp,p,saran:rf||tp?dsCari(x,nm,1).find(m=>dsK(m.nama)===dsK(nm))||null:mAlias(x,nm)||dsCari(x,nm,1)[0]||null,usul:!!DSU[dsTp(x)+'|'+dsK(nm)]}}
 function dsMaster(x,nama){const tp=x.j==='Topi'?'topi':'kaos',lc=String(nama||'').trim().toLowerCase(),L=(DTFM||[]).filter(m=>m.tipe===tp);
  return L.find(m=>m.nama.toLowerCase()===lc)||(tp==='topi'?L.find(m=>m.nama.toLowerCase().replace(/\s*\(topi\)\s*$/,'')===lc):null)||null}
 /* v3.9: desain diketik; rekomendasi Master DTF: yang mengandung ketikan dulu, lalu ejaan mirip */
@@ -1026,6 +1040,23 @@ async function dmGo(){const nama=$('dm_n').value.trim().replace(/\s+/g,' ');if(!
  catch(e){b.disabled=false;busy(0);toast(/sudah ada di Master/i.test(e.message)?'Nama ini sudah ada di Master, tetapi masih menunggu ACC atau diarsipkan. Cek di Stok DTF → Master.':/^AUTH/.test(e.message)?'Usulan belum bisa dikirim (Dtf.gs v1.5 belum dipasang). Minta Supervisor/Admin membuatnya.':e.message,1)}}
 /* ---------- v4.1: KOLOM DESAIN dari Master DTF (rak retur, Terima retur, samakan nama) ----------
    mdBox(id, {nama, v():varian kaos, tanpaPolos, pilih({nama,sku})}). Ketikan yang tidak dipilih kembali ke pilihan terakhir. */
+/* v4.8: variasi 1 SKU (topi / reflektif) -> kode desain + status Master */
+const pvJ=j=>j==='Topi'||j==='Reflektif';
+function pvKode(x,v){return[...new Set([...x.vars].map(o=>x.j==='Topi'?tpiKode(tpVar(o).nama):rflKode(v.desain,pisah(o).w)).filter(Boolean))].sort()}
+const tpPerlu=x=>x.j==='Topi'&&(!x.vars.size||[...x.vars].some(o=>!tpVar(o).nama));
+const pvM=k=>tpiIs(k)?mTpi(k):mRfl(k);
+function pvHtml(x,v){const K=pvKode(x,v),ada=DTFM&&DTFM.length;if(!K.length)return'<div class="sm muted" style="margin-top:8px">'+(x.vars.size?'Variasi SKU ini tidak menyebut desain. Dipakai desain yang dipilih di atas.':'Desain dibaca dari variasi order. Belum ada order.')+'</div>';
+ const B=ada?K.filter(k=>!pvM(k)):[];
+ return'<div class="pvs"><span class="sm muted">Desain dari variasi: <b>'+K.length+'</b>'+(B.length?', <span class="midc">'+B.length+' belum ada di Master DTF</span>':ada?', semua terhubung':'')+(tpPerlu(x)&&!v.desain?'. <span class="midc">Ada variasi tanpa nama desain: tekan Edit lalu pilih desainnya</span>':'')+'</span><div class="chs">'+B.concat(K.filter(k=>!B.includes(k))).map(k=>{const m=ada&&pvM(k),n=tpiIs(k)?tpiNama(k):rflNama(k),us=!m&&DSU[(tpiIs(k)?'topi':'kaos')+'|'+dsK(n)];
+  return m||!ada||us?'<span class="kc'+(m?' on':'')+'" title="'+(m?'Master DTF: '+esc(m.nama):us?'Menunggu ACC':'')+'">'+esc(m?m.nama:n)+(us?' &middot; menunggu ACC':'')+'</span>':'<button type="button" class="kc blm" data-d="'+esc(k)+'" title="Belum ada di Master DTF. Ketuk untuk menyamakan nama atau membuat." onclick="smBuka(this.dataset.d)">'+esc(n)+'</button>'}).join('')+'</div></div>'}
+function tpKurang(){return DTFM&&DTFM.length?[...new Set(pRows().filter(x=>x.j==='Topi').flatMap(x=>pvKode(x,{desain:''})))].filter(k=>!mTpi(k)&&!DSU['topi|'+dsK(tpiNama(k))]).sort():[]}
+function tpBanyak(){if(waitUpd())return;const L=tpKurang();if(!L.length)return;SM={L};
+ mOpen('<div class="rew"><h2>Buat '+L.length+' master desain topi</h2><p class="muted sm" style="margin:-4px 0 10px">Nama diambil dari variasi order. Hapus centang bila sebenarnya sama dengan desain yang sudah ada.</p><div class="tpl">'+L.map((k,i)=>'<label class="mu"><input type="checkbox" class="tpc" data-i="'+i+'" checked><span><b>'+esc(tpiNama(k))+'</b></span></label>').join('')+'</div>'
+ +'<p class="muted sm" style="margin:10px 0 0">Sesi cetak dan stok awal diisi di Stok DTF.</p><div class="row akh" style="justify-content:flex-end"><button class="btn sec" onclick="mClose()">Batal</button><button class="btn" id="tp_go" onclick="tpGo()">Buat</button></div></div>')}
+async function tpGo(){const nama=[...document.querySelectorAll('.tpc:checked')].map(c=>tpiNama(SM.L[+c.dataset.i]));if(!nama.length){toast('Pilih minimal 1 desain.',1);return}
+ $('tp_go').disabled=true;busy(1,'Membuat master topi...');
+ try{const j=await DTF.kirim('masterBanyak',{nama});DTFM=(DTFM||[]).concat(j.dibuat.map(n=>({id:'',nama:n,tipe:'topi',aktif:'aktif',alias:[]})));busy(0);RKB=1;tbOk('tp_go',()=>{toast(j.dibuat.length+' desain topi masuk Master DTF');dtfMaster(1);if(tab==='peta')pFill()})}
+ catch(e){$('tp_go').disabled=false;busy(0);toast(/^AUTH|Aksi tidak dikenal/.test(e.message)?'Akun ini belum bisa membuat master sekaligus. Minta Supervisor / Admin.':e.message,1)}}
 const MD={},POLOS='Polos / tanpa desain';
 function mdBox(id,o){MD[id]=Object.assign({L:[],a:-1},o);const n=MD[id].nama||(o.tanpaPolos?'':POLOS);
  return'<div class="dsb"><input id="'+id+'" autocomplete="off" role="combobox" aria-label="Desain" aria-expanded="false" aria-controls="'+id+'_s" placeholder="Ketik nama desain" value="'+esc(n)+'" onfocus="this.select();mdBuka(\''+id+'\')" oninput="mdBuka(\''+id+'\',1)" onkeydown="mdTombol(event,\''+id+'\')" onblur="mdTutup(\''+id+'\')"><div class="sug" id="'+id+'_s" hidden></div></div>'}
@@ -1060,17 +1091,18 @@ let SM={};
 function smBuka(ds){if(waitUpd()||!D.kel)return;const c=dCek(ds);if(!c)return;SM={c,nama:c.saran?c.saran.nama:''};smDraw()}
 function smDraw(){const c=SM.c,n=D.rak.filter(x=>dKey(x.desain)===dKey(c.ds)).reduce((a,x)=>a+x.stock,0);
  mOpen('<div class="rew smw"><h2>Samakan nama desain</h2><div class="kvs">'+aKv('Nama sekarang','<span class="dsn">'+esc(c.nama)+'</span>')+aKv('Di rak retur',nf(n)+' pcs')+'</div>'
- +'<div class="rel">Nama yang benar di Master DTF</div>'+mdBox('sm_d',{nama:SM.nama,x:c.x,tanpaPolos:1,ket:'pengganti '+c.nama,pilih:o=>{SM.nama=o.nama;smDraw();if(o.baru)smGo()},balik:smDraw})
+ +(c.rf&&D.kel?'<button class="btn sec" style="width:100%;margin:0 0 12px" onclick="smBaru()">'+IC('plus')+' Buat baru: '+esc(c.nama)+'</button>':'')+'<div class="rel">'+(c.rf?'Atau pilih desain yang sama di Master DTF':'Nama yang benar di Master DTF')+'</div>'+mdBox('sm_d',{nama:SM.nama,x:c.x,tanpaPolos:1,ket:'pengganti '+c.nama,pilih:o=>{SM.nama=o.nama;smDraw();if(o.baru)smGo()},balik:smDraw})
  +(c.saran&&SM.nama===c.saran.nama?'<p class="sm midc" style="margin:6px 0 0">Ini saran dari ejaan yang mirip. Pastikan desainnya memang sama.</p>':'')
  +'<p class="muted sm" style="margin:10px 0 0">Berlaku untuk semua barang di rak, riwayat, dan order dengan desain ini.</p>'
  +'<div class="row akh" style="justify-content:flex-end"><button class="btn sec" onclick="mClose()">Batal</button><button class="btn" id="sm_go" onclick="smGo()">Samakan nama</button></div></div>')}
+function smBaru(){const c=SM.c;dmForm({x:c.x,nama:c.nama,ket:c.x.j==='Topi'?'variasi topi':'variasi reflektif',cb:n=>{if(lw(n)===lw(c.nama)){if(tab==='peta')pFill();return}SM.nama=n;smDraw();smGo()},balik:smDraw})}
 async function smGo(){const c=SM.c,m=(DTFM||[]).find(x=>x.tipe===dsTp(c.x)&&lw(x.nama)===lw(SM.nama));if(!m){toast('Pilih nama dari Master DTF.',1);return}
  busy(1,'Menyamakan nama...');
- try{if(c.rf){await DTF.kirim('aliasMaster',{id:m.id,nama:c.nama});m.alias=(m.alias||[]).concat([lw(c.nama)])}
+ try{if(c.rf){if(lw(m.nama)!==lw(c.nama))await DTF.kirim('aliasMaster',{id:m.id,nama:c.nama});m.alias=(m.alias||[]).concat([lw(c.nama)])}
   else{const L=D.peta.filter(p=>p.jenis!=='Jersey'&&p.jenis!=='Reflektif'&&(p.jenis==='Topi')===(c.x.j==='Topi')&&lw(p.desain)===lw(c.nama)),x=D.rak.find(o=>o.desain===c.ds),v=x&&VM[x.vid];
    if(!L.length&&v)L.push({sku:c.ds,jenis:/\bpe\b/i.test((v.cat||'')+' '+v.name)?'Kaos PE':'Kaos Katun',pid:v.pid,pid2:''});
    for(const p of L){const r=await R('petaSimpan',{sku:p.sku,jenis:p.jenis,pid:p.pid,pid2:p.pid2||'',desain:m.nama});D.peta=D.peta.filter(q=>q.sku!==r.peta.sku).concat([r.peta])}}
-  cachePut();ordStale();busy(0);RKB=1;tbOk('sm_go',()=>toast('Nama disamakan: '+m.nama))}
+  cachePut();ordStale();busy(0);RKB=1;tbOk('sm_go',()=>{toast('Nama disamakan: '+m.nama);if(tab==='peta')pFill()})}
  catch(e){busy(0);if(/^AUTH|Aksi tidak dikenal/.test(e.message)){toast('Akun ini belum bisa menyamakan nama. Minta Supervisor / Admin.',1);return}fail(e)}}
 /* v3.6: daftar nama desain yang sudah ada (pilihan di kolom Desain, supaya ejaan seragam untuk Stok DTF) */
 function dsDaftar(){let dl=$('dsList');if(!dl){dl=document.createElement('datalist');dl.id='dsList';document.body.appendChild(dl)}
@@ -1079,7 +1111,8 @@ function dsDaftar(){let dl=$('dsList');if(!dl){dl=document.createElement('datali
 function pFill(){const l=$('p_list'),tb=$('p_tabs');if(!l)return;dsDaftar();dtfMaster();const A=pRows(),q=pq.trim().toLowerCase(),belum=j=>A.filter(x=>x.j===j&&!pDone(x)).length;
  tb.innerHTML=PJ.map(j=>'<button class="chp'+(pj===j?' on':'')+'" onclick="pj=\''+j+'\';pFill()">'+j+(belum(j)?'<b class="bad">'+belum(j)+' belum</b>':'<b>'+A.filter(x=>x.j===j).length+'</b>')+'</button>').join('');
  PL=A.filter(x=>x.j===pj&&(!q||(x.sku+' '+x.nama).toLowerCase().includes(q))).sort((a,b)=>(pDone(a)-pDone(b))||b.n-a.n||a.sku.localeCompare(b.sku));
- l.innerHTML=PL.length?'<div class="pls">'+PL.map(pCard).join('')+'</div>':'<div class="card"><p class="empty">Belum ada SKU '+pj+'. SKU muncul di sini setelah file "Perlu dikirim" diunggah di menu Order Marketplace.</p></div>';k1Cek();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(k1Cek)}
+ const TK=pj==='Topi'&&dsAdm()?tpKurang():[];
+ l.innerHTML=(TK.length?'<div class="tpb"><span><b>'+TK.length+' desain topi</b> dari variasi order belum ada di Master DTF, jadi belum memotong stok.</span><button class="btn" onclick="tpBanyak()">'+IC('plus')+' Buat semua yang belum ada</button></div>':'')+(PL.length?'<div class="pls">'+PL.map(pCard).join('')+'</div>':'<div class="card"><p class="empty">Belum ada SKU '+pj+'. SKU muncul di sini setelah file "Perlu dikirim" diunggah di menu Order Marketplace.</p></div>');k1Cek();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(k1Cek)}
 /* warna & ukuran dibaca dari variasi Shopee (sama dengan server) */
 function ukS(v){v=String(v||'').trim();if(/^junior\b/i.test(v))return'Junior';const m=/^(XXXL|XXL|XL|XS|L|M|S|\dXL)\s*(anak|kids?|dewasa)?/i.exec(v);if(!m)return v;const g=String(m[2]||'').toLowerCase();return m[1].toUpperCase()+(g==='dewasa'?' Dewasa':g?' Kids':'')}
 function pisah(v){const a=String(v||'').split(',').map(x=>x.trim()).filter(Boolean);return a.length>=2?{w:a.slice(0,-1).join(', '),u:ukS(a[a.length-1])}:{w:'',u:ukS(a[0]||'')}}
@@ -1097,10 +1130,9 @@ function katalog(pid,Vs,pakaiWarna){const L=D.vars.filter(v=>v.pid===pid&&pid);
   :'<div class="pro kt k1">'+C.map(c=>'<span class="kc'+(hit.has(lw(c))?' on':'')+'" title="'+(hit.has(lw(c))?'Ada di order Shopee':'Di katalog POS')+'">'+esc(c)+'</span>').join('')+[...miss].map(c=>'<span class="kc no" title="Ada di order Shopee tapi tidak ada di katalog POS">'+esc(c)+' &#10005;</span>').join('')+'</div>';
  return{w:chips(CW,hitW,missW,'tanpa warna'),u:chips(CU,hitU,missU,'—')}}
 let PED={};
-function pCard(x,i){const v=pVals(x),j=x.j,L=pProds(j),done=pDone(x),jer=j==='Jersey',rf=j==='Reflektif',lock=done&&!PED[x.sku],dis=lock?' disabled':'';
- const V=[...x.vars].map(pisah),K=katalog(v.pid,V,!jer);
- const L2=rf?pProds('Kaos PE'):j==='Setelan'?pProds('Kolor'):null,
-  MT=rf?[...new Set(V.map(o=>rflKode(v.desain,o.w)).filter(Boolean))].sort().map(rflNama):[];
+function pCard(x,i){const v=pVals(x),j=x.j,L=pProds(j),done=pDone(x),jer=j==='Jersey',rf=j==='Reflektif',tp=j==='Topi',lock=done&&!PED[x.sku],dis=lock?' disabled':'';
+ const V=[...x.vars].map(tp?o=>({w:tpVar(o).warna||'Hitam',u:''}):pisah),K=katalog(v.pid,V,!jer);
+ const L2=rf?pProds('Kaos PE'):j==='Setelan'?pProds('Kolor'):null;
  return '<div class="pc'+(done?' sv':' need')+'"><div class="pch"><b>'+esc(x.raw)+'</b>'+(/^LOKAL-/.test(x.sku)?'<span class="chip reject" title="Dibuat otomatis dari Terima retur / Stok retur.">SKU lokal</span>':'')+[...(x.pfs||[])].map(p=>pfChip({pf:p})).join('')+'<span class="muted sm pcn" title="'+esc(x.nama)+'">'+esc(x.nama)+'</span><span class="chip '+(done?'jual':'reject')+'">'+(done?'Sudah':x.peta?'Belum disimpan':'Belum')+'</span></div>'
  +'<div class="pg'+(L2?' set':'')+'">'
  +'<label class="f">Jenis<select'+dis+' onchange="pSet('+i+',\'jenis\',this.value)">'+PJ.map(o=>'<option'+(o===j?' selected':'')+'>'+o+'</option>').join('')+'</select></label>'
@@ -1108,11 +1140,11 @@ function pCard(x,i){const v=pVals(x),j=x.j,L=pProds(j),done=pDone(x),jer=j==='Je
  +(L2?'<label class="f">'+(rf?'PE (toko Positif)':'Kolor')+'<select'+dis+' onchange="pSet('+i+',\'pid2\',this.value)"><option value="">Pilih</option>'+L2.map(o=>'<option value="'+o.id+'"'+(o.id===v.pid2?' selected':'')+'>'+esc(o.name)+'</option>').join('')+'</select></label>':'')
  +'<label class="f">Warna'+(rf?'<div class="pro kt"><span class="kc on">Hitam</span></div>':K.w)+'</label>'
  +'<label class="f">Ukuran'+(rf?'<div class="pro"><span class="muted">dari variasi order</span></div>':K.u)+'</label>'
- +'<label class="f">Desain'+(jer?'<div class="pro"><span class="muted">sesuai produk</span></div>':!rf&&DTFM&&DTFM.length?pdSel(x,i,v,lock):'<input list="dsList"'+(lock?' readonly':'')+' value="'+esc(v.desain)+'" oninput="pSet('+i+',\'desain\',this.value,1)" placeholder="Pilih / ketik nama desain">')+'</label>'
+ +'<label class="f">Desain'+(jer?'<div class="pro"><span class="muted">sesuai produk</span></div>':tp&&!tpPerlu(x)?'<div class="pro"><span class="muted">dari variasi order</span></div>':!rf&&DTFM&&DTFM.length?pdSel(x,i,v,lock):'<input list="dsList"'+(lock?' readonly':'')+' value="'+esc(v.desain)+'" oninput="pSet('+i+',\'desain\',this.value,1)" placeholder="Pilih / ketik nama desain">')+'</label>'
  +'<div class="pb">'+(lock
    ?'<button class="btn sec" title="Masukkan barang SKU ini ke rak retur" onclick="skOpen(\'rak\',PL['+i+'].sku)">'+IC('plus')+' Rak</button><button class="btn sec" onclick="pEdit('+i+')">'+IC('edit')+' Edit</button><button class="btn sec dgt" onclick="pDel('+i+')">'+IC('trash')+' Hapus</button>'
    :(x.peta?'<button class="btn sec" onclick="pBatal('+i+')">Batal</button>':'')+'<button class="btn" id="pg'+i+'" onclick="pSave('+i+')">Simpan</button>')+'</div>'
- +'</div>'+(rf?'<div class="sm muted" style="margin-top:8px">Desain dibaca dari variasi order: '+(MT.length?MT.map(m=>'<b class="dsn">'+esc(m)+'</b>').join(', '):'belum ada order')+'</div>':'')+'</div>'}
+ +'</div>'+(pvJ(j)?pvHtml(x,v):'')+'</div>'}
 /* baris yang tidak muat: yang ada di order (merah, lalu hijau) didahulukan supaya tetap terlihat */
 function k1Cek(){document.querySelectorAll('.k1').forEach(e=>{e.classList.remove('penuh');if(e.scrollWidth>e.clientWidth+1)e.classList.add('penuh')})}
 addEventListener('resize',()=>{if(tab==='peta')k1Cek()});
@@ -1122,10 +1154,12 @@ function pSet(i,k,v,quiet){const x=PL[i];if(!x)return;const e=PE[x.sku]=PE[x.sku
  if(k==='jenis'){delete e.pid;delete e.pid2;delete e.desain;if(x.peta&&x.peta.jenis===v&&Object.keys(e).length===1)delete PE[x.sku];toast(x.raw+' dipindah ke '+v+'. Lengkapi lalu Simpan.')}
  if(!quiet)pFill()}
 async function pSave(i){const x=PL[i];if(!x)return;const v=pVals(x);
- if(!v.pid){toast(x.j==='Jersey'?'Pilih produk jersey.':'Pilih bahan kaos polos.',1);return}
+ if(!v.pid){toast(x.j==='Jersey'?'Pilih produk jersey.':x.j==='Topi'?'Pilih topi polos.':'Pilih bahan kaos polos.',1);return}
+ if(x.j==='Topi'&&!tpPerlu(x))v.desain=x.peta&&x.peta.jenis==='Topi'?x.peta.desain||'':'';
+ else{
  if(x.j!=='Jersey'&&!String(v.desain||'').trim()){toast(DTFM&&DTFM.length?'Pilih desain dari Master DTF.':'Isi nama desain.',1);return}
  if(x.j!=='Jersey'&&x.j!=='Reflektif'&&DTFM&&DTFM.length&&!dsMaster(x,v.desain)){toast('Desain "'+v.desain+'" belum ada di Master DTF. '+(DSU[dsTp(x)+'|'+dsK(v.desain)]?'Usulannya masih menunggu ACC Supervisor/Admin.':'Ketik namanya di kolom Desain, lalu pilih atau buat baru.'),1);return}
- if(x.j!=='Jersey'&&x.j!=='Reflektif'&&DTFM&&DTFM.length){const f=dsMaster(x,v.desain);if(f)v.desain=f.nama}
+ if(x.j!=='Jersey'&&x.j!=='Reflektif'&&DTFM&&DTFM.length){const f=dsMaster(x,v.desain);if(f)v.desain=f.nama}}
  if((x.j==='Setelan'||x.j==='Reflektif')&&!v.pid2){toast(x.j==='Setelan'?'Pilih kolor.':'Pilih kaos PE untuk toko Positif Kids.',1);return}
  const b=$('pg'+i);if(b)b.disabled=true;busy(1,'Menyimpan peta...');
  try{const r=await R('petaSimpan',{sku:x.sku,jenis:x.j,pid:v.pid,pid2:x.j==='Setelan'||x.j==='Reflektif'?v.pid2:'',desain:String(v.desain||'').trim()});
@@ -1137,20 +1171,23 @@ async function pDel(i){const x=PL[i];if(!x||!x.peta)return;if(!await ask('Hapus 
 /* ---------- PILIH DARI SKU: masuk rak retur (Supervisor/Admin) atau ke daftar Terima retur ---------- */
 let SK={};
 function skOpen(mode,sku){if(waitUpd())return;{const p=sku&&D.peta.find(x=>x.sku===skuK(sku));if(p&&p.jenis==='Reflektif'){nkOpen(mode,'Reflektif');return}}if(!D.peta.length){toast('Belum ada SKU yang dipetakan.'+(D.kel?' Atur dulu di menu Peta SKU.':''),1);return}
- SK={mode,sku:skuK(sku||''),w:'',u:'',kolor:true,q:1,n:''};
+ SK={mode,sku:skuK(sku||''),d:'',w:'',u:'',kolor:true,q:1,n:''};
  mOpen('<h2>'+(mode==='rak'?'Masukkan ke rak retur':'Tambah barang dari SKU')+'</h2><p class="muted" style="margin:0 0 12px">Pilih SKU, lalu warna &amp; ukuran dari katalog POS. Desain terisi otomatis.</p>'
  +'<label class="f">SKU<input id="sk_s" list="skl" autocomplete="off" placeholder="Ketik SKU / desain" value="'+esc(SK.sku)+'" oninput="skPick(this.value)"></label><datalist id="skl">'+D.peta.filter(p=>p.jenis!=='Reflektif').sort((a,b)=>a.sku.localeCompare(b.sku)).map(p=>'<option value="'+esc(p.sku)+'">'+esc(p.jenis+' · '+(p.desain||(PRD[p.pid]||{}).name||''))+'</option>').join('')+'</datalist>'
  +'<div id="sk_b"></div>');
  skPick(SK.sku)}
+/* v4.8: nama desain topi yang bisa dipilih: variasi order SKU itu dulu, lalu Master DTF */
+function tpNama(sku){const x=(ORDP||[]).filter(o=>skuK(o.sku)===sku).map(o=>tpVar(o['var']).nama).filter(Boolean),S=new Map();x.concat((DTFM||[]).filter(m=>m.tipe==='topi').map(m=>m.nama)).forEach(n=>{if(!S.has(lw(n)))S.set(lw(n),n)});return[...S.values()].sort((a,b)=>a.localeCompare(b,'id'))}
 function skPick(v){SK.sku=skuK(v);skBody(D.peta.find(p=>p.sku===SK.sku))}
 function skBody(pt){const b=$('sk_b');if(!b)return;
  if(!pt){b.innerHTML=SK.sku?'<p class="sm muted" style="margin:10px 0 0">SKU ini belum dipetakan.</p>':'';return}
- const L=D.vars.filter(v=>v.pid===pt.pid),W=uniq(L.map(v=>v.color)),U=[...new Set(L.map(v=>v.size).filter(Boolean))].sort((a,b)=>ukIdx(a)-ukIdx(b)),jer=pt.jenis==='Jersey',st=pt.jenis==='Setelan';
+ const L=D.vars.filter(v=>v.pid===pt.pid),W=uniq(L.map(v=>v.color)),U=[...new Set(L.map(v=>v.size).filter(Boolean))].sort((a,b)=>ukIdx(a)-ukIdx(b)),jer=pt.jenis==='Jersey',st=pt.jenis==='Setelan',tp=pt.jenis==='Topi';if(tp&&!ORDP)getOrd(1).then(L=>{ORDP=L;if($('sk_tl'))$('sk_tl').innerHTML=tpNama(pt.sku).map(n=>'<option value="'+esc(n)+'">').join('')},()=>{});
  SK.c={L,W,U};if(SK.w&&!W.includes(SK.w))SK.w='';if(SK.u&&!U.includes(SK.u))SK.u='';if(W.length===1)SK.w=W[0];if(U.length===1)SK.u=U[0];
  const ch=(A,cur,k)=>'<div class="chs" style="flex-wrap:wrap;margin-top:4px">'+A.map((o,i)=>'<button type="button" class="chp'+(o===cur?' on':'')+'" onclick="skSet(\''+k+'\','+i+')">'+esc(o)+'</button>').join('')+'</div>';
- b.innerHTML='<div class="sm" style="margin:10px 0">'+esc(pt.jenis)+' &middot; '+esc((PRD[pt.pid]||{}).name||'?')+(jer?'':' &middot; desain <b class="dsn">'+esc(pt.desain||pt.sku)+'</b>')+(st?' + '+esc((PRD[pt.pid2]||{}).name||'kolor'):'')+'</div>'
+ b.innerHTML='<div class="sm" style="margin:10px 0">'+esc(pt.jenis)+' &middot; '+esc((PRD[pt.pid]||{}).name||'?')+(jer||tp?'':' &middot; desain <b class="dsn">'+esc(pt.desain||pt.sku)+'</b>')+(st?' + '+esc((PRD[pt.pid2]||{}).name||'kolor'):'')+'</div>'
  +(W.length?'<div class="f">Warna'+ch(W,SK.w,'w')+'</div>':'')
- +'<div class="f" style="margin-top:8px">Ukuran'+(U.length?ch(U,SK.u,'u'):'<span class="muted sm">Katalog POS tidak punya ukuran.</span>')+'</div>'
+ +(tp?'<label class="f" style="margin-top:8px">Desain topi<input id="sk_d" list="sk_tl" autocomplete="off" maxlength="56" placeholder="Ketik / pilih, mis. ALESIS" value="'+esc(SK.d)+'" oninput="SK.d=this.value"></label><datalist id="sk_tl">'+tpNama(pt.sku).map(n=>'<option value="'+esc(n)+'">').join('')+'</datalist>':'')
+ +(tp&&!U.length?'':'<div class="f" style="margin-top:8px">Ukuran'+(U.length?ch(U,SK.u,'u'):'<span class="muted sm">Katalog POS tidak punya ukuran.</span>')+'</div>')
  +(st?'<label class="row" style="margin-top:10px;gap:8px;justify-content:flex-start"><input type="checkbox" style="width:auto"'+(SK.kolor?' checked':'')+' onchange="SK.kolor=this.checked"> Termasuk kolor</label>':'')
  +'<label class="f" style="margin-top:8px">Jumlah (pcs)<input id="sk_q" inputmode="numeric" value="'+esc(SK.q)+'" oninput="SK.q=this.value"></label>'
  +(SK.mode==='rak'?'<label class="f" style="margin-top:8px">Keterangan asal barang (wajib)<input id="sk_n" value="'+esc(SK.n)+'" oninput="SK.n=this.value" placeholder="mis. Retur lama di rak"></label>':'')
@@ -1159,16 +1196,17 @@ function skSet(k,i){SK[k]=(k==='w'?SK.c.W:SK.c.U)[i];skPick(SK.sku)}
 /* kembali ke popup SKU dengan isian yang sama */
 function skUlang(){const o=Object.assign({},SK);skOpen(o.mode,o.sku);Object.assign(SK,{w:o.w,u:o.u,q:o.q,n:o.n,kolor:o.kolor});skPick(SK.sku)}
 async function skGo(){const pt=D.peta.find(p=>p.sku===SK.sku);if(!pt){toast('Pilih SKU yang sudah dipetakan.',1);return}
- if(SK.c.W.length&&!SK.w){toast('Pilih warna.',1);return}if(!SK.u){toast('Pilih ukuran.',1);return}
+ if(SK.c.W.length&&!SK.w){toast('Pilih warna.',1);return}const tp=pt.jenis==='Topi',td=tp?String(SK.d||'').replace(/\s+/g,' ').trim():'';if(!SK.u&&!(tp&&!SK.c.U.length)){toast('Pilih ukuran.',1);return}
+ if(tp){if(!td){toast('Pilih desain topi.',1);return}if(!tpNama(pt.sku).some(n=>lw(n)===lw(td))){toast('Desain topi "'+td+'" tidak ada di variasi order atau Master DTF.',1);return}}
  const q=Math.floor(+SK.q||0);if(q<1||q>9999){toast('Isi jumlah.',1);return}
- const v=SK.c.L.find(x=>x.size===SK.u&&(!SK.c.W.length||x.color===SK.w));if(!v){toast('Varian '+[SK.w,SK.u].filter(Boolean).join(' / ')+' tidak ada di katalog POS.',1);return}
- const jer=pt.jenis==='Jersey',ds=jer?'':pt.sku;let v2=null;
+ const v=SK.c.L.find(x=>(x.size||'')===SK.u&&(!SK.c.W.length||x.color===SK.w));if(!v){toast('Varian '+[SK.w,SK.u].filter(Boolean).join(' / ')+' tidak ada di katalog POS.',1);return}
+ const jer=pt.jenis==='Jersey',ds=jer?'':tp?tpiKode(td):pt.sku;let v2=null;
  if(pt.jenis==='Setelan'&&SK.kolor){const K=D.vars.filter(x=>x.pid===pt.pid2),sz=ukCocok([...new Set(K.map(x=>x.size))],SK.u);v2=K.find(x=>x.size===sz);if(!v2){toast('Kolor ukuran '+SK.u+' tidak ada di katalog POS.',1);return}}
  if(SK.mode==='terima'){addVar(v,q,ds);if(v2)addVar(v2,q,'');mClose();toast(v.name+(v2?' + kolor':'')+' ditambahkan');return}
  const n=String(SK.n||'').trim();if(!n){toast('Isi keterangan asal barang.',1);return}
  if(!jer&&pt.jenis!=='Topi'&&!dsWajib(pt.desain||pt.sku,'untuk SKU '+pt.sku,()=>skUlang(),()=>skUlang()))return;
  $('sk_go').disabled=true;busy(1,'Menyimpan...');
- try{await R('rakSku',{sku:pt.sku,warna:SK.w,ukuran:SK.u,qty:q,kolor:!!v2,note:n});busy(0);tbOk('sk_go');ordStale();await reload(q+' pcs '+(jer?v.name:(pt.desain||pt.sku))+(v2?' + kolor':'')+' masuk rak retur')}
+ try{await R('rakSku',{sku:pt.sku,nama:td,warna:SK.w,ukuran:SK.u,qty:q,kolor:!!v2,note:n});busy(0);tbOk('sk_go');ordStale();await reload(q+' pcs '+(jer?v.name:td||pt.desain||pt.sku)+(v2?' + kolor':'')+' masuk rak retur')}
  catch(e){const b=$('sk_go');if(b)b.disabled=false;fail(e)}}
 
 /* ---------- v3.0: PILIH / BUAT SKU bertahap (Terima retur + Tambah manual Stok retur) ----------
