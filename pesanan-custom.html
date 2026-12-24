@@ -1988,7 +1988,7 @@ const POS_TABS = [
   ['penjualan', 'chart', 'Penjualan', 'penjualan.html#riwayat', ['riwayat', 'laporan']],
   ['produk', 'box', 'Produk', 'produk.html', ['produk_edit', 'harga_edit', 'stok_ubah', 'stok_lihat', 'kasir']],
   ['bahan', 'stacks', 'Stok bahan baku', 'stok-bahan-baku-v9.html', ['bahan_buka']],
-  ['dtf', 'dtf', 'Stok DTF', 'dtf.html', ['app_dtf']], /* 18 Des 2026: Stok DTF — v1.1 masuk grup Stok */
+  ['dtf', 'dtf', 'Stok DTF', 'dtf.html', ['app_dtf', 'peran:supervisor']], /* 18 Des 2026: Stok DTF — v1.1 masuk grup Stok */
   ['produksi', 'factory', 'Produksi', 'produksi.html', ['prod_lihat', 'prod_buat'], [['Produksi Jersey', 'produksi.html#produksi', 'prod_jersey'], ['Produksi Kaos', 'produksi.html#produksiK', 'prod_kaos']]],
   ['pesanan', 'kaoscustom', 'Kaos Custom', '', null],
   ['rekap', 'rekap', 'Rekap Order', 'rekap-order-custom.html', ['rekap_kedawung', 'rekap_wonodadi']],
@@ -2016,7 +2016,7 @@ const maskHp = w => { const d = String(w || '').replace(/\D/g, ''); return d ? (
 const hpTxt = w => posHub() ? String(w || '') : maskHp(w);
 /* isian nomor: tanpa izin hubungi, nomor yang sudah ada tampil disamarkan & tidak bisa diubah; nomor kosong tetap bisa diisi */
 const hpIn = (attr, v, ph) => !posHub() && v ? `<input value="${esc(maskHp(v))}" readonly title="Nomor pelanggan khusus Owner">` : `<input ${attr} value="${esc(v || '')}" inputmode="tel"${ph ? ` placeholder="${ph}"` : ''}>`;
-function posCan(ks) { if (!ks) return true; const m = posMe(); if (!m) return true; if (typeof ks === 'string' && ks.indexOf('peran:') === 0) return ks.slice(6).split(',').includes(m.role); return m.role === 'owner' || m.role === 'admin' || ks.some(k => (m.perm || []).includes(k)); }
+function posCan(ks) { if (!ks) return true; const m = posMe(); if (!m) return true; if (typeof ks === 'string' && ks.indexOf('peran:') === 0) return ks.slice(6).split(',').includes(m.role); return m.role === 'owner' || m.role === 'admin' || ks.some(k => k === 'peran:' + m.role || (m.perm || []).includes(k)); }
 /* ---------- data akun Positif POS di perangkat ini (snapshot IndexedDB Positif POS): daftar pengguna & workshop tiap akun ---------- */
 function posSnapLoad() {
   const c = posCred(); if (!c) return Promise.resolve(null);

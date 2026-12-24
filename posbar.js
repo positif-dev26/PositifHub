@@ -101,7 +101,7 @@
       ['penjualan', 'chart', 'Penjualan', jual, any(['riwayat', 'laporan'])],
       ['produk', 'box', 'Produk', 'produk.html', any(['produk_edit', 'harga_edit', 'stok_ubah', 'stok_lihat', 'kasir'])],
       ['bahan', 'stacks', 'Stok bahan baku', 'stok-bahan-baku-v9.html', can('bahan_buka')],
-      ['dtf', 'dtf', 'Stok DTF', 'dtf.html', can('app_dtf')], /* 18 Des 2026: Stok DTF — v1.1 masuk grup Stok bersama Produk & Stok bahan baku */
+      ['dtf', 'dtf', 'Stok DTF', 'dtf.html', can('app_dtf') || (!!me() && me().role === 'supervisor')], /* 24 Des 2026: Supervisor selalu boleh */ /* 18 Des 2026: Stok DTF — v1.1 masuk grup Stok bersama Produk & Stok bahan baku */
       ['produksi', 'factory', 'Produksi', 'produksi.html', prd.length > 0, prd],
       ['pesanan', 'kaoscustom', 'Kaos Custom', 'pesanan-custom.html', can('pesanan')],
       ['rekap', 'rekap', 'Rekap Order', 'rekap-order-custom.html', any(['rekap_kedawung', 'rekap_wonodadi'])],

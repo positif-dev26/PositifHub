@@ -10,6 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="posbar.js?v=20261220a"></script>
 <script src="dtf-sync.js?v=6"></script>
+<!-- Stok DTF v1.5 (24 Des 2026): Supervisor membuat / mengubah master & ACC usulan; order yang dipenuhi dari rak retur mengembalikan stok DTF -->
 <!-- Stok DTF v1.4 (18 Des 2026): cari desain dengan mengetik + usulan desain Staf (ACC Admin), panjang dalam cm, stok berupa tabel -->
 <style>
 :root{--bg:#060606;--card:#0f0f0f;--card2:#141414;--text:#f4f4f2;--muted:#8f8f8a;--line:rgba(255,255,255,.1);--acc:#d4ff3f;--acc-t:#0a0a0a;--ok:#4ddf9a;--bad:#ff6b6b;--mid:#ffc247;--box:#101010}
@@ -288,7 +289,7 @@ html[data-theme=light] .dg-wrap{--dg-accent:#5a7a00;--dg-shadow:#00000026}
     </section>
     <section class="card" id="cardBelum">
       <h2>SKU belum dipetakan</h2>
-      <div class="sub">Order dari SKU ini belum memotong stok. Petakan sekali di <b>Peta SKU</b> (menu Retur) — pilih jenis & desain dari Master. Kalau desainnya belum ada, Owner/Admin membuatnya di <b>Master</b>. Order yang tertunda langsung diproses.</div>
+      <div class="sub">Order dari SKU ini belum memotong stok. Petakan sekali di <b>Peta SKU</b> (menu Retur) — pilih jenis & desain dari Master. Kalau desainnya belum ada, Supervisor/Admin membuatnya di <b>Master</b>. Order yang tertunda langsung diproses.</div>
       <div class="ls" id="lsBelum"></div>
     </section>
     <section class="card">
@@ -334,7 +335,7 @@ html[data-theme=light] .dg-wrap{--dg-accent:#5a7a00;--dg-shadow:#00000026}
       <div class="tscroll" style="max-height:none"><table id="tbMaster"></table></div>
     </section>
   </section>
-  <div class="ver">Stok DTF v1.4</div>
+  <div class="ver">Stok DTF v1.5</div>
 </main>
 </div>
 
@@ -620,6 +621,10 @@ html[data-theme=light] .dg-wrap{--dg-accent:#5a7a00;--dg-shadow:#00000026}
 </script>
 <script>
 /* =====================================================================
+   STOK DTF v1.5 (24 Des 2026)
+   - Supervisor boleh membuka Stok DTF, membuat & mengubah master desain tanpa ACC, dan meng-ACC usulan Staf.
+     Arsip, gabung desain, tanda dicek, dan harga film tetap Owner/Admin.
+   - Barang retur yang diambil untuk order mengembalikan stok DTF otomatis (jenis riwayat: Dari rak retur).
    STOK DTF v1.4 (18 Des 2026)
    - Pilih desain dengan mengetik: rekomendasi muncul; tidak ada → langsung form desain baru (nama terisi).
      Staf mengusulkan (status usulan, boleh masuk antrean); Owner/Admin ACC / tolak di Master. Peringatan nama mirip.
@@ -639,7 +644,7 @@ const PERAN_SINKRON = ['owner', 'admin', 'supervisor'];
 const LS = 'dtf_cache_v4';
 const ALASAN_REJECT = ['Gagal press', 'Rusak / terkelupas', 'Salah cetak', 'Hilang'];
 const ALASAN_KEMBALI = ['Order batal', 'Retur sebelum dipress', 'Salah potong'];
-const JENIS = { cetak: ['Cetak', 'acc'], terima: ['Terima', 'ok'], reject: ['Reject', 'bad'], opname: ['Opname', 'mid'], kembali: ['Kembali', 'ok'], batal: ['Batal cetak', ''], gabung: ['Gabung', 'acc'] };
+const JENIS = { cetak: ['Cetak', 'acc'], terima: ['Terima', 'ok'], reject: ['Reject', 'bad'], opname: ['Opname', 'mid'], kembali: ['Kembali', 'ok'], batal: ['Batal cetak', ''], gabung: ['Gabung', 'acc'], retur: ['Dari rak retur', 'ok'] };
 const JUDUL = { stok: 'Stok DTF', cetak: 'Perlu cetak', kirim: 'Kiriman', order: 'Order', riwayat: 'Riwayat', master: 'Master DTF' };
 const TABS = ['stok', 'cetak', 'kirim', 'order', 'riwayat', 'master'];
 const RETUR_PETA = 'retur.html#peta';
@@ -676,9 +681,9 @@ function busy(on, t) { $('ld').hidden = !on; if (t) $('ldTxt').textContent = t; 
 function toast(m, bad) { const t = document.createElement('div'); t.className = 'toast' + (bad ? ' bad' : ''); t.textContent = m; document.body.appendChild(t); setTimeout(() => t.remove(), bad ? 4500 : 2400); }
 function cekAuth(e) { if (/^AUTH/.test(e.message)) { try { POSBAR.block(e.message.replace(/^AUTH\s*/, '')); } catch (x) { } return true; } return false; }
 function cekVersi() {
-  const lama = S && S.versi && S.versi < '1.4';
-  if (lama) { $('alert').innerHTML = '<b>Server Stok DTF masih v' + esc(S.versi) + '.</b> Pasang <b>server/Dtf.gs v1.4</b> di Apps Script (Kelola deployment → Versi baru) supaya Master DTF, usulan desain, dan sesi cetak bisa dipakai.'; $('alert').hidden = false; }
-  return !lama;
+  const lama = S && S.versi && S.versi < '1.5';
+  if (lama) { $('alert').innerHTML = '<b>Server Stok DTF masih v' + esc(S.versi) + '.</b> Pasang <b>Dtf.gs v1.5</b> di Apps Script (Kelola deployment → Versi baru) supaya Supervisor bisa mengelola Master dan stok DTF kembali saat barang retur dipakai lagi.'; $('alert').hidden = false; }
+  return !(S && S.versi && S.versi < '1.4');
 }
 async function muat(paksa) {
   if (!DTF.api()) { $('alert').innerHTML = '<b>Server Stok DTF belum dipasang.</b> Pasang server/Dtf.gs di spreadsheet baru, lalu tempel URL /exec di dtf-sync.js.'; $('alert').hidden = false; return; }
@@ -768,6 +773,7 @@ const usulan = () => (S.desain || []).filter(isUsul);
 const antreAktif = () => (S.antre || []).filter(a => a.status === 'antre').sort((a, b) => String(a.tgl).localeCompare(String(b.tgl)));
 const bolehPeta = () => ME && (ME.role === 'owner' || ME.role === 'admin' || (ME.perm || []).includes('retur_kelola'));
 const isAdm = () => ME && (ME.role === 'owner' || ME.role === 'admin');
+const isKel = () => isAdm() || !!ME && ME.role === 'supervisor'; /* v1.5: pengelola Master */
 const bolehSinkron = () => ME && PERAN_SINKRON.includes(ME.role);
 /* DTF keluar per ukuran pada tanggal t: {S, XL, id...} (semua desain) */
 const keluarHari = t => { const r = {}; Object.values(S.harian || {}).forEach(h => { const x = h[t]; if (!x) return; const o = Array.isArray(x) ? { S: x[0], XL: x[1] } : x; Object.keys(o).forEach(k => r[k] = (r[k] || 0) + int(o[k])); }); return r; };
@@ -782,7 +788,7 @@ function render() {
   const nCetak = aktif().filter(d => H[d.id].st === 'habis' || H[d.id].st === 'tipis').length + antreAktif().length;
   const nTunggu = (S.kirim || []).filter(k => k.status === 'dikirim').length;
   const nBelum = (S.belum || []).length, nCek = (S.gerak || []).filter(g => g.cek && !g.dicek).length;
-  const badge = { cetak: nCetak, kirim: nTunggu, order: nBelum, riwayat: isAdm() ? nCek : 0, master: isAdm() ? usulan().length : 0 };
+  const badge = { cetak: nCetak, kirim: nTunggu, order: nBelum, riwayat: isAdm() ? nCek : 0, master: isKel() ? usulan().length : 0 };
   document.querySelectorAll('#tabs [data-t]').forEach(c => { c.classList.toggle('on', c.dataset.t === TAB); const n = badge[c.dataset.t]; let b = c.querySelector('.bgn'); if (n) { if (!b) { b = document.createElement('span'); b.className = 'bgn'; c.appendChild(b); } b.textContent = n; } else if (b) b.remove(); });
   ({ stok: renderStok, cetak: renderCetak, kirim: renderKirim, order: renderOrder, riwayat: renderRiwayat, master: renderMaster })[TAB]();
 }
@@ -833,7 +839,7 @@ function renderCetak() {
     return '<div class="it">' + (cu ? thumbCu() : thumb(d)) + '<div class="bd"><div class="t1">' + (cu ? '<span class="tag cu">Custom</span> ' : '<span class="tag mp">Marketplace</span> ') + esc(cu ? a.nama : namaD(a.desain_id)) + (us ? ' <span class="tag mid">Desain menunggu ACC</span>' : '') + '</div>' +
       '<div class="t2"><b>' + (cu ? nf(a.qty) + ' pcs' + (a.rincian ? ' · ' + esc(a.rincian) : '') : teksAntre(a)) + '</b>' + (a.ket ? ' · ' + esc(a.ket) : '') + '</div>' +
       '<div class="t2">Ditambah ' + wkt(a.tgl) + ' · ' + esc(a.oleh) + '</div></div>' +
-      '<div class="ac"><button class="btn kc" onclick="batalAntre(\'' + a.id + '\')">Hapus</button><button class="btn kc pr" onclick="' + (cu ? 'formCetakCustom' : 'formCetakAntre') + '(\'' + a.id + '\')"' + (us ? ' disabled title="Desain masih usulan — tunggu ACC Owner/Admin di Master"' : '') + '>Catat cetak</button></div></div>';
+      '<div class="ac"><button class="btn kc" onclick="batalAntre(\'' + a.id + '\')">Hapus</button><button class="btn kc pr" onclick="' + (cu ? 'formCetakCustom' : 'formCetakAntre') + '(\'' + a.id + '\')"' + (us ? ' disabled title="Desain masih usulan — tunggu ACC Supervisor/Admin di Master"' : '') + '>Catat cetak</button></div></div>';
   }).join('');
   /* stok menipis otomatis */
   const L = daftarCetak().filter(d => !Q || norm(d.nama).includes(norm(Q)));
@@ -891,7 +897,7 @@ function renderOrder() {
   $('cardBelum').hidden = !GL.length && UK.length > 0;
   $('lsBelum').innerHTML = GL.length ? GL.map((g, i) => '<div class="it"><div class="bd"><div class="t1">' + (g.sku ? esc(g.sku) + ' · ' : '') + esc(g.nama) + '</div><div class="t2"><b>' + nf(g.pcs) + ' pcs</b> · ' + g.n + ' baris · ' + esc([...g.toko].join(', ')) + (g.ket && g.ket !== 'SKU belum dipetakan' ? ' · <span class="tag mid">' + esc(g.ket) + '</span>' : '') + '</div><div class="t2">' + esc([...g.vars].slice(0, 6).join(' · ')) + (g.vars.size > 6 ? ' …' : '') + '</div></div><div class="ac">' +
     '<button class="btn kc" onclick="abaikan(' + i + ')" title="Bukan DTF / order lama">Abaikan</button>' +
-    (g.ket === 'Desain belum ada di Master' && isAdm() ? '<button class="btn kc pr" onclick="formMaster(\'\',' + i + ')"><span class="ms">add</span>Buat di Master</button>' : '') +
+    (g.ket === 'Desain belum ada di Master' && isKel() ? '<button class="btn kc pr" onclick="formMaster(\'\',' + i + ')"><span class="ms">add</span>Buat di Master</button>' : '') +
     (g.sku && g.ket === 'SKU belum dipetakan' ? (bolehPeta() ? '<a class="btn kc pr" href="' + RETUR_PETA + '" target="_blank" rel="noopener">Peta SKU</a>' : '<span class="tag">Minta Supervisor/Admin memetakan</span>') : '') + '</div></div>').join('')
     : '<div class="empty">Semua order sudah terbaca.</div>';
   window._GL = GL;
@@ -900,9 +906,9 @@ function renderOrder() {
   if (!hks.includes(HK)) HK = hks[0] || '';
   $('fHk').innerHTML = hks.map(h => '<button class="chip' + (h === HK ? ' on' : '') + '" data-h="' + h + '">Kirim ' + tglH(h) + '</button>').join('') || '<span class="note">Belum ada DTF keluar dalam 7 hari.</span>';
   const L = K.filter(o => (o.hk || String(o.tgl).slice(0, 10)) === HK), R = {};
-  L.forEach(o => { if (o.status !== 'potong') return; const r = R[o.desain_id] || (R[o.desain_id] = {}), u = o.ukuran || 'S'; r[u] = (r[u] || 0) + int(o.qty); });
+  L.forEach(o => { if (o.status !== 'potong') return; const r = R[o.desain_id] || (R[o.desain_id] = {}), u = o.ukuran || 'S'; r[u] = (r[u] || 0) + int(o.qty) - int(o.retur); });
   $('tbRekapHk').innerHTML = tabelKeluar(R);
-  $('lsKeluar').innerHTML = L.length ? L.map(o => '<div class="it"><div class="bd"><div class="t1">' + esc(namaD(o.desain_id)) + ' · DTF ' + esc(namaUk(o.desain_id, o.ukuran)) + ' × ' + nf(o.qty) + (o.status === 'kembali' ? ' <span class="tag ok">Dikembalikan</span>' : '') + '</div><div class="t2">' + esc(o.toko) + ' · ' + esc(o.no) + ' · ' + esc(o.var) + (o.status === 'kembali' && o.ket ? ' · ' + esc(o.ket) : '') + '</div></div>' + (o.status === 'potong' ? '<div class="ac"><button class="btn kc" onclick="formKembali(\'' + encodeURIComponent(o.kunci) + '\')">Kembalikan</button></div>' : '') + '</div>').join('') : '';
+  $('lsKeluar').innerHTML = L.length ? L.map(o => '<div class="it"><div class="bd"><div class="t1">' + esc(namaD(o.desain_id)) + ' · DTF ' + esc(namaUk(o.desain_id, o.ukuran)) + ' × ' + nf(o.qty) + (o.status === 'kembali' ? ' <span class="tag ok">Dikembalikan</span>' : int(o.retur) ? ' <span class="tag ok">' + nf(o.retur) + ' dari rak retur</span>' : '') + '</div><div class="t2">' + esc(o.toko) + ' · ' + esc(o.no) + ' · ' + esc(o.var) + (o.status === 'kembali' && o.ket ? ' · ' + esc(o.ket) : '') + '</div></div>' + (o.status === 'potong' && int(o.qty) > int(o.retur) ? '<div class="ac"><button class="btn kc" onclick="formKembali(\'' + encodeURIComponent(o.kunci) + '\')">Kembalikan</button></div>' : '') + '</div>').join('') : '';
 }
 /* tabel DTF keluar per desain: kolom S/Topi, XL, Dewasa, total */
 function tabelKeluar(R, judulTot) {
@@ -972,8 +978,8 @@ function detail(id) {
       '<button class="btn" onclick="formAntre(\'mp\',\'' + id + '\')"><span class="ms">playlist_add</span>Antre cetak</button>' +
       '<button class="btn" onclick="formOpname(\'' + id + '\')"><span class="ms">fact_check</span>Opname</button>' +
       '<button class="btn" onclick="formReject(\'' + id + '\')"><span class="ms">block</span>Reject</button>' +
-      (isAdm() ? '<button class="btn" onclick="formMaster(\'' + id + '\')"><span class="ms">edit</span>Edit master</button>' +
-      '<button class="btn" onclick="formGabung(\'' + id + '\')"' + (h.arsip ? ' disabled' : '') + '><span class="ms">merge</span>Gabung</button>' : '') +
+      (isKel() ? '<button class="btn" onclick="formMaster(\'' + id + '\')"><span class="ms">edit</span>Edit master</button>' : '') +
+      (isAdm() ? '<button class="btn" onclick="formGabung(\'' + id + '\')"' + (h.arsip ? ' disabled' : '') + '><span class="ms">merge</span>Gabung</button>' : '') +
     '</div>' +
     '<details' + (G.length ? ' open' : '') + '><summary>Riwayat terakhir</summary>' + (G.length ? '<div class="tscroll" style="max-height:260px"><table><tr><th>Waktu</th><th>Jenis</th><th>Perubahan</th><th>Ket</th></tr>' + G.slice(0, 30).map(g => '<tr><td data-v="' + esc(g[0]) + '">' + wkt(g[0]) + '</td><td>' + esc(g[1]) + '</td><td>' + g[2] + '</td><td>' + esc(g[3]) + '</td></tr>').join('') + '</table></div>' : '<div class="note">Belum ada.</div>') + '</details>', true);
 }
@@ -998,12 +1004,12 @@ function taCari(id) {
   const sama = A.some(d => kunciNm(d.nama) === qk);
   window._TA = { id, L, q: String(inp.value).trim() };
   ls.innerHTML = L.map((d, i) => '<button type="button" class="ta-it" onmousedown="taPilih(' + i + ')">' + thumb(d) + '<span style="flex:1;min-width:0">' + tebal(d.nama) + '</span>' + (isTopi(d) ? '<span class="tag">Topi</span>' : '') + (isUsul(d) ? '<span class="tag mid">Menunggu ACC</span>' : '') + '<span class="note" style="margin:0">' + ukAktif(d).map(k => isTopi(d) ? 'Topi' : UKNM[k]).join('/') + '</span></button>').join('') +
-    (q && !sama ? '<button type="button" class="ta-it baru" onmousedown="taBaru()"><span class="ms">add_circle</span><span>' + (isAdm() ? 'Buat desain baru' : 'Usulkan desain baru') + ' “' + esc(String(inp.value).trim()) + '”</span></button>' : '') +
+    (q && !sama ? '<button type="button" class="ta-it baru" onmousedown="taBaru()"><span class="ms">add_circle</span><span>' + (isKel() ? 'Buat desain baru' : 'Usulkan desain baru') + ' “' + esc(String(inp.value).trim()) + '”</span></button>' : '') +
     (!L.length && !q ? '<div class="note" style="padding:10px">Belum ada desain di Master.</div>' : '');
   ls.hidden = !ls.innerHTML;
 }
 function taPilih(i) { const t = window._TA, d = t && t.L[i]; if (!d) return; const cfg = TA[t.id]; if (cfg && cfg.pilih) cfg.pilih(d.id); }
-function taBaru() { const t = window._TA; if (!t) return; const cfg = TA[t.id]; formMaster('', null, 0, { nama: t.q, balik: cfg && cfg.pilih && (!cfg.siap || isAdm()) ? cfg.pilih : null }); }
+function taBaru() { const t = window._TA; if (!t) return; const cfg = TA[t.id]; formMaster('', null, 0, { nama: t.q, balik: cfg && cfg.pilih && (!cfg.siap || isKel()) ? cfg.pilih : null }); }
 /* peringatan nama mirip di form Master */
 function cekMirip(idKecuali) {
   const e = $('mMirip'); if (!e) return; const k = kunciNm(v('mNm'));
@@ -1014,12 +1020,12 @@ function cekMirip(idKecuali) {
 /* ---------- MASTER DTF (v1.3) ---------- */
 let fM = '', QM = '';
 function renderMaster() {
-  const A = (S.desain || []).filter(d => d.aktif !== 'gabung' && d.aktif !== 'usulan' && d.aktif !== 'tolak'), adm = isAdm();
+  const A = (S.desain || []).filter(d => d.aktif !== 'gabung' && d.aktif !== 'usulan' && d.aktif !== 'tolak'), adm = isKel();
   $('btnMasterBaru').innerHTML = '<span class="ms">add</span>' + (adm ? 'Desain baru' : 'Usulkan desain');
-  $('masterSub').innerHTML = (adm ? 'Desain baru dibuat di sini, lalu dipilih di <b>Peta SKU</b> (menu Retur). Klik baris untuk mengubah.' : 'Staf bisa mengusulkan desain baru; tersimpan setelah di-ACC Owner/Admin. Klik baris untuk melihat detail.') + ' Ganti nama di sini ikut mengubah Peta SKU.';
+  $('masterSub').innerHTML = (adm ? 'Desain baru dibuat di sini, lalu dipilih di <b>Peta SKU</b> (menu Retur). Klik baris untuk mengubah.' : 'Staf bisa mengusulkan desain baru; tersimpan setelah di-ACC Supervisor/Admin. Klik baris untuk melihat detail.') + ' Ganti nama di sini ikut mengubah Peta SKU dan rak retur.';
   /* v1.4: usulan dari Staf */
   const U = usulan();
-  $('usulBox').innerHTML = U.length ? '<div class="alert" style="margin:4px 0 12px"><b>' + U.length + ' usulan desain' + (adm ? ' menunggu ACC' : ' menunggu ACC Owner/Admin') + '</b><div class="ls" style="margin-top:8px">' + U.map(d => '<div class="it" style="background:var(--card)">' + thumb(d) + '<div class="bd"><div class="t1">' + esc(d.nama) + ' <span class="tag">' + (isTopi(d) ? 'Topi' : 'Kaos') + '</span></div><div class="t2">Diusulkan ' + esc(d.usul_oleh || '-') + ' · ' + wkt(d.dibuat) + ' · ' + varian(d).map(x => esc(x.nm) + (x.sesi ? ' ' + teksSesi(x.sesi) : '')).join(' · ') + '</div></div>' + (adm ? '<div class="ac"><button class="btn kc" onclick="tolakUsul(\'' + d.id + '\')">Tolak</button><button class="btn kc pr" onclick="formMaster(\'' + d.id + '\')">Cek & ACC</button></div>' : '<span class="tag mid">Menunggu ACC</span>') + '</div>').join('') + '</div></div>' : '';
+  $('usulBox').innerHTML = U.length ? '<div class="alert" style="margin:4px 0 12px"><b>' + U.length + ' usulan desain' + (adm ? ' menunggu ACC' : ' menunggu ACC Supervisor/Admin') + '</b><div class="ls" style="margin-top:8px">' + U.map(d => '<div class="it" style="background:var(--card)">' + thumb(d) + '<div class="bd"><div class="t1">' + esc(d.nama) + ' <span class="tag">' + (isTopi(d) ? 'Topi' : 'Kaos') + '</span></div><div class="t2">Diusulkan ' + esc(d.usul_oleh || '-') + ' · ' + wkt(d.dibuat) + ' · ' + varian(d).map(x => esc(x.nm) + (x.sesi ? ' ' + teksSesi(x.sesi) : '')).join(' · ') + '</div></div>' + (adm ? '<div class="ac"><button class="btn kc" onclick="tolakUsul(\'' + d.id + '\')">Tolak</button><button class="btn kc pr" onclick="formMaster(\'' + d.id + '\')">Cek & ACC</button></div>' : '<span class="tag mid">Menunggu ACC</span>') + '</div>').join('') + '</div></div>' : '';
   const F = [['', 'Semua', A.filter(d => d.aktif !== 'arsip').length], ['kaos', 'Kaos', A.filter(d => !isTopi(d) && d.aktif !== 'arsip').length], ['topi', 'Topi', A.filter(d => isTopi(d) && d.aktif !== 'arsip').length], ['sesi', 'Sesi belum diisi', A.filter(d => d.aktif !== 'arsip' && H[d.id] && H[d.id].tanpaSesi).length], ['arsip', 'Arsip', A.filter(d => d.aktif === 'arsip').length]];
   $('fMaster').innerHTML = F.map(f => '<button class="chip' + (fM === f[0] ? ' on' : '') + '" data-m="' + f[0] + '">' + f[1] + ' <b>' + f[2] + '</b></button>').join('');
   const q = norm(QM), L = A.filter(d => fM === 'arsip' ? d.aktif === 'arsip' : d.aktif !== 'arsip')
@@ -1036,7 +1042,7 @@ let GBR = null, MK = 'kaos';
 let MBALIK = null;
 function formMaster(id, gi, simpanKetik, opsi) {
   if (!cekVersi()) { toast('Server Stok DTF belum v1.4', 1); return; }
-  if (!isAdm() && id) { detail(id); return; }
+  if (!isKel() && id) { detail(id); return; }
   const d = id ? DS(id) : null, us = isUsul(d);
   if (opsi) MBALIK = opsi.balik || null; else if (!simpanKetik) MBALIK = null;
   let nama = d ? d.nama : simpanKetik ? String(v('mNm') || '') : opsi && opsi.nama ? opsi.nama : '';
@@ -1047,9 +1053,9 @@ function formMaster(id, gi, simpanKetik, opsi) {
   const mn = k => d ? int(d[{ S: 'min_s', XL: 'min_xl', DW: 'min_dw' }[k]]) || '' : '';
   const row = (k, nm, ket) => '<div class="ukl" style="flex-wrap:wrap"><label style="display:flex;align-items:center;gap:8px;min-width:170px;flex:1"><input type="checkbox" id="mU' + k + '"' + (a.includes(k) || MK === 'topi' ? ' checked' : '') + (MK === 'topi' ? ' disabled' : '') + '><span><b>DTF ' + nm + '</b><div class="t2">' + ket + '</div></span></label>' +
     '<div class="fg3" style="flex:2;min-width:260px"><label class="fl" style="margin:0"><span>Sesi: panjang (cm)</span><input class="inp" id="mM' + k + '" type="number" inputmode="numeric" step="1" min="0" placeholder="200" value="' + (ses[k] ? Math.round(num(ses[k].m) * 100) : '') + '"></label><label class="fl" style="margin:0"><span>Jadi (pcs)</span><input class="inp" id="mP' + k + '" type="number" inputmode="numeric" min="0" placeholder="30" value="' + (ses[k] ? ses[k].p : '') + '"></label><label class="fl" style="margin:0"><span>Minimum stok</span><input class="inp" id="mN' + k + '" type="number" inputmode="numeric" min="0" value="' + mn(k) + '"></label></div></div>';
-  pop('<h3>' + (us ? 'Cek usulan desain' : d ? 'Edit master desain' : isAdm() ? 'Desain baru' : 'Usulkan desain baru') + '</h3>' +
+  pop('<h3>' + (us ? 'Cek usulan desain' : d ? 'Edit master desain' : isKel() ? 'Desain baru' : 'Usulkan desain baru') + '</h3>' +
     (us ? '<div class="warnbox" style="margin:0 0 10px">Diusulkan <b>' + esc(d.usul_oleh || '-') + '</b> · ' + wkt(d.dibuat) + '. Cek nama, ukuran, dan sesi, lalu tekan <b>ACC & simpan</b>.</div>' : '') +
-    (!d && !isAdm() ? '<div class="warnbox" style="margin:0 0 10px">Usulan tersimpan setelah di-ACC Owner/Admin. Sementara itu boleh dimasukkan ke antrean Perlu Cetak.</div>' : '') +
+    (!d && !isKel() ? '<div class="warnbox" style="margin:0 0 10px">Usulan tersimpan setelah di-ACC Supervisor/Admin. Sementara itu boleh dimasukkan ke antrean Perlu Cetak.</div>' : '') +
     (d ? '<p class="ket">' + (isTopi(d) ? 'Topi' : 'Kaos') + ' · kategori tidak bisa diubah setelah dibuat.</p>' : '<div class="seg"><button class="chip' + (MK === 'kaos' ? ' on' : '') + '" onclick="MK=\'kaos\';formMaster(\'\',null,1)">Kaos</button><button class="chip' + (MK === 'topi' ? ' on' : '') + '" onclick="MK=\'topi\';formMaster(\'\',null,1)">Topi</button></div>') +
     '<label class="fl full">Nama desain<input class="inp" id="mNm" maxlength="80" value="' + esc(nama) + '" placeholder="mis. Mberot Mania" oninput="cekMirip(\'' + (id || '') + '\')"></label><div class="mirip" id="mMirip" hidden></div>' +
     '<div class="fl full" style="margin-bottom:4px">Ukuran DTF ' + (MK === 'topi' ? '(topi: 1 ukuran)' : '— centang yang dipakai (boleh 1, 2, atau semua)') + '</div>' +
@@ -1058,7 +1064,7 @@ function formMaster(id, gi, simpanKetik, opsi) {
     '<div class="gb">' + '<span class="th" id="gbPrev">' + (GBR ? '<img src="' + esc(GBR) + '">' : '<span class="ms">image</span>') + '</span><div><button class="btn kc" onclick="$(\'fGambar\').click()"><span class="ms">add_photo_alternate</span>Pilih gambar</button>' + (GBR ? ' <button class="btn kc" onclick="GBR=\'\';$(\'gbPrev\').innerHTML=\'<span class=ms>image</span>\'">Hapus</button>' : '') + '<div class="note">Gambar kecil untuk mengenali desain.</div></div></div>' +
     '<label class="fl full" style="margin-top:10px"><span>Lokasi file cetak <small>(di komputer, mis. D:\\DTF\\Mberot.cdr)</small></span><input class="inp" id="mFile" maxlength="200" value="' + esc(d ? d.file || '' : '') + '"></label>' +
     '<label class="fl full">Catatan<input class="inp" id="mCat" maxlength="120" value="' + esc(d ? d.catatan || '' : '') + '"></label>' +
-    '<div class="acts">' + (us ? '<button class="btn merah" onclick="tolakUsul(\'' + id + '\')">Tolak</button><button class="btn pr" onclick="simpanMaster(\'' + id + '\',1)">ACC & simpan</button></div>' : '') + (us ? '' : (d ? '<button class="btn" onclick="arsip(\'' + id + '\',' + (d.aktif === 'arsip' ? 1 : 0) + ')"><span class="ms">' + (d.aktif === 'arsip' ? 'unarchive' : 'archive') + '</span>' + (d.aktif === 'arsip' ? 'Aktifkan' : 'Arsipkan') + '</button><button class="btn" onclick="detail(\'' + id + '\')">Detail stok</button>' : '') + '<button class="btn pr" onclick="simpanMaster(\'' + (id || '') + '\')">' + (d || isAdm() ? 'Simpan' : 'Kirim usulan') + '</button></div>'), true);
+    '<div class="acts">' + (us ? '<button class="btn merah" onclick="tolakUsul(\'' + id + '\')">Tolak</button><button class="btn pr" onclick="simpanMaster(\'' + id + '\',1)">ACC & simpan</button></div>' : '') + (us ? '' : (d ? (!isAdm() ? '' : '<button class="btn" onclick="arsip(\'' + id + '\',' + (d.aktif === 'arsip' ? 1 : 0) + ')"><span class="ms">' + (d.aktif === 'arsip' ? 'unarchive' : 'archive') + '</span>' + (d.aktif === 'arsip' ? 'Aktifkan' : 'Arsipkan') + '</button>') + '<button class="btn" onclick="detail(\'' + id + '\')">Detail stok</button>' : '') + '<button class="btn pr" onclick="simpanMaster(\'' + (id || '') + '\')">' + (d || isKel() ? 'Simpan' : 'Kirim usulan') + '</button></div>'), true);
   cekMirip(id || '');
 }
 function tolakUsul(id) {
@@ -1072,7 +1078,7 @@ async function simpanMaster(id, acc) {
   if (!Object.keys(uk).length) { toast('Centang minimal 1 ukuran DTF', 1); return; }
   const d = id ? DS(id) : null, cetak = d ? { S: int(d.cetak_s), XL: int(d.cetak_xl), DW: int(d.cetak_dw) } : {};
   try {
-    const j = await aksi('simpanMaster', { id, nama, tipe: MK, uk, sesi, min, cetak, gambar: GBR, file: v('mFile'), catatan: v('mCat'), acc: !!acc }, acc ? 'Meng-ACC…' : 'Menyimpan master…', j => j.usulan ? 'Usulan terkirim · menunggu ACC Owner/Admin' : acc ? 'Usulan di-ACC · masuk Master' : id ? 'Master tersimpan' : 'Desain baru dibuat · pilih di Peta SKU');
+    const j = await aksi('simpanMaster', { id, nama, tipe: MK, uk, sesi, min, cetak, gambar: GBR, file: v('mFile'), catatan: v('mCat'), acc: !!acc }, acc ? 'Meng-ACC…' : 'Menyimpan master…', j => j.usulan ? 'Usulan terkirim · menunggu ACC Supervisor/Admin' : acc ? 'Usulan di-ACC · masuk Master' : id ? 'Master tersimpan' : 'Desain baru dibuat · pilih di Peta SKU');
     tutupPop(); const b = MBALIK; MBALIK = null; if (b && j && j.id) b(j.id);
   } catch (e) { }
 }
@@ -1163,10 +1169,10 @@ function formAntre(mode, id) {
     (mode === 'mp'
       ? '<p class="ket"><span class="tag mp">Marketplace</span> Desain dari Stok DTF. Setelah dicetak & diterima, masuk stok.</p>' +
         '<input type="hidden" id="aDs" value="' + (d ? d.id : '') + '"><div class="fl full">Desain' + cariDs('aDsQ', d ? d.nama : '', { usul: 1, pilih: nid => formAntre('mp', nid) }) + '</div>' +
-        (d ? (isUsul(d) ? '<div class="warnbox" style="margin:-4px 0 10px">Desain ini masih <b>usulan</b> — boleh masuk antrean, dicatat cetak setelah di-ACC Owner/Admin.</div>' : '') +
+        (d ? (isUsul(d) ? '<div class="warnbox" style="margin:-4px 0 10px">Desain ini masih <b>usulan</b> — boleh masuk antrean, dicatat cetak setelah di-ACC Supervisor/Admin.</div>' : '') +
           '<div class="fl full" style="margin-bottom:2px">Jumlah sesi yang dicetak · ' + varian(d).length + ' ukuran DTF aktif</div>' + varian(d).map(x => x.sesi
             ? '<div class="ukl"><div class="bd"><b>DTF ' + esc(x.nm) + '</b><div class="t2">1 sesi = ' + teksSesi(x.sesi) + '</div></div><button type="button" class="ibtn" onclick="ubahSesi(\'' + x.k + '\',-1)">−</button><b id="as_' + x.k + '" data-sk="' + x.k + '" data-m="' + x.sesi.m + '" data-p="' + x.sesi.p + '" style="min-width:64px;text-align:center;font:700 20px Barlow Condensed,sans-serif">0 sesi</b><button type="button" class="ibtn" onclick="ubahSesi(\'' + x.k + '\',1)">+</button></div>'
-            : '<div class="ukl off"><div class="bd"><b>DTF ' + esc(x.nm) + '</b><div class="t2">Sesi cetak belum diisi di Master — ' + (isAdm() ? '<a href="#" onclick="event.preventDefault();formMaster(\'' + d.id + '\')">isi sekarang</a>' : 'minta Owner/Admin mengisi') + '</div></div></div>').join('') +
+            : '<div class="ukl off"><div class="bd"><b>DTF ' + esc(x.nm) + '</b><div class="t2">Sesi cetak belum diisi di Master — ' + (isKel() ? '<a href="#" onclick="event.preventDefault();formMaster(\'' + d.id + '\')">isi sekarang</a>' : 'minta Supervisor/Admin mengisi') + '</div></div></div>').join('') +
           '<div class="info" id="aInfo">Pilih jumlah sesi.</div><div class="note" style="margin:0 0 10px">Ukuran lain? Centang di Master.</div>'
           : '<div class="note" style="margin:-4px 0 10px">Ketik nama desain, lalu pilih dari rekomendasi. Kalau belum ada, buat desain baru dari daftar itu.</div>') +
         '<label class="fl full"><span>Keterangan <small>(opsional)</small></span><input class="inp" id="aK" maxlength="120"></label>'
@@ -1286,7 +1292,7 @@ async function segarPeta() {
 async function setUk(enc, uk) { try { await aksi('setUkuran', { kunci: decodeURIComponent(enc), ukuran: uk }, 'Menyimpan…', 'Stok DTF terpotong'); } catch (e) { } }
 function formKembali(enc) {
   const o = (S.baru || []).find(x => x.kunci === decodeURIComponent(enc));
-  pop('<h3>Kembalikan stok DTF?</h3><p class="ket">' + esc(o.toko) + ' · ' + esc(o.no) + ' · ' + esc(namaD(o.desain_id)) + ' DTF ' + esc(namaUk(o.desain_id, o.ukuran)) + ' × ' + nf(o.qty) + '. Pakai kalau DTF-nya belum dipress (order batal/retur).</p>' +
+  pop('<h3>Kembalikan stok DTF?</h3><p class="ket">' + esc(o.toko) + ' · ' + esc(o.no) + ' · ' + esc(namaD(o.desain_id)) + ' DTF ' + esc(namaUk(o.desain_id, o.ukuran)) + ' × ' + nf(int(o.qty) - int(o.retur)) + '. Pakai kalau DTF-nya belum dipress (order batal/retur).</p>' +
     '<div class="chips" id="kA">' + ALASAN_KEMBALI.map((a, i) => '<button class="chip' + (i ? '' : ' on') + '" type="button" onclick="pilihChip(this)">' + a + '</button>').join('') + '</div>' +
     '<div class="acts"><button class="btn pr" onclick="aksi(\'kembali\',{kunci:decodeURIComponent(\'' + enc + '\'),alasan:chipOn(\'kA\')},\'Mengembalikan…\',\'Stok DTF dikembalikan\').then(tutupPop,()=>{})">Kembalikan</button></div>');
 }
@@ -1333,7 +1339,7 @@ async function rekap30() {
   busy(1, 'Memuat 30 hari…');
   try {
     const j = await DTF.kirim('riwayatOrder', { dari: geserHari(-30), sampai: ymd(new Date()) }), R = {};
-    (j.data || []).forEach(o => { if (o.status !== 'potong') return; const r = R[o.desain_id] || (R[o.desain_id] = {}), u = o.ukuran || 'S'; r[u] = (r[u] || 0) + int(o.qty); });
+    (j.data || []).forEach(o => { if (o.status !== 'potong') return; const r = R[o.desain_id] || (R[o.desain_id] = {}), u = o.ukuran || 'S'; r[u] = (r[u] || 0) + int(o.qty) - int(o.retur); });
     $('r30').innerHTML = '<div class="tscroll" style="margin-top:10px"><table>' + tabelKeluar(R, 'Total 30 hari') + '</table></div>';
   } catch (e) { if (!cekAuth(e)) toast(e.message, 1); } finally { busy(0); }
 }
@@ -1360,7 +1366,7 @@ $('btnR30').addEventListener('click', rekap30);
   const c = POSBAR.cred(); if (!c) { POSBAR.block(); return; }
   try { ME = JSON.parse(localStorage.getItem('positif_me') || 'null'); } catch (e) { }
   ME = ME && ME.u === c.u ? ME : { u: c.u, role: '', perm: [] };
-  if (!(ME.role === 'owner' || ME.role === 'admin' || (ME.perm || []).includes('app_dtf'))) { POSBAR.block('Stok DTF hanya untuk akun yang diberi izin "Stok DTF" di Pengaturan.'); return; }
+  if (!(ME.role === 'owner' || ME.role === 'admin' || ME.role === 'supervisor' || (ME.perm || []).includes('app_dtf'))) { POSBAR.block('Stok DTF hanya untuk akun yang diberi izin "Stok DTF" di Pengaturan.'); return; }
   $('app').hidden = false;
   const h = (location.hash || '').slice(1); if (TABS.includes(h)) TAB = h;
   try { const x = JSON.parse(localStorage.getItem(LS) || 'null'); if (x && x.S) { S = x.S; VER = x.VER || ''; render(); } } catch (e) { }
