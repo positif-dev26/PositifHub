@@ -1022,15 +1022,12 @@ html[data-theme="light"] .login img{filter:none}
 .npr input{height:32px!important;font-size:13.5px!important;padding:0 7px}
 .npr.nph{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;padding:2px 0}
 .npr .btn.icon.sm{width:26px;height:26px}
-/* panel nama punggung memanjang sampai bawah layar */
 @media (min-width:1100px){
   .edg.sx .edm{display:flex;flex-direction:column}
   .edg.sx .edm>.item.sxi{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
   .edg.sx .sxbody{flex:1 1 auto;min-height:0;align-items:stretch}
   .edg.sx .sximg{align-self:start}
   .edg.sx .sxmain{display:flex;flex-direction:column;gap:10px;min-height:0}.edg.sx .sxmain>*{flex-shrink:0}
-  .edg.sx .sxmain>.sxpanel.np{flex:1 1 0;min-height:200px;max-height:none;display:flex;flex-direction:column;overflow:hidden}
-  .edg.sx .sxpanel.np .npk{display:flex;flex-direction:column;flex:1;min-height:0}.edg.sx .sxpanel.np .npg{flex:1;min-height:0;overflow:auto;padding-right:4px}
 }
 .sximg .kfile .dfiles{display:grid;grid-template-columns:1fr 1fr;gap:6px}.sximg .kfile .dfile{grid-column:1/-1;display:flex;align-items:center;gap:4px;min-width:0}
 .sximg .kfile .dfile>a:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1072,6 +1069,18 @@ html[data-theme="light"] .login img{filter:none}
 .kpc .kst{flex-basis:66px}
 .kpc .kst small{font-size:12px;font-weight:600;line-height:1.2;color:var(--muted);min-height:15px;white-space:nowrap}
 .kpc .kst small.hi{color:var(--warn)}.kpc .kst small.tl{color:var(--bad)}
+/* ===== Kaos Custom v1.14: nama & no punggung jadi popup ===== */
+#npPop .nph1{display:flex;align-items:center;gap:8px;margin-bottom:10px}#npPop .nph1 h3{margin:0;flex:1;min-width:0}
+#npPop .npt{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+#npPop .npg{max-height:56vh;overflow:auto;padding-right:4px}
+#npPop .npr{grid-template-columns:28px minmax(80px,1.7fr) 52px minmax(104px,.9fr) minmax(50px,1fr) 28px;gap:6px}
+#npPop .npr.nph{position:sticky;top:0;z-index:1;background:var(--npbg,#161616);padding:4px 0}html[data-theme="light"] #npPop .npr.nph{--npbg:#fff}
+#npPop .npr select{height:32px;min-height:0;font-size:13.5px;padding:0 6px;min-width:0;width:100%}
+#npPop .npr select.ank{border-color:var(--warn);color:var(--warn)}html[data-theme="light"] #npPop .npr select.ank{border-color:#8a5800;color:#8a5800}
+#npPop .npr>*{min-width:0}
+@media (max-width:560px){#npPop .npr{grid-template-columns:18px minmax(0,1.9fr) 38px 98px minmax(0,1fr) 24px;gap:4px}#npPop .npr input{padding:0 5px}#npPop .npr select{padding:0 2px;font-size:13px}#npPop .npr .btn.icon.sm{width:24px}#npPop .npr.nph{font-size:10px;letter-spacing:0}}
+.modal .box.npw{width:min(700px,100%)}
+#npPop .npe{padding:26px 0;text-align:center;color:var(--muted)}
 /* ===== Kaos Custom v1.13: desain di faktur + tombol Lunas ===== */
 .ia .aDes{page-break-inside:avoid}.ia .aDes .dimgs{grid-template-columns:repeat(4,1fr);gap:3mm}.ia .aDes .dimgs.one{grid-template-columns:70mm}
 .ia .aDes .dimgs img{max-height:46mm}.ia .aDes .dimgs.one img{max-height:60mm}
@@ -2352,7 +2361,7 @@ function itemSimpel(o, it, i) {
   const grid = gridPakai(tipe), G = grid ? sizeGrid(o, it, i, p, true) : null;
   const pr = it.proses || [], prOk = tipe !== 'luas' && tipe !== 'bebas';
   const tl = tipe === 'luas' || tipe === 'bebas' ? [] : tambItemList(p).concat(((p && p.tambahan) || []).filter(a => tambBaris(a) && (it.addons || []).indexOf(a.nama) > -1));
-  const np = npItemOn(o, it), sbOp = !!((S.ui.sb || {})[it.id]), sbOk = prOk, sbl = sbOk ? sablonLabel(it) : '';
+  const sbOp = !!((S.ui.sb || {})[it.id]), sbOk = prOk, sbl = sbOk ? sablonLabel(it) : '';
   const chk = (attr, on, txt) => `<label class="sxc ${on ? 'on' : ''}"><input type="checkbox" ${attr} ${on ? 'checked' : ''}>${txt}</label>`;
   return `<div class="item sxi ${it.tambahan ? 'tamb' : ''}" data-item="${i}">
     <div class="sxbody"><div class="sximg">${galeriItem(o, it, i, true)}${o.id ? fileDesainBox(o) : '<div class="kfile"><span class="kdl">File desain DTF</span><span class="muted small">Simpan order dulu untuk mengunggah file.</span></div>'}</div><div class="sxmain">
@@ -2373,12 +2382,11 @@ function itemSimpel(o, it, i) {
       ${G ? G.lp : ''}${grid ? `<button type="button" class="sxc" data-act="addRow" data-i="${i}">+ Ukuran lain</button>` : ''}
       ${sbOk ? `<button type="button" class="sxc ${sbOp ? 'on' : ''} ${sbl ? 'isi' : ''}" data-act="sbTog" data-i="${i}" title="${esc(sbl || 'Belum diisi')}">${esc(hiasJudul(p))}${sbl ? ': ' + esc(sbl.length > 28 ? sbl.slice(0, 28) + '…' : sbl) : ''} ${sbOp ? '▴' : '▾'}</button>` : ''}
       ${tl.map(a => chk(`data-act-change="addon" data-i="${i}" data-n="${esc(a.nama)}"`, (it.addons || []).indexOf(a.nama) > -1, esc(a.nama))).join('')}
-      ${tipe !== 'bebas' ? chk(`data-act-change="npOn" data-i="${i}"`, np, 'Nama punggung') : ''}
+      ${tipe !== 'bebas' ? npBtn(o, it, i) : ''}
       ${chk(`data-act-change="tamb" data-i="${i}"`, !!it.tambahan, 'Order tambahan')}
       ${G ? G.clr : ''}
     </div>
     ${sbOk && sbOp ? `<div class="sxpanel">${sablonTable(o, it, i, p)}</div>` : ''}
-    ${np ? `<div class="sxpanel np">${namaItemView(o, it, i)}</div>` : ''}
     </div></div>
   </div>`;
 }
@@ -2549,26 +2557,44 @@ function prodPicker(o, it, i) {
 }
 /* nama & nomor punggung milik item ini */
 function namesOf(o, it) { const f = (o.items[0] || {}).id; return (o.namaPunggung || []).map((n, k) => ({ n, k })).filter(x => (x.n.itemId || f) === it.id); }
-function npItemOn(o, it) { return !!it.np || namesOf(o, it).length > 0; }
-function namaItemView(o, it, i) {
-  const L = namesOf(o, it);
-  return `<div class="npk"><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:6px"><b class="small">Nama &amp; no punggung <span class="muted">(${L.length} orang)</span></b><span class="spacer" style="flex:1"></span>
-      <button class="btn sm" data-act="pasteChat" data-i="${i}">${ic('wa')} Tempel dari chat</button><button class="btn sm" data-act="addName" data-i="${i}">${ic('plus')} Nama</button>
-      ${L.length && gridPakai(tipeItem(it)) ? `<button class="btn sm pri" data-act="fromNames" data-i="${i}" title="Isi qty per ukuran dari daftar nama">${ic('users')} Isi qty dari nama</button>` : ''}</div>
-    ${L.length ? `<div class="npg ${L.length > 10 ? 'npg3' : ''}">${L.length > 10 ? '' : '<div class="npr nph"><span>#</span><span>Nama</span><span>Nomor</span><span>Ukuran</span><span>Ket</span><span></span></div>'}
+/* v1.14: daftar nama & no punggung dibuka sebagai popup; di kartu item cukup satu tombol */
+function npBtn(o, it, i) { const n = namesOf(o, it).length; return `<button type="button" class="sxc ${n ? 'on' : ''}" data-act="npBuka" data-i="${i}" title="Isi nama dan nomor punggung">Nama punggung${n ? ': ' + n : ''}</button>`; }
+/* pilihan ukuran per nama, dikelompokkan Dewasa / Anak / Jumbo (Dewasa dulu supaya ketik "M" memilih M Dewasa); ukuran anak diberi warna supaya mudah dicek */
+function npUkuran(o, it, n, k) {
+  const sz = sizesForItem(o, it), u = String(n.ukuran || '').trim(), ada = sz.find(x => lc(x) === lc(u));
+  if (!sz.length) return `<input data-b="namaPunggung.${k}.ukuran" value="${esc(u)}" placeholder="Ukuran" aria-label="Ukuran">`;
+  const op = x => `<option value="${esc(x)}" ${x === ada ? 'selected' : ''}>${esc(szLbl(x))}</option>`;
+  return `<select data-b="namaPunggung.${k}.ukuran" aria-label="Ukuran" class="${u && katUk(ada || u) === 'Anak' ? 'ank' : ''}"><option value="">Ukuran</option>${u && !ada ? `<option value="${esc(u)}" selected>${esc(u)} (tidak ada di produk)</option>` : ''}${['Dewasa', 'Anak', 'Jumbo'].map(g => { const l = sz.filter(x => katUk(x) === g); return l.length ? `<optgroup label="${g}">${l.map(op).join('')}</optgroup>` : ''; }).join('')}</select>`;
+}
+/* nama di satu ukuran lebih banyak dari qty order: qty (dan harganya) belum mengikuti daftar nama */
+function npBeda(o, it) {
+  if (!gridPakai(tipeItem(it))) return '';
+  const c = {}; namesOf(o, it).forEach(({ n }) => { const u = String(n.ukuran || '').trim(); if (u) { const k = lc(u); c[k] = c[k] || { u, n: 0 }; c[k].n++; } });
+  const b = Object.keys(c).map(k => ({ u: c[k].u, n: c[k].n, q: (it.rows || []).filter(r => lc(r.ukuran) === k).reduce((a, r) => a + num(r.qty), 0) })).filter(x => x.n > x.q);
+  return b.length ? `<div class="warn" style="margin-top:10px">Qty order belum sama dengan daftar nama: ${b.map(x => esc(szLbl(x.u)) + ' ' + x.n + ' nama, qty ' + x.q).join(' · ')}. Tekan "Isi qty dari nama" kalau daftar nama sudah benar.</div>` : '';
+}
+function npPopup(i) { modal('<div id="npPop"></div>', 'npw'); npIsi(i); }
+function npIsi(i, fokus) {
+  const box = document.getElementById('npPop'), o = S.edit, it = o && o.items[i]; if (!box || !it) return;
+  const L = namesOf(o, it), g = box.querySelector('.npg'), y = g ? g.scrollTop : 0, qty = itemQty(it);
+  box.innerHTML = `<div class="nph1"><h3>Nama &amp; no punggung <span class="muted small">${esc([it.desain || itemLabel(it), L.length + ' nama', qty ? 'qty ' + qty : ''].filter(Boolean).join(' · '))}</span></h3>
+      <button class="btn icon" data-act="npSelesai" data-i="${i}" title="Tutup">${ic('x')}</button></div>
+    <div class="npt"><button class="btn sm" data-act="addName" data-i="${i}">${ic('plus')} Nama</button><button class="btn sm" data-act="pasteChat" data-i="${i}">${ic('wa')} Tempel dari chat</button>
+      ${L.length && gridPakai(tipeItem(it)) ? `<button class="btn sm" data-act="fromNames" data-i="${i}" title="Isi qty per ukuran dari daftar nama">${ic('users')} Isi qty dari nama</button>` : ''}</div>
+    ${L.length ? `<div class="npg"><div class="npr nph"><span>#</span><span>Nama</span><span>Nomor</span><span>Ukuran</span><span>Ket</span><span></span></div>
       ${L.map(({ n, k }, x) => `<div class="npr"><span class="muted">${x + 1}</span><input data-b="namaPunggung.${k}.nama" value="${esc(n.nama)}" placeholder="Nama"><input data-b="namaPunggung.${k}.nomor" value="${esc(n.nomor)}" placeholder="No">
-        <input data-b="namaPunggung.${k}.ukuran" list="dl-szn-${i}" value="${esc(n.ukuran)}" placeholder="Ukuran"><input data-b="namaPunggung.${k}.ket" value="${esc(n.ket)}" placeholder="Ket">
-        <button class="btn icon sm ghost" data-act="delName" data-k="${k}" title="Hapus">${ic('x')}</button></div>`).join('')}</div>
-      <datalist id="dl-szn-${i}">${sizesForItem(o, it).map(x => `<option value="${esc(x)}">`).join('')}</datalist>` : '<div class="muted small">Belum ada nama. Tempel dari chat WA atau spreadsheet, atau tambah satu per satu.</div>'}</div>`;
+        ${npUkuran(o, it, n, k)}<input data-b="namaPunggung.${k}.ket" value="${esc(n.ket)}" placeholder="Ket">
+        <button class="btn icon sm ghost" data-act="delName" data-k="${k}" data-i="${i}" title="Hapus nama">${ic('x')}</button></div>`).join('')}</div><div id="npBeda">${npBeda(o, it)}</div>` : '<div class="npe">Belum ada nama. Tempel dari chat WA, atau tambah satu per satu.</div>'}
+    <div class="row" style="margin-top:14px;gap:8px">${L.length ? `<button class="btn danger" data-act="npHapus" data-i="${i}">Hapus semua</button>` : ''}<span class="spacer" style="flex:1"></span><button class="btn pri" data-act="npSelesai" data-i="${i}">Selesai</button></div>`;
+  const ng = box.querySelector('.npg');
+  if (ng) { ng.scrollTop = fokus ? ng.scrollHeight : y; if (fokus) { const f = [...ng.querySelectorAll('input[data-b$=".nama"]')].pop(); if (f) f.focus(); } }
 }
 function tambahBlock(o, it, i, p, tipe) {
   if (tipe === 'bebas') return '';
   const tl = tipe === 'luas' ? [] : tambItemList(p).concat(((p && p.tambahan) || []).filter(a => tambBaris(a) && (it.addons || []).indexOf(a.nama) > -1));
-  const np = npItemOn(o, it);
-  return `<div class="tmbk ${np ? 'np' : ''}"><b class="small">Tambahan</b><div class="addons" style="margin-top:4px">
+  return `<div class="tmbk"><b class="small">Tambahan</b><div class="addons" style="margin-top:4px">
       ${tl.map(a => `<label><input type="checkbox" data-act-change="addon" data-i="${i}" data-n="${esc(a.nama)}" ${(it.addons || []).indexOf(a.nama) > -1 ? 'checked' : ''}> ${esc(a.nama)} <span class="muted">+${rp(a.harga)}</span></label>`).join('')}
-      <label><input type="checkbox" data-act-change="npOn" data-i="${i}" ${np ? 'checked' : ''}> Nama &amp; no punggung</label></div>
-    ${np ? namaItemView(o, it, i) : ''}</div>`;
+      ${npBtn(o, it, i)}</div></div>`;
 }
 /* sablon: bisa disembunyikan, awalnya tersembunyi */
 function sablonBlock(o, it, i, p, tipe) {
@@ -2973,16 +2999,22 @@ function moveTahap(o, to, rej, ket) {
 /* ---------- Tempel dari chat WA ---------- */
 const SZ_RE = /^(xxs|xs|s|m|l|xl|xxl|xxxl|[2-5]xl|all ?size|\d{1,2}(?:th| ?thn| ?tahun)?)$/i;
 function parseChat(txt) {
-  const names = [], sizes = [];
+  const names = [], sizes = [], AN = /^\(?(anak|anak2|anak-anak|kids?|dewasa|dws)\)?$/i, isAn = t => /^\(?(anak|kid)/i.test(t);
+  let mode = ''; // judul seperti "Ukuran anak:" berlaku untuk baris di bawahnya sampai ada judul "Dewasa"
+  const pas = (u, a) => a ? u + ' Anak' : u;
   String(txt || '').split(/\r?\n/).forEach(raw => {
     const li = /^\s*(?:\d+\s*[.)]|[-*•])\s*/.test(raw);
     let l = raw.replace(/^\s*(?:\d+\s*[.)]|[-*•])\s*/, '').replace(/[*_~]/g, '').trim();
     if (!l) return;
+    const jd = l.match(/^(?:ukuran|size|jersey|kaos)?\s*(anak|anak-anak|anak2|kids?|dewasa)\s*:?$/i); if (jd && !li) { mode = isAn(jd[1]) ? 'a' : ''; return; }
     // "L = 5", "XL : 3 pcs", "M 4pcs"
-    let m = l.match(/^(xxs|xs|s|m|l|xl|xxl|xxxl|[2-5]xl)\s*[:=x-]?\s*(\d+)\s*(?:pcs|pc|biji|buah|potong|lembar)?$/i);
-    if (m) { sizes.push({ ukuran: m[1].toUpperCase(), qty: +m[2] }); return; }
+    let m = l.match(/^(xxs|xs|s|m|l|xl|xxl|xxxl|[2-5]xl)(?:\s+(anak|kids?|dewasa))?\s*[:=x-]?\s*(\d+)\s*(?:pcs|pc|biji|buah|potong|lembar)?$/i);
+    if (m) { sizes.push({ ukuran: pas(m[1].toUpperCase(), m[2] ? isAn(m[2]) : mode === 'a'), qty: +m[3] }); return; }
     const tk = l.split(/[\s,;|\/\t]+/).map(s => s.replace(/^[-:=]+|[-:=]+$/g, '').trim()).filter(Boolean);
-    let uk = '', no = '', rest = [], ket = [];
+    let uk = '', no = '', rest = [], ket = [], ank = mode === 'a';
+    // "M anak" / "anak M" / "M dewasa": kata di samping ukuran ikut jadi ukuran, bukan nama
+    const iu = tk.findIndex(t => /^(xxs|xs|s|m|l|xl|xxl|xxxl|[2-5]xl)$/i.test(t.replace(/[()]/g, '')));
+    if (iu > -1) { const sb = AN.test(tk[iu + 1] || '') ? iu + 1 : AN.test(tk[iu - 1] || '') ? iu - 1 : -1; if (sb > -1) { ank = isAn(tk[sb]); tk.splice(sb, 1); } }
     tk.forEach(t => {
       const u = t.replace(/[()]/g, '');
       if (!uk && /^(xxs|xs|s|m|l|xl|xxl|xxxl|[2-5]xl)$/i.test(u)) uk = u.toUpperCase();
@@ -2991,14 +3023,14 @@ function parseChat(txt) {
       else rest.push(t);
     });
     const nama = rest.join(' ').replace(/^(nama|name)\s*[:=]\s*/i, '').replace(/[:=-]+$/, '').trim();
-    if ((nama || no) && (uk || no || li)) names.push({ nama, nomor: no, ukuran: uk, ket: ket.join(' ') });
+    if ((nama || no) && (uk || no || li)) names.push({ nama, nomor: no, ukuran: uk ? pas(uk, ank) : '', ket: ket.join(' ') });
   });
   return { names, sizes };
 }
 function chatPreview(p) {
   if (!p.names.length && !p.sizes.length) return '<div class="muted small">Belum ada yang terbaca.</div>';
-  return (p.names.length ? `<div class="muted small" style="margin:4px 0">${p.names.length} nama terbaca</div><div class="scroll" style="max-height:230px"><table class="t"><thead><tr><th>#</th><th>Nama</th><th>No</th><th>Ukuran</th><th>Ket</th></tr></thead><tbody>${p.names.map((n, k) => `<tr><td class="muted">${k + 1}</td><td>${esc(n.nama)}</td><td>${esc(n.nomor)}</td><td ${n.ukuran ? '' : 'style="color:var(--warn)"'}>${esc(n.ukuran || '?')}</td><td>${esc(n.ket)}</td></tr>`).join('')}</tbody></table></div>` : '') +
-    (p.sizes.length ? `<div class="muted small" style="margin:8px 0 4px">Jumlah per ukuran</div><div>${p.sizes.map(s => `<span class="kszc"><b>${esc(s.ukuran)}</b> ${s.qty}</span>`).join('')}</div>` : '');
+  return (p.names.length ? `<div class="muted small" style="margin:4px 0">${p.names.length} nama terbaca</div><div class="scroll" style="max-height:230px"><table class="t"><thead><tr><th>#</th><th>Nama</th><th>No</th><th>Ukuran</th><th>Ket</th></tr></thead><tbody>${p.names.map((n, k) => `<tr><td class="muted">${k + 1}</td><td>${esc(n.nama)}</td><td>${esc(n.nomor)}</td><td ${n.ukuran ? '' : 'style="color:var(--warn)"'}>${esc(szLbl(n.ukuran) || '?')}</td><td>${esc(n.ket)}</td></tr>`).join('')}</tbody></table></div>` : '') +
+    (p.sizes.length ? `<div class="muted small" style="margin:8px 0 4px">Jumlah per ukuran</div><div>${p.sizes.map(s => `<span class="kszc"><b>${esc(szLbl(s.ukuran))}</b> ${s.qty}</span>`).join('')}</div>` : '');
 }
 
 /* ---------- halaman order ringkas ---------- */
@@ -4522,7 +4554,12 @@ function onOrderInput(el, committed) {
   }
   if (/\.produkId$/.test(path)) setProduk(o.items[+path.split('.')[1]]);
   if (el.dataset.re || el.tagName === 'SELECT' && /^items\./.test(path)) { rerenderMain(); return; }
-  if (/^(namaPunggung|gambar)\./.test(path) && committed && el.tagName === 'SELECT') { rerenderMain(); return; }
+  if (/^(namaPunggung|gambar)\./.test(path) && committed && el.tagName === 'SELECT') {
+    rerenderMain();
+    const nk = /^namaPunggung\.(\d+)\.ukuran$/.exec(path), bd = document.getElementById('npBeda');
+    if (nk && bd) { el.classList.toggle('ank', !!v && katUk(v) === 'Anak'); const n = o.namaPunggung[+nk[1]], it = o.items.find(x => x.id === n.itemId) || o.items[0]; bd.innerHTML = npBeda(o, it); }
+    return;
+  }
   patchOrder();
 }
 
@@ -4545,11 +4582,6 @@ const ACT_CHANGE = {
     else it.rows = it.rows.filter(r => !(lc(r.ukuran) === lc(u) && (r.var || '') === v));
     bukaItem(it); recalcItem(S.edit, it); markDirty(); rerenderMain();
     if (el.checked) { const f = document.querySelector(`[data-gq="${CSS.escape(el.dataset.i + '|' + u + '|' + v)}"]`); if (f) f.focus(); }
-  },
-  npOn: async el => {
-    const o = S.edit, it = o.items[+el.dataset.i], L = namesOf(o, it);
-    if (!el.checked && L.length) { if (!(await ask('Hapus ' + L.length + ' nama punggung di item ini?', 'Hapus'))) { el.checked = true; return; } const ks = L.map(x => x.k); o.namaPunggung = o.namaPunggung.filter((n, k) => ks.indexOf(k) < 0); }
-    it.np = el.checked; markDirty(); rerenderMain();
   },
   // status di kartu Proses (order tersimpan): disimpan lewat jalur tahap, tidak menunggu tombol Simpan
   stSet: el => {
@@ -4945,7 +4977,7 @@ const ACT = {
       <div id="chatPrev" style="margin-top:8px"></div>
       <label class="row small" style="margin-top:8px;gap:6px"><input type="checkbox" id="chatQty" ${S.edit.items[S.chatI] && itemQty(S.edit.items[S.chatI]) > 0 ? '' : 'checked'} style="width:auto"> Hitung ulang qty per ukuran dari daftar nama</label>
       <label class="row small" style="margin-top:4px;gap:6px"><input type="checkbox" id="chatReplace" style="width:auto"> Ganti daftar yang sudah ada</label>
-      <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" data-act="closeModal">Batal</button><button class="btn pri" data-act="doChat">Masukkan</button></div>`);
+      <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" data-act="npBuka" data-i="${S.chatI}">Batal</button><button class="btn pri" data-act="doChat">Masukkan</button></div>`);
     const b = document.getElementById('chatBox'); b.addEventListener('input', () => { document.getElementById('chatPrev').innerHTML = chatPreview(parseChat(b.value)); });
   },
   doChat: () => {
@@ -4962,7 +4994,7 @@ const ACT = {
       p.sizes.forEach(s => { const u = sz.find(x => lc(x) === lc(s.ukuran)) || s.ukuran, ex = rowOf(it, u, ''); if (ex) ex.qty = num(ex.qty) + s.qty; else { const e0 = it.rows.find(r => !r.ukuran && !num(r.qty)); if (e0) { e0.ukuran = u; e0.qty = s.qty; } else it.rows.push({ ukuran: u, qty: s.qty, harga: 0, p: 0, l: 0, ket: '' }); } });
       bukaItem(it); recalcItem(o, it);
     }
-    rerenderMain();
+    rerenderMain(); npPopup(ci);
     toast((rows.length ? rows.length + ' nama' : '') + (rows.length && p.sizes.length ? ' + ' : '') + (p.sizes.length ? p.sizes.length + ' ukuran' : '') + ' dimasukkan');
   },
 
@@ -5078,10 +5110,23 @@ const ACT = {
     Object.keys(cnt).forEach(k => { const [u, v] = k.split('|'); const ex = it.rows.find(r => String(r.ukuran).toUpperCase() === u && (r.var || '') === v), uk = ex ? ex.ukuran : (szL.find(x => lc(x) === lc(u)) || u); const row = { ukuran: uk, qty: cnt[k], harga: ex ? ex.harga : 0, manual: ex ? ex.manual : false }; if (v) row.var = v; rows.push(row); });
     const order = sizesForItem(o, it).map(s => s.toUpperCase());
     rows.sort((a, b) => (a.var ? 1 : 0) - (b.var ? 1 : 0) || (order.indexOf(String(a.ukuran).toUpperCase()) + 1 || 99) - (order.indexOf(String(b.ukuran).toUpperCase()) + 1 || 99));
-    it.rows = rows; markDirty(); rerenderMain(); toast('Qty dihitung dari ' + ns.length + ' nama');
+    it.rows = rows; markDirty(); rerenderMain(); npIsi(+el.dataset.i); toast('Qty dihitung dari ' + ns.length + ' nama');
   },
-  addName: el => { const it = S.edit.items[+(el.dataset.i || 0)]; it.np = true; S.edit.namaPunggung.push({ nama: '', nomor: '', ukuran: '', ket: '', itemId: it.id }); markDirty(); rerenderMain(); },
-  delName: el => { S.edit.namaPunggung.splice(+el.dataset.k, 1); markDirty(); rerenderMain(); },
+  addName: el => { const it = S.edit.items[+(el.dataset.i || 0)]; it.np = true; S.edit.namaPunggung.push({ nama: '', nomor: '', ukuran: '', ket: '', itemId: it.id }); markDirty(); rerenderMain(); npIsi(+(el.dataset.i || 0), true); },
+  delName: el => { S.edit.namaPunggung.splice(+el.dataset.k, 1); markDirty(); rerenderMain(); npIsi(+(el.dataset.i || 0)); },
+  npBuka: el => npPopup(+el.dataset.i),
+  /* tutup popup: baris yang kosong sama sekali dibuang */
+  npSelesai: el => {
+    const o = S.edit, it = o.items[+el.dataset.i], n0 = o.namaPunggung.length, ks = it ? namesOf(o, it).filter(({ n }) => !['nama', 'nomor', 'ukuran', 'ket'].some(f => String(n[f] == null ? '' : n[f]).trim())).map(x => x.k) : [];
+    if (ks.length) o.namaPunggung = o.namaPunggung.filter((n, k) => ks.indexOf(k) < 0);
+    if (it) it.np = namesOf(o, it).length > 0;
+    closeModal(); if (o.namaPunggung.length !== n0) markDirty(); rerenderMain();
+  },
+  npHapus: async el => {
+    const o = S.edit, i = +el.dataset.i, it = o.items[i], L = namesOf(o, it);
+    if (await ask('Hapus ' + L.length + ' nama punggung di item ini?', 'Hapus')) { const ks = L.map(x => x.k); o.namaPunggung = o.namaPunggung.filter((n, k) => ks.indexOf(k) < 0); it.np = false; markDirty(); rerenderMain(); }
+    npPopup(i);
+  },
   pasteNames: el => modal(`<h3>Tempel daftar nama</h3><div class="muted small" style="margin-bottom:8px">Salin 3 kolom dari spreadsheet: <b>Nama · Nomor · Ukuran</b> (kolom ke-4 Keterangan boleh), lalu tempel di sini.</div>
     <textarea id="pasteBox" rows="10" autofocus placeholder="DEVI	7	M&#10;RIZKY	10	L"></textarea>
     <label class="row small" style="margin-top:8px;gap:6px"><input type="checkbox" id="pasteReplace"> Ganti daftar yang sudah ada</label>
