@@ -324,7 +324,9 @@ table.rk tr.uk{cursor:default}table.kt.rk tbody tr.uk td,table.kt.rk tbody tr.uk
 .rbh{display:flex;align-items:baseline;gap:8px;padding:0 6px 10px;border-bottom:1px solid color-mix(in srgb,var(--sc) 25%,transparent)}.rbh b{font:700 21px "Barlow Condensed",sans-serif;flex:1;min-width:0}.rbh span{font-size:13px;color:var(--muted);white-space:nowrap}
 .rbl{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-top:8px}
 .rbg{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;background:color-mix(in srgb,var(--text) 7%,transparent);font:700 15px "Barlow Condensed",sans-serif;letter-spacing:.02em;margin:0 0 2px}.rbg i{width:12px;height:12px;border-radius:50%;border:1px solid color-mix(in srgb,var(--text) 35%,transparent);flex:none}.rbg em{margin-left:auto;font:500 13px Barlow,sans-serif;color:var(--muted);letter-spacing:0}
-.rbr+.rbg{margin-top:10px}
+.rbw1{border:1.5px solid color-mix(in srgb,var(--wn,#8d939a) 75%,transparent);border-radius:12px;overflow:hidden;padding-bottom:4px;margin-bottom:10px}.rbw1:last-child{margin-bottom:2px}.rbw1 .rbg{border-radius:0;background:color-mix(in srgb,var(--wn,#8d939a) 20%,transparent);margin:0 0 3px;padding:7px 10px}.rbw1.pl{border-color:var(--line);padding-top:4px}
+.rtl{display:flex;gap:10px 12px;flex-wrap:wrap;align-items:center;margin:0 0 12px}.rtl .cari{flex:0 1 300px;max-width:300px}@media(max-width:760px){.rtl .cari{flex:1 1 100%;max-width:none}}
+.scb{display:flex;flex-direction:column;align-items:center;gap:14px;padding:clamp(20px,5vw,44px) 12px;text-align:center}.scb .btn{font-size:20px;padding:18px 34px;border-radius:16px;width:min(420px,100%)}.scb .btn .ico{width:28px;height:28px}.scb p{margin:0;color:var(--muted);max-width:46ch}.scb .row{width:min(420px,100%)}
 .rbr{display:flex;gap:8px;align-items:center;min-height:34px;padding:4px 10px;border-radius:10px;cursor:pointer}.rbr:hover{background:color-mix(in srgb,var(--text) 6%,transparent)}.rbr:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 .rbr .nm{flex:1;min-width:0;font-size:15px;font-weight:600;overflow-wrap:anywhere;line-height:1.2}.rbr .nm small{font-size:12px;font-weight:400;color:var(--muted)}.rbr .qt{font-size:15px;font-weight:700;color:var(--sc);white-space:nowrap}
 .rbw{flex:none;display:grid;place-items:center;width:28px;height:26px;padding:0;border:0;border-radius:8px;background:none;color:var(--mid);font:600 15px Barlow,sans-serif}button.rbw{cursor:pointer;background:rgba(255,194,71,.13)}button.rbw:hover{background:rgba(255,194,71,.3)}
@@ -359,7 +361,9 @@ table.rk tr.uk{cursor:default}table.kt.rk tbody tr.uk td,table.kt.rk tbody tr.uk
 <div id="ld" class="ld"><div id="ldt">Memuat...</div></div>
 <div id="toasts"></div><div id="upd" class="upd" hidden><i></i>Memperbarui data...</div>
 <script>
-/* Retur v4.5 (24 Des 2026): papan rak lebih padat: 1 baris per barang (desain + pcs). Tanggal masuk & lama di rak ada di panel detail (ketuk barang);
+/* Retur v4.6 (24 Des 2026): papan rak: tiap warna diberi bingkai sendiri; pencarian di kiri atas. Terima retur: kamera tidak langsung menyala,
+   ditekan dulu lewat tombol "Scan resi" (scanner tangan & ketik resi tetap bisa tanpa tombol).
+   Retur v4.5 (24 Des 2026): papan rak lebih padat: 1 baris per barang (desain + pcs). Tanggal masuk & lama di rak ada di panel detail (ketuk barang);
    tanda belum sama dengan Master cukup ikon.
    Retur v4.4 (24 Des 2026): Stok retur tampil sebagai PAPAN seperti menu Produksi: 1 kolom = 1 ukuran, di dalamnya dikelompokkan per warna.
    Ketuk barang = panel detail (Ambil, Edit, Stok POS, Reject). Tampilan tabel tetap ada (tombol Papan / Tabel, diingat di perangkat).
@@ -481,7 +485,7 @@ let TABS=TABS0;
 let PRD={};
 function prep(){VM={};D.vars.forEach(v=>VM[v.id]=v);PRD={};(D.prods||[]).forEach(p=>PRD[p.id]=p);D.peta=D.peta||[];TABS=TABS0.filter(t=>t[0]!=='peta'||D.kel);if(!TABS.some(t=>t[0]===tab))tab=TABS[0][0]}
 function start(){prep();const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h))tab=h;render();ordLokal();dtfLokal();dtfMaster();setTimeout(()=>{if(ORDX&&!ORDW)ordGet().catch(()=>{})},1500)}
-function go(t){if(REC&&t!=='terima'){toast('Selesaikan atau batalkan rekaman dulu.',1);return}camStop();if(t!=='terima')vcOff();tab=t;render();scrollTo(0,0)}
+function go(t){if(REC&&t!=='terima'){toast('Selesaikan atau batalkan rekaman dulu.',1);return}camStop();if(t!=='terima'){vcOff();KAM=0}tab=t;render();scrollTo(0,0)}
 render.nav=function(){
  const nb=D.retur.filter(r=>r.status==='keranjang').length,nr=D.rak.filter(x=>days(x.since)>7).length;
 $('nav').hidden=TABS.length<2;$('nav').innerHTML=TABS.map(([k,l,i,s])=>{const n=k==='daftar'?nb:k==='rak'?nr:k==='order'?ordSiap():0;return '<button class="'+(k===tab?'on':'')+'" title="'+l+'" aria-label="'+l+'" onclick="go(\''+k+'\')">'+IC(i)+'<span class="ms" aria-hidden="true">'+MSN[k]+'</span><span class="lb">'+(s||l)+'</span>'+(n?'<span class="bgn">'+n+'</span>':'')+'</button>'}).join('');};
@@ -519,20 +523,28 @@ addEventListener('pagehide',()=>{camStop();recStop();vcOff()});document.addEvent
 
 /* ---------- TERIMA RETUR ---------- */
 let F=null;
-function fNew(keepToko){F={resi:'',no:'',toko:keepToko||'',alasan:'',jenis:D.jenis[0],sumber:'',penjahit:'',ongkir:0,note:'',band:'',ulang:0,oinfo:null,items:[],foto:[],video:[],kirim:null}}
+function fNew(keepToko){KAM=0;F={resi:'',no:'',toko:keepToko||'',alasan:'',jenis:D.jenis[0],sumber:'',penjahit:'',ongkir:0,note:'',band:'',ulang:0,oinfo:null,items:[],foto:[],video:[],kirim:null}}
 const opt=(L,cur,ph)=>(ph!=null?'<option value="">'+esc(ph)+'</option>':'')+L.map(x=>'<option'+(x===cur?' selected':'')+'>'+esc(x)+'</option>').join('');
 /* toko terakhir diingat di perangkat ini */
 const lastToko=()=>{try{const t=localStorage.getItem('retur_toko')||'';return D.toko.includes(t)?t:''}catch(e){return''}};
+/* v4.6: 1 = tombol Scan resi sudah ditekan. Kembali 0 setiap paket baru, pindah menu, atau layar ditinggal */
+let KAM=0;
+function kamBuka(){KAM=1;vTerima()}
+function kamTutup(){KAM=0;vcOff();vTerima()}
 function vTerima(){if(!F)fNew(D.toko.length===1?D.toko[0]:lastToko());
  /* v3.0: alur 4 langkah. 0 = scan resi, 1 = rekam unboxing, 3 = form barang (edit langsung ke form) */
  const ed=!!F.editId,st=tStage(),k=st===3?2:st;
  let h=ed?'<div class="ph1"><div><h1 class="pt">Edit paket retur</h1><p class="muted">Paket masih di keranjang. Perbaiki barang / warna / ukuran, lalu simpan.</p></div><div class="row"><button class="btn sec" onclick="kBatalEdit()">Batal edit</button></div></div>'
   :'<div class="ph1"><div><h1 class="pt">Terima retur</h1><p class="muted">Scan resi &rarr; rekam video unboxing (wajib) &rarr; cek barang &rarr; simpan ke keranjang.</p></div>'+(st>0?'<button class="btn dg" onclick="tBatal()">'+IC('x')+' Batal</button>':'')+'</div>'
   +'<div class="stp">'+['Scan resi','Rekam unboxing','Cek barang','Simpan'].map((s,i)=>'<span class="'+(i<k?'done':i===k?'on':'')+'">'+(i<k?'&#10003; ':'')+(i+1)+'. '+s+'</span>').join('')+'</div>';
+ if(st===0&&!KAM){
+  /* v4.6: kamera baru menyala setelah tombol ditekan */
+  vcOff();$('view').innerHTML=h+'<div class="card vcard"><div class="scb"><button type="button" class="btn" id="sc_go" onclick="kamBuka()">'+IC('cam')+' Scan resi</button><p>Kamera menyala setelah tombol ditekan, lalu rekaman unboxing mulai otomatis saat resi terbaca. Scanner tangan bisa langsung dipakai.</p>'
+  +'<div class="row"><input id="f_resi" value="'+esc(F.resi)+'" autocomplete="off" placeholder="Atau ketik no. resi" aria-label="No. resi" onkeydown="if(event.key===\'Enter\'){event.preventDefault();resiKetik()}"><button class="btn sec" style="font-size:15px;padding:10px 16px;border-radius:10px;width:auto" type="button" onclick="resiKetik()">'+IC('camera')+' Rekam</button></div></div></div>';return}
  if(st<3){
   h+='<div class="card vcard"><div id="vcbox" class="vcbox"></div><div class="vctl">'
   +(REC?'<button type="button" class="vb ul" onclick="recUlangNow()" title="Buang rekaman ini dan mulai lagi dari awal">&#8635; Ulang</button><button type="button" class="vb st" onclick="recStop()">Stop Rekam</button>'
-   :'<button type="button" class="vb" id="vc_sw" onclick="vcSwitch()"'+(VC&&VC.multi?'':' hidden')+'>Switch Kamera</button><button type="button" class="vb'+(VP.lr?' on':'')+'" id="vc_lr" onclick="vcMir(\'lr\')">Mirror Kanan-Kiri: '+(VP.lr?'ON':'OFF')+'</button><button type="button" class="vb'+(VP.ud?' on':'')+'" id="vc_ud" onclick="vcMir(\'ud\')">Mirror Atas-Bawah: '+(VP.ud?'ON':'OFF')+'</button>')
+   :'<button type="button" class="vb" onclick="kamTutup()">Tutup kamera</button><button type="button" class="vb" id="vc_sw" onclick="vcSwitch()"'+(VC&&VC.multi?'':' hidden')+'>Switch Kamera</button><button type="button" class="vb'+(VP.lr?' on':'')+'" id="vc_lr" onclick="vcMir(\'lr\')">Mirror Kanan-Kiri: '+(VP.lr?'ON':'OFF')+'</button><button type="button" class="vb'+(VP.ud?' on':'')+'" id="vc_ud" onclick="vcMir(\'ud\')">Mirror Atas-Bawah: '+(VP.ud?'ON':'OFF')+'</button>')
   +'</div><div class="vinfo">'+(REC?'Tekan <b>Spasi</b> atau tombol Stop Rekam untuk berhenti. Tombol <b>&#8635; Ulang</b> membuang rekaman ini dan mulai lagi.':'Pindai barcode resi di dalam kotak untuk mulai merekam otomatis. Scanner tangan juga bisa.')+'</div>'
   +(st===0?'<div class="row" style="margin-top:12px"><input id="f_resi" value="'+esc(F.resi)+'" autocomplete="off" placeholder="Resi tidak terbaca? Ketik no. resi" onkeydown="if(event.key===\'Enter\'){event.preventDefault();resiKetik()}"><button class="btn sec" type="button" onclick="resiKetik()">'+IC('camera')+' Rekam</button></div>':'')
   +'</div>';
@@ -693,7 +705,7 @@ addEventListener('keydown',e=>{if(tab!=='terima'||!F||F.editId)return;const t=e.
  if(tStage()!==0||typing)return;
  if(e.key==='Enter'){const c=KB.trim();KB='';if(c.length>=6){e.preventDefault();vcHit(c)}return}
  if(e.key&&e.key.length===1){KB+=e.key;clearTimeout(KBT);KBT=setTimeout(()=>KB='',100)}});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tab==='terima'&&tStage()===0)vcOn()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tab==='terima'&&F&&tStage()===0&&KAM)vcOn()});
 
 /* ---------- v3.0: isi paket dari data Order Marketplace (riwayat 90 hari) berdasarkan no. resi ---------- */
 /* v3.8: nama toko dibandingkan lewat merek + TikTok/Shopee, jadi "Shopee SBB" = "SBB Shopee" */
@@ -1316,8 +1328,8 @@ let RKS={};
 function vRak(){RKS={};document.querySelectorAll('.rbk').forEach(e=>RKS[e.dataset.u]=e.querySelector('.rbl').scrollTop);const cnt=g=>D.rak.filter(x=>rkGrp(x)===g).reduce((a,x)=>a+x.stock,0),G=RKG.filter(g=>g!=='Lainnya'||cnt(g));
  const pw=D.rak.filter(rkPerlu),nw=new Set(pw.map(x=>dKey(x.desain))).size;if(rj===RKW?!nw:!G.includes(rj))rj=G.find(g=>cnt(g))||G[0];
  $('view').innerHTML='<div class="ph1"><div><h1 class="pt">Stok retur</h1><p class="muted">Barang di rak retur. <b>Ketuk barang</b> untuk rincian, ambil, edit, atau reject.</p></div>'
- +'<div class="row" style="flex-wrap:wrap">'+(D.kel?'<button class="btn sec" onclick="nkOpen(\'rak\')">'+IC('plus')+' Tambah manual</button>':'')+'<input placeholder="Cari desain, warna, ukuran" value="'+esc(rq)+'" oninput="rq=this.value;rakFill()" style="max-width:260px;flex:1 1 150px"><div class="vt" role="group" aria-label="Tampilan">'+[['papan','Papan'],['tabel','Tabel']].map(([k,l])=>'<button type="button" aria-pressed="'+(RKV===k)+'" onclick="rkTampil(\''+k+'\')">'+l+'</button>').join('')+'</div></div></div>'
- +'<div class="chs" style="margin-bottom:10px">'+G.map(g=>'<button class="chp'+(rj===g?' on':'')+'" onclick="rj=\''+g+'\';rd=rw=ru=\'\';vRak()">'+g+'<b>'+nf(cnt(g))+'</b></button>').join('')+(nw?'<button class="chp wr'+(rj===RKW?' on':'')+'" title="Nama desain yang belum sama dengan Master DTF" onclick="rj=RKW;rd=rw=ru=\'\';vRak()">&#9888; Perlu disamakan<b style="color:inherit">'+nw+' desain</b></button>':'')+'</div>'
+ +'<div class="row" style="flex-wrap:wrap">'+(D.kel?'<button class="btn sec" onclick="nkOpen(\'rak\')">'+IC('plus')+' Tambah manual</button>':'')+'<div class="vt" role="group" aria-label="Tampilan">'+[['papan','Papan'],['tabel','Tabel']].map(([k,l])=>'<button type="button" aria-pressed="'+(RKV===k)+'" onclick="rkTampil(\''+k+'\')">'+l+'</button>').join('')+'</div></div></div>'
+ +'<div class="rtl"><input class="cari" type="search" placeholder="Cari desain, warna, ukuran" aria-label="Cari barang di rak" value="'+esc(rq)+'" oninput="rq=this.value;rakFill()"><div class="chs">'+G.map(g=>'<button class="chp'+(rj===g?' on':'')+'" onclick="rj=\''+g+'\';rd=rw=ru=\'\';vRak()">'+g+'<b>'+nf(cnt(g))+'</b></button>').join('')+(nw?'<button class="chp wr'+(rj===RKW?' on':'')+'" title="Nama desain yang belum sama dengan Master DTF" onclick="rj=RKW;rd=rw=ru=\'\';vRak()">&#9888; Perlu disamakan<b style="color:inherit">'+nw+' desain</b></button>':'')+'</div></div>'
  +'<div class="flt" id="rkf"></div><div id="rkl"></div>'
  +'<details class="more" style="margin-top:12px"><summary>Riwayat rak retur</summary><div class="scroll" style="padding-bottom:12px">'+(D.mrak.length?'<table><tr><th>Waktu</th><th>Produk</th><th>Mutasi</th><th class="r">Jumlah</th><th>Petugas</th><th>Catatan</th></tr>'+D.mrak.slice(0,200).map(m=>'<tr><td style="white-space:nowrap">'+fmt(m.date)+'</td><td>'+esc(m.name)+(m.desain?' &middot; <span class="dsn">'+esc(dLabel(m.desain))+'</span>':'')+'</td><td>'+esc(m.type)+'</td><td class="r">'+nf(m.qty)+'</td><td>'+esc(m.by)+'</td><td>'+esc(m.note||'-')+'</td></tr>').join('')+'</table>':'<p class="empty">Belum ada riwayat.</p>')+'</div></details>';
  rakFill()}
@@ -1330,6 +1342,8 @@ function rkTampil(k){RKV=k;rd=rw=ru='';try{localStorage.setItem('retur_rakv',k)}
 const RKC=['#7dd3fc','#a3e635','#facc15','#fb923c','#f472b6','#c4b5fd','#c4b5fd','#5eead4','#fda4af','#93c5fd','#fcd34d','#d8b4fe'],rkCol=u=>RKC[ukIdx(u)]||'#bdbdbd';
 /* warna kain, sama dengan Stok Produk */
 const SWC=[['hitam','#111'],['putih','#f5f5f5'],['navy','#1f2a4d'],['maroon','#7a1f2b'],['marun','#7a1f2b'],['merah','#d63a3a'],['misty','#b9bec4'],['abu','#8d939a'],['kuning','#f4d03f'],['mustard','#d4a017'],['benhur','#2b5fa8'],['biru','#2f6fdb'],['tosca','#18a999'],['toska','#18a999'],['krem','#efe3c8'],['cream','#efe3c8'],['army','#55603a'],['hijau','#2e8b57'],['coklat','#7b5236'],['salem','#f2a38a'],['pink','#f49ac1'],['ungu','#7d4bc4'],['orange','#ff8a3d'],['oranye','#ff8a3d']];
+/* warna bingkai: warna sangat gelap (hitam, navy, marun) diterangkan supaya terlihat di tema gelap */
+const rkBing=c=>{const h=c.length===4?'#'+[...c.slice(1)].map(x=>x+x).join(''):c,n=parseInt(h.slice(1),16),l=(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255;return l<.32?'color-mix(in srgb,'+h+' 55%,#cfcfcf)':h};
 function rkPapan(L){const K=[];L.forEach((o,k)=>{const u=o.c[2];let c=K[K.length-1];if(!c||c.u!==u)K.push(c={u,n:0,G:[]});let g=c.G[c.G.length-1];if(!g||g.w!==o.c[1])c.G.push(g={w:o.c[1],n:0,I:[]});c.n+=o.x.stock;g.n+=o.x.stock;g.I.push([o,k])});
  const nu=u=>u==='-'?'Tanpa ukuran':u,cam=rj===RKW||rj==='Lainnya';
  const isi=([o,k])=>{const x=o.x,c=dCek(x.desain),nm=cam&&o.c[3]==='Polos'?o.c[0]:o.c[3],tx=!c?'':c.usul?'Desain menunggu ACC':'Nama belum sama dengan Master DTF';
@@ -1337,7 +1351,7 @@ function rkPapan(L){const K=[];L.forEach((o,k)=>{const u=o.c[2];let c=K[K.length
   +(c?(D.kel&&!c.usul?'<button type="button" class="rbw" title="'+tx+'. Ketuk untuk menyamakan." aria-label="Samakan nama '+esc(nm)+'" data-d="'+esc(x.desain)+'" onclick="event.stopPropagation();smBuka(this.dataset.d)">&#9888;</button>':'<span class="rbw" title="'+tx+'" role="img" aria-label="'+tx+'">'+(c.usul?'&#8987;':'&#9888;')+'</span>'):'')+'<span class="qt">'+nf(x.stock)+' pcs</span></div>'};
  return'<div class="rbj" role="navigation" aria-label="Lompat ke ukuran">'+K.map((c,i)=>'<button type="button" style="--sc:'+rkCol(c.u)+'" onclick="rkLompat('+i+')">'+esc(nu(c.u))+'</button>').join('')+'</div>'
  +'<div class="rb" style="--nc:'+Math.max(2,Math.min(4,K.length))+'">'+K.map(c=>'<section class="rbk" data-u="'+esc(c.u)+'" style="--sc:'+rkCol(c.u)+'" aria-label="'+esc(nu(c.u))+'"><div class="rbh"><b>'+esc(nu(c.u))+'</b><span>'+c.G.reduce((a,g)=>a+g.I.length,0)+' item &middot; '+nf(c.n)+' pcs</span></div><div class="rbl">'
-  +c.G.map(g=>{const f=SWC.find(([n])=>lw(g.w).includes(n));return(g.w==='-'?'':'<div class="rbg">'+(f?'<i style="background:'+f[1]+'"></i>':'')+esc(g.w)+'<em>'+nf(g.n)+' pcs</em></div>')+g.I.map(isi).join('')}).join('')+'</div></section>').join('')+'</div>'}
+  +c.G.map(g=>{const f=SWC.find(([n])=>lw(g.w).includes(n));return'<div class="rbw1'+(g.w==='-'?' pl':'')+'"'+(f?' style="--wn:'+rkBing(f[1])+'"':'')+'>'+(g.w==='-'?'':'<div class="rbg">'+(f?'<i style="background:'+f[1]+'"></i>':'')+esc(g.w)+'<em>'+nf(g.n)+' pcs</em></div>')+g.I.map(isi).join('')+'</div>'}).join('')+'</div></section>').join('')+'</div>'}
 function rkLompat(i){const e=document.querySelectorAll('.rbk')[i];if(e)e.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
 /* HP: tandai ukuran yang sedang terlihat */
 let RKR=0;function rkSorot(){RKR=0;const j=document.querySelector('.rbj');if(!j||!j.offsetHeight)return;const b=j.getBoundingClientRect().bottom+14;let a=0;document.querySelectorAll('.rbk').forEach((e,i)=>{if(e.getBoundingClientRect().top<=b)a=i});if(innerHeight+scrollY>=document.documentElement.scrollHeight-2)a=j.children.length-1;
