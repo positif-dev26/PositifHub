@@ -65,14 +65,15 @@ div.pt.udt{border-color:rgba(212,255,63,.6)!important}
 <div id="hm" class="modal" onclick="if(event.target===this)closeHm()"><div class="card wide mf" id="hmc"></div></div>
 <div id="zm" class="modal" onclick="if(event.target===this)zClose()"><div class="card wide" id="zmc"></div></div>
 <div id="plabels"></div>
-<script>window.PAGE_TABS=["pengguna", "peran", "cadangan"];window.PAGE_HOME="pengguna";</script>
-<script src="inti.js?v=20261222a"></script>
+<script>window.PAGE_TABS=["pengguna", "peran", "cadangan", "server"];window.PAGE_HOME="pengguna";</script>
+<script src="inti.js?v=20261224a"></script>
 <script src="popback.js?v=20261203b"></script>
+<script src="server-data.js?v=1"></script>
 <script>
 /* izin 'gudang' tidak dipakai lagi: menu Workshop & Atur produksi khusus Admin/Owner */
 try{PGRP.forEach(g=>g[1]=g[1].filter(k=>k!=='gudang'))}catch(e){}
-/* ---------- PENGATURAN: Pengguna · Peran · Cadangan ---------- */
-const SUBA=[['pengguna','Pengguna','account_circle','Pengguna'],['peran','Peran','local_police','Akses per peran'],['cadangan','Cadangan','db','Cadangan data']];
+/* ---------- PENGATURAN: Pengguna · Peran · Cadangan · Server & Data (server-data.js) ---------- */
+const SUBA=[['pengguna','Pengguna','account_circle','Pengguna'],['peran','Peran','local_police','Akses per peran'],['cadangan','Cadangan','db','Cadangan data'],['server','Server','dns','Server & Data']];
 const saOk=k=>k==='cadangan'?(isAdm||can('backup')):isAdm;
 function vPengaturan(){if(!saOk(tab)){const f=SUBA.find(x=>saOk(x[0]));if(!f){tab='beranda';render();return}tab=f[0];try{history.replaceState(null,'','#'+tab)}catch(e){}}
  $('view').innerHTML='<div class="prod"><div class="ptabs rl">'+SUBA.filter(x=>saOk(x[0])).map(([k,l,i,t])=>'<button class="'+(k===tab?'on':'')+'" title="'+t+'" aria-label="'+t+'" onclick="go(\''+k+'\')">'+IC(i)+'<span>'+l+'</span></button>').join('')+'</div><div id="pbody"></div></div>';
@@ -80,6 +81,7 @@ function vPengaturan(){if(!saOk(tab)){const f=SUBA.find(x=>saOk(x[0]));if(!f){ta
  if(PD&&!pdDiff().length)PD=null;
  if(tab==='pengguna')P.innerHTML='<div class="pfh"><h1 class="pt">Pengguna</h1></div><div id="ubody"><div class="card ucd">'+penggunaHtml()+'</div></div>';
  else if(tab==='peran')P.innerHTML='<div class="pfh"><h1 class="pt">Akses per peran</h1></div>'+peranHtml();
+ else if(tab==='server')SRVDATA.tampil(P);
  else{const row=(ic,l,d,on,cls)=>'<button class="cdr'+(cls?' '+cls:'')+'" onclick="'+on+'">'+IC(ic)+'<span><b>'+l+'</b><small>'+d+'</small></span></button>';
   P.innerHTML='<div class="pfh"><h1 class="pt">Cadangan data</h1></div><div class="card cdg"><p class="muted" style="margin:0 0 10px">Cadangan terakhir: <b>'+(S.lastBackup?fmt(S.lastBackup):'belum pernah')+'</b></p>'
   +(can('backup')?row('copy','Buat salinan cadangan','Menyalin seluruh spreadsheet ke Google Drive','mkBackup()'):'')
