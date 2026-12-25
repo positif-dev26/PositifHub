@@ -804,6 +804,10 @@ html,body{max-width:100%;overflow-x:clip}
 .nft{margin-top:auto;display:flex;justify-content:space-between;font-size:12px;color:#555;border-top:1px solid #c9c9c9;padding-top:8px}
 /* ===== menu Order Manual: kartu, gambar desain, pengiriman ===== */
 .srcsw{margin-bottom:8px}
+.srcrow{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;margin-bottom:8px}
+.srcrow .srcsw{margin-bottom:0}
+.srcrow .upinfo{flex:0 1 auto;max-width:min(520px,100%)}
+#pelbody .pord{gap:4px}#pelbody td .btn{display:inline-flex;align-items:center;gap:4px;padding:6px 10px;font-size:13px;white-space:nowrap}
 .mlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;padding:6px 0}
 .mcard{border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--card);cursor:pointer;min-width:0}
 .mcard:hover{border-color:var(--muted)}
@@ -958,6 +962,7 @@ table.rt{--cl:color-mix(in srgb,var(--text) 24%,var(--card));border-collapse:sep
 table.rt th,table.rt td{border-right:1px solid var(--cl);text-align:left;vertical-align:top}
 table.rt td{padding:9px 10px;overflow:hidden;min-width:0;overflow-wrap:anywhere;border-bottom:1px solid var(--cl)}
 table.rt td.r,table.rt th.r{text-align:right}
+table.rt td .wr{white-space:normal!important;overflow-wrap:anywhere}
 .rt td .badge,.rt td .pc,.rt td .bh,.rt td .lgn{max-width:100%}
 .rt td.nowrap,.rt .nowrap{white-space:normal}
 table.rt tbody tr:nth-child(even):where(:not(.st-bad):not(.st-mid)) td{background:color-mix(in srgb,var(--text) 4%,transparent)}
@@ -1024,9 +1029,10 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
 'use strict';
 /* =====================================================================
    POSITIF — REKAP ORDER CUSTOM
+   v1.8 (25 Des 2026): kolom Akun Pemesan, Nama Desain lebih lebar, Pelanggan jadi tabel, info unggahan di samping Order Manual
    v1.7 (24 Des 2026): database di server Order (Cloudflare); file desain tetap di Google Drive lewat Apps Script
    ===================================================================== */
-const APP_VER = '1.7';
+const APP_VER = '1.8';
 const API_URL_DEFAULT = ORDER_SERVER.url + '/rekap';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -1548,7 +1554,7 @@ const RT = {
   key: id => 'rtv2_' + id + (RT.mob() ? '_m' : ''),
   /* lebar bawaan; di PC diperkecil bila jumlahnya melebihi lebar tempat tabel */
   def(id) {
-    const d = RT.C[id].map(c => RT.mob() ? c.wm : c.w), box = !RT.mob() && ($('#plist') || {}).clientWidth, sum = d.reduce((a, b) => a + b, 0);
+    const d = RT.C[id].map(c => RT.mob() ? c.wm : c.w), box = !RT.mob() && ($('#plist') || $('#pelbody') || {}).clientWidth, sum = d.reduce((a, b) => a + b, 0);
     return box && sum > box ? d.map(x => Math.max(56, Math.floor(x * box / sum))) : d;
   },
   W(id) {
@@ -1653,11 +1659,10 @@ VW.produksi = {
   live: true,
   mount() {
     const tk = ST.cfg.toko || [], man = ST.f.src === 'MAN';
-    return `<div class="sk2 sk-free"><div class="seg srcsw" role="group" aria-label="Sumber order"><button class="${man ? '' : 'on'}" data-act="fsrc" data-v="MP">${ic('storefront')}Marketplace</button><button class="${man ? 'on' : ''}" data-act="fsrc" data-v="MAN">${ic('chat')}Order Manual</button></div><div class="tbar">
+    return `<div class="sk2 sk-free"><div class="srcrow"><div class="seg srcsw" role="group" aria-label="Sumber order"><button class="${man ? '' : 'on'}" data-act="fsrc" data-v="MP">${ic('storefront')}Marketplace</button><button class="${man ? 'on' : ''}" data-act="fsrc" data-v="MAN">${ic('chat')}Order Manual</button></div>${man ? '' : '<div class="upinfo" id="upinfo" title="File “Perlu Dikirim” diunggah di menu Order Marketplace"></div>'}</div><div class="tbar">
         <input class="srch" id="q" type="search" name="cari-order" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-form-type="other" role="searchbox" data-live="1" placeholder="Cari no. pesanan, username, nama desain…" value="${esc(ST.f.q)}">
         ${man ? '' : `<select id="ftoko" data-live="1"><option value="">Semua toko</option>${tk.map(t => `<option ${ST.f.toko === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`}
-        ${man ? `<button class="btn" data-act="manual" data-v="WA" title="Tambah order manual (WA / datang langsung)">${ic('plus')}Order manual</button>` : `<button class="btn sec" data-act="manual" data-v="MP" title="Tambah order marketplace di luar export">${ic('plus')}Manual</button>
-        <div class="upinfo" id="upinfo" title="File “Perlu Dikirim” diunggah di menu Order Marketplace"></div>`}
+        ${man ? `<button class="btn" data-act="manual" data-v="WA" title="Tambah order manual (WA / datang langsung)">${ic('plus')}Order manual</button>` : `<button class="btn sec" data-act="manual" data-v="MP" title="Tambah order marketplace di luar export">${ic('plus')}Manual</button>`}
       </div>
       <div class="chr bar chs1" id="chips"></div><div class="chr bar" id="chips2" hidden></div></div>
       <div class="stats" id="pstats"></div>
@@ -1722,11 +1727,12 @@ VW.produksi = {
     const cols = [
       { k: 'th', l: 'Gambar', w: 70, wm: 62, v: o => thumbsOf(o).length, h: tth },
       { k: 'dl', l: 'Deadline', w: 130, wm: 96, v: dl, h: o => `${dlb(o)}<div class="muted sm">${fD(o.deadline)}</div>` },
-      { k: 'no', l: 'No. Pesanan', w: 150, wm: 112, v: o => o.no5 || '', h: o => { const lg = langganan(o); return `<div class="no5">${esc(o.no5)}</div><div class="muted sm">${esc(o.toko || '')}${lg > 1 ? `<span class="lgn" title="Pelanggan ini sudah ${lg}× order">×${lg}</span>` : ''}</div>`; } },
-      { k: 'item', l: 'Item', w: 340, wm: 240, v: o => its0(o).reduce((a, i) => a + (num(i.jumlah) || 1), 0), h: o => { const its = its0(o); return `${its.map(i => `<div class="il">${bh(i.bahan)} <b>${esc(i.jumlah)}×</b> <span class="sm">${varS(i.variasi)}</span>${i.tglCetak ? ' <span class="ok sm"><span class=mi>check</span></span>' : ''}</div>`).join('') || '<span class="muted sm">(tanpa item)</span>'}${o.jasaDesain ? '<div class="sm" style="color:var(--acc)">+ jasa desain</div>' : ''}${o.catatanPembeli ? `<div class="sm muted" title="${esc(o.catatanPembeli)}"><span class=mi>edit</span> ${esc(o.catatanPembeli.slice(0, 50))}${o.catatanPembeli.length > 50 ? '…' : ''}</div>` : ''}`; } },
-      { k: 'nd', l: 'Nama Desain', w: 220, wm: 170, v: o => its0(o).map(i => i.namaDesain || '').join(' ').trim(), h: o => its0(o).map(i => `<div class="sm nd">${esc(i.namaDesain || '—')}</div>`).join('') },
+      { k: 'ak', l: 'Akun Pemesan', w: 150, wm: 120, v: o => String(o.username || '').trim(), h: o => o.username ? `<div class="sm wr">${esc(o.username)}</div>` : '<span class="muted sm">—</span>' },
+      { k: 'no', l: 'No. Pesanan', w: 150, wm: 112, v: o => o.no5 || '', h: o => { const lg = langganan(o); return `<div class="no5">${esc(o.no5)}</div><div class="muted sm wr">${esc(o.toko || '')}${lg > 1 ? `<span class="lgn" title="Pelanggan ini sudah ${lg}× order">×${lg}</span>` : ''}</div>`; } },
+      { k: 'item', l: 'Item', w: 300, wm: 240, v: o => its0(o).reduce((a, i) => a + (num(i.jumlah) || 1), 0), h: o => { const its = its0(o); return `${its.map(i => `<div class="il">${bh(i.bahan)} <b>${esc(i.jumlah)}×</b> <span class="sm">${varS(i.variasi)}</span>${i.tglCetak ? ' <span class="ok sm"><span class=mi>check</span></span>' : ''}</div>`).join('') || '<span class="muted sm">(tanpa item)</span>'}${o.jasaDesain ? '<div class="sm" style="color:var(--acc)">+ jasa desain</div>' : ''}${o.catatanPembeli ? `<div class="sm muted" title="${esc(o.catatanPembeli)}"><span class=mi>edit</span> ${esc(o.catatanPembeli.slice(0, 50))}${o.catatanPembeli.length > 50 ? '…' : ''}</div>` : ''}`; } },
+      { k: 'nd', l: 'Nama Desain', w: 360, wm: 260, v: o => its0(o).map(i => i.namaDesain || '').join(' ').trim(), h: o => its0(o).map(i => `<div class="sm nd wr">${esc(i.namaDesain || '—')}</div>`).join('') },
       { k: 'fl', l: 'File', w: 70, wm: 64, v: o => liveFiles(o).length, h: o => { const fl = liveFiles(o).length; return fl ? `<span class="ok">${ic('file')}</span><span class="sm"> ${fl}</span>` : '<span class="muted sm">—</span>'; } },
-      { k: 'st', l: 'Status', w: 120, wm: 104, v: o => Object.keys(STAT).indexOf(o.status), h: o => `${sbg(o.status)}${o.cekShopee === 'AUTO' && o.status === 'KIRIM' ? '<div class="muted sm" title="Tidak ada lagi di export Shopee terbaru">otomatis</div>' : ''}` }
+      { k: 'st', l: 'Status', w: 140, wm: 116, v: o => Object.keys(STAT).indexOf(o.status), h: o => `${sbg(o.status)}${o.cekShopee === 'AUTO' && o.status === 'KIRIM' ? '<div class="muted sm" title="Tidak ada lagi di export Shopee terbaru">otomatis</div>' : ''}` }
     ];
     $('#plist').innerHTML = RT.html('produksi', cols, arr, { max, cls: 'tb', tr: o => `class="${dlInfo(o).row}" data-act="open" data-no="${esc(o.no)}"` })
       + (arr.length > max ? `<div class="empty">Menampilkan ${max} dari ${arr.length} order. Persempit dengan filter/pencarian.</div>` : '');
@@ -1768,16 +1774,18 @@ VW.pelanggan = {
     let arr = daftarPelanggan().sort((a, b) => b.last - a.last);
     if (q) arr = arr.filter(p => (p.nama + ' ' + p.alamat + ' ' + p.kirimNama).toLowerCase().includes(q) || (qd.length >= 3 && waNum(p.noWa).includes(qd.replace(/^0/, ''))));
     const hub = hubOK();
-    $('#pelbody').innerHTML = arr.length ? `<div class="mlist">${arr.slice(0, 300).map(p => {
-      const ak = p.orders.filter(aktif).length;
-      return `<div class="pcard"><div class="pnm"><b>${esc(p.nama || '(tanpa nama)')}</b>${p.n > 1 ? `<span class="lgn">×${p.n}</span>` : ''}</div>
-        ${p.noWa ? `<div class="sm">${hub ? `<a class="lnk0 wal" href="https://wa.me/${esc(waNum(p.noWa))}" target="_blank" rel="noopener">${ic('wa')}${esc(p.noWa)}</a>` : `<span class="muted">WA ${esc(maskHp(p.noWa))}</span>`}</div>` : '<div class="muted sm">Tanpa No. WA</div>'}
-        <div class="sm palm">${p.alamat ? esc(p.alamat.replace(/\s*\n\s*/g, ', ')) : '<span class="muted">Belum ada alamat kirim</span>'}</div>
-        <div class="muted sm">${p.n} order${p.batal ? ` · ${p.batal} batal` : ''} · ${p.last ? 'terakhir ' + esc(fD(nowStr(new Date(p.last)), false)) : ''}${ak ? ` · <span style="color:var(--acc)">${ak} masih proses</span>` : ''}</div>
-        <div class="pord">${p.orders.slice(-3).reverse().map(o => `<button class="tg" data-act="open" data-no="${esc(o.no)}" title="Buka order">${esc(o.no)}</button>`).join('')}</div>
-        <div class="mact"><button class="btn" data-act="orderlagi" data-k="${esc(p.k)}">${ic('refresh')}Order lagi</button></div></div>`;
-    }).join('')}</div>${arr.length > 300 ? '<div class="empty">Menampilkan 300 pelanggan terbaru. Persempit dengan pencarian.</div>' : ''}`
+    const cols = [
+      { k: 'nm', l: 'Nama', w: 210, wm: 140, v: p => p.nama || '', h: p => `<b>${esc(p.nama || '(tanpa nama)')}</b>${p.n > 1 ? ` <span class="lgn">×${p.n}</span>` : ''}` },
+      { k: 'wa', l: 'No. WA', w: 160, wm: 140, v: p => waNum(p.noWa), h: p => p.noWa ? (hub ? `<a class="lnk0 wal" href="https://wa.me/${esc(waNum(p.noWa))}" target="_blank" rel="noopener">${ic('wa')}${esc(p.noWa)}</a>` : `<span class="muted">${esc(maskHp(p.noWa))}</span>`) : '<span class="muted">—</span>' },
+      { k: 'al', l: 'Alamat', w: 320, wm: 220, v: p => p.alamat || '', h: p => p.alamat ? `<div class="sm palm wr" title="${esc(p.alamat)}">${esc(p.alamat.replace(/\s*\n\s*/g, ', '))}</div>` : '<span class="muted">—</span>' },
+      { k: 'n', l: 'Jumlah Order', w: 130, wm: 116, v: p => p.n, h: p => { const ak = p.orders.filter(aktif).length; return `${p.n}${p.batal ? ` <span class="muted sm">· ${p.batal} batal</span>` : ''}${ak ? `<div class="sm" style="color:var(--acc)">${ak} masih proses</div>` : ''}`; } },
+      { k: 'tg', l: 'Order Terakhir', w: 130, wm: 116, v: p => p.last, h: p => p.last ? esc(fD(nowStr(new Date(p.last)), false)) : '<span class="muted">—</span>' },
+      { k: 'od', l: 'No. Order', w: 210, wm: 170, h: p => `<div class="pord">${p.orders.slice(-3).reverse().map(o => `<button class="tg" data-act="open" data-no="${esc(o.no)}" title="Buka order">${esc(o.no)}</button>`).join('')}</div>` },
+      { k: 'ax', l: 'Aksi', w: 130, wm: 130, h: p => `<button class="btn" data-act="orderlagi" data-k="${esc(p.k)}">${ic('refresh')}Order lagi</button>` }
+    ];
+    $('#pelbody').innerHTML = arr.length ? RT.html('pelanggan', cols, arr, { max: 300 }) + (arr.length > 300 ? '<div class="empty">Menampilkan 300 pelanggan. Persempit dengan pencarian.</div>' : '')
       : `<div class="mempty">${q ? 'Tidak ada pelanggan yang cocok dengan pencarian.' : 'Belum ada pelanggan. Pelanggan tercatat otomatis setiap ada order manual.'}</div>`;
+    RT.fit();
   }
 };
 /* =====================================================================
