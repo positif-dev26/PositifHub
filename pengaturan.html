@@ -66,21 +66,21 @@ div.pt.udt{border-color:rgba(212,255,63,.6)!important}
 <div id="zm" class="modal" onclick="if(event.target===this)zClose()"><div class="card wide" id="zmc"></div></div>
 <div id="plabels"></div>
 <script>window.PAGE_TABS=["pengguna", "peran", "cadangan", "server"];window.PAGE_HOME="pengguna";</script>
-<script src="inti.js?v=20261226b"></script>
+<script src="inti.js?v=20261226c"></script>
 <script src="popback.js?v=20261203b"></script>
 <script src="server-data.js?v=3"></script>
 <script>
 /* izin 'gudang' tidak dipakai lagi: menu Workshop & Atur produksi khusus Admin/Owner */
 try{PGRP.forEach(g=>g[1]=g[1].filter(k=>k!=='gudang'))}catch(e){}
 /* ---------- PENGATURAN: Pengguna · Peran · Cadangan · Server & Data (server-data.js) ---------- */
-const SUBA=[['pengguna','Pengguna','account_circle','Pengguna'],['peran','Peran','local_police','Akses per peran'],['cadangan','Cadangan','db','Cadangan data'],['server','Server','dns','Server & Data']];
+const SUBA=[['pengguna','Akun','account_circle','Akun'],['peran','Akses peran','local_police','Akses peran'],['cadangan','Cadangan','db','Cadangan data'],['server','Server','dns','Server & Data']];
 const saOk=k=>k==='cadangan'?(isAdm||can('backup')):isAdm;
 function vPengaturan(){if(!saOk(tab)){const f=SUBA.find(x=>saOk(x[0]));if(!f){tab='beranda';render();return}tab=f[0];try{history.replaceState(null,'','#'+tab)}catch(e){}}
  $('view').innerHTML='<div class="prod"><div class="ptabs rl">'+SUBA.filter(x=>saOk(x[0])).map(([k,l,i,t])=>'<button class="'+(k===tab?'on':'')+'" title="'+t+'" aria-label="'+t+'" onclick="go(\''+k+'\')">'+IC(i)+'<span>'+l+'</span></button>').join('')+'</div><div id="pbody"></div></div>';
  const P=$('pbody');
  if(PD&&!pdDiff().length)PD=null;
- if(tab==='pengguna')P.innerHTML='<div class="pfh"><h1 class="pt">Pengguna</h1></div><div id="ubody"><div class="card ucd">'+penggunaHtml()+'</div></div>';
- else if(tab==='peran')P.innerHTML='<div class="pfh"><h1 class="pt">Akses per peran</h1></div>'+peranHtml();
+ if(tab==='pengguna')P.innerHTML='<div class="pfh"><h1 class="pt">Akun</h1></div><div id="ubody">'+penggunaHtml()+'</div>';
+ else if(tab==='peran')P.innerHTML='<div class="pfh"><h1 class="pt">Akses peran</h1></div>'+peranHtml();
  else if(tab==='server')SRVDATA.tampil(P);
  else{const row=(ic,l,d,on,cls)=>'<button class="cdr'+(cls?' '+cls:'')+'" onclick="'+on+'">'+IC(ic)+'<span><b>'+l+'</b><small>'+d+'</small></span></button>';
   P.innerHTML='<div class="pfh"><h1 class="pt">Cadangan data</h1></div><div class="card cdg"><p class="muted" style="margin:0 0 10px">Cadangan terakhir: <b>'+(S.lastBackup?fmt(S.lastBackup):'belum pernah')+'</b></p>'
@@ -129,7 +129,7 @@ const TUTUPN={laporan:['Laporan omzet','Menu Laporan dan angka omzet di Riwayat 
 function togAT(k){const d=D();if(!d.at)return;const i=d.at.indexOf(k);i<0?d.at.push(k):d.at.splice(i,1);pdRef()}
 function togMA(k){const d=D();if(!d.ma)return;const i=d.ma.indexOf(k);i<0?d.ma.push(k):d.ma.splice(i,1);pdRef()}
 const nAdm=()=>USERS.filter(x=>x.r==='admin').length;
-function snap(){const v={ma:MKA?MKA.slice():null,at:ROLEP&&Array.isArray(ROLEP.adminTutup)?ROLEP.adminTutup.slice():null,rp:{supervisor:((ROLEP&&ROLEP.supervisor)||[]).slice(),staf:((ROLEP&&ROLEP.staf)||[]).slice()},kel:KEL0().map(k=>({id:String(k.id),n:String(k.n||''),ws:String(k.ws||''),p:(k.p||[]).slice()})),uk:Object.assign({},UK0()),us:{}};USERS.forEach(x=>{v.us[x.u]=st0(v,x)});return v}
+function snap(){const v={ma:MKA?MKA.slice():null,at:ROLEP&&Array.isArray(ROLEP.adminTutup)?ROLEP.adminTutup.slice():null,kj:HR&&HR.akses?cl(HR.akses):null,rp:{supervisor:((ROLEP&&ROLEP.supervisor)||[]).slice(),staf:((ROLEP&&ROLEP.staf)||[]).slice()},kel:KEL0().map(k=>({id:String(k.id),n:String(k.n||''),ws:String(k.ws||''),p:(k.p||[]).slice()})),uk:Object.assign({},UK0()),us:{}};USERS.forEach(x=>{v.us[x.u]=st0(v,x)});return v}
 function D(){if(!PD){const s=snap();PD=cl(s);PD.o=s;addEventListener('beforeunload',pdUnload)}return PD}
 const V=()=>PD||snap();
 function uSt(v,x){if(!v.us[x.u])v.us[x.u]=st0(v,x);return v.us[x.u]}
@@ -217,6 +217,7 @@ function pdDiff(){if(!PD)return[];const O=PD.o,d=PD,L=[];
   if(o.n!==g.n||o.ws!==g.ws)L.push('<b>Ubah kelompok</b>: '+esc(kN(o))+' → '+esc(kN(g)));const x=dl(o.p,g.p);if(x.length)L.push('<b>'+esc(kN(g))+'</b>'+(m?' ('+m+' orang)':'')+': '+x.join(' '))});
  O.kel.forEach(o=>{if(!d.kel.some(g=>g.id===o.id))L.push('<b>Hapus kelompok</b>: '+esc(kN(o)))});
  if(d.at&&O.at){const x=dl(d.at,O.at);if(x.length)L.push('<b>Admin</b> (angka keuangan): '+x.join(' '))}
+ if(d.kj&&O.kj)['admin','supervisor','staf'].forEach(r=>{const x=Object.keys(HR.aksesL||{}).filter(k=>!!(d.kj[k]||{})[r]!==!!(O.kj[k]||{})[r]).map(k=>{const on=!!(d.kj[k]||{})[r];return '<span class="'+(on?'dp':'dm')+'">'+(on?'+ ':'− ')+esc(HR.aksesL[k])+'</span>'});if(x.length)L.push('<b>'+RL[r]+'</b> (menu Karyawan): '+x.join(' '))});
  if(d.ma&&O.ma){const x=dl(O.ma,d.ma);if(x.length)L.push('<b>Admin</b> (menu Makloon): '+x.join(' '))}
  USERS.forEach(x=>{if(!d.us[x.u])return;const s=d.us[x.u],o=uSt(O,x),a=[],ln0=lvName(O,x),ln1=lvName(d,x);
   if(s.n!==o.n)a.push('nama → '+esc(s.n));if(ln0!==ln1)a.push(esc(ln0)+' → '+esc(ln1));if(s.on!==o.on)a.push(s.on?'diaktifkan':'dinonaktifkan');
@@ -224,7 +225,7 @@ function pdDiff(){if(!PD)return[];const O=PD.o,d=PD,L=[];
   if(a.length)L.push('<b>'+esc(x.n)+'</b>: '+a.join(' · '))});
  return L}
 /* ---------- tombol Simpan melayang ---------- */
-function pdBar(){let b=$('pdb');if(!(isAdm&&(tab==='pengguna'||tab==='peran'))){if(b)b.remove();return}
+function pdBar(){let b=$('pdb');if(!(isAdm&&(tab==='peran'||(tab==='pengguna'&&pdDiff().length)))){if(b)b.remove();return}
  if(!b){b=document.createElement('div');b.id='pdb';b.className='pdb';b.setAttribute('role','toolbar');b.setAttribute('aria-label','Simpan perubahan');document.body.appendChild(b)}
  const n=SAVING?0:pdDiff().length;b.classList.toggle('dirty',!!n);b.style.top=((document.querySelector('header')||{}).offsetHeight||52)+12+'px';
  b.innerHTML=(n?'<button class="btn sec" onclick="pdDrop()">Batal</button>':'')+'<button class="btn pds" onclick="pdSave()"'+(n?'':' aria-disabled="true" title="Belum ada perubahan"')+'>'+MS('check')+'<span>Simpan'+(n?' ('+n+')':'')+'</span></button>'}
@@ -245,6 +246,7 @@ async function pdSave(){if(SAVING)return;const L=pdDiff();if(!L.length)return to
  SAVING=true;pdBar();const P=svp('Menyimpan...');let err='';
  for(let i=0;i<T.length;i++){P.set('Menyimpan '+(i+1)+' dari '+(T.length+(Object.keys(pc).length?1:0))+'...');try{applyU(await api(T[i][0],...T[i].slice(1)))}catch(e){err=e.message;break}}
  if(!err&&d.ma&&d.o.ma&&!sameSet(d.o.ma,d.ma)){P.set('Menyimpan akses Makloon Admin...');try{const r=await api('jobAdvance','__mk__','','','',{act:'akses',admin:uniq(d.ma)});MKA=((r&&r.admin)||[]).slice()}catch(e){err=e.message}}
+ if(!err&&d.kj&&d.o.kj&&JSON.stringify(d.kj)!==JSON.stringify(d.o.kj)){P.set('Menyimpan akses menu Karyawan...');try{await hrd('cfgSave',{akses:d.kj});if(HR)HR.akses=cl(d.kj)}catch(e){err=e.message}}
  if(!err&&Object.keys(pc).length){try{S.jobs=S.jobs||[];let j=S.jobs.find(x=>x.id==='pcfg');if(!j){j={id:'pcfg',no:'PENGATURAN',stage:'cfg',date:new Date(0).toISOString(),items:[],hist:[],rejs:[]};S.jobs.push(j)}Object.assign(j,pc);save()}catch(e){err=e.message}}
  P.end();SAVING=false;
  if(err){toast('Sebagian gagal disimpan: '+err+' · tekan Simpan lagi untuk mencoba ulang.',1);pdRef();return}
@@ -265,11 +267,11 @@ function peranHtml(){const v=V(),W=WSL(),O=PD?PD.o:v;
  h+='<section class="rlb rtp"><div class="muted rlh"><b>'+esc(title)+'</b><span class="rlc">'+nAks(arr)+' dari '+KP().length+' akses</span></div>'
   +'<p class="muted rtd">'+(RT==='supervisor'?'Akses dasar semua Supervisor.':RT==='staf'?'Akses dasar untuk staf yang belum masuk kelompok mana pun.':'Akses untuk staf di kelompok ini. Workshop anggota otomatis mengikuti kelompok.')+'</p>'
   +(isK?'<div class="rta"><button class="btn sec" onclick="kelRen(\''+g.id+'\')">'+IC('edit')+'<span>Ganti nama</span></button><select aria-label="Workshop kelompok" onchange="kelWs(\''+g.id+'\',this.value)">'+W.map(w=>[w.id,w.n]).concat([['','Semua workshop']]).map(([id,n])=>'<option value="'+esc(id)+'"'+(g.ws===id?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select><button class="btn sec dg" onclick="kelDel(\''+g.id+'\')">'+IC('trash')+'<span>Hapus kelompok</span></button></div>':'')
-  +'<div class="rtm">'+(M.length?M.map(x=>'<span class="rmb">'+esc(uSt(v,x).n)+'</span>').join(''):'<span class="muted">Belum ada anggota. Atur di sub menu Pengguna.</span>')+'</div>'
-  +'<div class="pgw">'+chipX(k=>arr.includes(k),k=>'togT(\''+RT+'\',\''+k+'\')',k=>oa&&oa.includes(k)!==arr.includes(k)?'chg':'')+'</div></section>';
- h+='<div class="card kadd"><b>Tambah kelompok staf</b><div class="form"><input id="kn" placeholder="Nama, mis. Jahit" autocomplete="off"><select id="kw" aria-label="Workshop">'+W.map(w=>'<option value="'+esc(w.id)+'">'+esc(w.n)+'</option>').join('')+'<option value="">Semua workshop</option></select><button class="btn" onclick="kelAdd()">'+IC('plus')+'<span>Tambah</span></button></div>'
+  +'<div class="rtm">'+(M.length?M.map(x=>'<span class="rmb">'+esc(uSt(v,x).n)+'</span>').join(''):'<span class="muted">Belum ada anggota. Pilih perannya di sub menu Akun.</span>')+'</div>'
+  +'<div class="pgw">'+menuIzin(RT,k=>arr.includes(k),k=>'togT(\''+RT+'\',\''+k+'\')',i=>'togG(\''+RT+'\','+i+')',k=>oa&&oa.includes(k)!==arr.includes(k)?'chg:':'')+(isK?'':kjHtml(RT,v,O))+'</div></section>';
+ h+='<div class="card kadd"><b>Tambah kelompok staf (mis. Staf Jahit)</b><div class="form"><input id="kn" placeholder="Nama, mis. Jahit" autocomplete="off"><select id="kw" aria-label="Workshop">'+W.map(w=>'<option value="'+esc(w.id)+'">'+esc(w.n)+'</option>').join('')+'<option value="">Semua workshop</option></select><button class="btn" onclick="kelAdd()">'+IC('plus')+'<span>Tambah</span></button></div>'
   +(v.kel.length?'':'<button class="btn sec ksr" onclick="kelSaran()">Isi kelompok saran: Jahit, Cutting, Finishing, Kasir & Packing, Admin Online untuk tiap workshop</button>')+'</div>'
-  +'<p class="muted" style="margin:10px 2px">Owner selalu punya semua akses. Admin juga, kecuali angka keuangan dan menu Makloon yang diatur di tab Admin. Akses khusus untuk satu orang diatur di sub menu Pengguna.</p>';
+  +'<p class="muted" style="margin:10px 2px">Owner selalu punya semua akses. Admin juga, kecuali angka keuangan dan menu Makloon yang diatur di tab Admin. Akses khusus untuk satu orang diatur di sub menu Akun.</p>';
  return h}
 /* tab Admin: hanya grup Makloon (khusus Owner) */
 function admPeranHtml(v,O){if(!MKA&&!MKA_ERR)mkaLoad();
@@ -281,34 +283,11 @@ function admPeranHtml(v,O){if(!MKA&&!MKA_ERR)mkaLoad();
   +(v.at?'<div class="pgl">Angka keuangan</div><div class="chs">'+Object.keys(TUTUPN).map(k=>{const on=!v.at.includes(k),c=O.at&&O.at.includes(k)===on?' chg':'';return '<button type="button" role="switch" aria-checked="'+on+'" title="'+TUTUPN[k][1]+'" class="chp'+(on?' on':'')+c+'" onclick="togAT(\''+k+'\')">'+TUTUPN[k][0]+'</button>'}).join('')+'</div><p class="muted rtd">Selalu tertutup untuk Admin: gaji & upah, HPP Kaos Custom, pembayaran dan kasbon makloon.</p>':'')
   +'<p class="muted rtd">Untuk menu Makloon, Admin hanya membuka sub menu yang dicentang di sini. Tagihan & Rekap: boleh melihat, menambah, dan membetulkan tagihan. Tandai dibayar, kasbon, dan master tetap khusus Owner.</p>'
   +'<div class="rtm">'+(M.length?M.map(x=>'<span class="rmb">'+esc(uSt(v,x).n)+'</span>').join(''):'<span class="muted">Belum ada akun Admin.</span>')+'</div>'
-  +'<div class="pgw">'+b+'</div></section>'}
-/* ---------- tampilan: Pengguna (dikelompokkan per peran) ---------- */
-function uCard(v,x){const s=uSt(v,x),me=x.u===USR,adm=s.r==='admin'||s.r==='owner',al=aLock(x),lk=me||al||x.r==='owner';
- const lvs=(ROLE==='owner'&&!USERS.some(y=>y.r==='owner'&&y.u!==x.u)?[['owner','Owner']]:[]).concat((OWN()||x.r==='admin'?[['admin','Admin']]:[]).concat([['supervisor','Supervisor'],['staf','Staf umum']])).concat(v.kel.map(k=>['k:'+k.id,kN(k)])).concat(x.r==='owner'&&ROLE!=='owner'?[['owner','Owner']]:[]);
- const cur=lvOf(v,x),E=effOf(v,x),T=adm?E:tplOf(v,x.u,s.r),kp=KP(),pl=E.filter(k=>!T.includes(k)&&kp.includes(k)).length,mn=T.filter(k=>!E.includes(k)&&kp.includes(k)).length;
- const o=PD&&PD.o.us[x.u],dirty=!!(PD&&o&&(s.n!==o.n||lvName(PD,x)!==lvName(PD.o,x)||s.on!==o.on||!sameSet(s.plus,o.plus)||!sameSet(s.minus,o.minus)));
- const oE=PD&&o?effOf(PD.o,x):E;
- const chips=adm?'<span class="muted" style="font-size:13px">'+RL[s.r]+' punya semua akses'+(s.r==='admin'?', kecuali angka keuangan & menu Makloon (atur di Peran → Admin)':'')+'.</span>':chipX(k=>E.includes(k),k=>'togU(\''+x.u+'\',\''+k+'\')',k=>{const c=oE.includes(k)!==E.includes(k)?'chg':'',p=E.includes(k)&&!T.includes(k)?'khusus +':!E.includes(k)&&T.includes(k)?'khusus −':'';return c+':'+p});
- const op=adm||PTO.has(x.u),nOn=nAks(E);
- return '<div class="pt ptu'+(op?' open':'')+(dirty?' udt':'')+'"><div class="pth"><span class="pav'+(s.on?'':' off')+'" aria-hidden="true">'+esc((s.n||x.u||'?').trim().charAt(0))+'</span><input aria-label="Nama" autocomplete="off" data-lpignore="true" data-1p-ignore value="'+esc(s.n)+'"'+(al?' disabled':'')+' onchange="setN(\''+x.u+'\',this.value)"><select aria-label="Tingkat / kelompok"'+(lk?' disabled':'')+' onchange="setLv(\''+x.u+'\',this.value)">'+lvs.map(([k,l])=>'<option value="'+esc(k)+'"'+(cur===k?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select><button class="chp'+(s.on?' on':'')+'"'+(lk?' disabled':'')+' onclick="togOn(\''+x.u+'\')">'+(s.on?'Aktif':'Nonaktif')+'</button>'+(al&&!me?'':'<button class="ib" title="Atur PIN baru" aria-label="Atur PIN baru" onclick="uPin2(\''+x.u+'\')">'+IC('key')+'</button>')+(OWN()?'<button class="ib" title="Lihat PIN" aria-label="Lihat PIN" data-pvb="'+esc(x.u)+'" onclick="uPinLihat(\''+x.u+'\',this)">'+IC('visibility')+'</button>':'')+(lk?'':'<button class="ib" title="Hapus" aria-label="Hapus" onclick="uDel2(\''+x.u+'\')">'+IC('trash')+'</button>')+'</div>'
-  +'<div class="muted" style="font-size:13px;margin:6px 0 0">@'+esc(x.u)+(OWN()?'<button type="button" class="urn" title="Ganti username" aria-label="Ganti username" onclick="uRename(\''+x.u+'\')">'+IC('edit')+'</button>':'')+'<b class="upv" data-upv="'+esc(x.u)+'" style="color:var(--text);letter-spacing:.5px"></b>'+((x.pj||[]).length?' · PJ: '+x.pj.map(q=>STL[q]).join(', '):'')+((pl||mn)?' · <span class="udl">'+(pl?'+'+pl:'')+(pl&&mn?' ':'')+(mn?'−'+mn:'')+' khusus</span>':'')+(dirty?' · <span class="udc">belum disimpan</span>':'')+'</div>'
-  +'<div class="muted pak" style="font-size:13px;margin:8px 0 4px">Akses</div>'+(adm?'':'<button type="button" class="pgx" aria-expanded="'+(op?'true':'false')+'" onclick="ptTog(this,\''+x.u+'\')"><span>Akses</span><b>'+nOn+' dari '+kp.length+'</b><span class="mi" aria-hidden="true">expand_more</span></button>')+'<div class="pgw">'+chips+'</div></div>'}
-function penggunaHtml(){if(!isAdm)return '';const v=V(),W=WSL();
- const sec=(t,L,sub)=>L.length?'<section class="ugs"><div class="ugh"><b>'+esc(t)+'</b><span>'+L.length+' orang'+(sub?' · '+esc(sub):'')+'</span></div><div class="ptl">'+L.map(x=>uCard(v,x)).join('')+'</div></section>':'';
- const by=f=>USERS.filter(x=>f(uSt(v,x),x));
- let h='<p class="muted" style="margin:0 2px 14px">Setiap karyawan punya username dan PIN sendiri. Akun yang sama dipakai untuk masuk dan sebagai petugas / penanggung jawab produksi. Tanda <span class="udl">+/− khusus</span> berarti aksesnya berbeda dari bawaan kelompoknya.</p>';
- h+=sec('Owner',by(s=>s.r==='owner'))+sec('Admin',by(s=>s.r==='admin'))+sec('Supervisor',by(s=>s.r==='supervisor'));
- W.map(w=>w.id).concat(['']).forEach(id=>v.kel.filter(k=>k.ws===id).forEach(k=>{h+=sec(kN(k),by((s,x)=>s.r==='staf'&&v.uk[x.u]===k.id))}));
- h+=sec('Staf umum',by((s,x)=>s.r==='staf'&&!kelOf(v,x.u)),'belum masuk kelompok');
- if(OWN())h+='<div class="card dvc" id="devc">'+devHtml()+'</div>';
- h+='<div class="card kadd"><b>Tambah pengguna</b><div class="form" style="flex-wrap:wrap"><input id="nu" placeholder="Username (huruf kecil)" autocapitalize="none" autocomplete="off"><input id="nn" placeholder="Nama lengkap" autocomplete="off"><input id="np" placeholder="PIN (4-10 angka)" inputmode="numeric" autocomplete="off"><select id="nr" aria-label="Tingkat / kelompok">'+[['staf','Staf umum']].concat(v.kel.map(k=>['k:'+k.id,kN(k)])).concat([['supervisor','Supervisor']]).concat(OWN()?[['admin','Admin']]:[]).map(([k,l])=>'<option value="'+esc(k)+'">'+esc(l)+'</option>').join('')+'</select><button class="btn" onclick="addU2()">Tambah pengguna</button></div></div>';
- return h}
-function addU2(){const u=$('nu').value.trim().toLowerCase(),n=$('nn').value.trim(),p=$('np').value.trim(),lv=$('nr').value;
- if(!u||!n||!p)return toast('Isi username, nama, dan PIN.',1);if(!/^[a-z0-9._-]+$/.test(u))return toast('Username hanya huruf kecil, angka, titik, atau garis.',1);if(!/^\d{4,10}$/.test(p))return toast('PIN harus 4-10 angka.',1);
- if(USERS.some(x=>x.u===u))return toast('Username sudah dipakai.',1);
- const kid=lv.indexOf('k:')===0?lv.slice(2):'',r=kid?'staf':lv;if(r==='admin'&&!OWN())return toast('Hanya Owner yang bisa menambah Admin.',1);
- uCall('userSave',{u,n,pin:p,role:r,on:true,izin:[]}).then(ok=>{if(!ok)return;if(!kid){toast(n+' ditambahkan.');return}
-  const d=D(),x=USERS.find(y=>y.u===u);if(!x)return;d.o.us[u]=st0(d.o,x);d.uk[u]=kid;d.us[u]={n:x.n,r:'staf',on:!!x.on,plus:[],minus:[]};pdRef();toast(n+' ditambahkan · tekan Simpan untuk menerapkan akses kelompok')})}
+  +'<div class="pgw">'+b+kjHtml('admin',v,O)+'</div></section>'}
+/* tampilan Akun: akun.js */
+</script>
+<script src="akun.js?v=1"></script>
+<script>
 boot();
 </script><script src="popkunci.js?v=1"></script>
 </body></html>

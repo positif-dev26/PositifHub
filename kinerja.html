@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
-<script src="posbar.js?v=20261226b"></script>
+<script src="posbar.js?v=20261226c"></script>
 <script src="popback.js?v=20261203b"></script>
 <style>
 :root{--bg:#070707;--card:#0f0f0f;--line:#232323;--tx:#ececec;--mu:#8f8f8a;--ac:#d4ff3f;--ok:#4ddf9a;--bl:#4da3ff;--or:#ffb020;--rd:#ff6b6b;--pp:#a78bfa}
@@ -2736,7 +2736,9 @@ var PINB=0;
 function pinBag(){var L=(D.kar||[]).filter(function(k){return k.on!==false}).slice().sort(function(a,b){return String(a.posisi||'~').localeCompare(String(b.posisi||'~'))||String(a.nama).localeCompare(String(b.nama))}),nB=L.filter(function(k){return !k.pin}).length;
   return '<div class="card"><h2 style="font-size:22px">PIN karyawan</h2><div class="mu" style="font-size:13px;margin-bottom:8px">PIN 4 angka untuk setor hasil di HP workshop. Isi kotak untuk membuat / mengganti; kosong = tidak diubah.'+(nB?' <span class="warn">'+nB+' belum punya PIN.</span>':'')+'</div>'
    +L.map(function(k){return '<div class="akr"><div><b>'+esc(k.nama)+'</b> <span class="mu" style="font-size:13px">'+esc(k.posisi||'tanpa bagian')+'</span></div><span class="pill'+(k.pin?' ok':'')+'"'+(k.pin?'':' style="color:var(--or)"')+'>'+(k.pin?'sudah ada':'belum')+'</span><input class="pinx" data-k="'+esc(k.id)+'" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="'+(k.pin?'PIN baru':'buat PIN')+'" aria-label="PIN '+esc(k.nama)+'" style="width:110px;flex:none" oninput="this.value=this.value.replace(/\\D/g,\'\').slice(0,4);PINB=1"></div>'}).join('')+'</div>'}
-function akunPop(){var d=$('dlg'),own=!!D.me.gaji,tk={};(D.kar||[]).forEach(function(k){if(k.akun)tk[String(k.akun).toLowerCase()]=k.nama});
+/* 26 Des 2026: Akun & akses pindah ke Pengaturan › Akun (satu tempat). Popup lama hanya untuk peran yang tidak bisa membuka Pengaturan. */
+function akunPop(){var pr=((window.POSBAR&&POSBAR.me&&POSBAR.me())||{}).role;if(pr==='owner'||pr==='admin'){location.href='pengaturan.html#pengguna';return}
+  var d=$('dlg'),own=!!D.me.gaji,tk={};(D.kar||[]).forEach(function(k){if(k.akun)tk[String(k.akun).toLowerCase()]=k.nama});
   d.innerHTML='<h3>Akun &amp; akses</h3>'+(own?'<div class="mu" style="font-size:13px;margin:-4px 0 10px">Akun yang ditautkan ke karyawan otomatis ikut workshop karyawannya — ubah lewat nama di kartu bagian.</div>':'')
    +'<div id="akpP">'+pinBag()+'</div>'
    +(own?'<div id="akpW" onchange="DKA=1" style="margin-top:12px">'+aturAkun(tk)+'</div><div id="akpS" onchange="DKS=1" style="margin-top:12px">'+aturAkses()+'</div>':'')

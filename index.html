@@ -63,7 +63,7 @@ try{var _m=JSON.parse(localStorage.getItem('positif_me')||'null');if(_m&&_m.role
 <div id="zm" class="modal" onclick="if(event.target===this)zClose()"><div class="card wide" id="zmc"></div></div>
 <div id="plabels"></div>
 <script>window.PAGE_TABS=["beranda"];window.PAGE_HOME="beranda";</script>
-<script src="inti.js?v=20261226b"></script>
+<script src="inti.js?v=20261226c"></script>
 <script src="popback.js?v=20261203b"></script>
 <script>
 /* ---------- BERANDA: KANTOR AI (kantor piksel 2D, tampak samping) ----------
@@ -243,7 +243,11 @@ function homeGo(){if(!ready||!USR)return false;const k='hg:'+USR;let sudah=true;
  /* urutan potong/jahit disimpan dulu untuk jadwal, lalu buka Jadwal Harian */
  try{if(S.jobs&&(can('prod_lihat')||can('prod_buat')))kSimpanProd(kProd())}catch(e){}
  location.replace('jadwal-harian.html');return true}
-function vBeranda(){if(homeGo())return;
+/* dibuka tersembunyi oleh Jadwal Harian sesudah login: ambil data POS di belakang layar, siapkan untuk halaman lain, lalu beri kabar */
+let latarOk=false;
+function vBeranda(){if(LATAR){if(!ready||latarOk)return;latarOk=true;try{if(can('prod_lihat')||can('prod_buat'))kSimpanProd(kProd())}catch(e){}
+  SNAPD=true;snapNow().then(()=>parent.postMessage('pos-siap',location.origin));return}
+ if(homeGo())return;
  if(!kantorBoleh()){const v=$('view');if(v)v.innerHTML='<div class="card" style="margin:24px auto;max-width:420px;text-align:center"><p class="muted">Membuka Jadwal Harian…</p></div>';return}
  kDraw();kLoadLap(false)}
 let clkT=null,kMq=null;

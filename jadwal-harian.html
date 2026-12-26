@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="order-server.js?v=1"></script>
-<script src="posbar.js?v=20261226b"></script>
+<script src="posbar.js?v=20261226c"></script>
 <style>
 :root{--bg:#060606;--card:#0f0f0f;--card2:#141414;--text:#f4f4f2;--muted:#8f8f8a;--line:rgba(255,255,255,.1);--acc:#d4ff3f;--acc-t:#0a0a0a;--ok:#4ddf9a;--bad:#ff6b6b;--mid:#ffc247;--info:#7cc7ff}
 :root[data-theme="light"]{--bg:#f1f1ee;--card:#fff;--card2:#f7f7f4;--text:#1b1b1a;--muted:#6b6b66;--line:rgba(0,0,0,.12);--acc:#c6f02b;--acc-t:#0a0a0a;--ok:#1f8a4c;--bad:#c62828;--mid:#b7791f;--info:#1565c0}
@@ -1072,7 +1072,12 @@ let STAF=false,ME=null;
 function boot(){if(window.POSBAR)POSBAR.mount({active:'',replace:'#hd',id:'hd',onRefresh:()=>muat(1)});
  const m=window.POSBAR&&POSBAR.me();if(!m||!POSBAR.cred()){if(window.POSBAR)POSBAR.block();return}
  ME=m;STAF=!['owner','admin','supervisor'].includes(m.role);/* staf: hanya kartu miliknya ("Jadwal saya") */
- TGL=tglAwal();muat()}
+ TGL=tglAwal();muat();posLatar(m)}
+/* sesudah login: data POS diambil di belakang layar, jadi Kasir/Produk/Produksi langsung tampil saat dibuka dan tugas produksi ikut terbaru */
+function posLatar(m){let q;try{q=indexedDB.open('positif-pos',1)}catch(e){return}
+ q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>{const g=q.result.transaction('kv').objectStore('kv').getKey('snap:'+m.u);g.onsuccess=()=>{q.result.close();if(g.result)return;
+  const f=document.createElement('iframe');f.hidden=true;f.title='Memuat data POS';f.tabIndex=-1;f.src='index.html?latar=1';const buang=()=>{clearTimeout(t);removeEventListener('message',dgr);f.remove()},t=setTimeout(buang,90000);
+  const dgr=e=>{if(e.source!==f.contentWindow||e.data!=='pos-siap')return;buang();if(CACHE&&!MEMUAT&&!$('dlg').open)try{D=saringKaos(dariCache(CACHE));J=susun(D,TGL);render()}catch(x){}};addEventListener('message',dgr);document.body.appendChild(f)}}}
 if(typeof window!=='undefined'&&!window.__JH_TEST__){boot();setInterval(()=>{if(J&&!$('dlg').open&&!MEMUAT)render()},5*60e3)}
 </script>
 <script src="popkunci.js?v=1"></script>

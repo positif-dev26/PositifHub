@@ -479,7 +479,7 @@ html[data-theme="light"] .lksp{border-color:rgba(0,0,0,.12);border-top-color:var
 <div id="plabels"></div>
 <script>window.PAGE_TABS=["produksi","produksiK"];window.PAGE_HOME="produksi";</script>
 <script src="ikon.js?v=3"></script>
-<script src="inti.js?v=20261226b"></script>
+<script src="inti.js?v=20261226c"></script>
 <script src="popback.js?v=20261203b"></script>
 <script>
 /* =====================================================================
@@ -1515,7 +1515,7 @@ function aturView(){const P=PC(),ed=can('prod_buat'),dis=ed?'':' disabled';
  $('pbody').innerHTML='<div class="card"><h2 style="margin:0 0 6px">Batas hari per tahap</h2><p class="muted" style="margin:0 0 10px">Barang yang terlalu lama di satu tahap diberi tanda kuning (1 hari sebelum batas) dan merah (lewat batas) di Alur produksi.</p><div class="vst">'+RS.map(s=>'<label style="'+scv(s)+'"><i></i>'+STL[s]+'<input type="text" inputmode="numeric" data-n onchange="aturSave(1)" id="lim_'+s+'" value="'+P.lim[s]+'"'+dis+'></label>').join('')+'</div></div>'
  +'<div class="card sec" style="margin-top:14px"><h2 style="margin:0 0 6px">Usulan cetak & arsip</h2><div class="vst"><label>Lama produksi rata-rata (hari)<input type="text" inputmode="numeric" data-n onchange="aturSave(1)" id="lead" value="'+P.lead+'"'+dis+'><small class="muted">Dipakai menghitung usulan jumlah cetak.</small></label><label>Stok aman (hari)<input type="text" inputmode="numeric" data-n onchange="aturSave(1)" id="aman" value="'+P.aman+'"'+dis+'><small class="muted">Batas aman varian = laku per hari × hari ini, kecuali varian yang Target-nya diisi di menu Cetak. Dipakai Manajer Produksi & Lembar kerja.</small></label><label>Arsipkan order selesai setelah (bulan)<input type="text" inputmode="numeric" data-n onchange="aturSave(1)" id="arsip" value="'+P.arsip+'"'+dis+'><small class="muted">Tombol arsip ada di menu Selesai.</small></label></div></div>'
  +(ed?'<div class="form" style="margin-top:14px"><button class="btn sec" onclick="aturReset()">Kembalikan ke bawaan</button></div>':'<p class="muted">Hanya yang boleh mengelola order produksi yang dapat mengubah pengaturan ini.</p>')
- +linH()+mkH()+vendH()+'<div id="pjhbox">'+pjhH()+'</div><div id="pjbox" style="margin-top:14px">'+((isAdm||can('prod_buat'))?pjHtml():'')+'</div>'}
+ +linH()+mkH()+vendH()+'<div id="pjhbox">'+pjhH()+'</div><div class="card" style="margin-top:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:200px">Penanggung jawab: '+(RS.filter(s=>pjName(s)).map(s=>STL[s]+' <b>'+esc(pjName(s))+'</b>').join(', ')||'belum ditentukan')+'</span>'+(isAdm?'<a class="btn sec" href="pengaturan.html#pengguna">Atur di Akun</a>':'')+'</div>'}
 
 /* =====================================================================
    DRAF menu Workshop & Atur (khusus Admin/Owner)
@@ -1806,12 +1806,8 @@ const wsLock=()=>ROLE==='staf'&&myWs()!=='Semua';
 const wsDis=()=>wsLock()?' disabled title="Workshop dikunci sesuai akun"':'';
 let wsDone=false;
 function wsApply(){if(!ready||!USR)return;if(!wsDone){wsDone=true;pg=myWs()}else if(wsLock())pg=myWs()}
-function setUws(un,v){if(!isAdm)return;const m=Object.assign({},UWS());if(!v||v==='Semua')delete m[un];else m[un]=v;setPC({uws:m});const u=USERS.find(x=>x.u===un);toast('Workshop '+(u?u.n:un)+': '+(v&&v!=='Semua'?gname(v):'Semua workshop')+' · tekan Simpan');if(un===USR){wsDone=false;wsApply()}gudangView()}
-const HOMES=[['','Beranda biasa'],['jahit','Lembar Jahit'],['cutting','Lembar Cutting']];
-function setUhome(un,v){if(!isAdm)return;const m=Object.assign({},PC().uhome);if(!v)delete m[un];else m[un]=v;setPC({uhome:m});const u=USERS.find(x=>x.u===un);toast('Halaman awal '+(u?u.n:un)+': '+(HOMES.find(h=>h[0]===v)||HOMES[0])[1]+' · tekan Simpan');gudangView()}
-function uwsHtml(){const U=USERS.filter(u=>u.on);if(!U.length)return '';const ed=isAdm,L=pgList(),W=UWS(),H=PC().uhome||{};
- return '<div class="card" style="margin-top:14px"><h2 style="margin:0 0 6px">Workshop & halaman awal pengguna</h2><p class="muted" style="margin:0 0 10px">Workshop: menu Produksi dan Lembar kerja otomatis membuka workshop ini. Staf terkunci di workshop-nya; Supervisor dan Admin masih bisa mengganti. Halaman awal: saat membuka Beranda setelah masuk, pengguna langsung dibawa ke lembar kerja yang dipilih (sekali per sesi, setelah itu Beranda bisa dibuka seperti biasa).</p><div class="scroll"><table><tr><th>Nama</th><th>Tingkat</th><th>Workshop</th><th>Halaman awal</th></tr>'
- +U.map(u=>{const cur=W[u.u]!=null?String(W[u.u]):'Semua';return '<tr><td>'+esc(u.n)+' <span class="muted">@'+esc(u.u)+'</span></td><td>'+esc(RL[u.r]||u.r||'')+'</td><td><select'+(ed?'':' disabled')+' aria-label="Workshop '+esc(u.n)+'" onchange="setUws(\''+esc(u.u)+'\',this.value)">'+L.map(([id,n])=>'<option value="'+esc(id)+'"'+(id===cur?' selected':'')+'>'+esc(id==='Semua'?'Semua':n)+'</option>').join('')+'</select></td><td><select'+(ed?'':' disabled')+' aria-label="Halaman awal '+esc(u.n)+'" onchange="setUhome(\''+esc(u.u)+'\',this.value)">'+HOMES.map(([v,n])=>'<option value="'+v+'"'+((H[u.u]||'')===v?' selected':'')+'>'+n+'</option>').join('')+'</select></td></tr>'}).join('')+'</table></div></div>'}
+/* 26 Des 2026: workshop & halaman awal per akun pindah ke Pengaturan › Akun (satu tempat) */
+function uwsHtml(){return isAdm?'<div class="card" style="margin-top:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:200px">Workshop dan halaman awal tiap orang diatur di Pengaturan, menu Akun.</span><a class="btn sec" href="pengaturan.html#pengguna">Buka Akun</a></div>':''}
 /* ---------- LEMBAR KERJA CUTTING & JAHIT (tampilan tabel) ----------
    Lembar Jahit = isi rak cutting. Lembar Cutting = isi rak bahan (lini Kaos: rencana potong).
    Satu baris per produk + ukuran. Urutan: stok jadi di Positif POS paling sedikit dulu;

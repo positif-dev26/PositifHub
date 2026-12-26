@@ -355,7 +355,9 @@ function rebuild(){
  S.gudang=g('gudang').map(x=>({...x.d,id:x.id})).sort((a,b)=>(a.ord||0)-(b.ord||0));
  S.jobs=g('jobs').map(x=>{const pj=v=>{if(typeof v==='string'){try{v=JSON.parse(v)}catch(e){}}return Array.isArray(v)?v:[]};return{...x.d,id:x.id,items:pj(x.d.items),hist:pj(x.d.hist),rejs:pj(x.d.rejs)}}).sort(dsc);
  S.log=g('log').map(x=>({...x.d,id:x.id})).sort(dsc);
- const c=g('cfg')[0];S.low=c&&+c.d.low||10;S.lastBackup=c&&c.d.lastBackup||null;S.v=2}
+ const c=g('cfg')[0];S.low=c&&+c.d.low||10;S.lastBackup=c&&c.d.lastBackup||null;S.v=2;
+ /* halaman awal akun ini diingat di perangkat, supaya login berikutnya langsung ke sana */
+ try{const j=S.jobs.find(x=>x.id==='pcfg');let m=j&&j.uhome;if(typeof m==='string')m=JSON.parse(m||'{}');const h=m&&m[USR]||'';h?localStorage.setItem('positif_home:'+USR,h):localStorage.removeItem('positif_home:'+USR)}catch(e){}}
 function docsFromS(){
  const m={},base=Date.now();
  S.products.forEach((p,i)=>{if(p.ts==null)p.ts=base-i;
@@ -562,7 +564,7 @@ async function doLogin(){
  const u=$('usr').value.trim().toLowerCase(),p=$('pin').value.trim(),rem=true;if(!u||!p){$('lm').textContent='Isi nama pengguna dan PIN.';return}
  if(!API){const x=(($('url')||{}).value||'').trim();if(!/^https:\/\/script\.google\.com\/.+\/exec/.test(x)){$('lm').textContent='Isi alamat server yang benar (berakhiran /exec).';return}API=x;try{localStorage.setItem('positif_api',API)}catch(e){}}
  window.LU=u;USR=u;PIN=p;TOK='';$('lm').className='muted';$('lm').textContent='Memeriksa...';setSync('Menghubungkan...');
- try{await getTok();await load(true);putCred(u,p,rem);PIN=TOK?'':PIN}
+ try{const r=await getTok();if(r&&r.role&&TOK){putCred(u,p,rem);masukCepat(r);return}await load(true);putCred(u,p,rem);PIN=TOK?'':PIN}
  catch(e){PIN='';setSync('Belum masuk');const auth=/AUTH/.test(e.message);if(!auth&&!/^https:\/\//.test(API_URL)){API='';try{localStorage.removeItem('positif_api')}catch(x){}}vLogin(auth?(/terkunci/.test(e.message)?e.message.replace(/^AUTH\s*/,''):'Username atau PIN salah.'):'Gagal terhubung: '+e.message)}}
 /* minta tiket sesi; kalau server masih versi lama, tetap memakai PIN seperti sebelumnya */
 /* nama perangkat untuk daftar perangkat aktif di menu Pengguna */
@@ -570,7 +572,20 @@ function devName(){const a=navigator.userAgent||'';const os=/iPhone/.test(a)?'iP
  const br=/Edg\//.test(a)?'Edge':/CriOS|Chrome\//.test(a)?'Chrome':/FxiOS|Firefox\//.test(a)?'Firefox':/Safari\//.test(a)?'Safari':'';let pwa=false;try{pwa=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){}return (os+(br?' · '+br:'')+(pwa?' · aplikasi':'')).slice(0,60)}
 /* pesan sesi berakhir dari server (dikeluarkan perangkat lain / Owner / username diganti) */
 function authMsg(e){const m=String(e&&e.message||'').replace(/^AUTH\s*/,'');return /perangkat|Owner|username|terkunci/i.test(m)?m:'Sesi berakhir. Masuk lagi.'}
-async function getTok(){const r=await api('login',devName());if(r&&r.tok)TOK=r.tok}
+async function getTok(){const r=await api('login',devName());if(r&&r.tok)TOK=r.tok;return r}
+/* LOGIN CEPAT v1.0 (26 Des 2026): server akun langsung mengirim nama, peran, dan izin, jadi menu terbuka tanpa menunggu data POS dari Google Sheets.
+   Dari Beranda: langsung ke halaman kerjanya. Dari halaman data (Kasir, Produk, Produksi, ...): menu tampil dulu, isinya menyusul. */
+function akuPasang(m){USR=m.user||m.u;ME=m.name||USR;ROLE=m.role;PERM=Array.isArray(m.perm)?m.perm:[];isAdm=ROLE==='admin'||ROLE==='owner'}
+const LATAR=/[?&]latar=1/.test(location.search);
+function masukCepat(r){akuPasang(r);PIN='';try{localStorage.setItem('positif_me',JSON.stringify({u:USR,name:ME,role:ROLE,perm:PERM,ss:''}))}catch(e){}
+ if(PAGE_TABS.includes('beranda')&&tab==='beranda'){let h='';try{h=localStorage.getItem('positif_home:'+USR)||'';sessionStorage.setItem('hg:'+USR,'1')}catch(e){}
+  location.replace((h==='jahit'||h==='cutting')&&(can('prod_lihat')||can('prod_buat'))?'produksi.html#lk='+(h==='jahit'?'cutting':'bahan'):'jadwal-harian.html');return}
+ muatAwal()}
+function muatAwal(){pend=()=>{$('view').innerHTML='<div class="card" role="status" style="max-width:380px;margin:12vh auto;display:flex;align-items:center;justify-content:center;gap:14px;padding:22px"><span style="width:24px;height:24px;border-radius:50%;border:3px solid rgba(212,255,63,.25);border-top-color:var(--acc)" id="mspin"></span><b>Memuat data…</b></div>';const e=$('mspin');if(e&&e.animate)e.animate([{transform:'rotate(0)'},{transform:'rotate(360deg)'}],{duration:800,iterations:Infinity})};
+ if(!tabOk(tab)&&tab!=='beranda'){tab='beranda';render();return Promise.resolve()}
+ render();setSync('Memuat data...');
+ return load(true).catch(e=>{if(/AUTH/.test(e.message)){const m=authMsg(e);PIN='';TOK='';setSync('Belum masuk');try{sessionStorage.setItem('positif_lmsg',m)}catch(x){}logout(1);return}
+  setSync('Gagal memuat',1);pend=()=>{$('view').innerHTML='<div class="card" role="alert" style="max-width:420px;margin:12vh auto;text-align:center;padding:22px"><p style="margin:0 0 14px">Data belum bisa dimuat. '+esc(e.message)+'</p><button class="btn" onclick="muatAwal()">Coba lagi</button></div>'};render()})}
 async function logout(keepSnap){const t=TOK,u=USR;try{localStorage.removeItem('positif_me');localStorage.removeItem('positif_pin');localStorage.removeItem('positif_cred');sessionStorage.removeItem('positif_cred')}catch(e){}
  if(!keepSnap&&u)await snapDel(u);if(t){try{await Promise.race([api('logout'),new Promise(r=>setTimeout(r,1500))])}catch(e){}}location.reload()}
 async function boot(){
@@ -582,6 +597,7 @@ async function boot(){
   try{fromSnap(snap);setSync('Menyinkronkan...');
    if(!TOK&&PIN){try{await getTok();if(TOK){putCred(USR,'',!!localStorage.getItem('positif_cred'));PIN=''}}catch(e){}}
    syncCheck(true);return}catch(e){ready=false;R={};KO={}}}
+ if(TOK){let m=null;try{m=JSON.parse(localStorage.getItem('positif_me')||'null')}catch(e){}if(m&&m.u===USR&&m.role){akuPasang(m);muatAwal();return}}
  pend=()=>{$('view').innerHTML='<p class="muted">Menghubungkan ke Google Sheets...</p>'};render();setSync('Menghubungkan...');
  try{if(!TOK&&PIN){try{await getTok();if(TOK){putCred(USR,'',!!localStorage.getItem('positif_cred'));PIN=''}}catch(e){}}await load(true)}
  catch(e){PIN='';TOK='';setSync('Belum masuk');vLogin(/AUTH/.test(e.message)?authMsg(e):'Gagal terhubung: '+e.message)}}
