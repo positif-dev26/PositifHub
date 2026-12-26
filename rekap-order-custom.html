@@ -652,6 +652,10 @@ select.mini{padding:2px 8px;height:30px;font-size:13px}
 .lnk0{background:none;border:0;padding:0;color:var(--acc);font:600 13px Barlow,sans-serif;cursor:pointer}
 .lnk0:hover{text-decoration:underline}
 :root:not([data-theme="dark"]) .lnk0{color:#4b6300}
+.tbh{display:inline-block;font-size:11px;font-weight:600;color:var(--acc);border:1px solid var(--acc);border-radius:999px;padding:0 7px;white-space:nowrap}
+.cekb{margin-top:3px;white-space:normal!important}
+.cekbox{display:flex;flex-direction:column;gap:8px;align-items:flex-start}.cekbox .cb1{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mrow.tb{border-left:3px solid var(--acc)}.mrow .tbh{grid-column:1/-1;justify-self:start}
 .lnkred{background:none;border:0;padding:4px 0;color:#ff8a80;font:500 13px Barlow,sans-serif;cursor:pointer;text-align:center}
 .lnkred:hover{text-decoration:underline}
 .lab{font-size:12px;color:var(--muted)}
@@ -1025,14 +1029,16 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
 <input type="file" id="fpick" hidden multiple>
 <input type="file" id="ipick" hidden accept=".xlsx,.xls,.csv">
 
+<script src="rekap-gabung.js?v=1"></script>
 <script>
 'use strict';
 /* =====================================================================
    POSITIF — REKAP ORDER CUSTOM
+   v1.9 (26 Des 2026): tambah order marketplace manual lewat no. pesanan (dilengkapi otomatis dari unggahan) + item tambahan di luar marketplace
    v1.8 (25 Des 2026): kolom Akun Pemesan, Nama Desain lebih lebar, Pelanggan jadi tabel, info unggahan di samping Order Manual
    v1.7 (24 Des 2026): database di server Order (Cloudflare); file desain tetap di Google Drive lewat Apps Script
    ===================================================================== */
-const APP_VER = '1.8';
+const APP_VER = '1.9';
 const API_URL_DEFAULT = ORDER_SERVER.url + '/rekap';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -1271,6 +1277,18 @@ function merge(j) {
   (j.items || []).forEach(i => { if (i && i.kunci) ST.items[i.kunci] = i; });
   reindex();
 }
+/* v1.9: order marketplace yang ditambah manual & hasil pencocokan dengan file unggahan */
+const cekOf = o => !aktif(o) ? '' : RKG.tunggu(o) ? (o.cekShopee === 'TAKADA' ? 'TAKADA' : 'TUNGGU') : o.cekShopee === 'BEDA' ? 'BEDA' : '';
+const cekBadge = o => { const c = cekOf(o); return !c ? '' : `<span class="badge cekb ${c === 'TAKADA' ? 'bad' : 'mid'}">${c === 'TAKADA' ? 'Tidak ada di file, cek nomor' : c === 'BEDA' ? 'Beda dengan file' : 'Menunggu data'}</span>`; };
+const itemTik = i => `${esc(i.bahan)} ${esc(i.jumlah)}×${i.ukuran ? ' ' + esc(i.ukuran) : ''}${i.variasi ? ' · ' + varS(i.variasi) : ''}`;
+function cekHTML(o) {
+  const c = cekOf(o); if (!c) return '';
+  if (c !== 'BEDA') return `<div class="note sm cekbox"><span>${c === 'TAKADA' ? '<b>Nomor ini tidak ada di file unggahan terakhir.</b> Cocokkan lagi dengan nomor di Seller Centre.' : '<b>Menunggu data.</b> Username, deadline, dan item terisi otomatis setelah file toko ini diunggah di Order Marketplace.'}</span><button class="btn sec sm" data-act="gantino">${ic('edit')}Perbaiki no. pesanan</button></div>`;
+  const l = (ST.byNo[o.no] || []).filter(i => i.hapus === 'GANTI' || i.hapus === 'FILE');
+  return `<div class="note sm cekbox"><span><b>Ketikan admin beda dengan file. Yang dipakai data file.</b> Cek hasil cetak dan file desainnya.</span>
+    ${l.map(i => `<div class="cb1"><span>Diketik: <b>${itemTik(i)}</b>${i.tglCetak ? ' (sudah cetak)' : ''}${i.hapus === 'FILE' ? ' — tidak ada di file' : ''}</span>${i.hapus === 'FILE' ? `<button class="btn sec sm" data-act="jaditb" data-k="${esc(i.kunci)}">Jadikan tambahan</button>` : ''}</div>`).join('')}
+    <button class="btn sm" data-act="cekok">${ic('check')}Sudah dicek</button></div>`;
+}
 const langganan = o => { const u = (o.username || '').trim().toLowerCase(); return u ? (ST.byUser[u] || []).length : 0; };
 
 /* deteksi bahan/potong/ukuran/pencetak */
@@ -1442,7 +1460,7 @@ async function setStatus(no, st) {
   const p = { no, status: st };
   if (st === 'KIRIM') p.tglKirim = nowStr();
   if (st === 'AMBIL') p.siapAt = nowStr();
-  if (o.cekShopee) p.cekShopee = '';
+  if (o.cekShopee && !['TAKADA', 'BEDA'].includes(o.cekShopee)) p.cekShopee = '';
   await patch([p], [], `Status: ${dari} → ${ke}`);
   toast(`${o.no5} → ${ke}`);
 }
@@ -1662,7 +1680,7 @@ VW.produksi = {
     return `<div class="sk2 sk-free"><div class="srcrow"><div class="seg srcsw" role="group" aria-label="Sumber order"><button class="${man ? '' : 'on'}" data-act="fsrc" data-v="MP">${ic('storefront')}Marketplace</button><button class="${man ? 'on' : ''}" data-act="fsrc" data-v="MAN">${ic('chat')}Order Manual</button></div>${man ? '' : '<div class="upinfo" id="upinfo" title="File “Perlu Dikirim” diunggah di menu Order Marketplace"></div>'}</div><div class="tbar">
         <input class="srch" id="q" type="search" name="cari-order" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-form-type="other" role="searchbox" data-live="1" placeholder="Cari no. pesanan, username, nama desain…" value="${esc(ST.f.q)}">
         ${man ? '' : `<select id="ftoko" data-live="1"><option value="">Semua toko</option>${tk.map(t => `<option ${ST.f.toko === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`}
-        ${man ? `<button class="btn" data-act="manual" data-v="WA" title="Tambah order manual (WA / datang langsung)">${ic('plus')}Order manual</button>` : `<button class="btn sec" data-act="manual" data-v="MP" title="Tambah order marketplace di luar export">${ic('plus')}Manual</button>`}
+        ${man ? `<button class="btn" data-act="manual" data-v="WA" title="Tambah order manual (WA / datang langsung)">${ic('plus')}Order manual</button>` : `<button class="btn sec" data-act="manual" data-v="MP" title="Tambah order marketplace lewat no. pesanan sebelum datanya diunggah">${ic('plus')}Tambah order</button>`}
       </div>
       <div class="chr bar chs1" id="chips"></div><div class="chr bar" id="chips2" hidden></div></div>
       <div class="stats" id="pstats"></div>
@@ -1680,6 +1698,7 @@ VW.produksi = {
       if (f.toko && o.toko !== f.toko) return false;
       if (f.st === 'AKTIF' && !aktif(o)) return false;
       if (STAT[f.st] && o.status !== f.st) return false;
+      if (f.st === 'TUNGGU' && !cekOf(o)) return false;
       const its = itemsOf(o.no);
       if (f.bahan && !its.some(i => i.bahan === f.bahan)) return false;
       if (q) {
@@ -1688,7 +1707,7 @@ VW.produksi = {
       }
       return true;
     });
-    const asc = f.st === 'AKTIF' || ['BARU', 'PROSES', 'PENDING', 'SIAP', 'CETAK', 'AMBIL'].includes(f.st);
+    const asc = f.st === 'AKTIF' || ['TUNGGU', 'BARU', 'PROSES', 'PENDING', 'SIAP', 'CETAK', 'AMBIL'].includes(f.st);
     arr.sort((a, b) => {
       const da = pd(a.deadline)?.getTime() ?? (asc ? 9e15 : 0), db = pd(b.deadline)?.getTime() ?? (asc ? 9e15 : 0);
       return asc ? da - db : db - da;
@@ -1703,6 +1722,7 @@ VW.produksi = {
     const act = all.filter(aktif);
     const cnt = s => all.filter(o => o.status === s).length;
     const chips = [['AKTIF', 'Aktif', act.length], ...['BARU', 'PROSES', 'PENDING', 'SIAP', 'CETAK', 'AMBIL'].map(s => [s, STAT[s], cnt(s)]), ['KIRIM', 'Dikirim', cnt('KIRIM')], ['BATAL', 'Batal', cnt('BATAL')], ['SEMUA', 'Semua', all.length]];
+    { const nc = act.filter(cekOf).length; if (nc || ST.f.st === 'TUNGGU') chips.splice(1, 0, ['TUNGGU', 'Menunggu data', nc]); }
     const bcount = {};
     act.forEach(o => itemsOf(o.no).forEach(i => { if (!i.tglCetak) bcount[i.bahan] = (bcount[i.bahan] || 0) + (num(i.jumlah) || 1); }));
     /* satu baris: pilihan bahan (dropdown) di kiri, lalu chip status; chip yang isinya 0 diredupkan */
@@ -1728,8 +1748,8 @@ VW.produksi = {
       { k: 'th', l: 'Gambar', w: 70, wm: 62, v: o => thumbsOf(o).length, h: tth },
       { k: 'dl', l: 'Deadline', w: 130, wm: 96, v: dl, h: o => `${dlb(o)}<div class="muted sm">${fD(o.deadline)}</div>` },
       { k: 'ak', l: 'Akun Pemesan', w: 150, wm: 120, v: o => String(o.username || '').trim(), h: o => o.username ? `<div class="sm wr">${esc(o.username)}</div>` : '<span class="muted sm">—</span>' },
-      { k: 'no', l: 'No. Pesanan', w: 150, wm: 112, v: o => o.no5 || '', h: o => { const lg = langganan(o); return `<div class="no5">${esc(o.no5)}</div><div class="muted sm wr">${esc(o.toko || '')}${lg > 1 ? `<span class="lgn" title="Pelanggan ini sudah ${lg}× order">×${lg}</span>` : ''}</div>`; } },
-      { k: 'item', l: 'Item', w: 300, wm: 240, v: o => its0(o).reduce((a, i) => a + (num(i.jumlah) || 1), 0), h: o => { const its = its0(o); return `${its.map(i => `<div class="il">${bh(i.bahan)} <b>${esc(i.jumlah)}×</b> <span class="sm">${varS(i.variasi)}</span>${i.tglCetak ? ' <span class="ok sm"><span class=mi>check</span></span>' : ''}</div>`).join('') || '<span class="muted sm">(tanpa item)</span>'}${o.jasaDesain ? '<div class="sm" style="color:var(--acc)">+ jasa desain</div>' : ''}${o.catatanPembeli ? `<div class="sm muted" title="${esc(o.catatanPembeli)}"><span class=mi>edit</span> ${esc(o.catatanPembeli.slice(0, 50))}${o.catatanPembeli.length > 50 ? '…' : ''}</div>` : ''}`; } },
+      { k: 'no', l: 'No. Pesanan', w: 150, wm: 112, v: o => o.no5 || '', h: o => { const lg = langganan(o); return `<div class="no5">${esc(o.no5)}</div><div class="muted sm wr">${esc(o.toko || '')}${lg > 1 ? `<span class="lgn" title="Pelanggan ini sudah ${lg}× order">×${lg}</span>` : ''}</div>${cekBadge(o)}`; } },
+      { k: 'item', l: 'Item', w: 300, wm: 240, v: o => its0(o).reduce((a, i) => a + (num(i.jumlah) || 1), 0), h: o => { const its = its0(o); return `${its.map(i => `<div class="il">${bh(i.bahan)} <b>${esc(i.jumlah)}×</b> <span class="sm">${varS(i.variasi)}</span>${RKG.tambahan(i) ? ' <span class="tbh">Tambahan</span>' : ''}${i.tglCetak ? ' <span class="ok sm"><span class=mi>check</span></span>' : ''}</div>`).join('') || `<span class="muted sm">${RKG.tunggu(o) ? '(item menyusul dari unggahan)' : '(tanpa item)'}</span>`}${o.jasaDesain ? '<div class="sm" style="color:var(--acc)">+ jasa desain</div>' : ''}${o.catatanPembeli ? `<div class="sm muted" title="${esc(o.catatanPembeli)}"><span class=mi>edit</span> ${esc(o.catatanPembeli.slice(0, 50))}${o.catatanPembeli.length > 50 ? '…' : ''}</div>` : ''}`; } },
       { k: 'nd', l: 'Nama Desain', w: 360, wm: 260, v: o => its0(o).map(i => i.namaDesain || '').join(' ').trim(), h: o => its0(o).map(i => `<div class="sm nd wr">${esc(i.namaDesain || '—')}</div>`).join('') },
       { k: 'fl', l: 'File', w: 70, wm: 64, v: o => liveFiles(o).length, h: o => { const fl = liveFiles(o).length; return fl ? `<span class="ok">${ic('file')}</span><span class="sm"> ${fl}</span>` : '<span class="muted sm">—</span>'; } },
       { k: 'st', l: 'Status', w: 140, wm: 116, v: o => Object.keys(STAT).indexOf(o.status), h: o => `${sbg(o.status)}${o.cekShopee === 'AUTO' && o.status === 'KIRIM' ? '<div class="muted sm" title="Tidak ada lagi di export Shopee terbaru">otomatis</div>' : ''}` }
@@ -1974,7 +1994,7 @@ function jenisHTML(o) {
   return its.map(i => {
     const stt = i.tglCetak ? `<span class="ok"><span class=mi>check</span> sudah cetak ${fD(i.tglCetak)}</span>` : 'belum dicetak';
     return `<div class="jitem"><div class="jrow"><span class="jb">${esc(i.bahan)}</span><span>${esc(i.jumlah)}× · ${varS(i.variasi) || '—'}</span>${i.ukuran && !detUkuran(i.variasi) ? `<span class="jm">${esc(i.ukuran)}</span>` : ''}</div>
-      <div class="jsub">${i.potong ? esc(POTONG[i.potong]) + ' · ' : ''}${stt} · <button class="lnk0" data-act="edit" data-k="${esc(i.kunci)}">${OPEN.has(i.kunci) ? 'tutup detail' : 'ubah detail'}</button></div>
+      <div class="jsub">${RKG.tambahan(i) ? `<span class="tbh">Tambahan di luar marketplace</span>${num(i.harga) ? ' ' + rp(subtotal(i)) : ''} · ` : ''}${i.potong ? esc(POTONG[i.potong]) + ' · ' : ''}${stt} · <button class="lnk0" data-act="edit" data-k="${esc(i.kunci)}">${OPEN.has(i.kunci) ? 'tutup detail' : 'ubah detail'}</button></div>
       <div class="jnd"><span class="jndt${i.namaDesain ? '' : ' kos'}" title="Nama desain / nama file">${i.namaDesain ? esc(i.namaDesain) : 'Belum ada nama desain / nama file'}</span>
         ${i.namaDesain ? `<button class="jic" data-act="copynd2" data-k="${esc(i.kunci)}" title="Salin nama desain" aria-label="Salin nama desain">${ic('content_copy')}</button>` : ''}
         <button class="jic${ND_OPEN.has(i.kunci) ? ' on' : ''}" data-act="ndedit" data-k="${esc(i.kunci)}" title="Ubah nama desain" aria-label="Ubah nama desain">${ic('edit')}</button></div></div>`;
@@ -1986,9 +2006,10 @@ function detHTML(o) {
     <div class="dL">
       <div class="dH"><span class="no5 big">${esc(o.no5)}</span><span class="muted sm">${esc(o.no)}</span><button class="lnk0" data-act="copy" data-t="${esc(o.no)}">salin</button></div>
       <div class="dtop1"><div id="dThumb">${thumbDetHTML(o)}</div></div>
+      <div id="dCek">${cekHTML(o)}</div>
       <div class="jbox" id="dJenis">${jenisHTML(o)}</div>
       <div id="dItems">${its.map((i, n) => itemHTML(o, i, n, its.length)).join('')}</div>
-      <div><button class="lnk0" data-act="additem">+ Tambah item</button></div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap">${isWAo(o) || RKG.tunggu(o) ? '<button class="lnk0" data-act="additem">+ Tambah item</button>' : ''}${isWAo(o) ? '' : '<button class="lnk0" data-act="addtb" title="Pesanan ekstra yang dibayar di luar marketplace tapi dikirim bersama order ini">+ Tambahan di luar marketplace</button>'}</div>
       <div id="dPay">${payHTML(o)}</div>
       ${isWAo(o) ? `<div id="dKirim">${kirimHTML(o)}</div>` : ''}
       <div><div class="fhd2"><span class="lab">File cetak</span><button class="lnk0" data-act="pickfile">+ Upload file</button></div>
@@ -2085,6 +2106,7 @@ function histHTML(o) {
 function detRefresh() {
   const o = ST.orders[DET]; if (!o || !$('#md').classList.contains('on')) return;
   $('#dJenis') && ($('#dJenis').innerHTML = jenisHTML(o));
+  $('#dCek') && ($('#dCek').innerHTML = cekHTML(o));
   $('#dSteps') && ($('#dSteps').innerHTML = detSteps(o));
   $('#dFiles') && ($('#dFiles').innerHTML = filesHTML(o, true));
   $('#dFt') && ($('#dFt').innerHTML = detFoot(o));
@@ -2409,31 +2431,32 @@ const MAN = { mode: 'WA', dlManual: false, thumbs: [], serah: 'AMBIL', ongkir: '
 const plus3 = s => { const d = pd(String(s || '').replace('T', ' ')) || new Date(); d.setDate(d.getDate() + 3); return nowStr(d).replace(' ', 'T'); };
 function manualForm(mode) {
   MAN.mode = mode || MAN.mode || 'WA'; MAN.dlManual = false; MAN.thumbs = []; MAN.serah = 'AMBIL'; MAN.ongkir = 'DFOD';
-  const wa = MAN.mode === 'WA', tk = (ST.cfg.toko || []).concat(['WA/Offline']), tgl = nowStr().replace(' ', 'T');
+  const wa = MAN.mode === 'WA', tk = tokoMP(), tgl = nowStr().replace(' ', 'T');
   $('#mdc').className = 'card wide mform';
-  $('#mdc').innerHTML = `<div class="mdh"><h2 style="margin:0">Order Manual</h2><button class="x" data-act="close" title="Tutup"><span class=mi>close</span></button></div>
-    <div class="seg" role="group" aria-label="Jenis order"><button class="${wa ? 'on' : ''}" data-act="mmode" data-v="WA">WA custom</button><button class="${wa ? '' : 'on'}" data-act="mmode" data-v="MP">Marketplace / lainnya</button></div>
+  $('#mdc').innerHTML = `<div class="mdh"><h2 style="margin:0">${wa ? 'Order Manual' : 'Tambah Order Marketplace'}</h2><button class="x" data-act="close" title="Tutup"><span class=mi>close</span></button></div>
+    <div class="seg" role="group" aria-label="Jenis order"><button class="${wa ? 'on' : ''}" data-act="mmode" data-v="WA">WA custom</button><button class="${wa ? '' : 'on'}" data-act="mmode" data-v="MP">Marketplace</button></div>
     <div class="mgrid">
       ${wa ? `<label>Nama pemesan<input id="mNama" autocomplete="off" placeholder="mis. Rina"></label>
       <label>No. WA<input id="mWa" inputmode="tel" autocomplete="off" placeholder="08xxxxxxxxxx"></label>`
-    : `<label>No. pesanan<input id="mNo" placeholder="mis. 261119NREK75NX (boleh kosong)"></label>
-      <label>Toko<select id="mToko">${tk.map(t => `<option ${t === ST.cfg.tokoDefault ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
-      <label>Nama / username pembeli<input id="mUser" autocomplete="off"></label>`}
+    : `<label>No. pesanan<input id="mNo" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="mis. 261119NREK75NX"></label>
+      <label>Toko<select id="mToko"><option value="">Pilih toko…</option>${tk.map(t => `<option>${esc(t)}</option>`).join('')}</select></label>
+      <label>Nama / username pembeli<input id="mUser" autocomplete="off" placeholder="boleh kosong"></label>`}
       <label>Tanggal pesan<input type="datetime-local" id="mTgl" value="${tgl}"></label>
       <label>Deadline<input type="datetime-local" id="mDl" value="${plus3(tgl)}"><small class="hint">Otomatis 3 hari dari tanggal pesan · bisa diubah</small></label>
     </div>
     ${wa ? `<p class="muted sm" style="margin:2px 0 0">No. order dibuat otomatis: <b id="mNoWa">${esc(noWaBaru(tgl))}</b></p>
     <div class="mex mtopg"><div class="kbox" id="mThumbs"></div></div>` : ''}
-    <label class="sm muted mnote">Catatan pembeli<textarea id="mNote" placeholder="mis. atas plong per 50 cm"></textarea></label>
+    ${wa ? '' : '<p class="muted sm" style="margin:2px 0 0">Cukup isi no. pesanan dan toko. Data lain terisi otomatis setelah file toko ini diunggah di Order Marketplace.</p>'}
+    <label class="sm muted mnote">${wa ? 'Catatan pembeli' : 'Catatan internal'}<textarea id="mNote" placeholder="mis. atas plong per 50 cm"></textarea></label>
     ${wa ? `<div class="mex mk1"><div class="kbox">${mKirimHTML()}</div></div>` : ''}
-    <div class="sec"><h3>Item</h3>
+    <div class="sec"><h3>Item${wa ? '' : ' <span class="muted sm">(boleh kosong)</span>'}</h3>
       <div class="mhead"><span>Bahan</span><span>Potong</span><span>Ukuran</span><span>Keterangan / variasi</span><span>Jumlah</span><span>Harga satuan</span><span class="r">Subtotal</span><span></span></div>
-      <div id="mItems"></div><div class="mplrow"><button class="lnk0" data-act="mitem">+ Tambah item</button>${plPickHTML()}</div></div>
+      <div id="mItems"></div><div class="mplrow"><button class="lnk0" data-act="mitem">+ Tambah item</button>${wa ? '' : '<button class="lnk0" data-act="mitemtb">+ Tambahan di luar marketplace</button>'}${plPickHTML()}</div></div>
     <div class="mpay" id="mPay"></div>
     <div class="ed-ft"><span></span><div class="mbtn"><button class="btn sec" data-act="close">Batal</button>
       ${wa ? `<button class="btn sec" data-act="msave" data-nota="1">${ic('nota')}Simpan &amp; cetak nota</button>` : ''}
       <button class="btn" data-act="msave">${ic('check')}Simpan order</button></div></div>`;
-  addManualItem();
+  if (wa) addManualItem(); else hitungManual();
   if (wa) { pulihkanDraf(); mThumbsRender(); }
   $('#md').classList.add('on');
   DET = null;
@@ -2445,10 +2468,10 @@ function noWaBaru(tgl) {
   let n = 1; while (ST.orders[pre + pad(n)]) n++;
   return pre + pad(n);
 }
-function addManualItem() {
+function addManualItem(tb) {
   const d = document.createElement('div');
-  d.className = 'mrow';
-  d.innerHTML = `<label><span class="ml">Bahan</span><select data-m="bahan">${BAHAN.filter(b => b !== 'LAIN').map(b => `<option>${b}</option>`).join('')}<option value="__LAIN">Lainnya…</option></select>
+  d.className = 'mrow' + (tb === true ? ' tb' : ''); if (tb === true) d.dataset.tb = '1';
+  d.innerHTML = `${tb === true ? '<span class="tbh">Tambahan di luar marketplace</span>' : ''}<label><span class="ml">Bahan</span><select data-m="bahan">${BAHAN.filter(b => b !== 'LAIN').map(b => `<option>${b}</option>`).join('')}<option value="__LAIN">Lainnya…</option></select>
       <input data-m="bahanLain" placeholder="tulis jenis bahan" hidden></label>
     <label><span class="ml">Potong</span><select data-m="potong"><option value="">—</option>${Object.entries(POTONG).map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label>
     <label><span class="ml">Ukuran</span><input data-m="ukuran" placeholder="mis. 350x100cm"></label>
@@ -2500,6 +2523,43 @@ document.addEventListener('change', e => {
   if (t.dataset.m !== 'bahan') return;
   const l = $('[data-m="bahanLain"]', t.closest('.mrow')); l.hidden = t.value !== '__LAIN'; if (!l.hidden) l.focus();
 });
+/* item baru dari detail order; tb = tambahan di luar marketplace (tidak pernah diubah file unggahan) */
+async function tambahItem(tb) {
+  const o = ST.orders[DET]; if (!o) return;
+  if (tb && !aktif(o)) return toast('Order ini sudah ' + (o.status === 'BATAL' ? 'batal' : 'dikirim') + ', tidak bisa ditambah', 1);
+  const it = { kunci: `${o.no}|tambah|${Date.now().toString(36)}`, no: o.no, bahan: 'VINYL', skuRaw: tb ? RKG.TB : '', namaProduk: '', variasi: '', potong: 'KOTAK', ukuran: '', jumlah: '1', harga: '', subtotal: '', label: '', namaDesain: '', pencetak: detPencetak('VINYL', 'KOTAK'), tglKeVendor: '', tglCetak: '', dicetakOleh: '', hapus: '' };
+  OPEN.add(it.kunci);
+  if (!await patch([], [it], tb ? 'tambahan di luar marketplace' : 'tambah item', 'insert')) return;
+  const p = autoStatus(o.no); if (p) await patch([p], [], 'ada item baru, belum dicetak');
+}
+const rapiNo = v => String(v || '').replace(/[\s#]+/g, '').toUpperCase();
+const tokoMP = () => [...new Set((ST.cfg.toko || []).concat(['soundbalapblitar', 'positif kids', 'jrsy project', 'tiktok sbb', 'tiktok positif kids']))];
+/* cek bentuk nomor: Shopee 14 karakter (6 angka tanggal + 8 huruf/angka), TikTok angka semua */
+async function nomorWajar(no, toko) {
+  const tt = /tiktok/i.test(toko);
+  if (tt ? /^\d{15,20}$/.test(no) : /^\d{6}[A-Z0-9]{8}$/.test(no)) return true;
+  return dlg({ title: 'No. pesanan sudah benar?', msg: `${no} (${no.length} karakter) tidak seperti nomor ${tt ? 'TikTok Shop, yang berisi angka semua' : 'Shopee, yang biasanya 14 karakter'}. Kalau salah, datanya tidak akan terisi otomatis.`, ok: 'Sudah benar, simpan', cancel: 'Cek lagi' });
+}
+async function tarikBaru() { try { merge(await api('pull', { since: ST.since })); } catch (e) { } }
+/* no. pesanan salah ketik: pindahkan hasil kerja ke nomor yang benar */
+async function gantiNo(lama) {
+  const v = await dlg({ title: 'Perbaiki no. pesanan', msg: 'Nomor sekarang: ' + lama, input: 'text', value: lama, ok: 'Simpan nomor' });
+  const no = rapiNo(v); if (!no || no === lama) return;
+  if (!await nomorWajar(no, ST.orders[lama].toko)) return;
+  await tarikBaru();
+  const o = ST.orders[lama], its = itemsOf(lama), t = ST.orders[no], arsip = { no: lama, status: 'BATAL', files: '[]', cekShopee: '', catatan: 'Salah nomor, dipindah ke ' + no };
+  if (!o || !RKG.tunggu(o)) { openOrder(lama); return toast('Data order ini sudah masuk dari unggahan, nomornya benar', 1); }
+  let order, items;
+  if (t) {
+    if (t.status === 'BATAL' || t.status === 'KIRIM') return toast('Order ' + no + ' sudah ' + (t.status === 'BATAL' ? 'batal' : 'dikirim'), 1);
+    if (!await dlg({ title: 'Order ini sudah ada datanya', msg: `File desain, nama desain, dan catatan dipindah ke order ${no}${t.username ? ' (' + t.username + ')' : ''}.`, ok: 'Gabungkan' })) return;
+    ({ order, items } = RKG.gabung({ o, its, fo: t, fi: itemsOf(no).filter(i => !RKG.tambahan(i)), now: nowStr() }));
+  } else {
+    order = { ...o, no, no5: no5(no), cekShopee: '' };
+    items = its.map(i => ({ ...i, no, kunci: no + '|pindah|' + i.kunci }));
+  }
+  if (await patch([order, arsip], items, 'perbaiki no. pesanan ' + lama + ' → ' + no, 'upsert')) { toast('Nomor diperbaiki'); openOrder(no); }
+}
 async function simpanManual(cetak) {
   const wa = MAN.mode === 'WA';
   const tgl = ($('#mTgl').value || nowStr().replace(' ', 'T')).replace('T', ' '), dl = ($('#mDl').value || '').replace('T', ' ');
@@ -2507,9 +2567,9 @@ async function simpanManual(cetak) {
   const rows = $$('#mItems .mrow').map(d => {
     const g = k => ($(`[data-m="${k}"]`, d)?.value || '').trim();
     let bahan = g('bahan'); if (bahan === '__LAIN') bahan = g('bahanLain').toUpperCase() || 'LAIN';
-    return { bahan, potong: g('potong') || detPotong(g('variasi')), ukuran: g('ukuran'), variasi: g('variasi'), q: num(g('jumlah')) || 1, h: num(g('harga')) };
+    return { bahan, potong: g('potong') || detPotong(g('variasi')), ukuran: g('ukuran'), variasi: g('variasi'), q: num(g('jumlah')) || 1, h: num(g('harga')), tb: d.dataset.tb === '1' };
   });
-  if (!rows.length) return toast('Tambahkan minimal 1 item', 1);
+  if (wa && !rows.length) return toast('Tambahkan minimal 1 item', 1);
   if (wa) {
     const nama = $('#mNama').value.trim(), nowa = $('#mWa').value.trim();
     if (!nama) { $('#mNama').focus(); return toast('Isi nama pemesan', 1); }
@@ -2522,14 +2582,17 @@ async function simpanManual(cetak) {
     if (MAN.thumbs.length) o.thumbs = JSON.stringify(MAN.thumbs);
     if (kirim) Object.assign(o, { kirimNama: g('mkNama'), kirimHp: g('mkHp'), kirimAlamat: g('mkAlamat'), kurir: g('mkKurir'), beratKirim: g('mkBerat'), ongkir: MAN.ongkir, ongkirNominal: MAN.ongkir === 'TOKO' && num(g('mkNom')) ? String(num(g('mkNom'))) : '' });
   } else {
-    no = $('#mNo').value.replace(/\s+/g, '').toUpperCase();
-    if (!no) no = 'M' + Date.now().toString(36).toUpperCase();
-    if (ST.orders[no]) return toast('No. pesanan sudah ada', 1);
-    o = { no, no5: no5(no), toko: $('#mToko').value, platform: 'MANUAL', sumber: 'MANUAL', deadline: dl, dibuat: tgl, username: $('#mUser').value.trim(), catatanPembeli: $('#mNote').value.trim(), jasaDesain: '', totalBayar: '', status: 'BARU', catatan: '', files: '[]', cekShopee: '' };
+    no = rapiNo($('#mNo').value); const toko = $('#mToko').value;
+    if (!no) { $('#mNo').focus(); return toast('Isi no. pesanan', 1); }
+    if (!toko) { $('#mToko').focus(); return toast('Pilih toko', 1); }
+    if (!ST.orders[no] && !await nomorWajar(no, toko)) return;
+    await tarikBaru();
+    if (ST.orders[no]) { openOrder(no); return toast('No. pesanan ini sudah ada. Order-nya dibuka.', 1); }
+    o = { no, no5: no5(no), toko, platform: /tiktok/i.test(toko) ? 'TIKTOK' : 'SHOPEE', sumber: 'TUNGGU', deadline: dl, dibuat: tgl, username: $('#mUser').value.trim(), catatanPembeli: '', jasaDesain: '', totalBayar: '', status: 'BARU', catatan: $('#mNote').value.trim(), files: '[]', cekShopee: '' };
   }
-  const items = rows.map((r, n) => ({ kunci: `${no}|manual|${n + 1}`, no, bahan: r.bahan, skuRaw: '', namaProduk: '', variasi: r.variasi, potong: r.potong, ukuran: r.ukuran || detUkuran(r.variasi), jumlah: String(r.q), harga: r.h ? String(r.h) : '', subtotal: r.h ? String(r.h * r.q) : '', label: '', namaDesain: '', pencetak: detPencetak(r.bahan, r.potong), tglKeVendor: '', tglCetak: '', dicetakOleh: '', hapus: '' }));
+  const items = rows.map((r, n) => ({ kunci: `${no}|manual|${n + 1}`, no, bahan: r.bahan, skuRaw: r.tb ? RKG.TB : '', namaProduk: '', variasi: r.variasi, potong: r.potong, ukuran: r.ukuran || detUkuran(r.variasi), jumlah: String(r.q), harga: r.h ? String(r.h) : '', subtotal: r.h ? String(r.h * r.q) : '', label: '', namaDesain: '', pencetak: detPencetak(r.bahan, r.potong), tglKeVendor: '', tglCetak: '', dicetakOleh: '', hapus: '' }));
   const b = $$('[data-act="msave"]'); b.forEach(x => x.disabled = true);
-  const ok = await patch([o], items, wa ? `Order WA dibuat${num(o.dp) ? ' · DP ' + rp(num(o.dp)) : ''}` : 'Order manual dibuat', 'insert');
+  const ok = await patch([o], items, wa ? `Order WA dibuat${num(o.dp) ? ' · DP ' + rp(num(o.dp)) : ''}` : 'Order marketplace ditambah manual, menunggu data', 'insert');
   b.forEach(x => x.disabled = false);
   if (ok) { if (wa) LS.del('mdraft'); toast('Order ' + o.no5 + ' tersimpan'); openOrder(no); if (cetak) cetakNota(no); }
 }
@@ -3202,7 +3265,8 @@ const ACT = {
   plcetak: () => plCetak(),
   plorder: () => { manualForm('WA'); },
   mitem: () => addManualItem(),
-  mdel: b => { if ($$('#mItems .mrow').length > 1) { b.closest('.mrow').remove(); hitungManual(); } },
+  mitemtb: () => addManualItem(true),
+  mdel: b => { if (MAN.mode !== 'WA' || $$('#mItems .mrow').length > 1) { b.closest('.mrow').remove(); hitungManual(); } },
   msave: b => simpanManual(!!b.dataset.nota),
   lunas: () => DET && catatLunas(DET),
   bayaredit: () => DET && ubahBayar(DET),
@@ -3238,11 +3302,11 @@ const ACT = {
   },
   copynd: b => { const v = $('[data-if="namaDesain"]', b.closest('.icard')).value; v ? salin(v) : toast('Nama desain masih kosong', 1); },
   delitem: async b => { const k = b.closest('.icard').dataset.k, it = ST.items[k]; if (await dlg({ title: 'Hapus item?', msg: `${it.bahan} ${it.jumlah}× ${it.variasi}`, ok: 'Hapus', danger: true })) patch([], [{ kunci: k, no: it.no, hapus: '1' }], 'hapus item'); },
-  additem: () => {
-    const o = ST.orders[DET], n = itemsOf(o.no).length + 1;
-    const it = { kunci: `${o.no}|tambah|${Date.now().toString(36)}`, no: o.no, bahan: 'VINYL', skuRaw: '', namaProduk: '', variasi: '', potong: 'KOTAK', ukuran: '', jumlah: '1', harga: '', subtotal: '', label: '', namaDesain: '', pencetak: detPencetak('VINYL', 'KOTAK'), tglKeVendor: '', tglCetak: '', dicetakOleh: '', hapus: '' };
-    patch([], [it], 'tambah item', 'insert');
-  },
+  additem: () => tambahItem(false),
+  addtb: () => tambahItem(true),
+  jaditb: async b => { const i = ST.items[b.dataset.k], o = ST.orders[i.no]; const L = [{ kunci: i.kunci, no: i.no, hapus: '', skuRaw: RKG.TB }]; ST.items[i.kunci] = { ...i, ...L[0] }; reindex(); const p = autoStatus(o.no); if (await patch(p ? [p] : [], L, 'jadikan item tambahan di luar marketplace')) toast('Masuk sebagai tambahan'); },
+  cekok: () => patch([{ no: DET, cekShopee: '' }], [], 'beda dengan file: sudah dicek'),
+  gantino: () => DET && gantiNo(DET),
   pickfile: () => { const p = $('#fpick'); p.value = ''; p.accept = ''; p.onchange = () => uploadFiles(DET, [...p.files]); p.click(); },
   fprint: b => cetakFile(b.dataset.no, b.dataset.id),
   fdl: b => unduhFile(b.dataset.no, b.dataset.id),

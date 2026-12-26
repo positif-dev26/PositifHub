@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://order-server.ekowahyu64.workers.dev" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="posbar.js?v=20261226c"></script>
+<script src="rekap-gabung.js?v=1"></script>
 <script src="order-server.js?v=1"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
 <style>
@@ -124,7 +125,7 @@ td.n,th.n{text-align:right}tr.tot td{font-weight:700;border-top:1px solid var(--
 <div id="hd"></div>
 <main id="app" hidden>
   <div class="top">
-    <h1>Order Marketplace<span class="ver">v1.2</span></h1>
+    <h1>Order Marketplace<span class="ver">v1.3</span></h1>
     <div class="chips" id="hari">
       <button class="chip" data-h="-1">Sebelumnya</button>
       <button class="chip on" data-h="0">Kirim hari ini</button>
@@ -543,7 +544,7 @@ function bsHasil() {
   $('bsTb').innerHTML = '<thead><tr><th>Toko</th><th class="n">Baru</th><th class="n">Sisa</th><th class="n">Sudah ada</th></tr></thead><tbody>' + BS.T.map(x => {
     const r = x.hasil; if (!r) return '<tr><td>' + bsNama(x) + '<div class="sm" style="color:var(--bad)">✗ ' + esc(x.galat) + '</div></td><td class="n">-</td><td class="n">-</td><td class="n">-</td></tr>';
     const sus = (r.hari || []).filter(h => h.hk !== r.hk).map(h => ' · susulan Kirim ' + tglPendek(h.hk) + ': ' + nf(h.baru)).join('');
-    return '<tr><td>' + bsNama(x) + '<div class="sm">' + esc((r.kosong ? 'Tidak ada pesanan baru' : (r.hk ? 'Kirim ' + tglPendek(r.hk) + ' · ' : '') + 'Gel. ' + r.gel) + sus) + (x.rkOk && x.rkOk.baru ? ' · ' + nf(x.rkOk.baru) + ' custom ke Rekap Order' : '') + '</div></td><td class="n">' + nf(r.baru) + '</td><td class="n">' + nf(r.sisa) + '</td><td class="n">' + nf(r.lewat) + '</td></tr>';
+    return '<tr><td>' + bsNama(x) + '<div class="sm">' + esc((r.kosong ? 'Tidak ada pesanan baru' : (r.hk ? 'Kirim ' + tglPendek(r.hk) + ' · ' : '') + 'Gel. ' + r.gel) + sus) + (x.rkOk && x.rkOk.baru ? ' · ' + nf(x.rkOk.baru) + ' custom ke Rekap Order' : '') + (x.rkOk && x.rkOk.lengkap ? ' · ' + nf(x.rkOk.lengkap) + ' order manual dilengkapi' : '') + '</div></td><td class="n">' + nf(r.baru) + '</td><td class="n">' + nf(r.sisa) + '</td><td class="n">' + nf(r.lewat) + '</td></tr>';
   }).join('') + '</tbody>';
   $('bsNote').innerHTML = rkG.length ? '<div class="bsw"><b>Rekap Order gagal</b>: ' + rkG.map(x => esc(x.toko + ' (' + x.rkGalat + ')')).join(', ') + '</div>' : '';
   $('bsBatal').textContent = 'Tutup'; $('bsOk').hidden = !(gagal || rkG.length); $('bsOk').textContent = 'Coba lagi';
@@ -615,10 +616,13 @@ async function rkKirim(x) {
   (j.orders || []).forEach(o => { if (o && o.no) O[o.no] = o; });
   (j.items || []).forEach(i => { if (i && i.kunci && !i.hapus) (byNo[i.no] = byNo[i.no] || []).push(i); });
   const by = {}; x.rows.forEach(r => (by[r.no] = by[r.no] || []).push(r));
-  const baru = [], ada = []; let nonRows = 0;
+  const baru = [], ada = [], lengkap = []; let nonRows = 0;
   for (const no in by) {
     const lines = by[no], cl = lines.filter(l => rkCustom(cfg, l)); nonRows += lines.length - cl.length;
-    if (!cl.length) continue;
+    /* v1.3: no. pesanan yang sudah ditambah manual di Rekap Order → dilengkapi dari file ini */
+    const tg = O[no] && O[no].status !== 'BATAL' && RKG.tunggu(O[no]) ? O[no] : null;
+    if (!cl.length && tg && !(byNo[no] || []).some(i => !RKG.tambahan(i))) cl.push(...lines);
+    if (!cl.length && !tg) continue;
     const f = lines[0];
     const o = { no, no5: rkNo5(no), toko: tokoRk, platform: plat, sumber: 'IMPORT', deadline: rkTgl(f.dl) || rkTgl(f.dibuat), dibuat: rkTgl(f.dibuat), username: f.user, catatanPembeli: f.note, jasaDesain: '', totalBayar: String(rkNum(f.total)), status: 'BARU', catatan: '', files: '[]', cekShopee: '' };
     const cnt = {}, items = [];
@@ -629,6 +633,7 @@ async function rkKirim(x) {
       const bahan = rkBahan(cfg, v, sku, l.nama), q = rkNum(l.qty) || 1, h = rkNum(l.harga);
       items.push({ kunci: base + '#' + cnt[base], no, bahan, skuRaw: sku, namaProduk: l.nama, variasi: v, potong: rkPotong(v), ukuran: rkUkuran(v), jumlah: String(q), harga: String(h), subtotal: String(h * q), label: '', namaDesain: '', pencetak: 'POSITIF', tglKeVendor: '', tglCetak: '', dicetakOleh: '', hapus: '' });
     });
+    if (tg) { lengkap.push(RKG.gabung({ o: tg, its: byNo[no] || [], fo: o, fi: items, now: rkNow() })); continue; }
     if (!items.length && !o.jasaDesain) continue;
     if (O[no]) { ada.push(no); continue; }
     baru.push({ o, items });
@@ -638,7 +643,10 @@ async function rkKirim(x) {
     return its.length && its.every(i => i.tglCetak) ? 'CETAK' : fl.length ? 'SIAP' : its.some(i => i.namaDesain) ? 'PROSES' : 'BARU'; };
   const hilang = Object.values(O).filter(o => rkAktif(o) && sama(o) && !inFile.has(o.no)).map(o => o.no);
   const restore = Object.values(O).filter(o => o.cekShopee === 'AUTO' && o.status === 'KIRIM' && sama(o) && inFile.has(o.no)).map(o => o.no);
-  const unflag = Object.values(O).filter(o => o.cekShopee && o.cekShopee !== 'AUTO' && inFile.has(o.no)).map(o => o.no);
+  const unflag = Object.values(O).filter(o => o.cekShopee && o.cekShopee !== 'AUTO' && o.cekShopee !== 'BEDA' && !RKG.tunggu(o) && inFile.has(o.no)).map(o => o.no);
+  /* ditambah manual sebelum order terakhir di file ini, tapi nomornya tidak ada di file → tandai supaya dicek (file BigSeller tidak lengkap, jadi tidak dipakai menandai) */
+  const akhir = x.rows.map(r => rkTgl(r.dibuat)).sort().pop() || '';
+  const takada = x.tambahSaja ? [] : Object.values(O).filter(o => rkAktif(o) && RKG.tunggu(o) && o.toko === tokoRk && !inFile.has(o.no) && o.createdAt && rkNow(new Date(o.createdAt)) < akhir).map(o => o.no);
   const aktifToko = Object.values(O).filter(o => rkAktif(o) && sama(o)).length;
   let sembunyi = x.tambahSaja ? [] : hilang; /* BigSeller: hanya menambah, tidak pernah menyembunyikan */
   if (!x.tambahSaja && hilang.length >= 5 && hilang.length > aktifToko * 0.6) {
@@ -655,9 +663,14 @@ async function rkKirim(x) {
     const ch = baru.slice(i, i + 150);
     await rkApi('import', { orders: ch.map(z => z.o), items: ch.flatMap(z => z.items), flag: [], unflag: [], meta: { ...meta, lanjutan: i > 0 } });
   }
+  for (let i = 0; i < lengkap.length; i += 100) {
+    const ch = lengkap.slice(i, i + 100);
+    await rkApi('save', { orders: ch.map(z => z.order), items: ch.flatMap(z => z.items), mode: 'upsert', aksi: 'data dilengkapi dari unggahan', ref: ch.map(z => z.order.no).join(',') });
+  }
+  if (takada.length) await rkApi('save', { orders: takada.map(no => ({ no, cekShopee: 'TAKADA' })), items: [], mode: 'patch', aksi: 'no. pesanan tidak ada di file', ref: takada.join(',') });
   const patches = [...sembunyi.map(no => ({ no, status: 'KIRIM', tglKirim: rkNow(), cekShopee: 'AUTO' })), ...restore.map(no => ({ no, status: ulang(no), tglKirim: '', cekShopee: '' })), ...unflag.map(no => ({ no, cekShopee: '' }))];
   if (patches.length) await rkApi('save', { orders: patches, items: [], mode: 'patch', aksi: 'order marketplace: sembunyikan otomatis', ref: x.fname });
-  return { baru: baru.length, ada: ada.length, hilang: sembunyi.length, tahan: x.tambahSaja ? 0 : hilang.length - sembunyi.length, tokoRk, tokoAda: (cfg.toko || []).some(t => String(t).toLowerCase() === tokoRk.toLowerCase()) };
+  return { baru: baru.length, lengkap: lengkap.length, beda: lengkap.filter(z => z.beda).length, takada, ada: ada.length, hilang: sembunyi.length, tahan: x.tambahSaja ? 0 : hilang.length - sembunyi.length, tokoRk, tokoAda: (cfg.toko || []).some(t => String(t).toLowerCase() === tokoRk.toLowerCase()) };
 }
 async function rkJalan() {
   const el = $('hsRk'); if (!rkUlang) return;
@@ -665,6 +678,8 @@ async function rkJalan() {
   try {
     const r = await rkKirim(rkUlang);
     el.innerHTML = '<div class="rk ok">✓ <b>Rekap Order</b> · ' + nf(r.baru) + ' order custom baru' + (r.hilang ? ', ' + nf(r.hilang) + ' disembunyikan (sudah dikirim)' : '') + (r.ada ? '<div class="sm">' + nf(r.ada) + ' order custom sudah ada sebelumnya.</div>' : '')
+      + (r.lengkap ? '<div class="sm">' + nf(r.lengkap) + ' order yang ditambah manual sudah dilengkapi datanya' + (r.beda ? ', ' + nf(r.beda) + ' <b>beda dengan ketikan admin</b> (cek di Rekap Order)' : '') + '.</div>' : '')
+      + (r.takada.length ? '<div class="sm" style="color:var(--mid)">No. pesanan manual yang tidak ada di file, cek nomornya: ' + esc(r.takada.join(', ')) + '</div>' : '')
       + (r.tahan ? '<div class="sm">' + nf(r.tahan) + ' order tidak disembunyikan sesuai pilihan Anda.</div>' : '')
       + (r.tokoAda ? '' : '<div class="sm" style="color:var(--mid)">Nama toko “' + esc(r.tokoRk) + '” belum ada di Pengaturan Rekap Order. Tambahkan di sana supaya muncul di saringan toko.</div>') + '</div>';
   } catch (e) {
