@@ -1,16 +1,17 @@
 /* =====================================================================
-   SERVER & DATA v1.1 (24 Des 2026: Retur & Stok DTF pindah ke Server Order) — Pengaturan › Server & Data (di bawah Cadangan)
+   SERVER & DATA v1.2 (26 Des 2026: Server Akun) — Pengaturan › Server & Data (di bawah Cadangan)
    Menunjukkan setiap data disimpan di server mana, statusnya, dan unduh cadangan server Cloudflare.
    Lihat: Owner & Admin. Unduh cadangan: hanya Owner (dicek juga oleh servernya).
    Pindah server? Ubah daftar SRV di bawah.
    Cek status dikirim TANPA tiket login: server hanya menjawab "belum masuk", jadi tidak ada data yang dibaca/diubah.
    ===================================================================== */
 (function(){
-const G='https://script.google.com/macros/s/',ORD='https://order-server.ekowahyu64.workers.dev',RSI='https://resi-server.ekowahyu64.workers.dev';
+const G='https://script.google.com/macros/s/',ORD='https://order-server.ekowahyu64.workers.dev',RSI='https://resi-server.ekowahyu64.workers.dev',AKN='https://akun-server.ekowahyu64.workers.dev';
 const SRV=[
+ {id:'akun',n:'Server Akun',j:'cf',cek:{u:AKN+'/api',get:1},isi:['Login & perangkat','PIN (terenkripsi)','Peran & izin','Penanggung jawab divisi'],ket:'Cadangannya otomatis di lembar Pengguna & Peran (Positif POS Data).'},
  {id:'order',n:'Server Order',j:'cf',cek:{u:ORD+'/mp',get:1},isi:['Order Marketplace','Rekap Order (order, pelanggan, harga, riwayat)','Retur & Ambil Retur','Stok retur & reject','Peta SKU','Stok DTF & Master desain'],cad:1},
  {id:'resi',n:'Server Resi',j:'cf',cek:{u:RSI+'/api',get:1},isi:['Resi Print','Video Packing (catatan scan)','Pickup Kurir','Laporan Resi'],cad:1},
- {id:'pos',n:'Positif POS',j:'gs',sheet:'Positif POS Data',cek:{u:G+'AKfycbwUEqf4lS9mn3Gdyo3vpDmTl3u9gxQzIEIf83dJMeopMDDQpHu_-pcG9puoPFHfMOOBkA/exec',b:{fn:'whoami'}},isi:['Produk & stok','Kasir & penjualan','Produksi Jersey & Kaos','Makloon','Akun, PIN & izin'],ket:'Ikut di tombol "Buat salinan cadangan" menu Cadangan. Stok dari Retur & Reject masuk ke sini otomatis.'},
+ {id:'pos',n:'Positif POS',j:'gs',sheet:'Positif POS Data',cek:{u:G+'AKfycbwUEqf4lS9mn3Gdyo3vpDmTl3u9gxQzIEIf83dJMeopMDDQpHu_-pcG9puoPFHfMOOBkA/exec',b:{fn:'whoami'}},isi:['Produk & stok','Kasir & penjualan','Produksi Jersey & Kaos','Makloon'],ket:'Ikut di tombol "Buat salinan cadangan" menu Cadangan. Stok dari Retur & Reject masuk ke sini otomatis.'},
  {id:'kaos',n:'Kaos Custom',j:'gs',sheet:'Positif Kaos Custom',cek:{u:G+'AKfycbw-FqOIohjsjl0z3xcYyAruy3oQ5oGbpXZGYp_pXlFPZ574kyfe78QNDsFY26uyM5dL/exec',b:{action:'ping'}},isi:['Pesanan & pembayaran','Pelanggan','Harga & HPP'],ket:'Gambar desain di Google Drive.'},
  {id:'bahan',n:'Stok Bahan Baku',j:'gs',sheet:'stok-bahan-baku',cek:{u:G+'AKfycbxIEy8C4YY0H_DJJHRWjAA38YvpD2M01Kb7H-zcvaXqnFWJk0HWnIgg2Vtj0MMivl41/exec',b:{op:'load'}},isi:['Stok kain & bahan','Pengambilan bahan']},
  {id:'hrd',n:'Karyawan & Kinerja',j:'gs',sheet:'Positif HRD',cek:{u:G+'AKfycbxmcTx5di5toLD-244l40UoLyQQ7mzXXCPD5T2wjXVxnpKZWmFdd8adx1_VekVF4oK5/exec',b:{fn:'kinerja',a:['load',{}]}},isi:['Data karyawan','Hadir & gaji','Hasil kerja','Jobdesk, SOP & peraturan','Jadwal Harian yang terbit']},
@@ -19,6 +20,7 @@ const SRV=[
  {id:'alat',n:'Di perangkat masing-masing',j:'pc',isi:['Rekaman Video Packing (folder Unduhan)','Mockup','Layout Jersey','Layout Stiker'],ket:'Tidak ada di server mana pun. Hilang kalau perangkatnya rusak atau data browsernya dihapus.'}
 ];
 const LAMA=[
+ ['Lembar Pengguna & Peran di Positif POS Data','Akun sudah pindah ke Server Akun. Lembar ini diisi otomatis sebagai cadangan.'],
  ['Spreadsheet Rekap Order shopee custom html','Data order sudah pindah ke Server Order.'],
  ['Spreadsheet RESI Daily Report','Data resi sudah pindah ke Server Resi.'],
  ['Spreadsheet Positif RETUR','Data retur, reject, Peta SKU, dan order sudah pindah ke Server Order. Lembar Kirim POS di dalamnya masih dipakai otomatis, jadi spreadsheet ini jangan dihapus.'],

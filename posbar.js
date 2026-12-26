@@ -74,7 +74,14 @@
     try { var m = JSON.parse(localStorage.getItem('positif_me') || 'null'); if (m && m.u === c.u) return m; } catch (e) { }
     return { u: c.u, name: c.u, role: '', perm: [] };
   }
-  function can(k) { var m = me(); return !!m && (m.role === 'owner' || m.role === 'admin' || (m.perm || []).indexOf(k) >= 0); }
+  /* 26 Des 2026: laporan omzet & modal reject bisa ditutup Owner dari Admin */
+  function can(k) { var m = me(); return !!m && (m.role === 'owner' || (m.role === 'admin' && k !== 'laporan' && k !== 'modal') || (m.perm || []).indexOf(k) >= 0); }
+  /* server akun di Cloudflare; selama belum dipakai (BELUM_PINDAH) tetap ke server POS */
+  var AKUN = 'https://akun-server.ekowahyu64.workers.dev/api';
+  function akun(isi, o) {
+    var k = function (u) { return fetch(u, Object.assign({ method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(isi) }, o || {})).then(function (r) { return r.json(); }); };
+    return k(AKUN).then(function (j) { return j && j.error === 'BELUM_PINDAH' ? k(POS_API) : j; });
+  }
   /* Des 2026: hubungi pelanggan (tombol WA, nomor HP) — bawaan hanya Owner; peran lain lewat izin 'hubungi' */
   function hub() { var m = me(); return !!m && (m.role === 'owner' || (m.role !== 'admin' && (m.perm || []).indexOf('hubungi') >= 0)); }
   function any(a) { for (var i = 0; i < a.length; i++) if (can(a[i])) return true; return false; }
@@ -227,7 +234,7 @@
 
   function logout() {
     var c = cred();
-    if (c) { try { fetch(POS_API, { method: 'POST', body: JSON.stringify({ fn: 'logout', tok: c.t }) }).catch(function () { }); } catch (e) { } }
+    if (c) { try { akun({ fn: 'logout', tok: c.t }, { keepalive: true }).catch(function () { }); } catch (e) { } }
     try {
       localStorage.removeItem('positif_cred'); sessionStorage.removeItem('positif_cred'); localStorage.removeItem('positif_me'); localStorage.removeItem('rko_cache');
       if (c) { var q = indexedDB.open('positif-pos', 1); q.onsuccess = function () { try { q.result.transaction('kv', 'readwrite').objectStore('kv').delete('snap:' + c.u); } catch (e) { } }; }
@@ -286,7 +293,7 @@
     try { at = +(sessionStorage.getItem('positif_me_at') || 0); } catch (e) { }
     if (now - at < 60000) return;
     try { sessionStorage.setItem('positif_me_at', String(now)); } catch (e) { }
-    fetch(POS_API, { method: 'POST', body: JSON.stringify({ fn: 'whoami', tok: c.t }) }).then(function (r) { return r.json(); }).then(function (j) {
+    akun({ fn: 'whoami', tok: c.t }).then(function (j) {
       var d = j && j.ok && j.data; if (!d || !d.user || String(d.user).toLowerCase() !== String(c.u).toLowerCase()) return;
       var m = me() || {}, n = { u: c.u, name: d.name || m.name || c.u, role: d.role || m.role || '', perm: Array.isArray(d.perm) ? d.perm : (m.perm || []), ss: m.ss || '' };
       var beda = JSON.stringify([m.role || '', (m.perm || []).slice().sort()]) !== JSON.stringify([n.role, n.perm.slice().sort()]);

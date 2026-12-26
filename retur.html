@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://order-server.ekowahyu64.workers.dev" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
-<script src="posbar.js?v=20261220a"></script>
+<script src="posbar.js?v=20261226b"></script>
 <script src="order-server.js?v=1"></script>
 <script src="dtf-sync.js?v=7"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
@@ -1570,14 +1570,14 @@ function rjCc(P){const G={};P.forEach(k=>{const t=kTx(k);(G[t]=G[t]||{n:0,c:[]})
 const rjAs=P=>[...new Set(P.map(k=>k.asal||''))].map(a=>a?esc(a):'<span class="chip custom">Belum diketahui</span>').join(', ');
 function vReject(){const A=rjRows(),cnt=g=>A.filter(x=>x.j===g).reduce((a,x)=>a+x.q,0),G=['Jersey','Kaos PE','Kaos Katun','Kolor','Topi','Lainnya'].filter((g,i)=>i<3||cnt(g));
  if(!G.includes(rjg))rjg=G.find(cnt)||G[0];
- const tot=A.reduce((a,x)=>a+x.q,0),lama=A.reduce((a,x)=>a+x.lama,0),kel=D.kel&&!!RX,stat=(l,v,c,s)=>'<div class="card stat"><span>'+l+'</span><div class="num'+(c?' '+c:'')+'">'+v+'</div>'+(s?'<span>'+s+'</span>':'')+'</div>';
+ const tot=A.reduce((a,x)=>a+x.q,0),lama=A.reduce((a,x)=>a+x.lama,0),kel=D.kel&&!!RX&&RX.modal!=null,stat=(l,v,c,s)=>'<div class="card stat"><span>'+l+'</span><div class="num'+(c?' '+c:'')+'">'+v+'</div>'+(s?'<span>'+s+'</span>':'')+'</div>';
  let st=stat('Stok reject',nf(tot)+' pcs')+stat('Lewat '+RJ_LAMA+' hari',nf(lama)+' pcs',lama?'midc':'',lama?'perlu diputuskan':''),nm=[];
  if(kel){const now=new Date(),M=RX.mutasi.filter(m=>{const t=new Date(m.date);return t.getMonth()===now.getMonth()&&t.getFullYear()===now.getFullYear()}),r=rxRugi(M),md=RX.modal||{};
   st+=stat('Modal tertahan',rp(A.reduce((a,x)=>a+x.q*(md[x.j]||0),0)),'','nilai barang di stok reject')
    +stat(r.net<0?'Untung obral bulan ini':'Rugi bersih bulan ini',rp(Math.abs(r.net)),r.net>0?'bad':'','dibuang '+rp(r.buang)+' &middot; uang obral '+rp(r.hasil));
   nm=G.filter(g=>cnt(g)&&!md[g]).concat(M.filter(m=>/Dibuang|obral/.test(m.type)&&mdOf(rjJ(m),m)==null).map(rjJ)).filter((g,i,a)=>a.indexOf(g)===i)}
  $('view').innerHTML='<div class="ph1"><div><h1 class="pt">Stok reject</h1><p class="muted">Barang cacat, yang paling lama di atas. <b>Ketuk baris</b> untuk '+(D.kel?'isi keterangan, perbaiki, jual obral, atau buang.':'isi keterangan cacat.')+'</p></div><div class="row">'
- +(D.kel?(RX?'<button class="btn sec" onclick="mdOpen()">Modal</button>':'')+'<button class="btn sec" onclick="atCacat()">Jenis cacat</button>'+(RX?'<button class="btn" onclick="rjTambah()">'+IC('plus')+' Tambah</button>':''):'')+'</div></div>'
+ +(D.kel?(RX&&RX.modal!=null?'<button class="btn sec" onclick="mdOpen()">Modal</button>':'')+'<button class="btn sec" onclick="atCacat()">Jenis cacat</button>'+(RX?'<button class="btn" onclick="rjTambah()">'+IC('plus')+' Tambah</button>':''):'')+'</div></div>'
  +(RXE==='pasang'?'<div class="aw" style="margin:0 0 12px">Server Reject.gs belum dipasang. Data hanya bisa dilihat dulu.</div>':RXE?'<div class="aw" style="margin:0 0 12px">Data reject belum terbaru: '+esc(RXE)+'</div>':'')
  +(nm.length?'<div class="aw rjm"><span>Modal '+esc(nm.join(', '))+' belum diisi, jadi belum ikut dihitung.</span><button class="btn sec sm" onclick="mdOpen()">Isi modal</button></div>':'')
  +'<div class="stats">'+st+'</div>'
@@ -1675,7 +1675,7 @@ let RXL=0;
 function vLaporan(){if(!RX&&!RXL){RXL=1;rxGet().then(()=>{if(RX&&tab==='laporan')vLaporan()}).catch(()=>{})}const[f,t]=lRange(),ch=(k,l)=>'<button class="chp'+(lp===k?' on':'')+'" onclick="lp=\''+k+'\';vLaporan()">'+l+'</button>';
  const L=D.retur.filter(r=>r.status!=='batal'&&ymd(r.date)>=f&&ymd(r.date)<=t),M=D.mutasi.filter(m=>ymd(m.date)>=f&&ymd(m.date)<=t);
  const pcs=k=>L.reduce((a,r)=>a+r.items.filter(i=>!k||i.dec===k).reduce((s,i)=>s+i.qty,0),0);
- const ong=L.reduce((a,r)=>a+r.ongkir,0),cus=L.reduce((a,r)=>a+r.items.filter(i=>i.dec==='custom').reduce((s,i)=>s+i.qty*i.price,0),0),bg0=M.filter(m=>m.type==='Dibuang'),MX=RX?rxRugi(RX.mutasi.filter(m=>m.type==='Dibuang'&&ymd(m.date)>=f&&ymd(m.date)<=t)):null,bu=!MX?bg0.reduce((a,m)=>a+m.qty*m.price,0):D.kel?MX.buang:0,tot=ong+cus+bu;
+ const ong=L.reduce((a,r)=>a+r.ongkir,0),cus=L.reduce((a,r)=>a+r.items.filter(i=>i.dec==='custom').reduce((s,i)=>s+i.qty*i.price,0),0),bg0=M.filter(m=>m.type==='Dibuang'),MX=RX?rxRugi(RX.mutasi.filter(m=>m.type==='Dibuang'&&ymd(m.date)>=f&&ymd(m.date)<=t)):null,bu=!MX?bg0.reduce((a,m)=>a+m.qty*m.price,0):RX.modal!=null?MX.buang:0,tot=ong+cus+bu;
  const grp=(fn,val)=>{const o={};L.forEach(r=>{const k=fn(r);if(k==null||k==='')return;o[k]=(o[k]||0)+val(r)});return Object.entries(o).sort((a,b)=>b[1]-a[1])};
  const tbl=(title,rows,h2,fv)=>'<div class="card"><div class="ct">'+title+'</div>'+(rows.length?'<table><tr><th>'+h2[0]+'</th><th class="r">'+h2[1]+'</th></tr>'+rows.slice(0,10).map(([k,v])=>'<tr><td>'+esc(k)+'<div class="bar2"><i style="width:'+Math.max(3,Math.round(v/rows[0][1]*100))+'%"></i></div></td><td class="r"><b>'+(fv?fv(v):nf(v))+'</b></td></tr>').join('')+'</table>':'<p class="empty">Belum ada data.</p>')+'</div>';
  const pp={};L.forEach(r=>r.items.forEach(i=>{const k=i.dec==='custom'?'c:'+i.name:i.vid,o=pp[k]=pp[k]||{name:i.name,vid:i.dec==='custom'?'':i.vid,q:0};o.q+=i.qty}));
@@ -1683,7 +1683,7 @@ function vLaporan(){if(!RX&&!RXL){RXL=1;rxGet().then(()=>{if(RX&&tab==='laporan'
  $('view').innerHTML='<div class="ph1"><h1 class="pt">Laporan retur</h1><span class="muted">'+(f===t?f:f+' s/d '+t)+'</span></div>'
  +'<div class="chs" style="margin-bottom:12px">'+ch('1','Hari ini')+ch('30','30 hari')+ch('bulan','Bulan ini')+ch('lalu','Bulan lalu')+ch('90','3 bulan')+ch('365','12 bulan')+ch('custom','Pilih tanggal')+'</div>'
  +(lp==='custom'?'<div class="row" style="margin-bottom:12px"><input type="date" value="'+f+'" onchange="lf=this.value;vLaporan()" style="width:auto"><span class="muted">s/d</span><input type="date" value="'+t+'" onchange="lt=this.value;vLaporan()" style="width:auto"></div>':'')
- +'<div class="stats"><div class="card stat"><span>Paket retur</span><div class="num">'+L.length+'</div></div><div class="card stat"><span>Barang</span><div class="num">'+nf(pcs())+'</div></div><div class="card stat"><span>Ke rak retur / POS</span><div class="num ok">'+nf(pcs('rak')+pcs('jual'))+'</div></div><div class="card stat"><span>Reject</span><div class="num midc">'+nf(pcs('reject'))+'</div></div><div class="card stat"><span>Kerugian</span><div class="num bad">'+rp(tot)+'</div><span>ongkir '+rp(ong)+' &middot; custom '+rp(cus)+' &middot; dibuang '+(!MX||D.kel?rp(bu)+(MX&&MX.kosong?' ('+MX.kosong+' pcs belum ada modal)':''):MX.qb+' pcs (tidak dihitung)')+'</span></div></div>'
+ +'<div class="stats"><div class="card stat"><span>Paket retur</span><div class="num">'+L.length+'</div></div><div class="card stat"><span>Barang</span><div class="num">'+nf(pcs())+'</div></div><div class="card stat"><span>Ke rak retur / POS</span><div class="num ok">'+nf(pcs('rak')+pcs('jual'))+'</div></div><div class="card stat"><span>Reject</span><div class="num midc">'+nf(pcs('reject'))+'</div></div><div class="card stat"><span>Kerugian</span><div class="num bad">'+rp(tot)+'</div><span>ongkir '+rp(ong)+' &middot; custom '+rp(cus)+' &middot; dibuang '+(!MX||RX.modal!=null?rp(bu)+(MX&&MX.kosong?' ('+MX.kosong+' pcs belum ada modal)':''):MX.qb+' pcs (tidak dihitung)')+'</span></div></div>'
  +'<div class="card pt2"><div class="ct"><span class="ptn">Produk paling sering diretur</span>'+(prods.length?'<button type="button" class="rlr" onclick="ptReset()" title="Kembalikan lebar kolom dan urutan awal">Reset kolom</button>':'')+'</div><p class="muted sm" style="margin:-4px 0 10px">banding: perlu '+bd('Perlu banding')+' &middot; diajukan '+bd('Diajukan')+' &middot; menang '+bd('Menang')+' &middot; kalah '+bd('Kalah')+'</p>'+(prods.length?'<div class="scroll"><table class="rt" id="ptt">'+ptTbl()+'</table></div>':'<p class="empty">Belum ada retur pada periode ini.</p>')+'</div>'
  +'<div class="two">'+tbl('Alasan',grp(r=>r.alasan||'Tanpa alasan',()=>1),['Alasan','Paket'])+tbl('Sumber kesalahan',grp(r=>r.sumber||'Belum diisi',()=>1),['Sumber','Paket'])
  +tbl('Per toko',grp(r=>r.toko,()=>1),['Toko','Paket'])+tbl('Kerugian per toko',grp(r=>r.toko,rLoss).filter(x=>x[1]>0),['Toko','Rugi'],rp)
