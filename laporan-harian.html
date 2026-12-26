@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="id" data-theme="dark"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Laporan Harian · Positif POS</title>
+<!-- Laporan Harian v1.0 (26 Des 2026): barang keluar, retur masuk, proses produksi, paket print/packing/kirim. Hanya membaca. Owner & Admin. -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#060606">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Positif POS">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tema.css?v=20261210a">
+<link rel="stylesheet" href="ikon.css?v=20261130b">
+<style>
+.lh-w{max-width:1180px;margin:0 auto;display:grid;gap:12px}
+.lh-h{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.lh-h h1{font:700 30px/1.1 "Barlow Condensed",sans-serif;margin:0}
+.lh-h h1 small{font:500 12px Barlow,sans-serif;color:var(--muted)}
+.lh-h .tg{color:var(--muted);margin-right:auto}
+.lh-b{font:600 14px Barlow,sans-serif;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:0 14px;height:40px;cursor:pointer}
+.lh-b.on{background:var(--acc);color:var(--acc-t);border-color:var(--acc)}
+.lh-k{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.lh-k .card,.lh-g .card,.lh-w>.card{border-radius:14px;padding:12px 14px}
+.lh-k span{color:var(--muted);font-size:14px}
+.lh-k b{display:block;font:700 34px/1.1 "Barlow Condensed",sans-serif}
+.lh-k .war b{color:#e8a734}
+html[data-theme="light"] .lh-k .war b{color:#8a5a00}
+.lh-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.lh-t{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 0 6px}
+.lh-t h2{margin:0;font-size:21px}.lh-t b{white-space:nowrap}
+.lh-w details{border-top:1px solid var(--line)}
+.lh-w summary{display:flex;gap:10px;align-items:center;min-height:42px;cursor:pointer;list-style:none}
+.lh-w summary::-webkit-details-marker{display:none}
+.lh-w summary::before{content:"›";color:var(--muted);font-size:20px;width:10px;transition:transform .12s}
+.lh-w details[open]>summary::before{transform:rotate(90deg)}
+.lh-w summary .n{flex:1;min-width:0}
+.lh-w summary .q{font-weight:600;min-width:64px;text-align:right;white-space:nowrap}
+.lh-w .kos summary{cursor:default}.lh-w .kos summary::before{visibility:hidden}.lh-w .kos .q{color:var(--muted);font-weight:400}
+.lh-d{padding:0 0 10px 20px;font-size:14px}
+.lh-d div{display:flex;gap:10px;justify-content:space-between;padding:4px 0}
+.lh-d div>span{min-width:0;overflow-wrap:anywhere}.lh-d div>b{white-space:nowrap}
+.lh-d small{color:var(--muted);display:block}
+.lh-hd{display:flex;gap:10px;color:var(--muted);font-size:13px;padding:0 0 4px 20px}
+.lh-hd span:first-child{flex:1}.lh-hd span{min-width:64px;text-align:right}.lh-hd span:first-child{text-align:left}
+.lh-n{color:var(--muted);font-size:13px;margin:8px 0 0}
+.lh-e{border:1px solid var(--bad);color:var(--bad);border-radius:10px;padding:8px 12px;font-size:14px}
+.lh-ld{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);backdrop-filter:blur(4px)}
+.lh-ld>div{display:flex;gap:14px;align-items:center;background:#141414;color:#f4f4f2;border:1px solid #3a3a3a;border-radius:14px;padding:20px 24px;font-weight:600}
+.lh-ld i{width:24px;height:24px;border-radius:50%;border:3px solid rgba(212,255,63,.25);border-top-color:#d4ff3f;animation:lhs .8s linear infinite}
+@keyframes lhs{to{transform:rotate(360deg)}}
+@media(max-width:760px){.lh-g{grid-template-columns:minmax(0,1fr)}.lh-k{grid-template-columns:repeat(2,minmax(0,1fr))}.lh-h .tg{width:100%}}
+@media print{
+ @page{size:A4;margin:10mm}
+ body.lhp:not(.print-labels) #view,body.lhp:not(.print-labels) #view *{visibility:visible}
+ body.lhp header,body.lhp .lh-x,body.lhp #toasts{display:none!important}
+ body.lhp,body.lhp #view,body.lhp .card{background:#fff!important;color:#000!important;box-shadow:none!important}
+ body.lhp #view *{color:#000!important}
+ body.lhp #view{padding:0!important}
+ .lh-k{grid-template-columns:repeat(5,1fr)}.lh-g{grid-template-columns:1fr 1fr}
+ .lh-w summary{min-height:26px}.lh-k b{font-size:26px}
+}
+</style>
+</head>
+<body class="lhp">
+<header class="noprint"><h1 style="margin:0;line-height:0"><img id="lg" class="logo" alt="Positif Clothing" title="Beranda" onclick="location.href='jadwal-harian.html'"></h1><nav id="nav"></nav><span id="clk" class="clk"></span><span id="sync" class="muted" style="font-size:13px;cursor:pointer" onclick="syncNow()" title="Klik untuk sinkron sekarang"></span><span id="acc"></span></header>
+<main id="view"></main>
+<div class="hubmenu" id="accm" role="menu"></div>
+<script>window.PAGE_TABS=["beranda"];window.PAGE_HOME="beranda";</script>
+<script src="order-server.js?v=1"></script>
+<script src="resi-klien.js?v=1.2"></script>
+<script src="inti.js?v=20261226c"></script>
+<script src="popback.js?v=20261203b"></script>
+<script>
+/* =====================================================================
+   LAPORAN HARIAN v1.0 — 1 halaman, hanya membaca:
+   - Barang keluar : transaksi + log 'Kurangi' di Positif POS (hitungan sama dengan menu Penjualan)
+   - Retur masuk   : server Retur (paket yang diterima pada hari itu, yang batal tidak dihitung)
+   - Produksi      : catatan riwayat tiap order (sama dengan Produksi > Riwayat)
+   - Paket         : server Resi (print, packing, pickup kurir)
+   ===================================================================== */
+const VER_LH='v1.0',LH={h:0,open:{},resi:{},ret:null,err:{},n:0,jam:null};
+const p2=n=>String(n).padStart(2,'0'),ymdL=x=>{const d=new Date(x);return isNaN(d)?'':d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
+const tglL=()=>{const d=new Date();return ymdL(new Date(d.getFullYear(),d.getMonth(),d.getDate()-LH.h))};
+const tglTx=t=>new Date(t+'T00:00').toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+/* hari Senin: tombol kedua = Sabtu, karena Minggu libur */
+const mundur=()=>new Date().getDay()===1?2:1;
+const bolehL=()=>ROLE==='owner'||ROLE==='admin';
+const tot=(A,f)=>A.reduce((a,x)=>a+f(x),0);
+
+/* ---------- barang keluar ---------- */
+const JENIS=[['pe','Kaos PE'],['katun','Kaos Katun'],['kolor','Kolor'],['jersey','Jersey'],['lain','Lainnya']];
+const jenisL=s=>{s=String(s||'').toLowerCase();return /kolor|celana/.test(s)?'kolor':/satin|bendera|umbul|\btc\b/.test(s)?'lain':/jersey|milano|embos|topo|drill|setelan|krah/.test(s)?'jersey':/\bpe\b|polyester|\bpoly\b/.test(s)?'pe':/combed|katun|cotton|cvc|kaos|t-?shirt/.test(s)?'katun':'lain'};
+function keluar(t){
+ const byId=new Map(),byName=new Map(),M=new Map();allV().forEach(x=>{byId.set(String(x.v.id),x);const n=cn(x.p,x.v);if(!byName.has(n))byName.set(n,x)});
+ let jual=0,man=0,jasa=0;
+ const add=(x,name,q,k)=>{q=+q||0;if(!q)return;if(x&&isJ(x.v)){jasa+=q;return}if(k==='man')man+=q;else jual+=q;
+  let pn,w,s;if(x){pn=x.p.name;w=x.v.color||'';s=x.v.size||''}else{const m=String(name||'(tanpa nama)').match(/^(.*) \(([^()]*)\)$/),c=m?m[2].split(' / '):[];s=c.length>1?c.pop():'';pn=m?m[1]:String(name||'(tanpa nama)');w=c.join(' / ')}
+  const key=pn+'|'+w,G=M.get(key)||{pn,w,k:jenisL((x?x.p.cat+' ':'')+pn),q:0,z:new Map()};M.set(key,G);G.q+=q;G.z.set(s||'-',(G.z.get(s||'-')||0)+q)};
+ S.sales.filter(s=>ymdL(s.date)===t).forEach(s=>s.items.forEach(i=>add(byId.get(String(i.id))||byName.get(i.name),i.name,i.qty,'jual')));
+ S.log.filter(e=>e.type==='Kurangi'&&ymdL(e.date)===t).forEach(e=>add(byName.get(e.name),e.name,(+e.before||0)-(+e.after||0),'man'));
+ return{L:[...M.values()].sort((a,b)=>b.q-a.q),jual,man,jasa}}
+
+/* ---------- produksi ---------- */
+const TAHAP=[['buat','Rencana dibuat'],['bahan','Masuk rak bahan'],['cutting','Selesai dipotong'],['jahit','Mulai dijahit'],['finishing','Selesai dijahit'],['selesai','Jadi, masuk stok'],['kembali','Dikembalikan ke tahap sebelumnya'],['reject','Reject']];
+function produksi(t){
+ const VL={},out=[],seen={};allV().forEach(x=>VL[x.v.id]=lineCat(x.p.cat));
+ const lini=j=>j.items.some(i=>VL[i.vid]==='jersey')?'jersey':j.items.some(i=>VL[i.vid]==='kaos')?'kaos':/jersey/i.test(j.items.map(i=>i.name).join(' '))?'jersey':'kaos';
+ const push=(key,e)=>{if(seen[key])return;seen[key]=1;out.push(e)};
+ (S.jobs||[]).filter(j=>j.stage!=='cfg'&&j.id!=='pcfg').forEach(j=>{
+  const ln=lini(j),nm=j.items.map(i=>i.name).join(', '),rn=String(j.no||'').replace(/(-p\d+)+$/,'')||j.id;let pv='';
+  (j.hist||[]).forEach(h=>{const n=String(h.note||''),awal=!pv;if(!h.kind&&h.stage)pv=h.stage;if(ymdL(h.date)!==t)return;
+   if(h.kind||h.stage==='batal'||h.cause||h.fix||/dihapus owner|^(koreksi|edit)\b|ditambahkan|tambah langsung/i.test(n))return;
+   const k=h.back?'kembali':awal&&(h.stage==='cetak'||/dibuat/i.test(n))?'buat':h.stage;
+   push([rn,h.date,h.stage,h.q||'',h.back?1:0,h.by||'',n].join('|'),{k,ln,nm,by:h.by||'',q:+h.q||0})});
+  (j.rejs||[]).forEach(r=>{if(ymdL(r.date)===t)push(['r',rn,r.date,r.name,r.qty].join('|'),{k:'reject',ln,nm:r.name||nm,by:r.by||'',q:+r.qty||0,ket:r.reason||''})});
+  if(j.stage==='selesai'){const h=[...(j.hist||[])].reverse().find(x=>!x.kind);if(h&&ymdL(h.date)===t)j.items.forEach(i=>{if(i.rej>0)push(['f',rn,h.date,i.name,i.rej].join('|'),{k:'reject',ln,nm:i.name,by:h.by||'',q:+i.rej,ket:'saat masuk stok'})})}});
+ return out}
+
+/* ---------- retur ---------- */
+const KOND={reject:'Reject',custom:'Custom, rugi',jual:'Bagus, ke stok POS',rak:'Bagus, ke rak retur'};
+function retur(t){const D=LH.ret;if(!D)return null;const P=(D.retur||[]).filter(r=>r.status!=='batal'&&ymdL(r.date)===t),V={},PR={},PT={};
+ (D.vars||[]).forEach(v=>V[v.id]=v);(D.prods||[]).forEach(p=>PR[p.id]=p);(D.peta||[]).forEach(p=>{if(p.desain)PT[p.sku]=p.desain});
+ const L=[];P.forEach(r=>(r.items||[]).forEach(i=>{const v=V[i.vid]||{},p=PR[v.pid],ds=i.desain?(PT[i.desain]||i.desain):'';
+  L.push({nm:[p&&i.dec!=='custom'?p.name:i.name||'Custom',v.color,v.size,ds].filter(Boolean).join(' · '),q:+i.qty||0,k:KOND[i.dec]||KOND.rak,b:r.banding||'',toko:r.toko||'',resi:r.resi||r.no||''})}));
+ return{paket:P.length,L}}
+
+/* ---------- ambil data server Resi & Retur ---------- */
+async function lhMuat(paksa){const t=tglL(),no=++LH.n;LH.err={};if(paksa||!LH.resi[t]||!LH.ret)lhLoad(1);
+ const resi=RESI.panggil('laporan',{dari:t,sampai:t},45000).then(j=>{if(!Array.isArray(j.harian))throw new Error('balasan server tidak dikenali');LH.resi[t]=j}).catch(e=>{LH.err.resi=e.name==='AbortError'?'server terlalu lama menjawab':e.message});
+ const rt=apiKe(ORDER_SERVER.url+'/retur','retur',['init',{}]).then(d=>{LH.ret=d}).catch(e=>{LH.err.ret=e.message.replace(/^AUTH\s*/,'')});
+ await Promise.all([resi,rt]);if(no!==LH.n)return;LH.jam=new Date();lhLoad(0);lhGambar()}
+function lhLoad(on){let e=$('lhld');if(!on){if(e)e.remove();return}if(e)return;e=document.createElement('div');e.id='lhld';e.className='lh-ld noprint';e.setAttribute('role','status');e.innerHTML='<div><i></i>Memuat laporan…</div>';document.body.appendChild(e)}
+function lhHari(h){LH.h=h;lhGambar();lhMuat()}
+function lhUlang(){syncNow();lhMuat(1)}
+
+/* ---------- tampilan ---------- */
+const kosL=(n,q)=>'<details class="kos"><summary onclick="return false"><span class="n">'+n+'</span>'+q+'</summary></details>';
+const qL=q=>'<span class="q">'+q+'</span>';
+const detL=(id,n,q,isi)=>isi?'<details data-id="'+id+'"'+(LH.open[id]?' open':'')+'><summary><span class="n">'+n+'</span>'+q+'</summary><div class="lh-d">'+isi+'</div></details>':kosL(n,q);
+const brs=(a,b,c)=>'<div><span>'+esc(a)+(c?'<small>'+esc(c)+'</small>':'')+'</span><b>'+b+'</b></div>';
+const kpi=(l,v,w)=>'<div class="card'+(w?' war':'')+'"><span>'+l+'</span><b>'+(v==null?'–':nf(v))+'</b></div>';
+function lhData(){const t=tglL(),r=LH.resi[t],h=r&&(r.harian.find(x=>x.tgl===t)||{print:0,packing:0,pickup:0});
+ return{t,r,h,K:keluar(t),P:produksi(t),R:retur(t)}}
+function gabung(E){const M=new Map();E.forEach(e=>{const k=e.nm+'|'+e.by+'|'+(e.ket||''),o=M.get(k)||{...e,q:0,n0:0};o.q+=e.q;if(!e.q)o.n0++;M.set(k,o)});return[...M.values()].sort((a,b)=>b.q-a.q)}
+function lhGambar(){
+ if(!ready)return;const v=$('view');v.classList.remove('full','fit');
+ if(!bolehL()){v.innerHTML='<div class="card" style="max-width:420px;margin:12vh auto;text-align:center"><p>Laporan Harian hanya untuk Owner dan Admin.</p><a class="btn" href="jadwal-harian.html">Kembali ke Beranda</a></div>';return}
+ const{t,r,h,K,P,R}=lhData(),m=mundur(),wait=!LH.jam;
+ let H='<div class="lh-w"><div class="lh-h"><h1>Laporan harian <small>'+VER_LH+'</small></h1><span class="tg">'+tglTx(t)+(LH.jam?' · data '+p2(LH.jam.getHours())+'.'+p2(LH.jam.getMinutes()):'')+'</span>'
+  +'<button class="lh-b lh-x'+(LH.h?'':' on')+'" aria-pressed="'+!LH.h+'" onclick="lhHari(0)">Hari ini</button><button class="lh-b lh-x'+(LH.h?' on':'')+'" aria-pressed="'+!!LH.h+'" onclick="lhHari('+m+')">'+(m===2?'Sabtu':'Kemarin')+'</button>'
+  +'<button class="lh-b lh-x" onclick="lhUlang()">Muat ulang</button><button class="lh-b lh-x" onclick="lhSalin()">Salin untuk WA</button><button class="lh-b lh-x" onclick="print()">Cetak</button></div>';
+ if(LH.err.resi)H+='<div class="lh-e" role="alert">Data paket belum terbaru: '+esc(LH.err.resi)+'</div>';
+ if(LH.err.ret)H+='<div class="lh-e" role="alert">Data retur belum terbaru: '+esc(LH.err.ret)+'</div>';
+ H+='<div class="lh-k">'+kpi('Paket di-print',h&&h.print)+kpi('Di-packing',h&&h.packing)+kpi('Dikirim (pickup)',h&&h.pickup)+kpi('Belum packing saat ini',r&&r.belumPacking.length,r&&r.belumPacking.length)+kpi('Belum pickup saat ini',r&&r.belumPickup.length,r&&r.belumPickup.length)+'</div><div class="lh-g">';
+ /* barang keluar */
+ H+='<section class="card"><div class="lh-t"><h2>Barang keluar</h2><b>'+nf(K.jual+K.man)+' pcs</b></div>'+JENIS.map(([k,n])=>{const A=K.L.filter(g=>g.k===k);if(!A.length&&k==='lain')return'';
+  return detL('k-'+k,n,qL(nf(tot(A,g=>g.q))),A.map(g=>brs(g.pn+(g.w?' · '+g.w:''),nf(g.q),[...g.z].map(([s,q])=>(s==='-'?'Standar':s)+' '+nf(q)).join(', '))).join(''))}).join('')
+  +'<p class="lh-n">'+nf(K.jual)+' lewat kasir, '+nf(K.man)+' dikurangi manual'+(K.jasa?'. Jasa '+nf(K.jasa)+' tidak dihitung':'')+'.</p></section>';
+ /* retur */
+ H+='<section class="card"><div class="lh-t"><h2>Retur masuk</h2><b>'+(R?nf(R.paket)+' paket · '+nf(tot(R.L,x=>x.q))+' pcs':'–')+'</b></div>';
+ if(R){const G={};R.L.forEach(x=>(G[x.k]=G[x.k]||[]).push(x));const ks=Object.values(KOND).filter(k=>G[k]);
+  H+=ks.length?ks.map(k=>detL('r-'+k,k,qL(nf(tot(G[k],x=>x.q))),G[k].map(x=>brs(x.nm,nf(x.q),[x.toko,x.resi,x.b].filter(Boolean).join(' · '))).join(''))).join(''):'<p class="muted" style="margin:0">Tidak ada paket retur yang dicatat.</p>'}
+ else H+='<p class="muted" style="margin:0">'+(wait?'Memuat…':'Data retur belum bisa dibaca.')+'</p>';
+ H+='</section></div>';
+ /* produksi */
+ const n0=P.filter(e=>!e.q).length;
+ H+='<section class="card"><div class="lh-t"><h2>Proses produksi</h2></div><div class="lh-hd"><span>Tahap (pcs)</span><span>Kaos</span><span>Jersey</span></div>'
+  +TAHAP.map(([k,n])=>{const E=P.filter(e=>e.k===k);if(!E.length&&(k==='kembali'||k==='bahan'))return'';const s=l=>qL(nf(tot(E.filter(e=>e.ln===l),e=>e.q)));
+   return detL('p-'+k,n,s('kaos')+s('jersey'),gabung(E).map(e=>brs(e.nm,e.q?nf(e.q):'tanpa jumlah',[e.by,e.ket].filter(Boolean).join(' · '))).join(''))}).join('')
+  +'<p class="lh-n">Kaos termasuk kolor. Satu barang bisa terhitung di beberapa tahap bila berpindah lebih dari sekali pada hari yang sama.'+(n0?' '+nf(n0)+' catatan tidak punya jumlah.':'')+'</p></section></div>';
+ v.innerHTML=H;
+ v.querySelectorAll('details[data-id]').forEach(d=>d.addEventListener('toggle',()=>{LH.open[d.dataset.id]=d.open}))}
+
+/* ---------- salin untuk WA ---------- */
+function lhTeks(){const{t,r,h,K,P,R}=lhData(),L=['*LAPORAN HARIAN*',tglTx(t),''];
+ L.push('*Paket*');if(h)L.push('Print '+nf(h.print)+' | Packing '+nf(h.packing)+' | Dikirim '+nf(h.pickup),'Belum packing '+nf(r.belumPacking.length)+' | Belum pickup '+nf(r.belumPickup.length));else L.push('Data belum terbaca');
+ L.push('','*Barang keluar: '+nf(K.jual+K.man)+' pcs*');JENIS.forEach(([k,n])=>{const q=tot(K.L.filter(g=>g.k===k),g=>g.q);if(q)L.push(n+': '+nf(q))});
+ L.push('','*Retur masuk: '+(R?nf(R.paket)+' paket, '+nf(tot(R.L,x=>x.q))+' pcs':'data belum terbaca')+'*');if(R)R.L.forEach(x=>L.push('- '+x.nm+' x'+nf(x.q)+' ('+x.k+')'));
+ L.push('','*Produksi (kaos | jersey)*');TAHAP.forEach(([k,n])=>{const E=P.filter(e=>e.k===k);if(E.length)L.push(n+': '+nf(tot(E.filter(e=>e.ln==='kaos'),e=>e.q))+' | '+nf(tot(E.filter(e=>e.ln==='jersey'),e=>e.q)))});
+ return L.join('\n')}
+async function lhSalin(){try{await navigator.clipboard.writeText(lhTeks());toast('Laporan disalin.')}catch(e){toast('Gagal menyalin. Coba lagi.',1)}}
+
+/* dipanggil inti.js setiap data POS siap / berubah */
+let lhMulai=0;
+function vBeranda(){if(!ready)return;lhGambar();if(!lhMulai&&bolehL()){lhMulai=1;lhMuat()}}
+boot();
+</script><script src="popkunci.js?v=1"></script>
+</body></html>
