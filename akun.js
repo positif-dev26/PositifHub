@@ -5,7 +5,7 @@
    Datanya tetap di server masing-masing: Server Akun (login, izin, PJ), Positif POS (kelompok, workshop, halaman awal), Positif HRD (karyawan).
    Owner mengubah semuanya. Admin hanya melihat dan mengisi PIN setor. Dimuat oleh pengaturan.html sesudah kode Peran.
    ===================================================================== */
-const HRDURL='https://script.google.com/macros/s/AKfycbxmcTx5di5toLD-244l40UoLyQQ7mzXXCPD5T2wjXVxnpKZWmFdd8adx1_VekVF4oK5/exec';
+const HRDURL='https://hrd-server.ekowahyu64.workers.dev/api';
 const AW=[['','Beranda biasa'],['jahit','Lembar Jahit'],['cutting','Lembar Cutting']],PJT=['cetak','bahan','cutting','jahit','finishing'];
 const pendek=n=>String(n||'').replace(/^Workshop\s+/i,'');
 (function(){const c=document.createElement('style');c.textContent=`

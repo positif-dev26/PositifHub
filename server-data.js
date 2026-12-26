@@ -1,25 +1,26 @@
 /* =====================================================================
-   SERVER & DATA v1.2 (26 Des 2026: Server Akun) — Pengaturan › Server & Data (di bawah Cadangan)
+   SERVER & DATA v1.3 (26 Des 2026: Server Karyawan) — Pengaturan › Server & Data (di bawah Cadangan)
    Menunjukkan setiap data disimpan di server mana, statusnya, dan unduh cadangan server Cloudflare.
    Lihat: Owner & Admin. Unduh cadangan: hanya Owner (dicek juga oleh servernya).
    Pindah server? Ubah daftar SRV di bawah.
    Cek status dikirim TANPA tiket login: server hanya menjawab "belum masuk", jadi tidak ada data yang dibaca/diubah.
    ===================================================================== */
 (function(){
-const G='https://script.google.com/macros/s/',ORD='https://order-server.ekowahyu64.workers.dev',RSI='https://resi-server.ekowahyu64.workers.dev',AKN='https://akun-server.ekowahyu64.workers.dev';
+const G='https://script.google.com/macros/s/',ORD='https://order-server.ekowahyu64.workers.dev',RSI='https://resi-server.ekowahyu64.workers.dev',AKN='https://akun-server.ekowahyu64.workers.dev',KRY='https://hrd-server.ekowahyu64.workers.dev';
 const SRV=[
  {id:'akun',n:'Server Akun',j:'cf',cek:{u:AKN+'/api',get:1},isi:['Login & perangkat','PIN (terenkripsi)','Peran & izin','Penanggung jawab divisi'],ket:'Cadangannya otomatis di lembar Pengguna & Peran (Positif POS Data).'},
  {id:'order',n:'Server Order',j:'cf',cek:{u:ORD+'/mp',get:1},isi:['Order Marketplace','Rekap Order (order, pelanggan, harga, riwayat)','Retur & Ambil Retur','Stok retur & reject','Peta SKU','Stok DTF & Master desain'],cad:1},
  {id:'resi',n:'Server Resi',j:'cf',cek:{u:RSI+'/api',get:1},isi:['Resi Print','Video Packing (catatan scan)','Pickup Kurir','Laporan Resi'],cad:1},
+ {id:'hrd',n:'Server Karyawan',j:'cf',cek:{u:KRY+'/api',get:1},isi:['Data karyawan','Kehadiran & gaji','Hasil kerja','Jobdesk, SOP & peraturan','Jadwal Harian yang terbit'],cad:1,ket:'Disalin otomatis tiap jam 00.00 ke lembar Cadangan KJ di spreadsheet Positif HRD.'},
  {id:'pos',n:'Positif POS',j:'gs',sheet:'Positif POS Data',cek:{u:G+'AKfycbwUEqf4lS9mn3Gdyo3vpDmTl3u9gxQzIEIf83dJMeopMDDQpHu_-pcG9puoPFHfMOOBkA/exec',b:{fn:'whoami'}},isi:['Produk & stok','Kasir & penjualan','Produksi Jersey & Kaos','Makloon'],ket:'Ikut di tombol "Buat salinan cadangan" menu Cadangan. Stok dari Retur & Reject masuk ke sini otomatis.'},
  {id:'kaos',n:'Kaos Custom',j:'gs',sheet:'Positif Kaos Custom',cek:{u:G+'AKfycbw-FqOIohjsjl0z3xcYyAruy3oQ5oGbpXZGYp_pXlFPZ574kyfe78QNDsFY26uyM5dL/exec',b:{action:'ping'}},isi:['Pesanan & pembayaran','Pelanggan','Harga & HPP'],ket:'Gambar desain di Google Drive.'},
  {id:'bahan',n:'Stok Bahan Baku',j:'gs',sheet:'stok-bahan-baku',cek:{u:G+'AKfycbxIEy8C4YY0H_DJJHRWjAA38YvpD2M01Kb7H-zcvaXqnFWJk0HWnIgg2Vtj0MMivl41/exec',b:{op:'load'}},isi:['Stok kain & bahan','Pengambilan bahan']},
- {id:'hrd',n:'Karyawan & Kinerja',j:'gs',sheet:'Positif HRD',cek:{u:G+'AKfycbxmcTx5di5toLD-244l40UoLyQQ7mzXXCPD5T2wjXVxnpKZWmFdd8adx1_VekVF4oK5/exec',b:{fn:'kinerja',a:['load',{}]}},isi:['Data karyawan','Hadir & gaji','Hasil kerja','Jobdesk, SOP & peraturan','Jadwal Harian yang terbit']},
  {id:'nota',n:'Nota Langganan',j:'gs',cek:{u:G+'AKfycbz_AMLl9FDU-ndKaDE7qwdVlGwxrWY9Gb75G6yycuhTkrfvK3IOyhQjhQ8Y2OcuJnl9/exec',b:{}},isi:['Nota','Pembayaran','Harga khusus']},
  {id:'file',n:'File desain Rekap Order',j:'gd',sheet:'Folder POSITIF Rekap Order - File Cetak',cek:{u:G+'AKfycbzws96uZeH4gZ0XMW7jI2spZsQdia7xSQ5Y5AmmyslZ3MKivzJIFUODB1DZSWsz7gvx/exec',b:{action:'login'}},isi:['File cetak yang diunggah di Rekap Order'],ket:'Lewat Apps Script Rekap Order yang lama, jadi Apps Script itu jangan dihapus.'},
  {id:'alat',n:'Di perangkat masing-masing',j:'pc',isi:['Rekaman Video Packing (folder Unduhan)','Mockup','Layout Jersey','Layout Stiker'],ket:'Tidak ada di server mana pun. Hilang kalau perangkatnya rusak atau data browsernya dihapus.'}
 ];
 const LAMA=[
+ ['Lembar KJ di spreadsheet Positif HRD','Data karyawan, ceklok, dan gaji sudah pindah ke Server Karyawan. Lembar berawalan "Cadangan KJ" diisi otomatis tiap malam, jadi spreadsheet dan Apps Script-nya jangan dihapus.'],
  ['Lembar Pengguna & Peran di Positif POS Data','Akun sudah pindah ke Server Akun. Lembar ini diisi otomatis sebagai cadangan.'],
  ['Spreadsheet Rekap Order shopee custom html','Data order sudah pindah ke Server Order.'],
  ['Spreadsheet RESI Daily Report','Data resi sudah pindah ke Server Resi.'],
@@ -64,9 +65,9 @@ async function cek1(s){const c=new AbortController(),to=setTimeout(()=>c.abort()
 async function cek(){if(jalan)return;jalan=1;SRV.forEach(s=>{if(s.cek)ST[s.id]={k:'cek',v:(ST[s.id]||{}).v}});segar();await Promise.all(SRV.filter(s=>s.cek).map(cek1));jalan=0;ST._t=Date.now();if(buka())gambar()}
 
 /* ---------- unduh cadangan (Owner) ---------- */
-const TB={order:['mp_order','mp_unggah','mp_tutup','rk_order','rk_item','rk_config','rk_log','rk_import','rt_retur','rt_detail','rt_reject','rt_mutasi','rt_atur','rt_rak','rt_mrak','rt_peta','rt_rket','rt_ambil','dt_desain','dt_kirim','dt_gerak','dt_order','dt_setel','dt_alias','dt_antre'],resi:['resi','scan','alasan','terhapus']};
+const TB={order:['mp_order','mp_unggah','mp_tutup','rk_order','rk_item','rk_config','rk_log','rk_import','rt_retur','rt_detail','rt_reject','rt_mutasi','rt_atur','rt_rak','rt_mrak','rt_peta','rt_rket','rt_ambil','dt_desain','dt_kirim','dt_gerak','dt_order','dt_setel','dt_alias','dt_antre'],resi:['resi','scan','alasan','terhapus'],hrd:['kar','ck','akt','gaji','doc','jh','atur']};
 async function minta(id,tabel,dari){const c=getCred();if(!c||!c.t)throw new Error('Masuk ulang ke Positif POS dulu.');let j;
- try{const r=await fetch(id==='order'?ORD+'/atur':RSI+'/api',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:'ekspor',tabel,dari,tok:c.t})});j=await r.json()}catch(e){throw new Error('Server tidak menjawab. Cek internet lalu coba lagi.')}
+ try{const r=await fetch(id==='order'?ORD+'/atur':id==='hrd'?KRY+'/atur':RSI+'/api',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:'ekspor',tabel,dari,tok:c.t})});j=await r.json()}catch(e){throw new Error('Server tidak menjawab. Cek internet lalu coba lagi.')}
  if(!(j.ok||j.status==='SUCCESS')){const m=String(j.error||j.message||'Gagal').replace(/^AUTH\s*/,'');throw new Error(/tidak dikenal/i.test(m)?'Server Resi belum v1.3.':m)}return j}
 function pesan(t,bad){PSN=[t||'',bad?'bad':'muted'];const e=document.getElementById('sdm');if(!e)return;e.hidden=!t;e.textContent=t||'';e.className=bad?'bad':'muted'}
 async function cadangan(id){if(unduh||!OW())return;unduh=id;PSN=['',''];gambar();const s=SRV.find(x=>x.id===id),isi={},jml={};let n=0;
@@ -74,7 +75,7 @@ async function cadangan(id){if(unduh||!OW())return;unduh=id;PSN=['',''];gambar()
   if(!n)throw new Error('Server mengembalikan data kosong. Cadangan tidak dibuat.');
   const w=new Date(),p=x=>String(x).padStart(2,'0'),nm='cadangan-'+id+'-'+w.getFullYear()+'-'+p(w.getMonth()+1)+'-'+p(w.getDate())+'-'+p(w.getHours())+p(w.getMinutes())+'.json';
   const u=URL.createObjectURL(new Blob([JSON.stringify({jenis:'cadangan-'+id,waktu:w.toISOString(),jumlah:jml,data:isi})],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=nm;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
-  try{localStorage.setItem(kCad(id),String(Date.now()))}catch(e){}unduh='';gambar();pesan('Cadangan '+s.n+' selesai: '+n.toLocaleString('id-ID')+' baris, berkas '+nm+'.'+(id==='order'?' Berisi data pelanggan, simpan di tempat aman.':''))}
+  try{localStorage.setItem(kCad(id),String(Date.now()))}catch(e){}unduh='';gambar();pesan('Cadangan '+s.n+' selesai: '+n.toLocaleString('id-ID')+' baris, berkas '+nm+'.'+(id==='order'?' Berisi data pelanggan, simpan di tempat aman.':id==='hrd'?' Berisi data gaji, simpan di tempat aman.':''))}
  catch(e){unduh='';gambar();pesan('Cadangan '+s.n+' gagal. '+e.message,1)}}
 function gambar(){const P=document.getElementById('pbody');if(!P||tab!=='server')return;P.innerHTML=html()}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-sdcek],[data-cad]');if(!t||t.disabled)return;if(t.dataset.cad)cadangan(t.dataset.cad);else cek()});
