@@ -317,6 +317,10 @@ html[data-theme="light"] .etb{background:#fafaf7;border-color:rgba(0,0,0,.12)}ht
 .sl textarea{min-height:44px;resize:none;overflow:hidden;font-size:15px;line-height:1.45;padding:10px 12px}.sl .jx[disabled]{opacity:.25}
 .sbl{display:flex;flex-direction:column;gap:4px;margin-top:10px;font-size:12px;font-weight:700;color:var(--mu)}.sbl input{font-size:15px;font-weight:400;color:var(--tx)}
 html[data-theme="light"] .sbk{background:rgba(107,122,0,.07);border-color:rgba(107,122,0,.25)}html[data-theme="light"] .sbk b,html[data-theme="light"] .sl>b,html[data-theme="light"] .sol li::marker{color:#6b7a00}
+.hyb{display:flex;align-items:center;gap:10px;margin-bottom:12px}.hyb b{flex:1;text-align:center;font-size:17px}.hyb .btn{min-width:46px}
+.hyr{display:grid;grid-template-columns:92px 1fr auto;gap:4px 12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)}.hyr:last-child{border-bottom:0}.hyr>span{white-space:nowrap;font-size:14px;font-weight:600}.hyr .hyj{font-size:17px;font-weight:700}.hyr small{font-size:13px;color:var(--mu);display:block;margin-top:2px}
+.hyl{padding:0;overflow:hidden}.hyi{margin-bottom:12px;font-size:15px;line-height:1.45}.lpk{margin-bottom:12px;border-color:var(--or)}.lpk .lpi{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.lpk .lpi>div{flex:1 1 240px;font-size:14px;line-height:1.45}
+@media(max-width:600px){.hyr{grid-template-columns:80px 1fr}.hyr>.hya{grid-column:2}.hyr>.hya:empty{display:none}}
 /* Menu Gaji v1.0 */
 .gjtab{min-width:760px;width:100%}.gjtab td,.gjtab th{text-align:center;vertical-align:middle}.gjtab td:first-child,.gjtab th:first-child{text-align:left}
 .gjc{font-size:13px;line-height:1.3;border-radius:10px;padding:6px 4px}.gjtab td.gjc{min-width:92px}.gjc[role=button]{cursor:pointer}.gjc[role=button]:hover{outline:1px solid var(--ac)}
@@ -385,6 +389,8 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
        karyawan punya Workshop dan Unit (mis. Tim Jahit Wonodadi). v3: server HRD terpisah.
    v6: Owner mengubah Peraturan Kerja & Jobdesk dari menu Peraturan; tanda "Menyimpan…" + notifikasi berhasil; simpan karyawan lebih cepat.
    v5: buka cepat (data terakhir disimpan di perangkat, barang produksi diambil terpisah), layar penuh, nama menu "Kinerja".
+   Kinerja v2.6 (26 Des 2026): menu "Kehadiran saya" (karyawan melihat ceklok sendiri, tanpa rupiah) + tombol Lapor salah sampai jam 18.00 di hari ceklok diunggah;
+       Owner/Supervisor memeriksa di Kehadiran › Laporan karyawan. Butuh HadirSaya.gs v1.0 di server HRD.
    Kinerja v2.5 (20 Des 2026): potongan tunjangan kehadiran per telat bertingkat dari jam masuk (1–15 mnt Rp 5.000, 16–30 mnt Rp 10.000, lewat 30 mnt = tidak masuk);
        tunjangan dari jumlah hari masuk; tanda Sering izin (≥2 hari seminggu / ≥4 hari dalam 4 minggu). Butuh HRD v25 untuk menyimpan angka potongan.
    Kinerja v2.4 (20 Des 2026): telat > N×/minggu = tunjangan kehadiran hangus (selalu berlaku), tunjangan dihitung dari hari tepat waktu; uang makan penuh bila tepat waktu & pulang sesuai jam;
@@ -462,7 +468,7 @@ async function kj(act,p){
   return j.data}
 /* simpan dengan tanda proses: tombol jadi "Menyimpan…", tanda di pojok, lalu notifikasi berhasil/gagal */
 var KJ_BATAS={docSave:60000,sopSave:60000,karSave:45000,cfgSave:45000,load:60000,gajiGet:60000,gajiTotal:60000,ckSave:90000};
-var LDT={karSave:'Menyimpan data karyawan…',docSave:'Menyimpan peraturan & jobdesk…',sopSave:'Menyimpan SOP…',cfgSave:'Menyimpan pengaturan…',beri:'Memberi tugas…',hapusAkt:'Membatalkan tugas…',cek:'Menyimpan pemeriksaan…',ckSave:'Menyimpan ceklok…',gajiSave:'Menyimpan gaji…',catat:'Menyimpan…',setor:'Menyimpan setoran…'};
+var LDT={karSave:'Menyimpan data karyawan…',docSave:'Menyimpan peraturan & jobdesk…',sopSave:'Menyimpan SOP…',cfgSave:'Menyimpan pengaturan…',beri:'Memberi tugas…',hapusAkt:'Membatalkan tugas…',hadirLapor:'Mengirim laporan…',hadirPutus:'Menyimpan keputusan…',cek:'Menyimpan pemeriksaan…',ckSave:'Menyimpan ceklok…',gajiSave:'Menyimpan gaji…',catat:'Menyimpan…',setor:'Menyimpan setoran…'};
 var LDN=0;function ldOn(t){LDN++;var e=$('ldp');if(!e){e=document.createElement('div');e.id='ldp';e.className='ldp';e.setAttribute('role','status');e.innerHTML='<div><span class="spn"></span><span id="ldpt"></span></div>'}
   var dl=$('dlg'),par=dl&&dl.open?dl:document.body;if(e.parentNode!==par)par.appendChild(e);$('ldpt').textContent=t||'Menyimpan…';e.classList.add('on')}
 function ldTeks(t){var x=$('ldpt');if(x)x.textContent=t}
@@ -523,6 +529,7 @@ async function load(){
   document.title='Karyawan '+(WS?gN(WS).replace(/^Workshop\s+/,''):'')+' — Positif';
   simpanCache();render();
   if(perluJobs())loadJobs();
+  lapMuat();
   if(D.me.gaji)docPrefetch().then(karSinkron).catch(function(){})}
 /* v1.8: setoran & tugas karyawan selalu mengikuti posisi (bagian). Owner membuka Kinerja Wonodadi → data lama yang tertinggal
    (jenis setoran posisi lama, jobdesk/checklist/jam khusus per orang) disamakan otomatis, sekali per sesi. Kedawung tidak diubah. */
@@ -539,7 +546,7 @@ async function karSinkron(){if(KSINK||!D||!D.me.gaji||!WS||/kedawung/i.test(gN(W
 var IC={unit:'groups',setor:'assignment_turned_in',hari:'assignment_turned_in',cek:'task_alt',rekap:'payments',peraturan:'menu_book',jsop:'checklist',saya:'badge',atur:'tune',ulang:'refresh'};
 (function(){if(!document.querySelector('link[data-ms]')){var l=document.createElement('link');l.rel='stylesheet';l.setAttribute('data-ms','1');l.href='https://fonts.googleapis.com/css2?family=Material+Symbols+Sharp:opsz,wght,FILL,GRAD@20..48,300..500,0..1,-25..0&display=block';document.head.appendChild(l)}if(!document.getElementById('mscss')){var s=document.createElement('style');s.id='mscss';s.textContent='.ms{font-family:"Material Symbols Sharp";font-weight:400;font-style:normal;letter-spacing:normal;text-transform:none;white-space:nowrap;direction:ltr;-webkit-font-smoothing:antialiased;font-feature-settings:"liga";-webkit-font-feature-settings:"liga";font-variation-settings:"FILL" var(--ms-f,0),"wght" var(--ms-w,300),"GRAD" var(--ms-g,0);transition:font-variation-settings .15s;user-select:none;overflow:hidden;line-height:1;flex:none;width:1em;height:1em}.ms{display:block;font-size:22px}#tabs .ti.on .ms{--ms-f:1;--ms-w:400}';document.head.appendChild(s)}})();
 function MSI(n){return'<span class="ms" aria-hidden="true">'+(IC[n]||'')+'</span>'}
-IC.tugas='checklist';IC.jobdesk='user_attributes';IC.hadir='payments';IC.hasil='id_card_2';IC.unit='rule';IC.peraturan='gpp_maybe';
+IC.hadirsaya='event_available';IC.tugas='checklist';IC.jobdesk='user_attributes';IC.hadir='payments';IC.hasil='id_card_2';IC.unit='rule';IC.peraturan='gpp_maybe';
 function tabs(){var m=D.me,t=[];
   if(!WS&&(m.peran==='owner'||m.peran==='admin'))return t;
   /* v10: workshop lain yang diizinkan Owner -> hanya persetujuan setoran */
@@ -547,8 +554,8 @@ function tabs(){var m=D.me,t=[];
   /* Des 2026: Owner/Supervisor = 3 sub-menu (Hasil kerja, Kehadiran, Data karyawan).
      Staf HP area = Setor hasil (dulu Jobdesk: setoran jahit/potong & isian dengan PIN) + Peraturan. */
   /* 10 Des 2026: Peraturan jadi sub-menu sendiri di bawah Hasil kerja (semua peran membaca; mengubah hanya Owner) */
-  if(karSaya())t.push(['saya','Jobdesk saya']);
-  if(m.cek||m.gaji){t.push(['hasil','Hasil kerja',nPeriksa()]);t.push(['hadir',m.gaji?'Gaji':'Kehadiran']);t.push(['peraturan','Peraturan']);t.push(['jsop','Jobdesk & SOP']);return t}
+  if(karSaya()){t.push(['saya','Jobdesk saya']);t.push(['hadirsaya','Kehadiran saya'])}
+  if(m.cek||m.gaji){t.push(['hasil','Hasil kerja',nPeriksa()]);t.push(['hadir',m.gaji?'Gaji':'Kehadiran',lapN()]);t.push(['peraturan','Peraturan']);t.push(['jsop','Jobdesk & SOP']);return t}
   if(m.input)t.push(['jobdesk','Setor hasil']);
   t.push(['peraturan','Peraturan']);t.push(['jsop','Jobdesk & SOP']);
   return t}
@@ -573,7 +580,7 @@ function render(){
    +(D.me.lintas?'<small style="margin-top:4px">SETORAN SAJA</small>'+(D.me.wsAkun?'<a class="wsx" href="kinerja.html?ws='+encodeURIComponent(D.me.wsAkun)+'" title="Kembali ke '+esc(gN(D.me.wsAkun))+'">kembali <span class=mi>undo</span></a>':''):'')
    +(!D.me.lintas?(D.me.lintasWs||[]).filter(function(w){return w!==WS}).map(function(w){return '<a href="kinerja.html?ws='+encodeURIComponent(w)+'" class="wsx" title="Setujui setoran '+esc(gN(w))+'">setoran '+esc(gN(w).replace(/^Workshop\s+/,''))+'</a>'}).join(''):'')+'</div>'+tabs().map(function(t){var ic=MSI(t[0]),on=t[0]===grupOf(TAB);
     return '<button class="ti'+(on?' on':'')+'" onclick="go(\''+t[0]+'\')"'+(on?' aria-current="page"':'')+'>'+ic+t[1]+(t[2]?'<span class="bd">'+t[2]+'</span>':'')+'</button>'}).join('');
-  if(TAB==='atur')TAB='jsop';var f={jobdesk:vSetor,hasil:vHasil,hadir:vHadir,aturgaji:vAturGaji,tugas:vTugas,unit:vUnit,rekap:vRekap,peraturan:vPer,jsop:vPer,saya:vSaya,atur:vAtur}[TAB];
+  if(TAB==='atur')TAB='jsop';var f={jobdesk:vSetor,hasil:vHasil,hadir:vHadir,aturgaji:vAturGaji,tugas:vTugas,unit:vUnit,rekap:vRekap,peraturan:vPer,jsop:vPer,saya:vSaya,hadirsaya:vHadirSaya,atur:vAtur}[TAB];
   /* halaman anggota kelompok: tampilkan judul & sub-tab kelompoknya di atas */
   if(f&&grupOf(TAB)==='hasil'&&TAB!=='hasil'){var f0=f;f=function(){return kepHasil()+f0()}}
   if(f&&grupOf(TAB)==='hadir'){var f1=f;f=function(){return kepGaji()+f1()}}
@@ -1352,7 +1359,7 @@ function ckHari(kid,day,R){var raw=((CKD&&CKD.raw[kid])||{})[day]||[],kr=((CKD&&
   o.pulang=t[t.length-1];o.mn=Math.max(0,menit);if(bul>0)o.mn=Math.floor(o.mn/bul)*bul;o.jam=Math.round(o.mn/60*100)/100;
   if(c.makanMode==='jam'){o.dapat=o.jam>=(+c.makanJam||6.5);o.um=o.dapat?(+c.makanRp||0):0}
   /* v1.6: penuh = datang ≤ batas telat & jam kerja ≥ jam penuh; setengah = datang lewat batas telat tapi pulang ≥ jam pulang (Jumat: jam pulang Jumat); pulang lebih awal = tidak dapat */
-  else{var pen=fri?c.jumPenuh:c.penuh,pul=fri?jumPulMnt(c):mnt(c.jamPulang||'16:00'),penuh=!o.telat&&(o.jam>=pen||mnt(o.pulang)>=pul),umT=umTel(c),lewat=mnt(o.masuk)>mnt(c.jamMasuk||'08:00')+umT,sth=o.telat&&!lewat&&mnt(o.pulang)>=pul;if(o.telat&&lewat)o.umWhy='telat > '+umT+' mnt';o.dapat=penuh||sth;o.um=penuh?(+c.makan||0):sth?(+c.makan||0)/2:0}
+  else{var pen=fri?c.jumPenuh:c.penuh,pul=fri?jumPulMnt(c):mnt(c.jamPulang||'16:00'),penuh=!o.telat&&(o.jam>=pen||mnt(o.pulang)>=pul),umT=umTel(c),lewat=mnt(o.masuk)>mnt(c.jamMasuk||'08:00')+umT,sth=o.telat&&!lewat&&mnt(o.pulang)>=pul;if(o.telat&&lewat)o.umWhy='telat > '+umT+' mnt';o.dapat=penuh||sth;o.mk=penuh?'penuh':sth?'setengah':'';o.um=penuh?(+c.makan||0):sth?(+c.makan||0)/2:0}
   return o}
 /* satu minggu satu karyawan → bentuk lama {hadir, jam, makan, telat, log} supaya hitungan nilai & gaji tetap sama */
 /* v1.8: batas uang makan setengah = jam masuk + N menit (bawaan 15) */
@@ -1420,7 +1427,7 @@ async function unggah(f){if(!f)return;try{await xlsxLib();var buf=await f.arrayB
   var part='';if(r.end&&addD(w,6)>r.end){for(var q=1;q<=6;q++){var dq=addD(r.end,q);if(dq>addD(w,6))break;if(isHK(dq)){part=' (file hanya sampai '+fdl(r.end)+')';break}}}
   sync(1,'Menyimpan ceklok…');try{var d=await kj('ckSave',{week:w,raw:raw,file:f.name,periode:(r.periode||'')+' · mesin '+fmt+part});CKD=Object.assign({w:w},d)}finally{sync(0)}
   if(D.me.gaji&&RG){RG.data.file=f.name;RG.data.periode=CKD.periode;RG.data.ck=ckSemua(w);render();await simpanGaji('draf')}else render();
-  toast('Ceklok '+fmt+' terbaca: '+cocok.length+' karyawan'+part+(miss.length?'. Tidak ada di file: '+miss.join(', '):'')+(luar.length?'. Diabaikan (bukan karyawan workshop ini): '+luar.join(', '):''),!!miss.length)}catch(e){toast(e.message,1)}}
+  toast('Ceklok '+fmt+' terbaca: '+cocok.length+' karyawan'+part+(miss.length?'. Tidak ada di file: '+miss.join(', '):'')+(luar.length?'. Diabaikan (bukan karyawan workshop ini): '+luar.join(', '):'')+(new Date().getHours()>=18?'. Sudah lewat jam 18.00, karyawan tidak bisa Lapor salah untuk unggahan ini':''),!!miss.length)}catch(e){toast(e.message,1)}}
 
 /* ---- tabel Detail ceklok: karyawan × hari ---- */
 var RS='gaji';
@@ -2015,6 +2022,66 @@ function N(id){return rpv($(id))}
 function rpInput(id,v,x){return '<input id="'+id+'" class="rpi" inputmode="numeric" autocomplete="off" value="'+rpf(v)+'" placeholder="Rp 0" oninput="rpIn(this)"'+(x||'')+'>'}
 function sBtn(fn){return '<button id="sbtn" class="btn sbtn" onclick="'+fn+'(this)"><span class=mi>save</span> Simpan</button>'}
 function kotor(){var b=$('sbtn');if(b)b.classList.add('pri')}
+/* ===== Kinerja v2.6 (26 Des 2026): Kehadiran saya & Lapor salah (server: HadirSaya.gs) ===== */
+var HY=null,HYW='',LAPQ={};
+var hyJam=function(iso){return hm(iso).replace(':','.')};
+function hyMuat(){if(!HYW)HYW=mingguBawaan();if(HY&&HY.w===HYW)return !HY.loading;var w=HYW;HY={w:w,loading:1};
+  kj('hadirSaya',{week:w}).then(function(d){if(HYW===w){HY={w:w,d:d};if(TAB==='hadirsaya')render()}}).catch(function(e){if(HYW===w){HY={w:w,err:e.message};if(TAB==='hadirsaya')render()}});return false}
+/* hitungan per hari memakai ckHari yang sama dengan menu Gaji, hanya datanya milik sendiri */
+function hyHitung(fn){var d=HY.d,a=CKD,b=D.cfg,o={raw:{},kor:{}};o.raw[d.kid]=d.raw;o.kor[d.kid]=d.kor;CKD=o;D.cfg=Object.assign({},b,d.aturan);try{return fn(d.kid)}finally{CKD=a;D.cfg=b}}
+function hyBuka(){var d=HY&&HY.d;return !!(d&&d.unggah&&!d.kunci&&Date.now()<=new Date(d.batas).getTime())}
+function hyGeser(n){var w=addD(HYW,n*7);if(w>ymd(satOf(new Date())))return;HYW=w;HY=null;render()}
+function hyTunggu(l){var d=HY.d;return l.tanda==='absen'&&(!d.unggah||l.d>(d.akhir||''))}
+function vHadirSaya(){var siap=hyMuat(),h='<div class="phd"><h1>Kehadiran saya</h1></div>'
+   +'<div class="hyb"><button class="btn" onclick="hyGeser(-1)" aria-label="Minggu sebelumnya"><span class=mi>chevron_left</span></button><b>'+fdl(HYW)+' – '+fdl(addD(HYW,6))+'</b><button class="btn" onclick="hyGeser(1)" aria-label="Minggu berikutnya"'+(addD(HYW,7)>ymd(satOf(new Date()))?' disabled':'')+'><span class=mi>chevron_right</span></button></div>';
+  if(!siap)return h+'<div class="load">Memuat kehadiran…</div>';
+  if(HY.err)return h+'<div class="card">'+(/tidak dikenal/i.test(HY.err)?'Server belum diperbarui. Hubungi Owner.':esc(HY.err))+' <button class="btn bs" onclick="HY=null;render()">Coba lagi</button></div>';
+  var d=HY.d,L=hyHitung(function(kid){return ckOrang(kid,HYW).log.filter(function(l){return l.tanda!=='libur'})}),buka=hyBuka();
+  var t={hd:0,iz:0,ab:0,tl:0,mn:0};L.forEach(function(l){if(l.hadir)t.hd++;if(l.tanda==='status'&&l.status!=='libur')t.iz++;if(l.tanda==='absen'&&!hyTunggu(l))t.ab++;if(l.telat){t.tl++;t.mn+=l.tlm||0}});
+  h+='<div class="g2" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:12px"><div class="stat"><small>MASUK</small><b>'+t.hd+' hari</b></div><div class="stat"><small>IZIN / SAKIT</small><b>'+t.iz+' hari</b></div>'
+   +'<div class="stat"><small>TELAT</small><b'+(t.tl?' class="warn"':'')+'>'+t.tl+'×'+(t.mn?' · '+t.mn+' mnt':'')+'</b></div><div class="stat"><small>TIDAK ADA SCAN</small><b'+(t.ab?' class="bad"':'')+'>'+t.ab+' hari</b></div></div>';
+  var bt=d.batas?fdl(dayOf(d.batas))+' jam '+hyJam(d.batas):'';
+  h+='<div class="card hyi">'+(!d.unggah?'Ceklok minggu ini belum diunggah. Biasanya diunggah hari Sabtu.':'Data ceklok sampai <b>'+(d.akhir?fdl(d.akhir):'-')+'</b>. '
+     +(d.kunci?'Gaji minggu ini sudah dikunci.':buka?'Ada yang salah? Ketuk <b>Lapor salah</b> sebelum <b>'+bt+'</b>.':'Batas lapor sudah lewat ('+bt+'). Kalau masih ada yang salah, sampaikan ke Supervisor.'))+'</div>';
+  h+='<div class="card hyl">'+L.map(function(l){var k=l.kor,tg=hyTunggu(l),jam,ket=[];
+    if(tg)jam='<span class="mu">Menunggu ceklok Sabtu</span>';
+    else if(l.tanda==='status')jam=esc(l.status.charAt(0).toUpperCase()+l.status.slice(1));
+    else if(l.tanda==='absen')jam='<span class="bad">Tidak ada scan</span>';
+    else if(l.tanda==='kurang'){jam=esc(l.scan.join(' · '));ket.push('<span class="bad">scan kurang, jam belum dihitung</span>')}
+    else jam=esc(l.masuk)+' – '+esc(l.pulang);
+    if(l.hadir){ket.push(l.telat?'<span class="warn">telat '+l.tlm+' menit</span>':'tepat waktu');
+      if(l.tanda!=='kurang')ket.push('uang makan '+(l.mk||(l.dapat?'dapat':'tidak dapat')))}
+    if(k&&k.st==='ok')ket.push('sudah dikoreksi');
+    var aj=k&&k.st==='ajuan',tl=k&&k.st==='tolak';
+    if(aj)ket.push('<span class="warn">laporan menunggu diperiksa: '+hyIsi(k)+'</span>');
+    if(tl)ket.push('<span class="bad">laporan ditolak'+(k.tolak?': '+esc(k.tolak):'')+'</span>');
+    var bisa=buka&&!tg&&!(k&&k.st==='ok')&&!(aj&&k.dari!=='karyawan');
+    return '<div class="hyr"><span>'+fdl(l.d)+'</span><div><span class="hyj">'+jam+'</span>'+(ket.length?'<small>'+ket.join(' · ')+'</small>':'')+'</div><div class="hya">'+(bisa?'<button class="btn bs" onclick="hyLapor(\''+l.d+'\')">'+(aj?'Ubah laporan':'Lapor salah')+'</button>':'')+'</div></div>'}).join('')+'</div>';
+  return h}
+function hyIsi(k){return k.status&&k.status!=='hadir'?esc(k.status):esc(k.m)+' – '+esc(k.p)}
+function hyLapor(day){var x=HY.d,k=x.kor[day],r=(x.raw[day]||[]),aj=k&&k.st==='ajuan',st=aj?k.status:'hadir',d=$('dlg');
+  d.innerHTML='<h3>Lapor salah — '+fdl(day)+'</h3><div class="card" style="font-size:14px"><b>Terekam di mesin:</b> '+(r.length?esc(r.join(' · ')):'tidak ada scan')+'</div>'
+   +'<label class="f" style="margin-top:10px">Yang benar<select id="hs" onchange="$(\'hjm\').style.display=this.value===\'hadir\'?\'\':\'none\'">'+[['hadir','Saya masuk, jamnya salah / tidak terekam'],['izin','Saya izin'],['sakit','Saya sakit']].map(function(o){return '<option value="'+o[0]+'"'+(o[0]===st?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></label>'
+   +'<div id="hjm" class="g2" style="margin-top:8px'+(st==='hadir'?'':';display:none')+'"><label class="f">Jam masuk<input id="h1" type="time" value="'+esc(aj?k.m:r[0]||'')+'"></label><label class="f">Jam pulang<input id="h2" type="time" value="'+esc(aj?k.p:r.length>1?r[r.length-1]:'')+'"></label></div>'
+   +'<label class="f" style="margin-top:8px">Alasan <span class="bad">*</span><input id="hw" maxlength="160" placeholder="mis. lupa ceklok pulang" value="'+esc(aj?k.why:'')+'"></label>'
+   +'<div class="dfoot row"><span class="sp"></span><button class="btn" onclick="$(\'dlg\').close()">Batal</button><button class="btn pri" onclick="hyKirim(\''+day+'\',this)">Kirim laporan</button></div>';d.showModal()}
+async function hyKirim(day,b){var p={week:HYW,day:day,status:$('hs').value,m:$('h1').value,p:$('h2').value,why:$('hw').value.trim()};
+  if(p.status==='hadir'&&(!p.m||!p.p))return toast('Isi jam masuk dan jam pulang',1);if(p.status==='hadir'&&p.m>=p.p)return toast('Jam pulang harus sesudah jam masuk',1);if(!p.why)return toast('Tulis alasannya dulu',1);
+  var r=await run('hadirLapor',p,'Laporan terkirim, menunggu diperiksa',b);if(r){$('dlg').close();HY=null;render()}}
+/* ---- pemeriksa: Owner / Supervisor ---- */
+function lapMuat(){if(!D||!WS||!(D.me.cek||D.me.gaji)||D.me.lintas)return;kj('hadirTunggu',{}).then(function(r){LAPQ=(r&&r.minggu)||{};if(D&&!$('dlg').open)render()}).catch(function(){})}
+function lapN(){var n=0;Object.keys(LAPQ).forEach(function(w){n+=LAPQ[w]});return n}
+function lapDaftar(){var o=[];Object.keys((CKD&&CKD.kor)||{}).forEach(function(kid){if(!D.K[kid])return;Object.keys(CKD.kor[kid]).forEach(function(d){var x=CKD.kor[kid][d];if(x.st==='ajuan'&&x.dari==='karyawan')o.push({kid:kid,d:d,x:x})})});return o.sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:0})}
+function lapPanel(){var L=lapDaftar(),lain=Object.keys(LAPQ).filter(function(w){return w!==RW}).sort(),fin=D.me.gaji&&RG&&RG.status==='final',saya=karSaya();
+  var h=lain.map(function(w){return '<div class="card hyi">Ada '+LAPQ[w]+' laporan di minggu '+fdl(w)+' – '+fdl(addD(w,6))+'. <button class="btn bs" onclick="RW=CW=\''+w+'\';RG=null;CKD=null;render()">Buka</button></div>'}).join('');
+  if(!L.length)return h;
+  return h+'<div class="card lpk"><b style="font-size:17px">Laporan karyawan ('+L.length+')</b><div style="margin-top:8px">'+L.map(function(o){var k=D.K[o.kid],r=(CKD.raw[o.kid]||{})[o.d]||[],bisa=!fin&&(D.me.gaji||(!isSpv(k)&&!(saya&&saya.id===k.id))),a='\''+o.kid+'\',\''+o.d+'\',\''+esc(o.x.at)+'\'';
+    return '<div class="lpi"><div><b>'+esc(k.nama)+'</b> · '+fdl(o.d)+'<br><span class="mu">Mesin:</span> '+(r.length?esc(r.join(' · ')):'tidak ada scan')+' → <span class="mu">Laporan:</span> <b>'+hyIsi(o.x)+'</b><br>“'+esc(o.x.why)+'”</div>'
+     +(bisa?'<button class="btn" onclick="lapPutus('+a+',false)">Tolak</button><button class="btn pri" onclick="lapPutus('+a+',true)">Setujui</button>':'<span class="mu" style="font-size:13px">'+(fin?'gaji sudah dikunci':'diperiksa Owner')+'</span>')+'</div>'}).join('')+'</div></div>'}
+async function lapPutus(kid,day,at,ok){var w=CKD.w,note='';if(!ok){note=await tanya('Alasan menolak laporan','');if(note===null)return;note=note.trim();if(!note)return toast('Tulis alasan menolak',1)}
+  var r=await run('hadirPutus',{week:w,kid:kid,day:day,at:at,ok:ok,note:note},ok?'Laporan disetujui, kehadiran terkoreksi':'Laporan ditolak');
+  if(r){if(CKD&&CKD.w===w)CKD.kor=r.kor;ckUbah()}else{CKD=null;render()}lapMuat()}
+
 /* ===== Menu Gaji v1.0 (19 Des 2026): sub-menu Gaji = Kehadiran · Gaji & Tunjangan · Aturan gaji =====
    Owner: 3 tab. Supervisor: tab Kehadiran saja (tanpa rupiah). Minggu dipilih sekali di atas, dipakai ketiga tab. */
 var GJF=0;
@@ -2038,7 +2105,7 @@ function vHadir(){if(!RW)RW=mingguBawaan();var own=!!D.me.gaji,mode=own?'owner':
    /* v1.9: unggah ceklok juga untuk Admin & Supervisor yang diberi izin (Hak akses › Kehadiran: unggah ceklok) */
    +(own||D.me.ceklok?(fin?'<span class="pill ok">gaji minggu ini sudah dikunci</span>':'<label class="btn pri" style="cursor:pointer"><span class=mi>upload_file</span> Unggah ceklok<input type="file" accept=".xls,.xlsx" style="display:none" onchange="unggah(this.files[0])"></label>'):'')
    +'<button class="btn'+(GJF?' pri':'')+'" onclick="GJF=GJF?0:1;render()"><span class=mi>filter_list</span> Hanya yang bermasalah</button><span class="sp"></span>'
-   +'<span class="mu" style="font-size:13px">'+(CKD.file?esc(CKD.file)+' · '+esc(CKD.periode||''):'Belum ada ceklok minggu ini')+'</span></div>';
+   +'<span class="mu" style="font-size:13px">'+(CKD.file?esc(CKD.file)+' · '+esc(CKD.periode||''):'Belum ada ceklok minggu ini')+'</span></div>'+lapPanel();
   if(!K.length)return h+'<div class="card mu">'+(own?'Tekan Unggah ceklok (bisa file bulanan). Jam dan uang makan di Gaji &amp; Tunjangan ikut terhitung dari sini.':'Owner belum mengunggah ceklok minggu ini.')+'</div>';
   if(!V.length)return h+'<div class="card mu">Tidak ada yang bermasalah minggu ini.</div>';
   var bisa=function(k){return own||(mode==='ajuan'&&!isSpv(k))};
@@ -2700,7 +2767,7 @@ async function karNon(id){if(!(await yakin('Nonaktifkan '+D.K[id].nama+'?','Kary
 (function(){if(!POSBAR.cred()){POSBAR.mount({active:'kinerja',replace:'#hd'});POSBAR.block();return}
   barPasang();load()})();
 /* menu atas dipasang ulang saat pindah sub-menu, supaya label "Karyawan · …" ikut berganti */
-function barPasang(){POSBAR.mount({active:'kinerja',replace:'#hd',id:'hd',onRefresh:function(){load();if(D&&perluJobs())loadJobs()}})}
+function barPasang(){POSBAR.mount({active:'kinerja',replace:'#hd',id:'hd',onRefresh:function(){HY=null;load();if(D&&perluJobs())loadJobs()}})}
 </script>
 <script src="popkunci.js?v=1"></script>
 </body>
