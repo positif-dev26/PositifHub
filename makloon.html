@@ -218,6 +218,12 @@ tr.jov td{box-shadow:inset 0 2px 0 var(--ac)}
 .posl{flex:1 1 auto;min-height:0;overflow:auto}.posl th{position:sticky;top:0;background:var(--card);z-index:1}
 @media(min-width:761px){.posc{height:calc(100vh - var(--hh,62px) - 122px);height:calc(100dvh - var(--hh,62px) - 122px);min-height:320px}}
 .sls{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:10px 14px}.sls summary{cursor:pointer;font-weight:600}
+/* ---- v1.6 selisih → tagihan, Rekap ---- */
+.slb{margin:0 0 6px}.sls td{vertical-align:middle}.sls td .btn{white-space:nowrap}
+.tkt input[type=number]{width:84px;text-align:right}.tkt select{min-width:130px}.tkt td{vertical-align:middle}.tkt tr.off td:not(:last-child){opacity:.4}
+.rkt tbody tr.bd td{background:rgba(255,176,32,.10)}.rkt tr.sum td{border-top:2px solid var(--line);border-bottom:0;font-weight:700;font-size:15px}.rkt td{font-size:15px}
+.rkt tr.kl{cursor:pointer}.rkt tr.kl:hover td{background:#141414}
+@media(max-width:640px){.tkt,.tkt tbody{display:block}.tkt tr.hd{display:none}.tkt tr{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:8px 0;border-bottom:1px solid var(--line)}.tkt td{border:0;padding:2px}.tkt td:first-child{grid-column:1/3}.tkt td.num{text-align:left}.tkt input[type=number]{width:100%}.tkt td[data-l]:before{content:attr(data-l);display:block;font-size:11px;color:var(--mu)}}
 </style>
 </head>
 <body>
@@ -255,7 +261,7 @@ async function run(p,okMsg,btn){var l=btn?btn.innerHTML:'';if(btn){btn.disabled=
   try{var r=await api(p);if(okMsg)toast('✓ '+okMsg);return r}catch(e){toast(e.message,1);return null}finally{try{POSBAR.setSyncing(0)}catch(e){}if(btn&&btn.isConnected){btn.disabled=false;btn.innerHTML=l}}}
 
 /* ---------------- data & hitungan ---------------- */
-var D=null,TAB=(function(){try{var h=location.hash.slice(1);return /^(tagihan|posisi|riwayat|kasbon|bahan|master|atur)$/.test(h)?h:'tagihan'}catch(e){return 'tagihan'}})(),SEL='',DARI='',SAMPAI='',LUNAS_ON=false,CHK={},TW=null,TS='',TQ='',TCAT='',TALL=false,KM='',RM='',BM='',BW=null,ST=null,CHB={},CHBK='',SYNC=0,TGL_ON=false;var CK='positif_mk_cache';var PIL=false;
+var D=null,TAB=(function(){try{var h=location.hash.slice(1);return /^(tagihan|posisi|rekap|riwayat|kasbon|bahan|master|atur)$/.test(h)?h:'tagihan'}catch(e){return 'tagihan'}})(),SEL='',DARI='',SAMPAI='',LUNAS_ON=false,CHK={},TW=null,TS='',TQ='',TCAT='',TALL=false,KM='',RM='',BM='',BW=null,ST=null,CHB={},CHBK='',SYNC=0,TGL_ON=false;var CK='positif_mk_cache';var PIL=false;
 function mkN(id){var m=(D.mk||[]).filter(function(x){return x.id===id})[0];return m?m.name:(((D.set||{}).nm||{})[id]||String(id||'').replace(/^mk:/,''))}
 function mkList(){var ids={},nm=(D.set||{}).nm||{};(D.mk||[]).forEach(function(m){ids[m.id]=1});D.cat.forEach(function(r){if(!nm[r.mk])ids[r.mk]=1});return Object.keys(ids).map(function(id){return{id:id,name:mkN(id)}})}
 function setMk(id){var s=(D.set.mk||{})[id]||{};return{jadwal:s.jadwal||'bebas',hari:s.hari!=null?+s.hari:6,potong:+s.potong||0,wa:s.wa||''}}
@@ -314,13 +320,13 @@ async function load(){if(BGN)return toast('Masih menyimpan ke server, tunggu seb
   try{var d=await api({act:'load'});simpanCache(JSON.parse(JSON.stringify(d)));D=prep(d);SYNC=0;try{POSBAR.setSyncing(0)}catch(e){}pilihAwal();render()}
   catch(e){SYNC=0;try{POSBAR.setSyncing(0)}catch(e){}if(D&&!D.staf){render();toast('Gagal memperbarui: '+e.message,1)}
     else $('app').innerHTML='<div class="card" style="margin-top:20px"><h2>Makloon</h2><p class="bad">'+esc(e.message)+'</p>'+(/Owner|izin/.test(e.message)?'<p class="mu">Akses menu Makloon diatur Owner di Pengaturan → Peran (grup Makloon).</p>':'')+'<button class="btn" onclick="load()">Coba lagi</button></div>'}}
-var MENU=[['tagihan','receipt_long','Tagihan','Tagihan'],['posisi','local_shipping','Barang di Makloon','Di Makloon'],['riwayat','history','Riwayat bayar','Riwayat'],['kasbon','account_balance_wallet','Kasbon','Kasbon'],['bahan','inventory_2','Bahan Baku','Bahan'],'-',['master','category','Master','Master'],['atur','tune','Atur makloon','Atur']];
+var MENU=[['tagihan','receipt_long','Tagihan','Tagihan'],['posisi','local_shipping','Barang di Makloon','Di Makloon'],['rekap','calculate','Rekap makloon','Rekap'],['riwayat','history','Riwayat bayar','Riwayat'],['kasbon','account_balance_wallet','Kasbon','Kasbon'],['bahan','inventory_2','Bahan Baku','Bahan'],'-',['master','category','Master','Master'],['atur','tune','Atur makloon','Atur']];
 function render(){if(!D)return;if(D.staf){renderStaf();return}var L=mkList(),kos=0,nb=0;L.forEach(function(m){var r=ringkas(m.id);kos+=r.kosong;if(r.n)nb++});
   if(TAB==='produk'||TAB==='harga'){MS=TAB==='produk'?'produk':'harga';TAB='master'}var bg={tagihan:nb,master:belumJenis()+kos},T=MENU.filter(function(t){return t[0]===TAB})[0]||MENU[0];
   var rail='<aside class="rail">'+MENU.map(function(t){return t==='-'?'<hr>':'<button class="'+(TAB===t[0]?'on':'')+'" title="'+t[2]+'" aria-label="'+t[2]+'" onclick="TAB=\''+t[0]+'\';render()"><span class=mi>'+t[1]+'</span><span class=rl>'+t[3]+'</span>'+(bg[t[0]]?'<i class="bg">'+bg[t[0]]+'</i>':'')+'</button>'}).join('')+'</aside>';
   var h='<div class="row hd2'+(TAB==='master'||TAB==='atur'?' pdpad':'')+'"><h1>'+T[2]+'</h1><span class="sp"></span>'+(SYNC?'<span class="sync"><i></i>Menyinkronkan</span>':'<span class="mu" style="font-size:12px">'+esc(new Date(D.now).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}))+'</span>')
    +'<button class="ib" title="Muat ulang"'+(SYNC?' disabled':'')+' onclick="load()"><span class=mi>refresh</span></button></div>'+errBanner();
-  h+=TAB==='tagihan'?vTagihan(L):TAB==='posisi'?vPosisi(L):TAB==='master'?vMaster(L):TAB==='bahan'?vBahan(L):TAB==='kasbon'?vKasbon(L):TAB==='riwayat'?vRiwayat(L):vAtur(L);
+  h+=TAB==='tagihan'?vTagihan(L):TAB==='posisi'?vPosisi(L):TAB==='rekap'?vRekap(L):TAB==='master'?vMaster(L):TAB==='bahan'?vBahan(L):TAB==='kasbon'?vKasbon(L):TAB==='riwayat'?vRiwayat(L):vAtur(L);
   $('app').innerHTML='<div class="shell">'+rail+'<div class="content">'+h+'</div></div>';sbar()}
 /* ---------------- TAGIHAN: rincian per tanggal ---------------- */
 var rpk=function(n){n=+n||0;return n>=1e6?(n/1e6).toLocaleString('id-ID',{maximumFractionDigits:1})+' jt':n>=1e3?Math.round(n/1e3)+' rb':nf(n)};
@@ -727,7 +733,11 @@ function pjSusun(jobs){var ar=function(v){if(typeof v==='string'){try{v=JSON.par
 /* buku makloon per order (nomor pecahan -p1, -p2 disatukan) */
 function bukuPos(mk){var G={};posisi(mk).forEach(function(g){var no=akarNo(g.no),k=mk+'|'+no+'|'+g.vid,x=G[k]=G[k]||{k:k,mk:mk,no:no,vid:g.vid,name:g.name,kirim:0,terima:0,reject:0,tarik:0,d0:g.d0};
   ['kirim','terima','reject','tarik'].forEach(function(f){x[f]+=g[f]||0});if(g.d0<x.d0)x.d0=g.d0});
-  return Object.keys(G).map(function(k){var g=G[k];g.sisa=Math.max(0,g.kirim-g.terima-g.reject-g.tarik);return g})}
+  /* v1.6: setoran yang dibuat dari daftar selisih (catatan "[ref order|varian]") dan yang ditandai sudah ditagih ikut menutup buku */
+  D.cat.forEach(function(r){var f=r.mk===mk&&r.st!=='hapus'&&refOf(r),x=f&&G[mk+'|'+f];if(x)x[r.jenis]=(x[r.jenis]||0)+(+r.q||0)});
+  var BR=(D.set||{}).beres||{};
+  return Object.keys(G).map(function(k){var g=G[k];g.sisa=Math.max(0,g.kirim-g.terima-g.reject-g.tarik-((BR[k]||{}).q||0));return g})}
+function refOf(r){var m=r.src==='manual'?/\[ref ([^\]]+)\]/.exec(String(r.note||'')):null;return m?m[1]:''}
 function posNow(mk){var B=bukuPos(mk);if(!PJ)return B.filter(function(g){return g.sisa>0});var M={};B.forEach(function(g){M[g.k]=g});
   return PJ.L.filter(function(g){return g.mk===mk}).map(function(g){var b=M[g.k]||{};return Object.assign({},g,{kirim:b.kirim||0,terima:b.terima||0,reject:b.reject||0,tarik:b.tarik||0,d0:g.d0||b.d0||g.dj||D.now})})}
 function posMk(L){var o={};L.forEach(function(m){o[m.id]=1});if(PJ)PJ.L.forEach(function(g){o[g.mk]=1});return Object.keys(o)}
@@ -741,7 +751,7 @@ async function pjCek(paksa){if(PJB||!POSBAR.cred()||(document.hidden&&!paksa))re
       if(ubah&&PJ&&!paksa)PJN=1;PJ={L:L,sg:sg,ver:r.ver};PJE='';if(ubah&&D&&posTab()&&bebas())render()}
     PJAT=Date.now();
     /* barang bergerak di Produksi → buku & tagihan ikut diperbarui */
-    if(PJN&&D&&!D.staf&&bebas()&&!ubahan().length||PJN&&D&&D.staf&&bebas()){var d=await api({act:'load'});if(bebas()){simpanCache(JSON.parse(JSON.stringify(d)));D=prep(d);PJN=0;if(posTab()||(!D.staf&&TAB==='tagihan'))render()}}
+    if(PJN&&D&&!D.staf&&bebas()&&!ubahan().length||PJN&&D&&D.staf&&bebas()){var d=await api({act:'load'});if(bebas()){simpanCache(JSON.parse(JSON.stringify(d)));D=prep(d);PJN=0;if(posTab()||(!D.staf&&TAB==='tagihan'||TAB==='rekap'))render()}}
     var t=$('pjt');if(t)t.textContent=pjTxt()}
   catch(e){PJE=e.message;var t2=$('pjt');if(t2)t2.textContent=pjTxt()}finally{PJB=0}}
 function posTab(){return D.staf?STAB==='posisi':TAB==='posisi'}
@@ -752,13 +762,92 @@ function vPosisi(L){var h='',tot=0,ids=posMk(L);ids.forEach(function(id){var P=p
   h+='<div class="card posc"><div class="ph"><h2>'+esc(mkN(id))+'</h2><b>'+nf(n)+' <small>pcs</small></b></div><div class="posl"><table><tr><th>PRODUK</th><th class="num">KIRIM</th><th class="num">KEMBALI</th><th class="num">SISA</th><th class="num">LAMA</th></tr>'
    +P.map(function(g){var u=Math.max(0,Math.round((new Date(TODAY)-new Date(dayOf(g.d0)))/864e5));return '<tr><td>'+pNama(g)+'<small>'+esc(g.no)+' · '+fd(g.d0)+(g.reject?' · <span class="bad">reject '+nf(g.reject)+'</span>':'')+(g.tarik?' · ditarik '+nf(g.tarik):'')+'</small></td><td class="num">'+(g.kirim?nf(g.kirim):'–')+'</td><td class="num">'+(g.terima?nf(g.terima):'–')+'</td><td class="num warn"><b class="sq">'+nf(g.sisa)+'</b></td><td class="num'+(u>14?' bad':'')+'">'+u+' hr</td></tr>'}).join('')+'</table></div></div>'});
   return '<div class="posw"><div class="row mu" style="font-size:13px"><span id="pjt">'+esc(pjTxt())+'</span><span class="sp"></span>'+(tot?'<b>Total '+nf(tot)+' pcs</b>':'')+'</div>'+(h?'<div class="posg">'+h+'</div>':'<div class="card mu">Tidak ada barang yang sedang di makloon.</div>')+vSelisih(ids)+'</div>'}
-/* Owner: catatan makloon yang tidak sama dengan Produksi — bisa berarti ada setoran yang belum masuk Tagihan */
-function vSelisih(ids){if(D.staf||!PJ||PJE||SYNC||PJN)return '';var R=[];
+/* Owner: catatan makloon yang tidak sama dengan Produksi — bisa langsung dijadikan setoran di Tagihan (v1.6) */
+function selisihList(ids){if(D.staf||!PJ||PJE||PJN)return [];var R=[];
   ids.forEach(function(id){var M={};bukuPos(id).forEach(function(g){M[g.k]={g:g,b:g.sisa,p:0}});PJ.L.forEach(function(g){if(g.mk!==id)return;(M[g.k]=M[g.k]||{g:g,b:0,p:0}).p=g.sisa});
     Object.keys(M).forEach(function(k){if(M[k].b!==M[k].p)R.push(M[k])})});
-  if(!R.length)return '';
-  return '<details class="sls"><summary><span class="warn">'+R.length+' catatan makloon berbeda dengan Produksi</span></summary><div class="note">Daftar di atas mengikuti Produksi. Kalau di Produksi barang sudah tidak ada tapi catatan masih ada, cek apakah setorannya sudah masuk Tagihan.</div><div class="scroll"><table><tr><th>MAKLOON</th><th>PRODUK</th><th>ORDER</th><th class="num">CATATAN MAKLOON</th><th class="num">DI PRODUKSI</th></tr>'
-   +R.map(function(x){return '<tr><td>'+esc(mkN(x.g.mk))+'</td><td>'+pNama(x.g)+'</td><td>'+esc(x.g.no)+'</td><td class="num">'+nf(x.b)+'</td><td class="num"><b>'+nf(x.p)+'</b></td></tr>'}).join('')+'</table></div></details>'}
+  return R}
+function vSelisih(ids){if(SYNC)return '';var R=selisihList(ids);if(!R.length)return '';var T=R.filter(function(x){return x.b>x.p}),n=T.reduce(function(a,x){return a+x.b-x.p},0);
+  return '<details class="sls" open><summary><span class="warn">'+(T.length?T.length+' barang belum tercatat kembali · '+nf(n)+' pcs':R.length+' catatan berbeda dengan Produksi')+'</span></summary>'
+   +'<div class="row slb"><span class="note" style="margin:0">Barang ini di Produksi sudah tidak ada di makloon, tapi belum masuk Tagihan.</span><span class="sp"></span>'+(T.length>1?'<button class="btn pri sm" onclick="tkBuka(\'\')"><span class=mi>receipt_long</span>Masukkan semua ke Tagihan</button>':'')+'</div>'
+   +'<div class="scroll"><table><tr><th>MAKLOON</th><th>PRODUK</th><th>ORDER</th><th class="num">CATATAN MAKLOON</th><th class="num">DI PRODUKSI</th><th></th></tr>'
+   +R.map(function(x){return '<tr><td>'+esc(mkN(x.g.mk))+'</td><td>'+pNama(x.g)+'</td><td>'+esc(x.g.no)+'</td><td class="num">'+nf(x.b)+'</td><td class="num"><b>'+nf(x.p)+'</b></td><td class="num">'
+     +(x.b>x.p?'<button class="btn sm" data-k="'+esc(x.g.k)+'" onclick="tkBeres(this.dataset.k,this)">Sudah ditagih</button> <button class="btn sm pri" data-k="'+esc(x.g.k)+'" onclick="tkBuka(this.dataset.k)">Masukkan ke Tagihan</button>':'<span class="mu" style="font-size:12px">kirimnya tidak tercatat</span>')+'</td></tr>'}).join('')+'</table></div></details>'}
+/* ---- selisih → Tagihan: cek tanggal, jumlah, reject, jenis; disimpan sebagai setoran (jumlah stok & Produksi tidak berubah) ---- */
+var TK=null;
+function tkBuka(k){if(BGN)return toast('Masih menyimpan ke server, tunggu sebentar.',1);
+  var t=tfLast()||{},R=selisihList(posMk(mkList())).filter(function(x){return x.b>x.p&&(!k||x.g.k===k)});if(!R.length)return toast('Daftarnya sudah berubah, muat ulang dulu.',1);
+  TK={tgl:TODAY,rows:R.map(function(x){var p=D.vr&&D.vr[x.g.vid]?prodOf(x.g.vid):{},j=p.pid?jenisOf(p.pid,t):null,m=x.b-x.p;return{g:x.g,p:p,max:m,q:m,rj:0,jid:j?j.id:'',u:grp(x.g.vid),off:false}})};tkRender();if(!$('dlg').open)$('dlg').showModal()}
+function tkVid(r){return 'J:'+r.jid+':'+r.u}
+function tkHrg(r){return r.jid?tarifOf(tkVid(r),r.g.mk,TK.tgl+'T05:00:00.000Z'):0}
+/* setoran manual yang mirip (jenis & kelompok ukuran sama, sejak barang dikirim) → cegah bayar dua kali */
+function tkMirip(r){return r.jid?D.cat.filter(function(c){return c.src==='manual'&&c.jenis==='terima'&&c.st!=='hapus'&&c.mk===r.g.mk&&c.vid===tkVid(r)&&!refOf(c)&&dayOf(c.date)>=dayOf(r.g.d0)}):[]}
+function tkRender(){var J=(tfLast()||{}).j||[],d=$('dlg'),n=0,tot=0;d.style.width='min(1120px,96vw)';
+  var h='<h2 style="font-size:26px">Masukkan ke Tagihan</h2><div class="row" style="margin:8px 0 10px"><label class="f">Tanggal setor<input type="date" value="'+TK.tgl+'" max="'+TODAY+'" onchange="TK.tgl=this.value||TODAY;tkRender()"></label><span class="note" style="flex:1;margin:18px 0 0">Cek jumlahnya dulu. Yang reject tidak dibayar. Stok dan Produksi tidak berubah.</span></div>'
+   +'<div class="scroll"><table class="tkt"><tr class="hd"><th>BARANG</th><th class="num">BELUM KEMBALI</th><th class="num">DITERIMA</th><th class="num">REJECT</th><th>JENIS UPAH</th><th class="num">HARGA</th><th class="num">JUMLAH</th><th></th></tr>';
+  TK.rows.forEach(function(r,i){var hg=tkHrg(r),M=tkMirip(r),mq=M.reduce(function(a,c){return a+(+c.q||0)},0);if(!r.off){n+=r.q;tot+=r.q*hg}
+    h+='<tr class="'+(r.off?'off':'')+'"><td><b>'+pNama(r.g)+'</b><div class="mu" style="font-size:12px">'+esc(mkN(r.g.mk))+' · '+esc(r.g.no)+' · dikirim '+fd(r.g.d0)+'</div>'+(M.length&&!r.off?'<div class="warn" style="font-size:12px">Ada setoran manual jenis ini '+nf(mq)+' pcs ('+M.slice(-3).map(function(c){return fd(c.date)}).join('; ')+'). Pastikan bukan barang yang sama.</div>':'')+'</td>'
+     +'<td class="num" data-l="Belum kembali">'+nf(r.max)+'</td><td class="num" data-l="Diterima"><input type="number" min="0" inputmode="numeric" value="'+r.q+'" onchange="tkSet('+i+',\'q\',this.value)"></td><td class="num" data-l="Reject"><input type="number" min="0" inputmode="numeric" value="'+(r.rj||'')+'" onchange="tkSet('+i+',\'rj\',this.value)"></td>'
+     +'<td data-l="Jenis upah"><div class="row" style="gap:4px;flex-wrap:nowrap"><select onchange="tkSet('+i+',\'jid\',this.value)"'+(r.jid?'':' style="border-color:var(--or)"')+'><option value="">— pilih jenis —</option>'+J.map(function(j){return '<option value="'+j.id+'"'+(j.id===r.jid?' selected':'')+'>'+esc(j.n)+'</option>'}).join('')+'</select><select style="min-width:0" onchange="tkSet('+i+',\'u\',this.value)"><option value="a"'+(r.u==='a'?' selected':'')+'>Anak</option><option value="d"'+(r.u==='d'?' selected':'')+'>Dewasa</option></select></div></td>'
+     +'<td class="num" data-l="Harga">'+(hg?nf(hg):'<span class="bad">kosong</span>')+'</td><td class="num" data-l="Jumlah"><b>'+(hg?nf(r.q*hg):'–')+'</b></td><td class="num"><button class="btn sm" onclick="TK.rows['+i+'].off=!TK.rows['+i+'].off;tkRender()">'+(r.off?'Pakai':'Lewati')+'</button></td></tr>'});
+  d.innerHTML=h+'</table></div><div class="tgbar"><span>'+nf(n)+' pcs · <b class="ac">'+rp(tot)+'</b></span><span class="sp"></span><button class="btn" onclick="$(\'dlg\').close()">Batal</button><button class="btn pri" onclick="tkSimpan()"><span class=mi>receipt_long</span>Masukkan ke Tagihan</button></div>'}
+function tkSet(i,k,v){var r=TK.rows[i];if(!r)return;if(k==='q'||k==='rj'){v=Math.max(0,Math.floor(+v||0));if(k==='rj'&&r.q+r.rj===r.max)r.q=Math.max(0,r.max-v)}r[k]=v;tkRender()}
+function tkSimpan(){var P=TK.rows.filter(function(r){return !r.off&&(r.q>0||r.rj>0)});if(!P.length)return toast('Belum ada yang dimasukkan',1);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(TK.tgl)||TK.tgl>TODAY)return toast('Tanggal setor tidak benar',1);
+  var e=P.filter(function(r){return !r.jid})[0];if(e)return toast('Pilih jenis upah untuk '+(e.p.name||e.g.name)+' '+(e.p.color||'')+' '+(e.p.size||''),1);
+  e=P.filter(function(r){return r.q+r.rj>r.max})[0];if(e)return toast('Diterima + reject melebihi yang belum kembali ('+nf(e.max)+'): '+(e.p.name||e.g.name)+' '+(e.p.color||'')+' '+(e.p.size||''),1);
+  e=P.filter(function(r){return !tkHrg(r)});if(e.length&&!confirm(e.length+' barang belum ada harganya di Master, jadi belum bisa dibayar sebelum harganya diisi. Tetap masukkan?'))return;
+  var jobs=P.map(function(r,i){var nm=jNama(r.jid)+' '+(r.u==='a'?'Anak':'Dewasa'),id='tmp'+Date.now().toString(36)+'k'+i,vr=[r.p.color,r.p.size].filter(Boolean).join(' ');
+    var p={act:'manual',id:id,tid:id,mk:r.g.mk,tgl:TK.tgl,no:((vr?vr+' · ':'')+r.g.no).slice(0,60),vid:tkVid(r),name:nm,q:r.q,rj:r.rj,hrg:0,alasan:'',note:'[ref '+r.g.no+'|'+r.g.vid+']'};lokManual(p);return{p:p,nm:nm+' '+vr}});
+  var mk=P[0].g.mk;TAB='tagihan';SEL=mk;DARI='';SAMPAI='';PIL=false;LUNAS_ON=false;TK=null;cepatTutup(jobs.length+' barang masuk Tagihan',jobs)}
+/* barang yang upahnya sudah pernah ditagih / dibayar: tutup catatannya tanpa menambah tagihan */
+async function tkBeres(k,b){if(BGN)return toast('Masih menyimpan ke server, tunggu sebentar.',1);var x=selisihList(posMk(mkList())).filter(function(y){return y.g.k===k})[0];if(!x||x.b<=x.p)return;var n=x.b-x.p;
+  if(!confirm('Tandai '+nf(n)+' pcs ini sudah pernah ditagih?\nTidak ada tagihan baru yang dibuat dan barisnya hilang dari daftar ini.'))return;
+  ldOn('Menyimpan…');try{var d=await api({act:'load'}),B=Object.assign({},(d.set||{}).beres||{});B[k]={q:((B[k]||{}).q||0)+n,d:TODAY};
+    var r=await api({act:'atur',set:Object.assign({},d.set||{},{beres:B})});d.set=r.set;simpanCache(JSON.parse(JSON.stringify(d)));D=prep(d);render();toast('✓ Ditandai sudah ditagih')}catch(e){toast('Gagal menyimpan: '+e.message,1)}finally{ldOff()}}
+
+/* ---------------- REKAP (v1.6): cek jumlah per makloon & per produk ----------------
+   Dikirim / kembali / reject / upah = yang terjadi dalam rentang tanggal. Sisa sekarang = keadaan saat ini. */
+var RK={mk:'',m:'30',d1:'',d2:''};
+function rkRentang(){if(RK.m==='x')return[RK.d1||'0000',RK.d2||TODAY];if(RK.m==='all')return['0000','9999'];return[addD(TODAY,-(+RK.m-1)),TODAY]}
+function rkTgl(){var R=rkRentang();return RK.m==='all'?'Semua tanggal':fdl(R[0])+' – '+fdl(R[1])}
+function rkSet(o){if(o.m==='x'&&RK.m!=='x'){var R=rkRentang();o.d1=R[0]==='0000'?addD(TODAY,-29):R[0];o.d2=TODAY}Object.assign(RK,o);render()}
+function rkKunci(vid,name){var p=jvid(vid)||(D.vr&&D.vr[vid])?prodOf(vid):{};return p.name?{n:p.name,u:p.size||''}:{n:String(name||'(tanpa nama)'),u:''}}
+/* hasil: baris per produk + ukuran untuk satu makloon */
+function rkData(mk){var R=rkRentang(),G={},dl=function(d){d=dayOf(d);return d>=R[0]&&d<=R[1]},
+    get=function(vid,nm){var a=rkKunci(vid,nm),k=a.n+'|'+a.u;return G[k]=G[k]||{n:a.n,u:a.u,kirim:0,kembali:0,reject:0,tarik:0,sisa:0,upah:0,lunas:0,belum:0,kos:0,beda:0,beres:0}};
+  var vOf=function(r){var f=refOf(r);return f?f.slice(f.lastIndexOf('|')+1):r.vid};
+  D.cat.forEach(function(r){if(r.mk!==mk||r.st==='hapus'||!dl(r.date))return;var g=get(vOf(r),r.name),q=+r.q||0;if(r.jenis==='kirim')g.kirim+=q;else if(r.jenis==='terima')g.kembali+=q;else if(r.jenis==='reject')g.reject+=q;else if(r.jenis==='tarik')g.tarik+=q});
+  baris(mk).forEach(function(x){if(!dl(x.day))return;var g=get(vOf(x.r),x.name);g.upah+=x.jml;if(x.lunas)g.lunas+=x.jml;else{g.belum+=x.jml;if(!x.tarif)g.kos+=x.q}});
+  posNow(mk).forEach(function(p){get(p.vid,p.name).sisa+=p.sisa});
+  selisihList([mk]).forEach(function(x){get(x.g.vid,x.g.name).beda+=x.b-x.p});
+  var BR=(D.set||{}).beres||{};bukuPos(mk).forEach(function(g){if(BR[g.k]&&dl(g.d0))get(g.vid,g.name).beres+=+BR[g.k].q||0});
+  var U=['s','m','l','xl','xxl','xxxl'],ur=function(u){u=String(u).toLowerCase();var a=/kids|anak/.test(u)?0:100,z=u.replace(/kids|anak|dewasa|\s/g,'').replace('2xl','xxl').replace('3xl','xxxl');return a+(z==='xs'?0:(U.indexOf(z)+1||50))};
+  return Object.keys(G).map(function(k){return G[k]}).filter(function(g){return g.kirim||g.kembali||g.reject||g.tarik||g.sisa||g.upah||g.beda}).sort(function(a,b){return a.n.localeCompare(b.n,'id')||ur(a.u)-ur(b.u)})}
+var RKF=['kirim','kembali','reject','tarik','sisa','upah','lunas','belum','kos','beda','beres'];
+function rkJml(A){var o={};RKF.forEach(function(f){o[f]=A.reduce(function(a,g){return a+g[f]},0)});return o}
+function rkSel(g){return '<td class="num">'+(g.kirim?nf(g.kirim):'–')+'</td><td class="num">'+(g.kembali?nf(g.kembali):'–')+'</td><td class="num'+(g.reject?' bad':'')+'">'+(g.reject?nf(g.reject):'–')+'</td><td class="num"><b class="'+(g.sisa?'warn':'')+'">'+(g.sisa?nf(g.sisa):'–')+'</b></td><td class="num">'+(g.upah?nf(g.upah):'–')+'</td><td class="num ok">'+(g.lunas?nf(g.lunas):'–')+'</td><td class="num"><b class="ac">'+(g.belum?nf(g.belum):'–')+'</b>'+(g.kos?'<div class="bad" style="font-size:11px">'+nf(g.kos)+' pcs belum ada harga</div>':'')+'</td>'}
+function rkBeda(n){return n?'<div class="warn" style="font-size:12px">'+(n>0?nf(n)+' pcs belum tercatat kembali':nf(-n)+' pcs kirimnya tidak tercatat')+'</div>':''}
+function rkBaris(L){return RK.mk?rkData(RK.mk):L.map(function(m){return Object.assign({n:m.name,u:'',mk:m.id},rkJml(rkData(m.id)))})}
+function vRekap(L){if(RK.mk&&!L.some(function(m){return m.id===RK.mk}))RK.mk='';var A=rkBaris(L),T=rkJml(A),one=!!RK.mk;
+  var chip=function(t,on,o){return '<button class="chip'+(on?' on':'')+'" onclick="rkSet('+esc(JSON.stringify(o))+')">'+t+'</button>'};
+  return '<div class="chips mkc">'+chip('<b>Semua makloon</b>',!one,{mk:''})+L.map(function(m){return chip('<b>'+esc(m.name)+'</b>',RK.mk===m.id,{mk:m.id})}).join('')+'</div>'
+   +'<div class="chips">'+chip('7 hari',RK.m==='7',{m:'7'})+chip('1 bulan',RK.m==='30',{m:'30'})+chip('Semua',RK.m==='all',{m:'all'})+chip('<span class=mi>calendar_month</span>Pilih tanggal',RK.m==='x',{m:'x'})+'</div>'
+   +(RK.m==='x'?'<div class="row" style="margin:-2px 0 12px"><input type="date" value="'+RK.d1+'" onchange="rkSet({d1:this.value})"><span class="mu">s/d</span><input type="date" value="'+RK.d2+'" onchange="rkSet({d2:this.value})"></div>':'')
+   +'<div class="card"><div class="row tgh"><h2 style="font-size:24px">'+esc(one?mkN(RK.mk):'Semua makloon')+' <span class="mu" style="font:500 14px Barlow,sans-serif">'+rkTgl()+'</span></h2><span class="sp"></span><button class="ib" title="Cetak rekap" onclick="rkCetak()"><span class=mi>print</span></button><button class="ib" title="Salin rekap sebagai gambar (tempel di WA)" onclick="rkSalin()"><span class=mi>content_copy</span></button></div>'
+   +'<div class="scroll"><table class="rkt"><tr><th>'+(one?'PRODUK':'MAKLOON')+'</th><th class="num">DIKIRIM</th><th class="num">KEMBALI</th><th class="num">REJECT</th><th class="num">SISA SEKARANG</th><th class="num">UPAH (RP)</th><th class="num">SUDAH DIBAYAR</th><th class="num">BELUM DIBAYAR</th></tr>'
+   +A.map(function(g){return '<tr class="'+(g.beda?'bd ':'')+(g.mk?'kl" data-m="'+esc(g.mk)+'" onclick="rkSet({mk:this.dataset.m})':'')+'"><td><b>'+esc(g.n)+'</b>'+(g.u?' <span class="mu">'+esc(g.u)+'</span>':'')+rkBeda(g.beda)+(g.beres?'<div class="mu" style="font-size:12px">'+nf(g.beres)+' pcs ditandai sudah ditagih</div>':'')+'</td>'+rkSel(g)+'</tr>'}).join('')
+   +(A.length?'<tr class="sum"><td>Total</td>'+rkSel(T)+'</tr>':'<tr><td colspan="8" class="mu">Tidak ada pergerakan di tanggal ini.</td></tr>')+'</table></div>'
+   +'<div class="note">Dikirim, kembali, reject, dan upah dihitung menurut tanggal yang dipilih. Sisa sekarang = barang yang saat ini di makloon. Upah belum dipotong bahan dan kasbon.</div></div>'}
+/* cetak / gambar: ukuran nota yang sama, A4 */
+function rkHtml(){var L=mkList(),A=rkBaris(L),T=rkJml(A),c=kop(),one=!!RK.mk,z=function(n){return n?nf(n):'-'};
+  var sel=function(g){return '<td class="c">'+z(g.kirim)+'</td><td class="c">'+z(g.kembali)+'</td><td class="c">'+z(g.reject)+'</td><td class="c">'+z(g.sisa)+'</td><td class="r">'+z(g.upah)+'</td><td class="r">'+z(g.lunas)+'</td><td class="r">'+z(g.belum)+'</td>'};
+  return '<div class="page ia"><div class="ah"><div class="al"><img src="'+esc(c.logo)+'" alt="">'+(c.sub?'<div class="as">'+esc(c.sub)+'</div>':'')+'</div><div class="ar"><div class="aTitle">REKAP MAKLOON</div><div class="aN">'+esc(rkTgl())+'</div></div></div>'
+   +'<div class="ap"><div><div class="aLbl">Makloon</div><div class="aB">'+esc(one?mkN(RK.mk):'Semua makloon')+'</div></div><table class="am"><tr><td>Dibuat</td><td>'+fdl(TODAY)+'</td></tr></table></div>'
+   +'<table class="at"><thead><tr><th>'+(one?'Produk':'Makloon')+'</th><th class="c">Kirim</th><th class="c">Kembali</th><th class="c">Reject</th><th class="c">Sisa</th><th class="r">Upah</th><th class="r">Dibayar</th><th class="r">Belum</th></tr></thead><tbody>'
+   +A.map(function(g){return '<tr class="le"><td>'+esc(g.n)+(g.u?' <b>'+esc(g.u)+'</b>':'')+(g.beres?'<div class="m">'+nf(g.beres)+' pcs sudah ditagih sebelumnya</div>':'')+'</td>'+sel(g)+'</tr>'}).join('')+'<tr class="tot"><td>Total</td>'+sel(T)+'</tr></tbody></table><div class="aEnd">Jumlah dalam pcs, upah dalam rupiah. Upah belum dipotong bahan dan kasbon.</div></div>'}
+function rkCetak(){cetak(rkHtml())}
+function rkSalin(){salinGambar(rkHtml(),'Rekap-makloon-'+(RK.mk?mkN(RK.mk).replace(/[^\w]+/g,'-')+'-':'')+TODAY)}
 
 /* ---------------- TARIF ---------------- */
 /* ---------------- MASTER PRODUK & MASTER HARGA ----------------
