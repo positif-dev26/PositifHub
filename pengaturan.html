@@ -117,11 +117,12 @@ function st0(v,x){const T=tplOf(v,x.u,x.r),E=x.p||[];return{n:x.n,r:x.r,on:!!x.o
 /* ---------- akses menu Makloon untuk Admin (8 Des 2026) ----------
    Admin biasanya punya semua akses, tapi menu Makloon mengikuti centang Owner.
    Disimpan di server Makloon (Makloon Atur → akses.admin), bukan di data peran. */
-const MKP=['makloon_posisi','makloon_ambil'];
+const MKP=['makloon_posisi','makloon_ambil','makloon_rekap']; /* rekap (26 Des 2026): khusus Admin, server MakloonAkses.gs */
+const MKN=k=>k==='makloon_rekap'?'Tagihan & Rekap':PL[k];
 let MKA=null,MKA_ERR='',MKA_GO=false;
 async function mkaLoad(){if(MKA_GO)return;MKA_GO=true;MKA_ERR='';
  try{const r=await api('jobAdvance','__mk__','','','',{act:'aksesGet'});MKA=((r&&r.admin)||[]).filter(k=>MKP.includes(k));if(PD&&PD.ma==null){PD.ma=MKA.slice();PD.o.ma=MKA.slice()}}
- catch(e){MKA_ERR=/tidak dikenal|Order tidak ditemukan/i.test(e.message)?'Server Makloon belum diperbarui ke v18. Pasang Makloon.gs terbaru dulu.':e.message}
+ catch(e){MKA_ERR=/tidak dikenal|Order tidak ditemukan/i.test(e.message)?'Server Makloon belum diperbarui. Pasang MakloonAkses.gs dulu.':e.message}
  MKA_GO=false;pdRef()}
 function togMA(k){const d=D();if(!d.ma)return;const i=d.ma.indexOf(k);i<0?d.ma.push(k):d.ma.splice(i,1);pdRef()}
 const nAdm=()=>USERS.filter(x=>x.r==='admin').length;
@@ -205,7 +206,7 @@ function kelSaran(){const d=D(),W=WSL();let n=0;(W.length?W:[{id:'',n:''}]).forE
  if(n&&d.kel[0])RT=d.kel[0].id;pdRef();toast(n+' kelompok saran ditambahkan · periksa lalu Simpan')}
 /* ---------- daftar perubahan (untuk tombol & konfirmasi) ---------- */
 /* label di daftar konfirmasi diberi nama grup, mis. "Rekap order: Admin Kedawung" */
-const LB=k=>{const g=PGRP.find(x=>x[1].includes(k));return esc((g&&!/^(Buka|Tahap)/.test(PL[k]||'')?g[0]+': ':'')+(PL[k]||k))};
+const LB=k=>{const g=PGRP.find(x=>x[1].includes(k));return esc((g&&!/^(Buka|Tahap)/.test(PL[k]||'')?g[0]+': ':'')+(PL[k]||(k==='makloon_rekap'?'Tagihan & Rekap':k)))};
 const dl=(a,b)=>b.filter(k=>!a.includes(k)).map(k=>'<span class="dp">+ '+LB(k)+'</span>').concat(a.filter(k=>!b.includes(k)).map(k=>'<span class="dm">− '+LB(k)+'</span>'));
 function pdDiff(){if(!PD)return[];const O=PD.o,d=PD,L=[];
  ['supervisor','staf'].forEach(r=>{const x=dl(O.rp[r],d.rp[r]);if(x.length){const m=members(d,r).length;L.push('<b>'+(r==='staf'?'Staf umum':'Supervisor')+'</b>'+(m?' ('+m+' orang)':'')+': '+x.join(' '))}});
@@ -270,9 +271,9 @@ function admPeranHtml(v,O){if(!MKA&&!MKA_ERR)mkaLoad();
  const M=USERS.filter(x=>x.r==='admin');
  let b;if(MKA_ERR)b='<p class="bad" style="margin:6px 0">'+esc(MKA_ERR)+'</p><button class="btn sec" onclick="MKA_ERR=\'\';pdRef()">Coba lagi</button>';
  else if(!v.ma)b='<p class="muted">Memuat akses Makloon…</p>';
- else b='<div class="pgl">Makloon</div><div class="chs">'+MKP.map(k=>{const on=v.ma.includes(k),c=O.ma&&O.ma.includes(k)!==on?' chg':'';return '<button type="button" role="switch" aria-checked="'+(on?'true':'false')+'" class="chp'+(on?' on':'')+c+'" onclick="togMA(\''+k+'\')">'+PL[k]+'</button>'}).join('')+'</div>';
+ else b='<div class="pgl">Makloon</div><div class="chs">'+MKP.map(k=>{const on=v.ma.includes(k),c=O.ma&&O.ma.includes(k)!==on?' chg':'';return '<button type="button" role="switch" aria-checked="'+(on?'true':'false')+'" class="chp'+(on?' on':'')+c+'" onclick="togMA(\''+k+'\')">'+MKN(k)+'</button>'}).join('')+'</div>';
  return '<section class="rlb rtp"><div class="muted rlh"><b>Admin</b><span class="rlc">'+(v.ma?v.ma.length:0)+' dari '+MKP.length+' akses Makloon</span></div>'
-  +'<p class="muted rtd">Admin punya semua akses menu lain. Untuk menu Makloon, Admin hanya membuka sub menu yang dicentang di sini. Tagihan, bayar, kasbon, dan master makloon tetap khusus Owner.</p>'
+  +'<p class="muted rtd">Admin punya semua akses menu lain. Untuk menu Makloon, Admin hanya membuka sub menu yang dicentang di sini. Tagihan & Rekap: boleh melihat, menambah, dan membetulkan tagihan. Tandai dibayar, kasbon, dan master tetap khusus Owner.</p>'
   +'<div class="rtm">'+(M.length?M.map(x=>'<span class="rmb">'+esc(uSt(v,x).n)+'</span>').join(''):'<span class="muted">Belum ada akun Admin.</span>')+'</div>'
   +'<div class="pgw">'+b+'</div></section>'}
 /* ---------- tampilan: Pengguna (dikelompokkan per peran) ---------- */
