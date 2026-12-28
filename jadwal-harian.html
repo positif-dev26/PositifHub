@@ -166,7 +166,7 @@ const API_BAHAN='https://script.google.com/macros/s/AKfycbxIEy8C4YY0H_DJJHRWjAA3
 const WS='g2';               /* workshop Wonodadi (Rejosari) di server Kinerja */
 const JAM_MULAI='08.30',JAM_SELESAI='14.00';
 const JAM_KIRIM='08.00';
-const JH_VERSI='1.3';/* naik tiap pembaruan, untuk mengecek HP yang masih memakai versi lama */    /* tugas order hari itu dikirim otomatis ke Kinerja mulai jam ini */
+const JH_VERSI='1.4';/* naik tiap pembaruan, untuk mengecek HP yang masih memakai versi lama */    /* tugas order hari itu dikirim otomatis ke Kinerja mulai jam ini */
 const HARI_LIBUR=[0];       /* 0 = Minggu */
 /* order marketplace (5 akun): resi dicetak lewat pengiriman massal di tiap seller center, lalu discan di Resi Print */
 /* 13 Des 2026: print resi pindah ke jobdesk bagian Kantor & Belanja (jam 9 & 12, ikut bagian), bukan lagi per nama */
@@ -300,7 +300,7 @@ async function ambilResi(){const c=window.POSBAR&&POSBAR.cred(),j=await postJSON
  if(!j||j.status!=='SUCCESS'||!Array.isArray(j.data))throw new Error(j&&j.code==='AUTH'?'sesi berakhir':'gagal');return j.data}
 async function ambilBahan(c){const j=await postJSON(API_BAHAN,{op:'load',auth:{user:c.u,tok:c.t},ver:-1});if(!j.ok)throw new Error(/AUTH/.test(j.err||'')?'sesi berakhir':(j.err||'gagal'));return j.data||{}}
 async function ambilRetur(c){const j=await postJSON(ORDER_SERVER.url+'/retur',{tok:c.t,a:['init',{}]});/* 24 Des 2026: server Retur di Cloudflare */if(!j.ok)throw new Error(/Akses ditolak/.test(j.error||'')?'akun tidak punya izin Retur':(j.error||'gagal'));return j.data||{}}
-/* urutan potong & jahit stok: disimpan Beranda (meja Manajer Produksi) di perangkat ini */
+/* urutan potong & jahit stok: disimpan index.html?latar=1 (dibuka tersembunyi oleh posLatar) di perangkat ini */
 function ambilProd(){try{const j=JSON.parse(localStorage.getItem('jh_prod')||'null');return j&&j.at?j:null}catch(e){return null}}
 /* data stok produksi: utamakan yang dibagikan lewat server (sama untuk semua perangkat, termasuk HP Staf); localStorage perangkat ini jadi cadangan kalau server HRD belum diperbarui */
 function prodTerbaik(srvProd,lokal){const s1=prodSegar(srvProd),l1=prodSegar(lokal);if(!s1!==!l1)return s1||l1;const a=srvProd&&srvProd.at?new Date(srvProd.at):0,b=lokal&&lokal.at?new Date(lokal.at):0;return a&&(!b||a>=b)?srvProd:(lokal||srvProd||null)}
@@ -404,7 +404,7 @@ function tugasLain(D,tgl,hariIni){const T=[];
   Rt.retur.filter(r=>r.status!=='batal'&&r.banding==='Perlu banding').slice(0,8).forEach(r=>T.push({src:'Retur',peran:'retur',apa:'Ajukan banding retur di seller center',no:r.no||r.resi||'',nama:r.toko||'',pri:1,lbl:'HARI INI',qty:1,det:r.resi&&r.no?'resi '+r.resi:'',link:'retur.html#daftar'}));
   const lama=(Rt.rak||[]).filter(x=>x.since&&(Date.now()-new Date(x.since))/864e5>7).length;
   if(lama)T.push({src:'Retur',peran:'retur',apa:'Putuskan stok retur yang tertahan lebih dari 7 hari dengan Supervisor: masuk stok jual atau reject',no:lama+' barang',nama:'',pri:2,lbl:'PERLU',qty:1,det:'',link:'retur.html#rak'})}
- /* data basi (>18 jam, mis. belum ada yang buka Beranda) dianggap tidak ada, supaya tak tampil separuh/menyesatkan di HP mana pun */
+ /* data basi (>18 jam, mis. belum ada Owner/Admin/Supervisor yang membuka jadwal) dianggap tidak ada, supaya tak tampil separuh/menyesatkan di HP mana pun */
  const P=prodSegar(D.prod);if(P){const row=(r,peran,apa,link)=>({src:'Produksi',peran,apa,no:r.name,nama:'',pri:r.lv===0?1:2,lbl:r.lv===0?'HABIS':'MENIPIS',qty:Math.max(1,+r.qty||1),
    det:nf(r.qty)+' pcs siap di rak · stok jadi '+nf(r.st)+(r.tg?' dari target '+nf(r.tg):''),link});
   (P.R||[]).filter(r=>r.lv<=1).slice(0,6).forEach(r=>T.push(row(r,'potong','Potong kaos (rencana)','produksi.html#produksiK')));
@@ -998,15 +998,15 @@ function render(){if(!J)return;CARDS=[];TLX={};const h=J.hit,b=tglBerikut(tglAwa
   $('view').innerHTML='<div class="ph"><div><h1>Jadwal saya</h1><p class="muted">'+esc(fTgl(J.tgl))+' · jam kerja '+JAM_MULAI+'–'+JAM_SELESAI+'</p></div><div class="row noprint">'+tglChip
    +'<button class="btn sec" onclick="muat(1)">'+IC('refresh')+'Muat ulang</button><button class="btn" onclick="print()">'+IC('print')+'Cetak</button></div></div>'+statusH()
    +(J.terbit?'<p class="muted sm noprint">Jadwal diterbitkan '+hmTgl(J.terbit.at)+' oleh '+esc(J.terbit.by||'-')+'</p>':D.tim&&D.tim.terbit?'<div class="warn noprint"><b>Jadwal '+esc(fTgl(J.tgl,{weekday:'long'}))+' belum diterbitkan</b> Owner/Supervisor. Yang tampil masih perkiraan dan bisa berubah.</div>':'')
-   +(!J.terbit&&(!P||umurP>18)?'<div class="warn noprint">Urutan potong & jahit stok di Kinerja '+(P?'sudah lama ('+esc(new Date(P.at).toLocaleString('id-ID',{weekday:'short',hour:'2-digit',minute:'2-digit'}))+')':'belum ada')+'. Minta Owner/Admin membuka Beranda sekali untuk menyegarkannya.</div>':'')
+   +(!J.terbit&&(!P||umurP>18)?'<div class="warn noprint">Urutan potong & jahit stok di Kinerja '+(P?'sudah lama ('+esc(new Date(P.at).toLocaleString('id-ID',{weekday:'short',hour:'2-digit',minute:'2-digit'}))+')':'belum ada')+'. Data terbaru menyusul otomatis saat Owner/Admin/Supervisor membuka Jadwal Harian.</div>':'')
    +infoKirimStaf(k)
    +(k?'<div class="grid">'+orangH(k,-1)+'</div>':'<div class="card"><h2>Akun belum ditautkan</h2><p class="muted">Akun <b>'+esc(ME&&ME.name||'')+'</b> belum ditautkan ke data karyawan Wonodadi. Minta Owner mengisi kolom <b>Akun POS</b> di Karyawan → Data karyawan.</p></div>')
    +'<p class="muted sm">Tekan <b>Selesai</b> setelah tugas dikerjakan, pilih laporannya, lalu Kirim. Ketuk baris tugas untuk melihat rinciannya. Laporan bisa diubah sampai batas lapor; Supervisor bisa menolak bila belum benar. '+(laporTutup()?'<b>Laporan hari ini sudah ditutup ('+jamTutup()+').</b> Bila ada yang terlewat, minta Supervisor mencatatnya.':'Batas lapor hari ini <b>'+jamTutup()+'</b>.')+' <span style="opacity:.5">· versi '+JH_VERSI+'</span></p>';return}
  $('view').innerHTML='<div class="ph"><div><h1>Jadwal Harian</h1><p class="muted">'+esc(fTgl(J.tgl))+' · Workshop Wonodadi · jam kerja '+JAM_MULAI+'–'+JAM_SELESAI+'</p></div>'
   +'<div class="row noprint">'+tglChip
-  +'<button class="btn sec" onclick="muat(1)">'+IC('refresh')+'Muat ulang</button>'+(BOLEH()?'<button class="btn sec" onclick="kirimBuka()">'+IC('send')+'Kirim tugas lain</button>':'')+'<button class="btn sec" onclick="salinWA()">'+IC('copy')+'Salin untuk WA</button><button class="btn" onclick="print()">'+IC('print')+'Cetak</button>'+(ME&&(ME.role==='owner'||ME.role==='admin')?'<a class="btn sec" href="laporan-harian.html">Laporan Harian</a><a class="btn sec" href="index.html">Kantor AI</a>':'')+'</div></div>'
+  +'<button class="btn sec" onclick="muat(1);posLatar(ME,2)">'+IC('refresh')+'Muat ulang</button>'+(BOLEH()?'<button class="btn sec" onclick="kirimBuka()">'+IC('send')+'Kirim tugas lain</button>':'')+'<button class="btn sec" onclick="salinWA()">'+IC('copy')+'Salin untuk WA</button><button class="btn" onclick="print()">'+IC('print')+'Cetak</button>'+(ME&&(ME.role==='owner'||ME.role==='admin')?'<a class="btn sec" href="laporan-harian.html">Laporan Harian</a>':'')+'</div></div>'
   +statusH()
-  +(!P||umurP>18?'<div class="warn noprint"><b>Urutan potong & jahit stok '+(P?'sudah lama ('+esc(new Date(P.at).toLocaleString('id-ID',{weekday:'short',hour:'2-digit',minute:'2-digit'}))+')':'belum ada di perangkat ini')+'.</b> Buka <a href="index.html">Beranda</a> sekali (urutan disimpan otomatis), lalu kembali ke sini.</div>':'')
+  +(!P||umurP>18?'<div class="warn noprint"><b>Urutan potong & jahit stok '+(P?'sudah lama ('+esc(new Date(P.at).toLocaleString('id-ID',{weekday:'short',hour:'2-digit',minute:'2-digit'}))+')':'belum ada di perangkat ini')+'.</b> Data terbaru sedang diambil otomatis di belakang layar. Bila pesan ini tidak hilang, tekan Muat ulang.</div>':'')
   +'<div class="stats noprint"><div class="stat t"><div class="num">'+h.telat+'</div><span>order telat</span></div><div class="stat h"><div class="num">'+h.hariIni+'</div><span>deadline hari itu</span></div><div class="stat b"><div class="num">'+h.besok+'</div><span>deadline besoknya</span></div><div class="stat"><div class="num">'+h.ambil+'</div><span>sudah jadi, menunggu diambil</span></div><div class="stat"><div class="num">'+nf(h.po)+'</div><span>lembar PO kaos/jersey berjalan · '+nf(h.ro)+' order stiker/satin</span></div>'+(rs?'<div class="stat"><div class="num">'+nf(rs.cetak)+'</div><span>paket marketplace hari ini · '+nf(rs.cetak-rs.pack)+' belum dipacking</span></div>':'')+'</div>'
   +terbitH()+infoKirim()+(D.tim&&!HRD_OK()?'<div class="warn noprint"><b>Server HRD belum diperbarui ke v14.</b> Pilihan &amp; catatan laporan belum ikut tersimpan, dan tugas produksi yang belum dikirim belum bisa dilapor. Pasang Hrd.gs v14.</div>':'')+kendalaH()+laporanH()+selesaiH()
   +'<div class="chs noprint" style="margin-bottom:12px"><button class="chp'+(VW==='orang'?' on':'')+'" onclick="VW=\'orang\';render()">Per orang</button><button class="chp'+(VW==='order'?' on':'')+'" onclick="VW=\'order\';render()">Order mendesak</button></div>'
@@ -1085,19 +1085,26 @@ let _pt=null;function progres(awal,f){const bx=$('boot'),bb=$('bootbar'),tl=$('t
 function setSync(t){const e=$('jsync');if(e)e.textContent=t;try{POSBAR.setSyncing(!!t)}catch(x){}}
 
 let STAF=false,ME=null;
-function boot(){if(window.POSBAR)POSBAR.mount({active:'',replace:'#hd',id:'hd',onRefresh:()=>muat(1)});
+function boot(){if(window.POSBAR)POSBAR.mount({active:'',replace:'#hd',id:'hd',onRefresh:()=>{muat(1);if(ME)posLatar(ME,2)}});
  const m=window.POSBAR&&POSBAR.me();if(!m||!POSBAR.cred()){if(window.POSBAR)POSBAR.block();return}
  ME=m;STAF=!['owner','admin','supervisor'].includes(m.role);/* staf: hanya kartu miliknya ("Jadwal saya") */
  TGL=tglAwal();muat();posLatar(m)}
 /* sesudah login: data POS diambil di belakang layar, jadi Kasir/Produk/Produksi langsung tampil saat dibuka dan tugas produksi ikut terbaru */
-function posLatar(m){let q;try{q=indexedDB.open('positif-pos',1)}catch(e){return}
- q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>{const g=q.result.transaction('kv').objectStore('kv').getKey('snap:'+m.u);g.onsuccess=()=>{q.result.close();
-  /* v1.1: data stok rak belum dipisah per workshop / sudah lama → diambil lagi di belakang layar, cukup sekali per sesi */
-  let perlu=!g.result;if(!perlu&&!STAF&&!prodSegar(ambilProd()))try{if(!sessionStorage.getItem('jh_latar')){sessionStorage.setItem('jh_latar','1');perlu=true}}catch(e){}
-  if(!perlu)return;
-  const f=document.createElement('iframe');f.hidden=true;f.title='Memuat data POS';f.tabIndex=-1;f.src='index.html?latar=1';const buang=()=>{clearTimeout(t);removeEventListener('message',dgr);f.remove()},t=setTimeout(buang,90000);
-  const dgr=e=>{if(e.source!==f.contentWindow||e.data!=='pos-siap')return;buang();if(CACHE&&!MEMUAT&&!$('dlg').open)try{D=saringKaos(dariCache(CACHE));J=susun(D,TGL);const Y=YATIM.slice();render();tutupYatim(Y);terbitUlangOtomatis()}catch(x){}};addEventListener('message',dgr);document.body.appendChild(f)}}}
-if(typeof window!=='undefined'&&!window.__JH_TEST__){boot();setInterval(()=>{if(J&&!$('dlg').open&&!MEMUAT)render()},5*60e3)}
+/* cara: 0 = halaman baru dibuka, 1 = pengecekan berkala, 2 = tombol Muat ulang.
+   Beranda v1.1: urutan stok rak diambil ulang bila sudah lebih dari PROD_JAM jam (Owner/Admin/Supervisor) */
+const PROD_JAM=2;let LATAR_ON=false;
+function posLatar(m,cara){if(LATAR_ON)return;const umur=P=>prodSegar(P)?(Date.now()-new Date(P.at))/36e5:99,/* data Kedawung hanya ada di perangkat ini, jadi patokannya data perangkat */lama=()=>!STAF&&umur(ambilProd())>PROD_JAM;
+ const jalan=()=>{if(LATAR_ON)return;LATAR_ON=true;try{sessionStorage.setItem('jh_latar',Date.now())}catch(e){}
+  const f=document.createElement('iframe');f.hidden=true;f.title='Memuat data POS';f.tabIndex=-1;f.src='index.html?latar=1';const buang=()=>{clearTimeout(t);removeEventListener('message',dgr);f.remove();LATAR_ON=false},t=setTimeout(buang,90000);
+  const segarkan=n=>{if(!CACHE)return;if(MEMUAT||$('dlg').open){if(n<60)setTimeout(()=>segarkan(n+1),2000);return}try{D=saringKaos(dariCache(CACHE));J=susun(D,TGL);const Y=YATIM.slice();render();tutupYatim(Y);terbitUlangOtomatis()}catch(x){}};
+  const dgr=e=>{if(e.source!==f.contentWindow||(e.data!=='pos-siap'&&e.data!=='pos-gagal'))return;buang();if(e.data==='pos-siap')segarkan(0)};addEventListener('message',dgr);document.body.appendChild(f)};
+ /* percobaan terakhir belum lama (mis. gagal karena sinyal) → tidak diulang terus, kecuali lewat Muat ulang */
+ let akhir=0;try{akhir=+sessionStorage.getItem('jh_latar')||0}catch(e){}
+ if(lama()&&(cara===2||Date.now()-akhir>PROD_JAM*36e5)){jalan();return}
+ if(cara)return;
+ let q;try{q=indexedDB.open('positif-pos',1)}catch(e){return}
+ q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>{const g=q.result.transaction('kv').objectStore('kv').getKey('snap:'+m.u);g.onsuccess=()=>{q.result.close();if(!g.result)jalan()}}}
+if(typeof window!=='undefined'&&!window.__JH_TEST__){boot();setInterval(()=>{if(J&&!$('dlg').open&&!MEMUAT)render();if(ME&&!document.hidden)posLatar(ME,1)},5*60e3)}
 </script>
 <script src="popkunci.js?v=1"></script>
 </body></html>
