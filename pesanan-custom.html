@@ -674,10 +674,11 @@ input.uang{text-align:right;font-variant-numeric:tabular-nums}
  .hub{margin-left:0;border:1px solid rgba(255,255,255,.12);border-radius:12px}
  .hub .hubb{gap:6px;padding:9px 12px}
  header.top #sync{font-size:12px}
- /* noktah: abu = offline, merah berkedip = sedang sinkron, merah = tersinkron */
+ /* noktah: hijau = tersinkron, kuning berkedip = sedang sinkron, merah = bermasalah */
  header.top #sync:not(:empty)::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:#9a9a95;margin-right:7px}
- header.top #sync[data-st="ok"]::before{background:#ff4d4d}
- header.top #sync[data-st="syn"]::before{background:#ff4d4d;animation:pbblink 1s ease-in-out infinite}
+ header.top #sync[data-st="ok"]::before{background:#2fbf71}
+ header.top #sync[data-st="off"]::before{background:#ff4d4d}
+ header.top #sync[data-st="syn"]::before{background:#f5b83d;animation:pbblink 1s ease-in-out infinite}
  header.top .hib{display:inline-grid;place-items:center;width:38px;height:38px;padding:0;border:1px solid rgba(212,255,63,.3);background:var(--bg);color:var(--text);border-radius:10px;cursor:pointer;flex:none}
  header.top .hib:hover{border-color:var(--acc);color:var(--acc-x,var(--acc))}
  header.top .hib .ms{font-size:20px}
@@ -694,8 +695,9 @@ input.uang{text-align:right;font-variant-numeric:tabular-nums}
  header.top .clk{order:1;margin-left:auto}
  header.top #sync{order:2;margin-left:0;display:inline-flex!important;align-items:center;flex:none;padding:14px 3px;font-size:0!important;line-height:0;cursor:pointer}
  header.top #sync::before{content:""!important;display:block!important;width:10px!important;height:10px!important;margin:0!important;border-radius:50%!important;background:#9a9a95!important;box-shadow:none!important;animation:none!important}
- header.top #sync[data-st="ok"]::before{background:#ff4d4d!important}
- header.top #sync[data-st="syn"]::before{background:#ff4d4d!important;animation:pbblink 1s ease-in-out infinite!important}
+ header.top #sync[data-st="ok"]::before{background:#2fbf71!important}
+ header.top #sync[data-st="off"]::before{background:#ff4d4d!important}
+ header.top #sync[data-st="syn"]::before{background:#f5b83d!important;animation:pbblink 1s ease-in-out infinite!important}
  header.top .hib{order:3;display:inline-grid;place-items:center;width:38px;height:38px;padding:0;border:1px solid rgba(212,255,63,.3);background:var(--bg);color:var(--text);border-radius:10px;cursor:pointer;flex:none}
  header.top .hib .ms{font-size:var(--hic)}
  header.top .accb{order:4;margin-left:0;display:inline-grid;place-items:center;width:38px;height:38px;padding:0;border:1px solid rgba(212,255,63,.35);background:var(--bg);color:var(--text);border-radius:10px;flex:none}
@@ -2107,7 +2109,7 @@ function headerHTML() {
       ${DESAPPS.some(a => posCan([a[2]])) ? `<span class="hub"><button class="hubb" title="Design" aria-label="Design" aria-haspopup="true" data-act="ddDes">${ic(MIK('design', 'design_services'))}<span class=mi>arrow_drop_down</span></button></span>` : ''}
     </nav>
     <span id="pclk" class="clk">${clkHTML()}</span>
-    <span id="sync" title="Klik untuk memuat ulang data" data-act="syncNow" data-st="${syncSt(S.syncText, S.syncBad)}">${syncLabel(syncSt(S.syncText, S.syncBad))}</span>
+    <span id="sync" title="Klik untuk memuat ulang data" data-act="syncNow" data-st="${syncSt(S.syncText, S.syncBad)}">${syncLabel(syncSt(S.syncText, S.syncBad), S.syncText)}</span>
     <button class="hib" data-act="syncNow" title="Muat ulang data" aria-label="Muat ulang data"><span class="ico ms" aria-hidden="true">refresh</span></button>
     <button class="hib" data-act="temaInfo" title="Ganti tema terang/gelap" aria-label="Ganti tema terang/gelap"><span class="ico ms" aria-hidden="true">light_mode</span></button>
     <button class="accb" data-act="ddAcc" aria-label="Akun" title="${esc(S.user.nama)}"><span class="an">${esc(S.user.nama)}</span> <span class="acr mi" style="font-size:18px">arrow_drop_down</span><span class="aci"><span class="ico ms" aria-hidden="true">account_circle</span></span></button>
@@ -2179,10 +2181,11 @@ function afterRender() {
   if (S.view === 'order' && S.user.role === 'pemilik') patchOrder();
 }
 function syncSt(t, bad) { t = t || ''; return !t ? '' : (bad || navigator.onLine === false || /offline|belum masuk/i.test(t)) ? 'off' : /(\.\.\.|…)\s*$/.test(t) ? 'syn' : 'ok'; }
-function syncLabel(st) { return { off: 'Offline', syn: 'Menyinkronkan', ok: 'Tersinkron' }[st] || ''; }
+const syncMasalah = function(t){t=String(t||'');return navigator.onLine===false?'Internet putus':/sesi|belum (masuk|login)|(masuk|login) (dulu|lagi|ulang)/i.test(t)?'Login ulang':/izin|akses/i.test(t)?'Tidak ada izin':'Koneksi gagal'};
+function syncLabel(st, t) { return { off: syncMasalah(t), syn: 'Menyinkronkan', ok: 'Tersinkron' }[st] || ''; }
 function setSync(t, bad) {
   S.syncText = t === 'ok' ? 'Tersinkron ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace('.', ':') : t;
-  S.syncBad = !!bad; const e = document.getElementById('sync'); if (e) { e.dataset.st = syncSt(S.syncText, S.syncBad); e.textContent = syncLabel(e.dataset.st); }
+  S.syncBad = !!bad; const e = document.getElementById('sync'); if (e) { e.dataset.st = syncSt(S.syncText, S.syncBad); e.textContent = syncLabel(e.dataset.st, S.syncText); }
 }
 function dropMenu(anchor, html) {
   let m = document.getElementById('dmenu');

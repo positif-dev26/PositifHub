@@ -149,12 +149,12 @@
     '.pb-block img{width:70%;margin:0 auto 14px;display:block}.pb-block p{margin:0 0 18px;color:#c9c9c4}' +
     '.pb-block a{display:block;padding:12px;border-radius:12px;background:#d4ff3f;color:#0a0a0a;font-weight:700;text-decoration:none}' +
     '.pbar .pb-sync{display:inline-flex;align-items:center;flex:none;font:400 12px/1 Barlow,sans-serif;color:#8f8f8a;white-space:nowrap}' +
-    '.pbar .pb-sync i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff4d4d;margin-right:6px}.pbar .pb-sync.off i{background:#9a9a95}' +
-    /* noktah, PC & HP: abu = offline, merah berkedip = sinkron berjalan, merah = tersinkron */
-    '.pbar .pb-sync.syn:not(.off) i{animation:pbblink 1s ease-in-out infinite}' +
-    '.pbar .pb-tools #sync i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#ff4d4d;box-shadow:none;animation:none}' +
-    '.pbar .pb-tools #sync[data-st="off"] i,.pbar .pb-tools #sync.off i{background:#9a9a95}' +
-    '.pbar .pb-tools #sync[data-st="syn"]:not(.off) i,.pbar .pb-tools #sync[data-st="sync"]:not(.off) i{animation:pbblink 1s ease-in-out infinite}' +
+    '.pbar .pb-sync i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#2fbf71;margin-right:6px}.pbar .pb-sync.off i{background:#ff4d4d}' +
+    /* noktah, PC & HP (v1.1, 28 Des 2026): hijau = tersinkron, kuning berkedip = sinkron berjalan, merah = bermasalah */
+    '.pbar .pb-sync.syn:not(.off) i{background:#f5b83d;animation:pbblink 1s ease-in-out infinite}' +
+    '.pbar .pb-tools #sync i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#2fbf71;box-shadow:none;animation:none}' +
+    '.pbar .pb-tools #sync[data-st="off"] i,.pbar .pb-tools #sync.off i{background:#ff4d4d}' +
+    '.pbar .pb-tools #sync[data-st="syn"]:not(.off) i,.pbar .pb-tools #sync[data-st="sync"]:not(.off) i{background:#f5b83d;animation:pbblink 1s ease-in-out infinite}' +
     '.pbar .pb-ib{display:inline-grid;place-items:center;width:38px;height:38px;padding:0;border:1px solid rgba(212,255,63,.3);background:#060606;color:#f4f4f2;border-radius:10px;cursor:pointer;flex:none}.pbar .pb-ib:hover{border-color:#d4ff3f;color:#d4ff3f}.pbar .pb-ib .pb-ico{font-size:20px}' +
     '@keyframes pbblink{0%,100%{opacity:1}50%{opacity:.15}}' +
     '.pb-hint{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:400;background:rgba(24,24,24,.92);color:#fff;padding:10px 16px;border-radius:12px;font:500 14px Barlow,system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.4)}' +
@@ -174,9 +174,9 @@
       '.pbar:has(#sync.off) .pb-tools>button:first-of-type::after{content:"";position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:#ff6b6b;box-shadow:0 0 6px #ff6b6b}' +
     '}' +
     /* status dari modul (POSBAR.setStatus): noktah + keterangan, PC dan HP */
-    '.pbar .pb-sync[data-st] i{width:10px;height:10px;margin:0 6px 0 0;background:#ff4d4d}' +
-    '.pbar .pb-sync[data-st="off"] i{background:#9a9a95}' +
-    '.pbar .pb-sync[data-st="syn"] i,.pbar .pb-sync[data-st="wait"] i{animation:pbblink 1s ease-in-out infinite}' +
+    '.pbar .pb-sync[data-st] i{width:10px;height:10px;margin:0 6px 0 0;background:#2fbf71}' +
+    '.pbar .pb-sync[data-st="off"] i{background:#ff4d4d}' +
+    '.pbar .pb-sync[data-st="syn"] i,.pbar .pb-sync[data-st="wait"] i{background:#f5b83d;animation:pbblink 1s ease-in-out infinite}' +
     '@media(max-width:860px){.pbar .pb-sync[data-st] .pb-st{display:inline;font-size:11px}.pbar .pb-sync[data-st] i{margin-right:4px}}' +
     '@media(max-width:350px){.pbar:has(.pb-sync[data-st]) .pb-clk{display:none}.pbar:has(.pb-sync[data-st]) .pb-tools{margin-left:auto}}';
 
@@ -189,12 +189,14 @@
   }
   function style() { if (document.getElementById('pbcss')) return; var s = document.createElement('style'); s.id = 'pbcss'; s.textContent = CSS; (document.head || document.documentElement).appendChild(s); }
 
-  /* status sinkron di menu atas (noktah merah = tersinkron, merah berkedip = sinkron berjalan, abu = offline). Modul boleh memanggil POSBAR.setSync(ok, rincian) */
+  /* status sinkron di menu atas (noktah hijau = tersinkron, kuning berkedip = sinkron berjalan, merah = bermasalah). Modul boleh memanggil POSBAR.setSync(ok, rincian) */
   function hm2() { var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; }; return p(d.getHours()) + ':' + p(d.getMinutes()); }
-  /* keterangan hanya tiga: Offline · Menyinkronkan · Tersinkron (mengikuti warna noktah); rincian ada di tooltip */
+  /* keterangan: Tersinkron · Menyinkronkan · penyebab masalah (Internet putus / Login ulang / Tidak ada izin / Koneksi gagal); rincian ada di tooltip */
+  var labelMasalah = window.SYNCMASALAH = function(t){t=String(t||'');return navigator.onLine===false?'Internet putus':/sesi|belum (masuk|login)|(masuk|login) (dulu|lagi|ulang)/i.test(t)?'Login ulang':/izin|akses/i.test(t)?'Tidak ada izin':'Koneksi gagal'};
   function tulis(e, detail) {
     var d = e.dataset.st, st = d ? (d === 'off' || d === 'ok' ? d : 'syn') : e.classList.contains('off') ? 'off' : e.classList.contains('syn') ? 'syn' : 'ok';
-    var tx = { off: 'Offline', syn: 'Menyinkronkan', ok: 'Tersinkron' }[st];
+    if (detail !== undefined) e._d = detail; else if (st === 'off') detail = e._d;
+    var tx = { off: st === 'off' ? labelMasalah(detail) : '', syn: 'Menyinkronkan', ok: 'Tersinkron' }[st];
     var t = e.querySelector('.pb-st'); if (t && t.textContent !== tx) t.textContent = tx;
     e.title = detail || tx; e.setAttribute('aria-label', e.title);
   }
