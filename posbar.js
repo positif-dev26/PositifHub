@@ -1,11 +1,11 @@
 /* TEMA: pastikan tema.js (mode terang/gelap bersama) termuat sedini mungkin */
 (function(){if(window.POSTHEME)return;try{if(document.readyState==='loading'){document.write('<script src="tema.js?v=3"><\/script>')}else{var s=document.createElement('script');s.src='tema.js?v=3';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
 /* IKON MENU: ikon menu atas dibaca dari ikon-menu.js (satu tempat untuk semua halaman) */
-(function(){if(window.MENUIKON)return;try{if(document.readyState==='loading'){document.write('<script src="ikon-menu.js?v=10"><\/script>')}else{var s=document.createElement('script');s.src='ikon-menu.js?v=10';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
+(function(){if(window.MENUIKON)return;try{if(document.readyState==='loading'){document.write('<script src="ikon-menu.js?v=11"><\/script>')}else{var s=document.createElement('script');s.src='ikon-menu.js?v=11';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
 /* MENU ORDER v1.0: grup Order (Marketplace, Rekap Order, Kaos Custom) dibaca dari order-menu.js */
-(function(){if(window.ORDERMENU)return;try{if(document.readyState==='loading'){document.write('<script src="order-menu.js?v=1"><\/script>')}else{var s=document.createElement('script');s.src='order-menu.js?v=1';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
+(function(){if(window.ORDERMENU)return;try{if(document.readyState==='loading'){document.write('<script src="order-menu.js?v=2"><\/script>')}else{var s=document.createElement('script');s.src='order-menu.js?v=2';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
 /* MENU STOK v1.0 (18 Des 2026): grup Stok (Stok Produk, Stok Bahan Baku, Stok DTF) dibaca dari stok-menu.js */
-(function(){if(window.STOKMENU)return;try{if(document.readyState==='loading'){document.write('<script src="stok-menu.js?v=1"><\/script>')}else{var s=document.createElement('script');s.src='stok-menu.js?v=1';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
+(function(){if(window.STOKMENU)return;try{if(document.readyState==='loading'){document.write('<script src="stok-menu.js?v=2"><\/script>')}else{var s=document.createElement('script');s.src='stok-menu.js?v=2';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
 /* =====================================================================
    POSBAR — menu atas Positif POS untuk aplikasi terpisah
    (Stok Bahan Baku, Rekap Order Custom). Memakai login Positif POS yang
@@ -311,8 +311,6 @@
       o = o || {}; style();
       var bar = document.createElement('div'); bar.className = 'pbar noprint'; if (o.id) bar.id = o.id;
       bar.innerHTML = html(o.active, o); segarIzin();
-      if (window.ORDERMENU) window.ORDERMENU.mark(o.active); /* Menu Order: ingat menu terakhir */
-      if (window.STOKMENU) window.STOKMENU.mark(o.active); /* Menu Stok: ingat menu terakhir */
       var old = o.replace && (typeof o.replace === 'string' ? document.querySelector(o.replace) : o.replace);
       var tools = (o.tools || []).map(function (t) { return typeof t === 'string' ? document.querySelector(t) : t; });
       if (old) old.parentNode.replaceChild(bar, old); else document.body.insertBefore(bar, document.body.firstChild);
@@ -324,14 +322,12 @@
         var b = e.target.closest('[data-pbm]'); if (!b) return; e.stopPropagation();
         if (menuEl && menuEl.classList.contains('on') && menuEl.dataset.k === b.dataset.pbm) { closeMenu(); return; }
         if (b.dataset.pbm === 'g:order' && window.ORDERMENU) {
-          if (window.ORDERMENU.isHP()) { closeMenu(); window.ORDERMENU.sheet(orderOk, o.active); return; }
           openMenu(b, window.ORDERMENU.links(orderOk, o.active));
         }
         else if (b.dataset.pbm === 'g:stok' && window.STOKMENU) {
-          if (window.STOKMENU.isHP()) { closeMenu(); window.STOKMENU.sheet(orderOk, o.active); return; }
           openMenu(b, window.STOKMENU.links(orderOk, o.active));
         }
-        else if (b.dataset.pbm.indexOf('g:') === 0) { var G = MENU().filter(function (x) { return x[0] === b.dataset.pbm.slice(2); })[0]; openMenu(b, G[5].map(function (x) { var hx = x[1].indexOf('kinerja.html#') === 0 && /kinerja\.html$/.test(location.pathname) ? x[1].slice(12) : x[1]; return '<a href="' + hx + '"' + (x[3] && (x[3] === (new URLSearchParams(location.search).get('ws') || '') || '#' + x[3] === location.hash || (x[3].charAt(0) === '?' && location.search.indexOf(x[3].slice(1)) >= 0)) ? ' class="cur"' : '') + '>' + x[0] + '</a>'; }).join('')); }
+        else if (b.dataset.pbm.indexOf('g:') === 0) { var G = MENU().filter(function (x) { return x[0] === b.dataset.pbm.slice(2); })[0]; openMenu(b, G[5].map(function (x) { var hx = x[1].indexOf('kinerja.html#') === 0 && /kinerja\.html$/.test(location.pathname) ? x[1].slice(12) : x[1]; return '<a href="' + hx + '"' + (x[3] && (x[3] === (new URLSearchParams(location.search).get('ws') || '') || '#' + x[3] === location.hash || (x[3].charAt(0) === '?' && location.search.indexOf(x[3].slice(1)) >= 0)) || (G[0] === 'retur' && o.active === 'retur' && !x[3] && !/[?&]m=reject/.test(location.search)) ? ' class="cur"' : '') + '>' + x[0] + '</a>'; }).join('')); }
         else if (b.dataset.pbm === 'des') openMenu(b, DES.filter(function (h) { return can(h[2]); }).map(function (h) { return '<a href="' + h[1] + '"' + (h[2] === o.active ? ' class="cur"' : '') + '>' + h[0] + '</a>'; }).join(''));
         else if (b.dataset.pbm === 'hub') openMenu(b, HUB.filter(function (h) { return can(h[2]); }).map(function (h) { return '<a href="' + h[1] + '"' + (h[2] === o.active ? ' class="cur"' : '') + '>' + h[0] + '</a>'; }).join(''));
         else {
@@ -351,6 +347,7 @@
         var on = nv && nv.querySelector('.on'); if (!on || nv.scrollWidth <= nv.clientWidth) return;
         nv.scrollLeft += on.getBoundingClientRect().left - nv.getBoundingClientRect().left - (nv.clientWidth - on.offsetWidth) / 2;
       };
+      if (nv) nv.addEventListener('scroll', closeMenu, { passive: true });
       seeOn(); setTimeout(seeOn, 300); addEventListener('load', seeOn); try { document.fonts.ready.then(seeOn); } catch (e) { }
       if (!o.tools || !o.tools.length) { setSync(navigator.onLine !== false); addEventListener('online', function () { setSync(true); }); addEventListener('offline', function () { setSync(false); }); }
       tick(); setInterval(tick, 5000);

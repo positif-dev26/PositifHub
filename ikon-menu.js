@@ -32,3 +32,32 @@ window.MENUIKON = {
   design:    'palette'        ,       /* Design (dropdown: Mockup, Layout Jersey, Layout Stiker) */
   stiker:    'palette'                /* Layout Stiker */
 };
+
+/* =====================================================================
+   GAYA DROPDOWN MENU ATAS v1.0 (29 Des 2026) — SATU TEMPAT untuk semua halaman.
+   .hubmenu = halaman POS (inti.js) · .pb-menu = modul (posbar.js) · .dmenu = Kaos Custom
+   Ubah tampilan dropdown cukup di sini.
+   ===================================================================== */
+(function () {
+  if (document.getElementById('gaya-dropdown')) return;
+  var M = 'html body :is(.hubmenu,.pb-menu,.dmenu)', L = 'html[data-theme="light"] body :is(.hubmenu,.pb-menu,.dmenu)', R = ' :is(a,button.acci)';
+  var s = document.createElement('style'); s.id = 'gaya-dropdown';
+  s.textContent = '@media screen{' +
+    M + '{min-width:220px!important;max-width:calc(100vw - 12px);box-sizing:border-box;padding:6px!important;background:#111!important;color:#f4f4f2!important;border:1px solid rgba(212,255,63,.5)!important;border-radius:14px!important;box-shadow:0 0 30px -10px rgba(212,255,63,.5),0 20px 50px rgba(0,0,0,.6)!important}' +
+    M + R + '{display:flex!important;align-items:center;gap:12px;box-sizing:border-box;width:100%;min-height:38px;padding:10px!important;border:0;border-radius:10px!important;background:none;color:#f4f4f2;font:600 15px/18px Barlow,system-ui,sans-serif!important;text-decoration:none;white-space:nowrap;cursor:pointer}' +
+    M + R + ':is(:hover,:focus-visible){background:rgba(212,255,63,.1)!important;color:#f4f4f2;outline:none}' +
+    M + ' a.cur,' + M + ' a.cur:is(:hover,:focus-visible){background:#d4ff3f!important;color:#0a0a0a!important;box-shadow:none!important}' +
+    M + ' hr{border:0;border-top:1px solid rgba(255,255,255,.1);margin:4px 2px}' +
+    M + ' a .bgn.gb{margin-left:auto}' +
+    M + ' .dg,' + M + ' .dg:hover{color:#ff8a8a}' +
+    L + '{background:#fff!important;color:#111!important;border-color:rgba(165,185,0,.42)!important;box-shadow:0 18px 44px -12px rgba(0,0,0,.35)!important}' +
+    L + R + ',' + L + R + ':is(:hover,:focus-visible){color:#111}' +
+    L + R + ':is(:hover,:focus-visible){background:rgba(165,185,0,.1)!important}' +
+    L + ' a.cur,' + L + ' a.cur:is(:hover,:focus-visible){background:#d4ff3f!important;color:#0a0a0a!important}' +
+    L + ' hr{border-top-color:rgba(0,0,0,.1)}' +
+    L + ' .dg,' + L + ' .dg:hover{color:#c62828}' +
+    /* tombol Resi & Design tanpa bingkai, sama dengan tombol dropdown lain */
+    'html body header nav .hub,html body .pbar .pb-nv.pb-hub{border-color:transparent!important}' +
+    '}@media screen and (max-width:860px){' + M + R + '{min-height:44px}}';
+  (document.head || document.documentElement).appendChild(s);
+})();

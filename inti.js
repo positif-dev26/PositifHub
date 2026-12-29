@@ -1,11 +1,11 @@
 /* TEMA: pastikan tema.js (mode terang/gelap bersama) termuat sedini mungkin */
 (function(){if(window.POSTHEME)return;try{if(document.readyState==='loading'){document.write('<script src="tema.js?v=3"><\/script>')}else{var s=document.createElement('script');s.src='tema.js?v=3';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
 /* IKON MENU: ikon menu atas dibaca dari ikon-menu.js (satu tempat untuk semua halaman) */
-(function(){if(window.MENUIKON)return;try{if(document.readyState==='loading'){document.write('<script src="ikon-menu.js?v=10"><\/script>')}else{var s=document.createElement('script');s.src='ikon-menu.js?v=10';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
+(function(){if(window.MENUIKON)return;try{if(document.readyState==='loading'){document.write('<script src="ikon-menu.js?v=11"><\/script>')}else{var s=document.createElement('script');s.src='ikon-menu.js?v=11';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
 /* MENU ORDER v1.0: grup Order (Marketplace, Rekap Order, Kaos Custom) dibaca dari order-menu.js */
-(function(){if(window.ORDERMENU)return;try{if(document.readyState==='loading'){document.write('<script src="order-menu.js?v=1"><\/script>')}else{var s=document.createElement('script');s.src='order-menu.js?v=1';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
+(function(){if(window.ORDERMENU)return;try{if(document.readyState==='loading'){document.write('<script src="order-menu.js?v=2"><\/script>')}else{var s=document.createElement('script');s.src='order-menu.js?v=2';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
 /* MENU STOK v1.0 (18 Des 2026): grup Stok (Stok Produk, Stok Bahan Baku, Stok DTF) dibaca dari stok-menu.js */
-(function(){if(window.STOKMENU)return;try{if(document.readyState==='loading'){document.write('<script src="stok-menu.js?v=1"><\/script>')}else{var s=document.createElement('script');s.src='stok-menu.js?v=1';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
+(function(){if(window.STOKMENU)return;try{if(document.readyState==='loading'){document.write('<script src="stok-menu.js?v=2"><\/script>')}else{var s=document.createElement('script');s.src='stok-menu.js?v=2';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
 (function(){const h=document.head||document.documentElement;if(!document.querySelector('link[href^="ikon.css"]')){const l=document.createElement('link');l.rel='stylesheet';l.href='ikon.css?v=20261130b';h.appendChild(l)}if(!document.querySelector('link[data-pcg]')){['https://fonts.googleapis.com','https://fonts.gstatic.com'].forEach(u=>{const p=document.createElement('link');p.rel='preconnect';p.href=u;if(u.includes('gstatic'))p.crossOrigin='';p.setAttribute('data-pcg','1');h.appendChild(p)})}document.querySelectorAll('link[rel~="icon"]').forEach(x=>x.remove());[['image/x-icon','48x48','favicon.ico'],['image/svg+xml','any','icon.svg'],['image/png','192x192','icon-192.png']].forEach(([t,z,f])=>{const l=document.createElement('link');l.rel='icon';l.type=t;l.setAttribute('sizes',z);l.href=f+'?v=2';h.appendChild(l)})})();
 /* Positif POS — inti bersama: login, server, sinkron, simpan di perangkat, menu utama, akun.
    Dipakai index.html dan produksi.html. Ubah di sini = berlaku di semua halaman. */
@@ -115,8 +115,8 @@ const HUBAPPS=[['Resi Print','resi_print.html','app_resi_print'],['Resi Video Pa
 /* 16 Des 2026: menu Design (dropdown) — Mockup, Layout Jersey, Layout Stiker. Layout Stiker dipindah ke sini dari tombol sendiri */
 const DESAPPS=[['Mockup','mockup.html','app_mockup'],['Layout Jersey','layout-jersey.html','app_jersey'],['Layout Stiker','LAYOUT_STIKER.html','app_layout']];
 /* 16 Des 2026: menu Resi (dropdown Hub) dipindah ke samping Kasir — hubR = Resi, hubD = Design */
-const hubR=()=>(HUBAPPS.some(a=>can(a[2]))?`<span class="hub" onmouseenter="hubOpen(1)" onmouseleave="hubClose(1)"><button class="hubb" id="hubcaret" title="Resi" aria-label="Resi" aria-haspopup="true" aria-expanded="false" onclick="hubToggle(event)">${IC(MIK('hub','grid'))}<span class=mi>arrow_drop_down</span></button></span>`:'');
-const hubD=()=>(DESAPPS.some(a=>can(a[2]))?`<span class="hub hubd" onmouseenter="dsOpen(1)" onmouseleave="dsClose(1)"><button class="hubb" id="dscaret" title="Design" aria-label="Design" aria-haspopup="true" aria-expanded="false" onclick="dsToggle(event)">${IC(MIK('design','design_services'))}<span class=mi>arrow_drop_down</span></button></span>`:'');
+const hubR=()=>(HUBAPPS.some(a=>can(a[2]))?`<span class="hub"><button class="hubb" id="hubcaret" title="Resi" aria-label="Resi" aria-haspopup="true" aria-expanded="false" onclick="hubToggle(event)">${IC(MIK('hub','grid'))}<span class=mi>arrow_drop_down</span></button></span>`:'');
+const hubD=()=>(DESAPPS.some(a=>can(a[2]))?`<span class="hub hubd"><button class="hubb" id="dscaret" title="Design" aria-label="Design" aria-haspopup="true" aria-expanded="false" onclick="dsToggle(event)">${IC(MIK('design','design_services'))}<span class=mi>arrow_drop_down</span></button></span>`:'');
 let hubT=null,dsT=null;
 function hubOpen(hov){
  if(hov&&!matchMedia('(hover:hover)').matches)return;
@@ -127,7 +127,7 @@ function hubOpen(hov){
 function hubClose(hov){
  if(hov){clearTimeout(hubT);hubT=setTimeout(()=>hubClose(0),150);return}
  const m=$('hubmenu');if(m)m.classList.remove('on');const c=$('hubcaret');if(c)c.setAttribute('aria-expanded','false')}
-function hubToggle(e){e.stopPropagation();const m=$('hubmenu');m&&m.classList.contains('on')&&!matchMedia('(hover:hover)').matches?hubClose(0):hubOpen(0)}
+function hubToggle(e){e.stopPropagation();const m=$('hubmenu');m&&m.classList.contains('on')?hubClose(0):hubOpen(0)}
 document.addEventListener('click',e=>{if(!e.target.closest('.hub:not(.hubd)'))hubClose(0);if(!e.target.closest('.hubd'))try{dsClose(0)}catch(x){}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){hubClose(0);try{dsClose(0)}catch(x){}}});
 addEventListener('resize',()=>{hubClose(0);try{dsClose(0)}catch(x){}});
@@ -161,15 +161,11 @@ const grpN=k=>k==='produksi'?lowN('jersey'):k==='produksiK'?lowN('kaos'):0;
 const grpB=g=>{const G=GRP[g],ok=G.it.filter(t=>tabOk(t[0]));if(!ok.length)return'';if(ok.length===1)return nb(ok[0][0],ok[0][1]);
  /* v1.9: Kinerja tanpa dropdown — satu tombol ke halaman pertama yang boleh dibuka */
  if(g==='kinerja')return nb(ok[0][0],'Kinerja');const cur=ok.find(t=>t[0]===tab),n=ok.reduce((s,t)=>s+grpN(t[0]),0);
- return `<button class="nv grp${cur?' on':''}" data-g="${g}" title="${G.l}" aria-label="${G.l}" aria-haspopup="true" onclick="grpToggle(event,'${g}')" onmouseenter="grpOpen('${g}',1)" onmouseleave="grpClose(1)">${IC(MIK(g,G.ic))}<span class="nl">${G.l}${cur?' · '+cur[2]:''}</span><span class="grc mi">arrow_drop_down</span>${n?'<span class="bgn">'+n+'</span>':''}</button>`};
+ return `<button class="nv grp${cur?' on':''}" data-g="${g}" title="${G.l}" aria-label="${G.l}" aria-haspopup="true" onclick="grpToggle(event,'${g}')">${IC(MIK(g,G.ic))}<span class="nl">${G.l}${cur?' · '+cur[2]:''}</span><span class="grc mi">arrow_drop_down</span>${n?'<span class="bgn">'+n+'</span>':''}</button>`};
 let grpT=null;
-function grpOpen(g,hov){if(hov&&!matchMedia('(hover:hover)').matches)return;clearTimeout(grpT);hubClose(0);ddClose(0);dsClose(0);const b=document.querySelector('.grp[data-g="'+g+'"]');if(!b)return;
- /* Menu Order v1.0: di HP tampil sebagai panel dari bawah (tutup lewat ikon silang) */
- if(g==='order'&&window.ORDERMENU&&ORDERMENU.isHP()){if(hov)return;grpClose(0);ORDERMENU.sheet(tabOk,tab,{go:k=>go(k)});return}
- if(g==='stok'&&window.STOKMENU&&STOKMENU.isHP()){if(hov)return;grpClose(0);STOKMENU.sheet(tabOk,tab,{go:k=>go(k)});return}
- const oL=g==='order'&&window.ORDERMENU?ORDERMENU.last():g==='stok'&&window.STOKMENU?STOKMENU.last():'';
- const m=mkMenu('grpmenu',GRP[g].it.filter(t=>tabOk(t[0])).map(t=>{const n=grpN(t[0]);return `<a role="menuitem" href="#" class="${t[0]===tab?'cur':''}" onclick="grpClose(0);go('${t[0]}');return false">${t[1]}${n?'<span class="bgn gb">'+n+'</span>':''}${t[0]===oL&&t[0]!==tab?'<span class="om-last">terakhir</span>':''}</a>`}).join(''));
- m.onmouseenter=()=>clearTimeout(grpT);m.onmouseleave=()=>grpClose(1);m.dataset.g=g;placeMenu(m,b)}
+function grpOpen(g,hov){if(hov&&!matchMedia('(hover:hover)').matches)return;clearTimeout(grpT);hubClose(0);ddClose(0);dsClose(0);accClose();const b=document.querySelector('.grp[data-g="'+g+'"]');if(!b)return;
+ const m=mkMenu('grpmenu',GRP[g].it.filter(t=>tabOk(t[0])).map(t=>{const n=grpN(t[0]);return `<a role="menuitem" href="#" class="${t[0]===tab?'cur':''}" onclick="grpClose(0);go('${t[0]}');return false">${t[1]}${n?'<span class="bgn gb">'+n+'</span>':''}</a>`}).join(''));
+ m.dataset.g=g;placeMenu(m,b)}
 function grpClose(hov){if(hov){if(!matchMedia('(hover:hover)').matches)return;clearTimeout(grpT);grpT=setTimeout(()=>grpClose(0),150);return}const m=$('grpmenu');if(m)m.classList.remove('on')}
 function grpToggle(e,g){e.stopPropagation();const m=$('grpmenu');m&&m.classList.contains('on')&&m.dataset.g===g?grpClose(0):grpOpen(g,0)}
 document.addEventListener('click',e=>{if(!e.target.closest('.grp')&&!e.target.closest('#grpmenu'))grpClose(0)});
@@ -184,16 +180,16 @@ function go(t){tab=t;ddClose(0);render()}
 document.addEventListener('click',e=>{if(!e.target.closest('.dd'))ddClose(0)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')ddClose(0)});
 /* ===== menu dropdown: dibuat di <body> supaya tidak terpotong header/nav di HP ===== */
-function mkMenu(id,html){let m=$(id);if(!m){m=document.createElement('div');m.id=id;m.className='hubmenu';m.setAttribute('role','menu');m.onmouseenter=()=>{clearTimeout(hubT);clearTimeout(ddT);clearTimeout(dsT)};m.onmouseleave=()=>{hubClose(1);ddClose(1);dsClose(1)};document.body.appendChild(m)}m.innerHTML=html;return m}
-function placeMenu(m,a){const r=a.getBoundingClientRect();m.classList.add('on');m.style.top=(r.bottom+4)+'px';m.style.left=Math.max(6,Math.min(r.left,innerWidth-m.offsetWidth-6))+'px'}
-function hubOpen(hov){if(hov&&!matchMedia('(hover:hover)').matches)return;clearTimeout(hubT);ddClose(0);dsClose(0);const h=document.querySelector('.hub:not(.hubd)');if(!h)return;placeMenu(mkMenu('hubmenu',HUBAPPS.filter(a=>can(a[2])).map(a=>`<a role="menuitem" href="${a[1]}">${a[0]}</a>`).join('')),h);const c=$('hubcaret');if(c)c.setAttribute('aria-expanded','true')}
+function mkMenu(id,html){let m=$(id);if(!m){m=document.createElement('div');m.id=id;m.className='hubmenu';m.setAttribute('role','menu');document.body.appendChild(m)}m.innerHTML=html;return m}
+function placeMenu(m,a){const r=a.getBoundingClientRect();m.classList.add('on');m.style.top=(r.bottom+6)+'px';m.style.left=Math.max(6,Math.min(r.left,innerWidth-m.offsetWidth-6))+'px'}
+function hubOpen(hov){if(hov&&!matchMedia('(hover:hover)').matches)return;clearTimeout(hubT);ddClose(0);dsClose(0);grpClose(0);accClose();const h=document.querySelector('.hub:not(.hubd)');if(!h)return;placeMenu(mkMenu('hubmenu',HUBAPPS.filter(a=>can(a[2])).map(a=>`<a role="menuitem" href="${a[1]}">${a[0]}</a>`).join('')),h);const c=$('hubcaret');if(c)c.setAttribute('aria-expanded','true')}
 function ddOpen(hov){if(hov&&!matchMedia('(hover:hover)').matches)return;clearTimeout(ddT);hubClose(0);dsClose(0);const b=document.querySelector('.dd');if(!b)return;placeMenu(mkMenu('ddmenu',SALES.filter(s=>can(s[0])).map(s=>`<a role="menuitem" href="#" class="${s[0]===tab?'cur':''}" onclick="go('${s[0]}');return false">${s[1]}</a>`).join('')),b)}
 function ddClose(hov){if(hov){if(!matchMedia('(hover:hover)').matches)return;clearTimeout(ddT);ddT=setTimeout(()=>ddClose(0),150);return}const m=$('ddmenu');if(m)m.classList.remove('on')}
 function hubClose(hov){if(hov){if(!matchMedia('(hover:hover)').matches)return;clearTimeout(hubT);hubT=setTimeout(()=>hubClose(0),150);return}const m=$('hubmenu');if(m)m.classList.remove('on');const c=$('hubcaret');if(c)c.setAttribute('aria-expanded','false')}
 /* menu Design: dropdown seperti Positif Hub */
-function dsOpen(hov){if(hov&&!matchMedia('(hover:hover)').matches)return;clearTimeout(dsT);hubClose(0);ddClose(0);const h=document.querySelector('.hubd');if(!h)return;placeMenu(mkMenu('dsmenu',DESAPPS.filter(a=>can(a[2])).map(a=>`<a role="menuitem" href="${a[1]}">${a[0]}</a>`).join('')),h);const c=$('dscaret');if(c)c.setAttribute('aria-expanded','true')}
+function dsOpen(hov){if(hov&&!matchMedia('(hover:hover)').matches)return;clearTimeout(dsT);hubClose(0);ddClose(0);grpClose(0);accClose();const h=document.querySelector('.hubd');if(!h)return;placeMenu(mkMenu('dsmenu',DESAPPS.filter(a=>can(a[2])).map(a=>`<a role="menuitem" href="${a[1]}">${a[0]}</a>`).join('')),h);const c=$('dscaret');if(c)c.setAttribute('aria-expanded','true')}
 function dsClose(hov){if(hov){if(!matchMedia('(hover:hover)').matches)return;clearTimeout(dsT);dsT=setTimeout(()=>dsClose(0),150);return}const m=$('dsmenu');if(m)m.classList.remove('on');const c=$('dscaret');if(c)c.setAttribute('aria-expanded','false')}
-function dsToggle(e){e.stopPropagation();const m=$('dsmenu');m&&m.classList.contains('on')&&!matchMedia('(hover:hover)').matches?dsClose(0):dsOpen(0)}
+function dsToggle(e){e.stopPropagation();const m=$('dsmenu');m&&m.classList.contains('on')?dsClose(0):dsOpen(0)}
 
 let _h0=1;addEventListener('popstate',()=>{const l=location.hash.slice(1);if(l==='stok'){tab='stok';render();return}if(TABS.includes(l)&&l!==tab){tab=l;render()}});
 function render(){if(tab==='stok'){tab='produk';window.PSUB_REQ='stok'}if(ready&&!tabOk(tab))tab='beranda';if(!PAGE_TABS.includes(tab)){goPage(tab);return}$('view').classList.toggle('bahan',tab==='bahan'||(tab==='pesanan'&&pesananOn()));const hh='#'+tab;if(location.hash!==hh)try{history[_h0?'replaceState':'pushState'](null,'',hh)}catch(e){}_h0=0;
@@ -496,8 +492,8 @@ function accFill(){const m=$('accm');if(!m)return;
  let h='<div style="padding:10px 14px 6px"><b>'+esc(ME)+'</b><div class="muted" style="font-size:13px">'+(isAdm?'Admin':'Kasir')+'</div></div><hr class="mhr"><a role="menuitem" href="#" onclick="logout();return false">Keluar</a>';
  if(isAdm)h+='<hr class="mhr"><div class="muted" style="padding:4px 14px;font-size:13px">Cadangan terakhir: '+(S.lastBackup?fmt(S.lastBackup):'belum pernah')+'</div>'+(SSURL?'<a role="menuitem" href="'+esc(SSURL)+'" target="_blank" rel="noopener">Buka spreadsheet</a>':'')+'<a role="menuitem" href="#" onclick="mkBackup();return false">Buat salinan cadangan</a><label class="mlab">Impor dari berkas .json<input type="file" accept=".json,application/json" hidden onchange="impJ(this);accClose()"></label><hr class="mhr"><a role="menuitem" class="mdanger" href="#" onclick="accClose();resetAll();return false">Hapus semua data</a><p id="bmsg" style="margin:4px 14px 8px;font-size:13px;max-width:260px"></p>';
  m.innerHTML=h}
-function accPos(){const m=$('accm'),b=$('accb');if(!m||!b)return;const r=b.getBoundingClientRect();m.style.top=r.bottom+4+'px';m.style.left=Math.max(4,Math.min(r.right-m.offsetWidth,innerWidth-m.offsetWidth-4))+'px'}
-function accOpen(){accFill();$('accm').classList.add('on');accPos();const b=$('accb');if(b)b.setAttribute('aria-expanded','true')}
+function accPos(){const m=$('accm'),b=$('accb');if(!m||!b)return;const r=b.getBoundingClientRect();m.style.top=r.bottom+6+'px';m.style.left=Math.max(4,Math.min(r.right-m.offsetWidth,innerWidth-m.offsetWidth-4))+'px'}
+function accOpen(){hubClose(0);grpClose(0);dsClose(0);accFill();$('accm').classList.add('on');accPos();const b=$('accb');if(b)b.setAttribute('aria-expanded','true')}
 function accClose(){const m=$('accm');if(m)m.classList.remove('on');const b=$('accb');if(b)b.setAttribute('aria-expanded','false')}
 function accToggle(e){e.stopPropagation();$('accm').classList.contains('on')?accClose():accOpen()}
 document.addEventListener('click',e=>{if(!e.target.closest('#accm'))accClose()});
