@@ -357,6 +357,7 @@ table.rk tr.uk{cursor:default}table.kt.rk tbody tr.uk td,table.kt.rk tbody tr.uk
 .vb{padding:10px 18px;font:600 .9rem Barlow,sans-serif;border-radius:6px;cursor:pointer;background:#2c2c2c;color:#fff;border:1px solid #444}.vb:hover{background:#3d3d3d;border-color:#666}.vb.on{background:#d32f2f;border-color:#d32f2f}
 .vb.ul{background:#ff9800;border-color:#ff9800;color:#0a0a0a}.vb.st{background:#d32f2f;border-color:#d32f2f}
 .vinfo{margin-top:10px;font-size:.9rem;color:#aaa;text-align:center}
+.vcs{appearance:none;-webkit-appearance:none;max-width:min(100%,340px);text-overflow:ellipsis;padding-right:36px;background:#2c2c2c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23fff' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center}.vcs:hover{background-color:#3d3d3d}.vcs option{background:#2c2c2c;color:#fff}
 .vcerr{padding:40px 20px;text-align:center;color:#ddd}.vcerr a{color:var(--acc)}
 </style></head>
 <body>
@@ -366,7 +367,9 @@ table.rk tr.uk{cursor:default}table.kt.rk tbody tr.uk td,table.kt.rk tbody tr.uk
 <div id="ld" class="ld"><div id="ldt">Memuat...</div></div>
 <div id="toasts"></div><div id="upd" class="upd" hidden><i></i>Memperbarui data...</div>
 <script>
-/* Retur v4.9 (28 Des 2026): SETELAN dicatat 2 barang: 1 kaos + 1 kolor. Pilihan "Isi: Kaos saja / Setelan" di form barang (Terima retur & Tambah manual),
+/* Retur v5.0 (29 Des 2026): PILIH KAMERA di samping tombol Mirror (webcam USB bisa dipilih dari namanya, menggantikan Switch Kamera).
+   Pilihan diingat per perangkat dan dipakai juga saat scan barang. Webcam dicolok/dicabut terdeteksi sendiri. Pesan gagal kamera sesuai sebabnya.
+   Retur v4.9 (28 Des 2026): SETELAN dicatat 2 barang: 1 kaos + 1 kolor. Pilihan "Isi: Kaos saja / Setelan" di form barang (Terima retur & Tambah manual),
    tombol "Tambah celana" (Terima retur, Edit paket, Stok retur, rincian kaos di rak), dan kelompok Kolor sendiri di Stok retur. Server tidak berubah.
    Retur v4.8 (25 Des 2026): Peta SKU TOPI: cukup pilih topi polosnya, desain dibaca dari VARIASI order (kode TPI-NAMA). Tiap variasi topi & reflektif
    tampil dengan status Master DTF: hijau = sudah terhubung, kuning = belum (ketuk untuk menyamakan nama atau membuat). Tombol "Buat semua topi".
@@ -516,11 +519,42 @@ function render(){
 let CAM=null,ZXP=null;
 function zxLoad(){if(window.ZXingWASM)return Promise.resolve();if(ZXP)return ZXP;
  ZXP=new Promise((ok,no)=>{const s=document.createElement('script');s.src=ZX_URL;s.onload=()=>window.ZXingWASM?ok():no(new Error('x'));s.onerror=()=>{ZXP=null;no(new Error('x'))};document.head.appendChild(s)});return ZXP}
+/* v5.0: pilihan kamera per perangkat. Bila belum pernah memilih di Retur, ikut pilihan Resi Video Packing di perangkat yang sama */
+let CAMS=[];
+const camId=()=>{try{return localStorage.getItem('retur_cam_device')||localStorage.getItem('resi_video_cam_device')||''}catch(e){return''}};
+const camHilang=e=>!!e&&/^(OverconstrainedError|NotFoundError|DevicesNotFoundError)$/.test(e.name);
+function camPesan(e){const n=e&&e.name||'';
+ if(!navigator.mediaDevices)return'Browser ini tidak bisa membuka kamera. Buka lewat Chrome dengan alamat https.';
+ if(n==='NotAllowedError'||n==='SecurityError')return'Izin kamera ditolak. Izinkan kamera lewat ikon di kiri alamat web, dan di pengaturan privasi komputer.';
+ if(n==='NotReadableError'||n==='TrackStartError'||n==='AbortError')return'Kamera tidak bisa dibuka, kemungkinan sedang dipakai aplikasi atau tab lain. Tutup dulu, atau pilih kamera lain.';
+ if(camHilang(e))return'Kamera tidak ditemukan. Periksa kabel atau port USB.';
+ return'Kamera tidak bisa dibuka'+(n?' ('+n+')':'')+'.'}
+/* suara=true: coba dengan mikrofon dulu, lalu tanpa. Pindah ke kamera bawaan hanya bila kamera pilihan memang tidak ada */
+async function camStream(vid,suara){if(!navigator.mediaDevices)throw new Error('');
+ const buka=async V=>{if(suara)try{return await navigator.mediaDevices.getUserMedia({video:V,audio:true})}catch(e){}return navigator.mediaDevices.getUserMedia({video:V,audio:false})};
+ const id=camId();
+ if(id)try{return await buka(Object.assign({deviceId:{exact:id}},vid))}catch(e){if(!camHilang(e))throw e}
+ const st=await buka(Object.assign({facingMode:VP.front?'user':'environment'},vid));
+ if(id)toast('Kamera pilihan tidak terpasang, memakai kamera lain.',1);return st}
+function camNama(d,i){const l=(d.label||'').replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)\s*$/i,'').trim();return l?l+(CAMS.filter(x=>x.label===d.label).length>1?' #'+(i+1):''):'Kamera '+(i+1)}
+function camIsi(){const el=$('vc_cam');if(!el)return;const t=VC&&VC.st&&VC.st.getVideoTracks()[0],on=t&&t.getSettings?t.getSettings().deviceId||'':'';
+ const ada=CAMS.some(d=>d.deviceId&&d.deviceId===on);
+ el.innerHTML=(ada?'':'<option value="">Pilih kamera</option>')+CAMS.filter(d=>d.deviceId).map((d,i)=>'<option value="'+esc(d.deviceId)+'">'+esc(camNama(d,i))+'</option>').join('');el.value=ada?on:''}
+async function camDaftar(){try{CAMS=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput')}catch(e){}camIsi();return CAMS}
+function camPilih(id){const el=$('vc_cam');if(el)el.blur();if(REC||!id)return;try{localStorage.setItem('retur_cam_device',id)}catch(e){}vcOff();vcOn()}
+/* webcam dicolok / dicabut */
+if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener){let T=null;navigator.mediaDevices.addEventListener('devicechange',()=>{clearTimeout(T);T=setTimeout(async()=>{
+ const lama=CAMS.length;await camDaftar();if(!VC||!VC.st)return;
+ const t=VC.st.getVideoTracks()[0],putus=!t||t.readyState==='ended',id=camId();
+ if(REC){if(putus)toast('Kamera terlepas saat merekam. Stop, lalu rekam ulang.',1);return}
+ const balik=id&&t&&t.getSettings&&t.getSettings().deviceId!==id&&CAMS.some(d=>d.deviceId===id);
+ if(putus||balik){vcOff();if(tab==='terima'&&$('vcbox'))vcOn()}
+ else if(CAMS.length>lama)toast('Kamera baru terdeteksi. Pilih di samping tombol Mirror.')},600)})}
 /* buka kamera di dalam kotak #boxId; onCode(teks) dipanggil sekali lalu kamera tertutup otomatis */
 async function camOpen(boxId,title,onCode){if(REC){toast('Selesaikan rekaman video dulu.',1);return}camStop();const box=$(boxId);if(!box)return;
  box.innerHTML='<div class="cam"><video playsinline muted autoplay></video><div class="aim"></div><div class="cbar"><span>'+esc(title)+'</span><button type="button" onclick="camStop()">'+IC('x')+' Tutup kamera</button></div><div class="cst">Menyalakan kamera...</div></div>';
  const v=box.querySelector('video'),st=box.querySelector('.cst');
- let stream;try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}},audio:false})}catch(e){box.innerHTML='';toast('Kamera tidak bisa dibuka. Izinkan akses kamera di browser.',1);return}
+ let stream;try{stream=await camStream({width:{ideal:1280},height:{ideal:720}})}catch(e){box.innerHTML='';toast(camPesan(e),1);return}
  const me={stream,box,live:true,timer:null};CAM=me;v.srcObject=stream;try{await v.play()}catch(e){}
  let reader='zx';try{await zxLoad()}catch(e){reader='bd'}
  let det=null;if(reader==='bd'){if('BarcodeDetector' in window){try{det=new BarcodeDetector()}catch(e){}}if(!det){camStop();toast('Pembaca barcode gagal dimuat. Periksa internet lalu coba lagi.',1);return}}
@@ -562,11 +596,11 @@ function vTerima(){if(!F)fNew(D.toko.length===1?D.toko[0]:lastToko());
  if(st<3){
   h+='<div class="card vcard"><div id="vcbox" class="vcbox"></div><div class="vctl">'
   +(REC?'<button type="button" class="vb ul" onclick="recUlangNow()" title="Buang rekaman ini dan mulai lagi dari awal">&#8635; Ulang</button><button type="button" class="vb st" onclick="recStop()">Stop Rekam</button>'
-   :'<button type="button" class="vb" onclick="kamTutup()">Tutup kamera</button><button type="button" class="vb" id="vc_sw" onclick="vcSwitch()"'+(VC&&VC.multi?'':' hidden')+'>Switch Kamera</button><button type="button" class="vb'+(VP.lr?' on':'')+'" id="vc_lr" onclick="vcMir(\'lr\')">Mirror Kanan-Kiri: '+(VP.lr?'ON':'OFF')+'</button><button type="button" class="vb'+(VP.ud?' on':'')+'" id="vc_ud" onclick="vcMir(\'ud\')">Mirror Atas-Bawah: '+(VP.ud?'ON':'OFF')+'</button>')
+   :'<button type="button" class="vb" onclick="kamTutup()">Tutup kamera</button><button type="button" class="vb'+(VP.lr?' on':'')+'" id="vc_lr" onclick="vcMir(\'lr\')">Mirror Kanan-Kiri: '+(VP.lr?'ON':'OFF')+'</button><button type="button" class="vb'+(VP.ud?' on':'')+'" id="vc_ud" onclick="vcMir(\'ud\')">Mirror Atas-Bawah: '+(VP.ud?'ON':'OFF')+'</button><select class="vb vcs" id="vc_cam" aria-label="Pilih kamera" title="Pilih kamera" onchange="camPilih(this.value)"><option value="">Pilih kamera</option></select>')
   +'</div><div class="vinfo">'+(REC?'Tekan <b>Spasi</b> atau tombol Stop Rekam untuk berhenti. Tombol <b>&#8635; Ulang</b> membuang rekaman ini dan mulai lagi.':'Pindai barcode resi di dalam kotak untuk mulai merekam otomatis. Scanner tangan juga bisa.')+'</div>'
   +(st===0?'<div class="row" style="margin-top:12px"><input id="f_resi" value="'+esc(F.resi)+'" autocomplete="off" placeholder="Resi tidak terbaca? Ketik no. resi" onkeydown="if(event.key===\'Enter\'){event.preventDefault();resiKetik()}"><button class="btn sec" type="button" onclick="resiKetik()">'+IC('camera')+' Rekam</button></div>':'')
   +'</div>';
-  $('view').innerHTML=h;if(st===0)vcOn();else vcAttach();return}
+  $('view').innerHTML=h;camIsi();if(st===0)vcOn();else vcAttach();return}
  const BL=b=>b==='Diajukan'?'Proses banding (diajukan)':b?b:'Tidak banding';
  h+='<div class="tg"><div class="tgc">'
  +'<div class="card"><div class="ct">Paket</div>'
@@ -641,17 +675,17 @@ function vcWrapEl(){const w=document.createElement('div');w.className='vcx';
  w.innerHTML='<div class="vbadge">Inisialisasi pemindai...</div><div class="vmask"><div class="vwin"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i><i class="laser"></i></div></div><video playsinline muted autoplay></video>';return w}
 function vcXform(){if(!VC)return;VC.v.style.transform='scale('+(VP.lr?-1:1)+','+(VP.ud?-1:1)+')'}
 function vcBadge(t,rec){if(!VC)return;const b=VC.wrap.querySelector('.vbadge');b.textContent=t;b.classList.toggle('rec',!!rec);VC.wrap.classList.toggle('isrec',!!rec)}
-function vcAttach(){const box=$('vcbox');if(!VC||!box)return;if(VC.wrap.parentNode!==box)box.appendChild(VC.wrap);if(VC.v.paused)VC.v.play().catch(()=>{})}
+function vcAttach(){const box=$('vcbox');if(!VC||!box)return;if(VC.wrap.parentNode!==box){box.innerHTML='';box.appendChild(VC.wrap)};if(VC.v.paused)VC.v.play().catch(()=>{})}
 async function vcOn(){if(VC&&VC.st&&VC.st.active){vcAttach();if(!REC)vcScan();return VC}
  if(VC&&VC.wait)return VC.wait;
  const me={st:null,wrap:vcWrapEl(),scan:false,timer:null};VC=me;me.v=me.wrap.querySelector('video');vcAttach();vcXform();
- me.wait=(async()=>{const V={facingMode:VP.front?'user':'environment',width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30,max:30}};let st;
-  try{st=await navigator.mediaDevices.getUserMedia({video:V,audio:true})}catch(e){try{st=await navigator.mediaDevices.getUserMedia({video:V,audio:false})}catch(e2){
-   if(VC===me){VC=null;const b=$('vcbox');if(b)b.innerHTML='<div class="vcerr">Kamera tidak bisa dibuka. Izinkan akses kamera di browser, lalu <a href="#" onclick="vcOn();return false">coba lagi</a>.</div>'}return null}}
+ me.wait=(async()=>{let st;
+  try{st=await camStream({width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30,max:30}},true)}catch(e){
+   if(VC===me){VC=null;const m=camPesan(e),b=$('vcbox');if(REC)toast(m,1);if(b)b.innerHTML='<div class="vcerr">'+esc(m)+' <a href="#" onclick="vcOn();return false">Coba lagi</a></div>';camDaftar()}return null}
   if(VC!==me){st.getTracks().forEach(t=>t.stop());return null}
   me.st=st;me.v.srcObject=st;vcAttach();try{await me.v.play()}catch(e){}
   me.wait=null;if(!REC)vcScan();
-  try{const D2=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');const b=$('vc_sw');if(b)b.hidden=D2.length<2;me.multi=D2.length>1}catch(e){}
+  camDaftar();
   return me})();
  return me.wait}
 function vcOff(){const c=VC;VC=null;if(!c)return;c.scan=false;clearTimeout(c.timer);try{c.st&&c.st.getTracks().forEach(t=>t.stop())}catch(e){}c.wrap.remove()}
@@ -673,7 +707,6 @@ async function vcScan(){const me=VC;if(!me||!me.st||me.scan)return;me.scan=true;
   me.timer=setTimeout(loop,60)};loop()}
 function vcHit(code){if(REC||tStage()!==0)return;beep();F.resi=code;toast('Resi terbaca: '+code+' · rekaman dimulai');cekResi();oCari();recStart()}
 function vcMir(k){VP[k]=!VP[k];vpSave();vcXform();const b=$('vc_'+k);if(b){b.classList.toggle('on',VP[k]);b.textContent=(k==='lr'?'Mirror Kanan-Kiri: ':'Mirror Atas-Bawah: ')+(VP[k]?'ON':'OFF')}}
-function vcSwitch(){if(REC)return;VP.front=!VP.front;vpSave();vcOff();vcOn()}
 function tBatal(){const go=()=>{if(REC){REC.batal=true;recStop()}fNew(F.toko);vTerima();scrollTo(0,0)};
  if(!F.items.length&&!F.video.length&&!REC){go();return}
  ask(REC?'Batalkan rekaman ini? Video tidak disimpan.':'Batalkan paket ini tanpa disimpan? Video yang sudah diunduh tetap ada di perangkat.','Batal paket').then(y=>{if(y)go()})}
@@ -718,7 +751,9 @@ function recStop(){if(!REC)return;if(!REC.mr){const me=REC;REC=null;if(!me.batal
 function recUlangNow(){if(!REC)return;REC.buang=true;recStop()}
 /* scanner tangan (ketik cepat + Enter) dan Spasi untuk stop rekam */
 let KB='',KBT=null;
-addEventListener('keydown',e=>{if(tab!=='terima'||!F||F.editId)return;const t=e.target,tg=t&&t.tagName,typing=tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT';
+addEventListener('keydown',e=>{if(tab!=='terima'||!F||F.editId)return;const t=e.target,tg=t&&t.tagName,pk=t&&t.id==='vc_cam',typing=!pk&&(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT');
+ /* v5.0: hasil scanner tangan tidak boleh mengubah pilihan kamera */
+ if(pk&&(e.key==='Enter'||e.key&&e.key.length===1))e.preventDefault();
  if(REC){if((e.code==='Space'||e.key===' ')&&!typing&&tg!=='BUTTON'){e.preventDefault();recStop()}return}
  if(tStage()!==0||typing)return;
  if(e.key==='Enter'){const c=KB.trim();KB='';if(c.length>=6){e.preventDefault();vcHit(c)}return}
