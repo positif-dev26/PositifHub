@@ -11,6 +11,7 @@
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
 <script src="order-server.js?v=1"></script>
+<script src="layout-order.js?v=1"></script>
 <script src="posbar.js?v=20261228a"></script>
 <script src="popback.js?v=20261203b"></script>
 <style>
@@ -1005,6 +1006,54 @@ body.rzing,body.rzing *{cursor:col-resize!important;user-select:none!important;-
  .modal .card,.ubc{-webkit-overflow-scrolling:touch}
 }
 </style>
+<style id="v20-css">
+/* ===== v2.0 (29 Des 2026): tampilan Produksi lebih ringkas + tombol Layout + mode Gabung order ===== */
+.dls{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.dls:empty{display:none}
+.dlf{display:inline-flex;align-items:baseline;gap:8px;min-height:40px;padding:6px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--muted);font:500 14px Barlow,sans-serif;cursor:pointer}
+.dlf b{font:700 22px/1 "Barlow Condensed",Impact,sans-serif;color:var(--text)}
+.dlf:hover{border-color:var(--acc)}
+.dlf.bad b{color:var(--bad)}.dlf.mid b{color:#e8a734}
+.dlf.on{border-color:var(--acc);color:var(--text);background:color-mix(in srgb,var(--acc) 12%,var(--card))}
+.pcrd{padding:0!important;overflow:clip}
+.pcrd .rtbtn{margin:0;padding:6px 8px}
+.pcrd .rtbtn:not(.ub){display:none}
+#rt-produksi,#rt-gabung{border-left:0;border-top:0}
+#rt-produksi th,#rt-produksi td,#rt-gabung th,#rt-gabung td{border-right-color:transparent}
+#rt-produksi td,#rt-gabung td{padding:10px;vertical-align:middle}
+#rt-produksi tbody tr:last-child td,#rt-gabung tbody tr:last-child td{border-bottom:0}
+.il2{display:flex;flex-direction:column;gap:2px;min-width:0}
+.il2+.il2{margin-top:7px}
+.il2 .a{display:flex;gap:7px;align-items:baseline;flex-wrap:wrap;font-size:15px}
+.il2 .n{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.lyb{min-height:38px;padding:7px 15px!important;font-weight:700!important;white-space:nowrap}
+.kt{font-size:13px;color:var(--muted)}
+.gbk{width:22px;height:22px;accent-color:var(--acc);cursor:pointer;display:block;margin:2px 0}
+#rt-gabung tr.pl td{background:color-mix(in srgb,var(--acc) 11%,transparent)!important}
+#rt-gabung tr.no{cursor:default}#rt-gabung tr.no td{opacity:.45}
+#gbar{position:sticky;bottom:12px;z-index:8}
+.gbar{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;margin-top:12px;padding:12px 16px;border:1px solid var(--acc);border-radius:16px;background:color-mix(in srgb,var(--acc) 9%,var(--card));box-shadow:0 12px 30px -10px rgba(0,0,0,.7)}
+.gbar .gi{flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:2px}
+.gbar .gi b{font-size:17px}.gbar .gi span{font-size:14px;color:var(--muted)}
+.gbar .btn{min-height:44px;padding:0 18px}
+.gbt.on{border-color:var(--acc)!important;color:var(--acc)!important}
+html[data-theme="light"] .gbt.on{color:#4b6300!important}
+#dLay .lyb{min-height:34px;padding:5px 13px!important;font-size:14px}
+.fch .gb{display:block;color:var(--acc)!important;font-weight:600}
+html[data-theme="light"] .fch .gb{color:#4b6300!important}
+.lyk{display:flex;flex-direction:column;gap:8px;margin:4px 0 0}
+.lyk label{display:flex;gap:10px;align-items:center;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.lyk input{width:20px;height:20px;accent-color:var(--acc)}
+.hpl{display:flex;flex-direction:column}
+.hpr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding:12px;border-bottom:1px solid var(--line);cursor:pointer}
+.hpr:last-child{border-bottom:0}
+.hpr.st-bad{box-shadow:inset 3px 0 0 var(--bad)}.hpr.st-mid{box-shadow:inset 3px 0 0 #e8a734}
+.hpr.pl{background:color-mix(in srgb,var(--acc) 11%,transparent)}.hpr.no{opacity:.5}
+.hpr .w{grid-column:1/-1;min-width:0}.hpr .rg{text-align:right}
+.hpr .ft{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hpr .lyb{min-height:44px}.hpr .gbk{margin-left:auto}
+@media(max-width:760px){.tbar>select{flex:1 1 90px;min-width:0}.tbar>.btn{flex:1 1 auto;padding:0 10px;font-size:14px;white-space:nowrap}.tbar>.btn .ico{display:none}#gbar{bottom:calc(66px + env(safe-area-inset-bottom,0px))}.dlf{flex:1 1 30%;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 12px;font-size:13px}.gbar .btn{flex:1}}
+</style>
 <style id="th-terang">
 /* ===== MODE TERANG: judul kolom tabel (resize + urut) dibuat lebih gelap agar jelas ===== */
 html[data-theme="light"] .rt th{background-color:#d5d5cb!important;color:#1a1a17!important;font-weight:700!important;box-shadow:inset 0 -2px 0 rgba(0,0,0,.30)!important}
@@ -1038,7 +1087,7 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
    v1.8 (25 Des 2026): kolom Akun Pemesan, Nama Desain lebih lebar, Pelanggan jadi tabel, info unggahan di samping Order Manual
    v1.7 (24 Des 2026): database di server Order (Cloudflare); file desain tetap di Google Drive lewat Apps Script
    ===================================================================== */
-const APP_VER = '1.9';
+const APP_VER = '2.0';
 const API_URL_DEFAULT = ORDER_SERVER.url + '/rekap';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -1139,7 +1188,8 @@ LS.del('ses');
 const ST = {
   orders: {}, items: {}, byNo: {}, byUser: {}, users: [], cfg: { ...DEF_CFG }, since: '', loaded: false,
   view: 'produksi', online: true, lastSync: null,
-  f: { q: '', st: 'AKTIF', bahan: '', toko: '', src: LS.get('src', 'MP') === 'MAN' ? 'MAN' : 'MP', mst: 'PROSES' }, imports: [],
+  gab: null, gabK: '', // mode Gabung order: Set no. pesanan & kunci bahan+potong
+  f: { dl: '', q: '', st: 'AKTIF', bahan: '', toko: '', src: LS.get('src', 'MP') === 'MAN' ? 'MAN' : 'MP', mst: 'PROSES' }, imports: [],
   lap: { bulan: ymNow() }
 };
 let DET = null; // no order yang terbuka di popup
@@ -1569,7 +1619,7 @@ const VW = {};
 const RT = {
   S: {}, C: {}, A: {}, sl: {}, tap: { t: 0, id: '', i: -1 },
   mob: () => matchMedia('(max-width:760px)').matches,
-  key: id => 'rtv2_' + id + (RT.mob() ? '_m' : ''),
+  key: id => 'rtv2_' + (id === 'produksi' ? 'produksi20' : id) + (RT.mob() ? '_m' : ''),
   /* lebar bawaan; di PC diperkecil bila jumlahnya melebihi lebar tempat tabel */
   def(id) {
     const d = RT.C[id].map(c => RT.mob() ? c.wm : c.w), box = !RT.mob() && ($('#plist') || $('#pelbody') || {}).clientWidth, sum = d.reduce((a, b) => a + b, 0);
@@ -1601,7 +1651,7 @@ const RT = {
     if (o.max) L = L.slice(0, o.max);
     const w = RT.W(id), m = RT.mob();
     const body = L.map(r => `<tr ${o.tr ? o.tr(r) : ''}>${cols.map(c => `<td class="${c.td || ''}">${c.h(r)}</td>`).join('')}<td class="rf"></td></tr>`).join('');
-    return `<div class="rtbtn"><button type="button" class="rlr" data-act="rtreset" data-t="${id}" title="Kembalikan lebar kolom dan urutan awal">Reset kolom</button></div><div class="rtw"><table class="rt ${o.cls || ''}" id="rt-${id}" data-t="${id}" style="${m ? 'min-width:' + w.reduce((a, b) => a + b, 0) + 'px' : ''}"><colgroup class="rcg">${RT.cg(w)}</colgroup><thead><tr>${RT.head(id, cols)}</tr></thead><tbody>${body}${o.foot || ''}</tbody></table></div>`;
+    return `<div class="rtbtn${s || LS.get(RT.key(id), null) ? ' ub' : ''}"><button type="button" class="rlr" data-act="rtreset" data-t="${id}" title="Kembalikan lebar kolom dan urutan awal">Reset kolom</button></div><div class="rtw"><table class="rt ${o.cls || ''}" id="rt-${id}" data-t="${id}" style="${m ? 'min-width:' + w.reduce((a, b) => a + b, 0) + 'px' : ''}"><colgroup class="rcg">${RT.cg(w)}</colgroup><thead><tr>${RT.head(id, cols)}</tr></thead><tbody>${body}${o.foot || ''}</tbody></table></div>`;
   },
   /* terapkan lebar ke tabel asli dan salinan judul (HP) */
   apply(id) {
@@ -1680,11 +1730,11 @@ VW.produksi = {
     return `<div class="sk2 sk-free"><div class="srcrow"><div class="seg srcsw" role="group" aria-label="Sumber order"><button class="${man ? '' : 'on'}" data-act="fsrc" data-v="MP">${ic('storefront')}Marketplace</button><button class="${man ? 'on' : ''}" data-act="fsrc" data-v="MAN">${ic('chat')}Order Manual</button></div>${man ? '' : '<div class="upinfo" id="upinfo" title="File “Perlu Dikirim” diunggah di menu Order Marketplace"></div>'}</div><div class="tbar">
         <input class="srch" id="q" type="search" name="cari-order" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-form-type="other" role="searchbox" data-live="1" placeholder="Cari no. pesanan, username, nama desain…" value="${esc(ST.f.q)}">
         ${man ? '' : `<select id="ftoko" data-live="1"><option value="">Semua toko</option>${tk.map(t => `<option ${ST.f.toko === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`}
-        ${man ? `<button class="btn" data-act="manual" data-v="WA" title="Tambah order manual (WA / datang langsung)">${ic('plus')}Order manual</button>` : `<button class="btn sec" data-act="manual" data-v="MP" title="Tambah order marketplace lewat no. pesanan sebelum datanya diunggah">${ic('plus')}Tambah order</button>`}
+        ${man ? `<button class="btn" data-act="manual" data-v="WA" title="Tambah order manual (WA / datang langsung)">${ic('plus')}Order manual</button>` : `${bolehLayout() ? `<button class="btn sec gbt${ST.gab ? ' on' : ''}" data-act="gabmode" title="Gabung beberapa order berbahan dan berpotong sama dalam satu layout">${ic('select_all')}<span>${ST.gab ? 'Batal gabung' : 'Gabung order'}</span></button>` : ''}<button class="btn sec" data-act="manual" data-v="MP" title="Tambah order marketplace lewat no. pesanan sebelum datanya diunggah">${ic('plus')}Tambah order</button>`}
       </div>
       <div class="chr bar chs1" id="chips"></div><div class="chr bar" id="chips2" hidden></div></div>
-      <div class="stats" id="pstats"></div>
-      <div class="card" style="padding:4px 8px"><div id="plist"><div class="empty">Memuat data…</div></div></div>`;
+      <div class="${man ? 'stats' : 'dls'}" id="pstats"></div>
+      <div class="card${man ? '' : ' pcrd'}" style="padding:4px 8px"><div id="plist"><div class="empty">Memuat data…</div></div></div><div id="gbar"></div>`;
   },
   after() {
     let t; $('#q').addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => { ST.f.q = e.target.value; this.body(); }, 150); });
@@ -1696,6 +1746,7 @@ VW.produksi = {
     let arr = Object.values(ST.orders).filter(o => {
       if ((f.src === 'MAN') !== isWAo(o)) return false;
       if (f.toko && o.toko !== f.toko) return false;
+      if (f.src !== 'MAN' && f.dl) { const d = dlInfo(o); if (!(f.dl === 'late' ? d.late : f.dl === 'today' ? d.today : d.tmr)) return false; }
       if (f.st === 'AKTIF' && !aktif(o)) return false;
       if (STAT[f.st] && o.status !== f.st) return false;
       if (f.st === 'TUNGGU' && !cekOf(o)) return false;
@@ -1727,38 +1778,149 @@ VW.produksi = {
     act.forEach(o => itemsOf(o.no).forEach(i => { if (!i.tglCetak) bcount[i.bahan] = (bcount[i.bahan] || 0) + (num(i.jumlah) || 1); }));
     /* satu baris: pilihan bahan (dropdown) di kiri, lalu chip status; chip yang isinya 0 diredupkan */
     const bsel = `<select class="bsel${ST.f.bahan ? ' on' : ''}" id="fbahan" title="Filter bahan (pcs belum dicetak)"><option value="">Semua bahan</option>${BAHAN.filter(b => bcount[b] || ST.f.bahan === b).map(b => `<option value="${b}" ${ST.f.bahan === b ? 'selected' : ''}>${b} · ${bcount[b] || 0} pcs</option>`).join('')}</select>`;
-    $('#chips').innerHTML = bsel + chips.map(([v, l, n]) => `<button class="chp ${ST.f.st === v ? 'on' : ''}${n || ST.f.st === v ? '' : ' z'}" data-act="fst" data-v="${v}">${l}<b>${n}</b></button>`).join('');
+    $('#chips').innerHTML = bsel + chips.filter(([v, , n]) => n || v === 'AKTIF' || v === 'SEMUA' || ST.f.st === v).map(([v, l, n]) => `<button class="chp ${ST.f.st === v ? 'on' : ''}" data-act="fst" data-v="${v}">${l}<b>${n}</b></button>`).join('');
     $('#fbahan').addEventListener('change', e => { ST.f.bahan = e.target.value; this.body(); });
 
-    let late = 0, today = 0, tmr = 0, desain = 0, siap = 0;
-    act.forEach(o => { const d = dlInfo(o); if (d.late) late++; else if (d.today) today++; else if (d.tmr) tmr++; if (['BARU', 'PROSES', 'PENDING'].includes(o.status)) desain++; if (o.status === 'SIAP') siap++; });
-    $('#pstats').innerHTML = [
-      ['Terlambat', late, late ? 'bad' : ''], ['Deadline hari ini', today, today ? 'mid2' : ''], ['Deadline besok', tmr, ''],
-      ['Perlu / proses desain', desain, ''], ['Siap cetak', siap, '']
-    ].map(([l, n, c]) => `<div class="card stat"><div class="num ${c === 'bad' ? 'bad' : ''}" ${c === 'mid2' ? 'style="color:#e8a734"' : ''}>${n}</div><span>${l}</span></div>`).join('');
+    let late = 0, today = 0, tmr = 0;
+    act.forEach(o => { const d = dlInfo(o); if (d.late) late++; else if (d.today) today++; else if (d.tmr) tmr++; });
+    $('#pstats').innerHTML = [['late', 'Terlambat', late, 'bad'], ['today', 'Kirim hari ini', today, 'mid'], ['tmr', 'Kirim besok', tmr, '']]
+      .map(([v, l, n, c]) => `<button class="dlf ${n ? c : ''}${ST.f.dl === v ? ' on' : ''}" data-act="fdlq" data-v="${v}" aria-pressed="${ST.f.dl === v}" title="${ST.f.dl === v ? 'Tampilkan semua lagi' : 'Tampilkan hanya ' + l.toLowerCase()}"><b>${n}</b>${l}</button>`).join('');
 
+    $('#gbar').innerHTML = '';
+    if (ST.gab) return gabBody();
     const arr = this.list();
     const max = 400, shown = arr.slice(0, max);
     if (!ST.loaded) return;
-    if (!shown.length) { $('#plist').innerHTML = `<div class="empty">Tidak ada order${ST.f.q ? ' yang cocok dengan pencarian' : ''}. ${Object.keys(ST.orders).length ? '' : 'Mulai dengan menu <b>Import</b>.'}</div>`; return; }
-    const dl = o => pd(o.deadline)?.getTime() ?? 9e15;
-    const its0 = o => itemsOf(o.no);
-    const tth = o => { const t = thumbsOf(o); return t[0] ? `<div class="tth"><img src="${t[0]}" alt="" loading="lazy"></div>` : `<div class="tth kos" title="Belum ada gambar — tempel screenshot di detail order">${ic('image')}</div>`; };
-    const cols = [
-      { k: 'th', l: 'Gambar', w: 70, wm: 62, v: o => thumbsOf(o).length, h: tth },
-      { k: 'dl', l: 'Deadline', w: 130, wm: 96, v: dl, h: o => `${dlb(o)}<div class="muted sm">${fD(o.deadline)}</div>` },
-      { k: 'ak', l: 'Akun Pemesan', w: 150, wm: 120, v: o => String(o.username || '').trim(), h: o => o.username ? `<div class="sm wr">${esc(o.username)}</div>` : '<span class="muted sm">—</span>' },
-      { k: 'no', l: 'No. Pesanan', w: 150, wm: 112, v: o => o.no5 || '', h: o => { const lg = langganan(o); return `<div class="no5">${esc(o.no5)}</div><div class="muted sm wr">${esc(o.toko || '')}${lg > 1 ? `<span class="lgn" title="Pelanggan ini sudah ${lg}× order">×${lg}</span>` : ''}</div>${cekBadge(o)}`; } },
-      { k: 'item', l: 'Item', w: 300, wm: 240, v: o => its0(o).reduce((a, i) => a + (num(i.jumlah) || 1), 0), h: o => { const its = its0(o); return `${its.map(i => `<div class="il">${bh(i.bahan)} <b>${esc(i.jumlah)}×</b> <span class="sm">${varS(i.variasi)}</span>${RKG.tambahan(i) ? ' <span class="tbh">Tambahan</span>' : ''}${i.tglCetak ? ' <span class="ok sm"><span class=mi>check</span></span>' : ''}</div>`).join('') || `<span class="muted sm">${RKG.tunggu(o) ? '(item menyusul dari unggahan)' : '(tanpa item)'}</span>`}${o.jasaDesain ? '<div class="sm" style="color:var(--acc)">+ jasa desain</div>' : ''}${o.catatanPembeli ? `<div class="sm muted" title="${esc(o.catatanPembeli)}"><span class=mi>edit</span> ${esc(o.catatanPembeli.slice(0, 50))}${o.catatanPembeli.length > 50 ? '…' : ''}</div>` : ''}`; } },
-      { k: 'nd', l: 'Nama Desain', w: 360, wm: 260, v: o => its0(o).map(i => i.namaDesain || '').join(' ').trim(), h: o => its0(o).map(i => `<div class="sm nd wr">${esc(i.namaDesain || '—')}</div>`).join('') },
-      { k: 'fl', l: 'File', w: 70, wm: 64, v: o => liveFiles(o).length, h: o => { const fl = liveFiles(o).length; return fl ? `<span class="ok">${ic('file')}</span><span class="sm"> ${fl}</span>` : '<span class="muted sm">—</span>'; } },
-      { k: 'st', l: 'Status', w: 140, wm: 116, v: o => Object.keys(STAT).indexOf(o.status), h: o => `${sbg(o.status)}${o.cekShopee === 'AUTO' && o.status === 'KIRIM' ? '<div class="muted sm" title="Tidak ada lagi di export Shopee terbaru">otomatis</div>' : ''}` }
-    ];
+    if (!shown.length) { $('#plist').innerHTML = `<div class="empty">Tidak ada order${ST.f.q ? ' yang cocok dengan pencarian' : ST.f.dl ? ' untuk batas kirim ini' : ''}. ${Object.keys(ST.orders).length ? '' : 'Unggah file di menu <b>Order Marketplace</b>.'}</div>`; return; }
+    if (RT.mob()) { $('#plist').innerHTML = `<div class="hpl">${shown.map(o => hpBaris(o)).join('')}</div>` + (arr.length > max ? `<div class="empty">Menampilkan ${max} dari ${arr.length} order. Persempit dengan filter/pencarian.</div>` : ''); RT.bar(); return; }
+    const C = KOLP(), cols = [C.th, C.dl, C.ak, C.no, C.item, C.fl, C.st].concat(bolehLayout() ? [C.ly] : []);
     $('#plist').innerHTML = RT.html('produksi', cols, arr, { max, cls: 'tb', tr: o => `class="${dlInfo(o).row}" data-act="open" data-no="${esc(o.no)}"` })
       + (arr.length > max ? `<div class="empty">Menampilkan ${max} dari ${arr.length} order. Persempit dengan filter/pencarian.</div>` : '');
     RT.fit();
   }
 };
+
+/* ---------------- LAYOUT (v2.0): order stiker dikerjakan di Layout Stiker, hasilnya tersimpan di no. pesanan ---------------- */
+const bolehLayout = () => !CONF.demo && (!window.POSBAR || POSBAR.can('app_layout'));
+/* item yang bisa dilayout, dikelompokkan per bahan + potong. Yang belum dicetak didahulukan; semua sudah dicetak = layout ulang */
+function grupLayout(o) {
+  const G = new Map(); if (!aktif(o)) return G;
+  const its = itemsOf(o.no).filter(i => LAYORD.BISA.includes(i.bahan)), blm = its.filter(i => !i.tglCetak);
+  (blm.length ? blm : its).forEach(i => { const k = LAYORD.kunci(i); G.has(k) ? G.get(k).push(i) : G.set(k, [i]); });
+  G.ulang = !!its.length && !blm.length;
+  return G;
+}
+/* file layout yang masih berlaku untuk kelompok k */
+const fileLayout = (o, k) => liveFiles(o).filter(f => { const L = LAYORD.info(f); return L && (!k || L.k === k); });
+async function pilihK(o, G) {
+  const ks = [...G.keys()]; if (ks.length < 2) return ks[0] || '';
+  const p = dlg({ title: 'Layout yang mana dulu?', ok: 'Buka Layout', html: `<div class="ubm sm">Order ${esc(o.no5)} punya bahan atau potong berbeda, jadi layoutnya dipisah.</div><div class="lyk">${ks.map((k, n) => `<label><input type="radio" name="lyk" value="${esc(k)}" ${n ? '' : 'checked'}><span><b>${esc(LAYORD.labelK(k))}</b> · ${G.get(k).reduce((a, i) => a + LAYORD.jml(i), 0)} pcs${fileLayout(o, k).length ? ' · sudah ada layout' : ''}</span></label>`).join('')}</div>` });
+  let v = ks[0]; $$('input[name="lyk"]').forEach(r => r.addEventListener('change', () => { v = r.value; }));
+  return await p ? v : '';
+}
+async function bukaLayout(nos, k) {
+  if (DET && PEND.size && !await simpanDetail()) return;
+  const L = nos.map(no => ST.orders[no]).filter(Boolean); if (!L.length) return;
+  if (!k) k = await pilihK(L[0], grupLayout(L[0])); if (!k) return;
+  const ulang = L.length === 1 && grupLayout(L[0]).ulang;
+  if (ulang && !await dlg({ title: 'Layout ulang?', msg: `Order ${L[0].no5} sudah dicetak. Kalau layout baru disimpan, order kembali ke Siap Cetak.`, ok: 'Ya, layout ulang' })) return;
+  const sal = o => ({ no: o.no, no5: o.no5, username: o.username || '', toko: o.toko || '', status: o.status, files: o.files || '[]' });
+  const gab = new Set(L.flatMap(o => fileLayout(o, k).filter(f => !f.printedAt).map(f => LAYORD.info(f).gab)));
+  const job = { v: 1, at: Date.now(), u: SES.user || '', since: ST.since || '', k, ulang,
+    orders: L.map(o => ({ ...sal(o), items: (grupLayout(o).get(k) || []).map(i => ({ kunci: i.kunci, no: i.no, label: i.label || '', namaDesain: i.namaDesain || '', ukuran: i.ukuran || '', variasi: i.variasi || '', bahan: i.bahan, potong: i.potong || '', jumlah: i.jumlah || '1' })) })).filter(o => o.items.length),
+    /* pesanan lain yang masih satu lembar gabungan dengan layout lama */
+    lain: gab.size ? Object.values(ST.orders).filter(o => !nos.includes(o.no) && fileLayout(o).some(f => gab.has(LAYORD.info(f).gab))).map(sal) : [] };
+  if (!job.orders.length) return toast('Tidak ada item stiker yang bisa dilayout di order ini', 1);
+  if (!LAYORD.titip(job)) return toast('Penyimpanan browser penuh, layout tidak bisa dibuka', 1);
+  location.href = 'LAYOUT_STIKER.html?pesanan=1';
+}
+const tombolLayout = (o, kls = '') => {
+  const G = grupLayout(o); if (!G.size) return `<span class="kt">${aktif(o) && itemsOf(o.no).length ? 'Lewat Corel' : '—'}</span>`;
+  const ada = [...G.keys()].every(k => fileLayout(o, k).length);
+  return `<button class="btn lyb ${ada || G.ulang ? 'sec' : ''} ${kls}" data-act="layout" data-no="${esc(o.no)}" title="${ada ? 'Layout sudah tersimpan. Klik untuk membuat ulang' : 'Kerjakan di Layout Stiker'}">${ada || G.ulang ? 'Layout ulang' : 'Layout'}</button>`;
+};
+/* isi kolom tabel Produksi (dipakai tabel biasa, mode Gabung, dan daftar di HP) */
+const itemRingkas = o => itemsOf(o.no).map(i => {
+  const u = LAYORD.ukuran(i.ukuran), v = String(i.variasi || '').replace(/\d+(?:[.,]\d+)?\s*[x×]\s*\d+(?:[.,]\d+)?\s*(cm)?/ig, '').split(',').map(x => x.trim()).filter(Boolean).join(' · ');
+  const ket = u ? [LAYORD.fmtUk(u), i.potong ? LAYORD.POTL[i.potong] || i.potong : v].filter(Boolean).map(esc).join(' · ') : varS(i.variasi) || esc(i.ukuran || '');
+  return `<div class="il2" title="${esc(i.variasi || '')}"><div class="a">${bh(i.bahan)} <b>${esc(i.jumlah)}×</b> <span>${ket}</span>${RKG.tambahan(i) ? ' <span class="tbh">Tambahan</span>' : ''}${i.tglCetak ? ' <span class="ok sm" title="Sudah dicetak"><span class=mi>check</span></span>' : ''}</div>${i.namaDesain ? `<div class="n">${esc(i.namaDesain)}</div>` : ''}</div>`;
+}).join('') || `<span class="muted sm">${RKG.tunggu(o) ? '(item menyusul dari unggahan)' : '(tanpa item)'}</span>`;
+const itemCatatan = o => `${o.jasaDesain ? '<div class="sm" style="color:var(--acc)">+ jasa desain</div>' : ''}${o.catatanPembeli ? `<div class="sm muted" title="${esc(o.catatanPembeli)}"><span class=mi>edit</span> ${esc(o.catatanPembeli.slice(0, 60))}${o.catatanPembeli.length > 60 ? '…' : ''}</div>` : ''}`;
+const noHTML = o => { const lg = langganan(o); return `<div class="no5">${esc(o.no5)}</div><div class="muted sm wr">${esc(o.toko || '')}${lg > 1 ? `<span class="lgn" title="Pelanggan ini sudah ${lg}× order">×${lg}</span>` : ''}</div>${cekBadge(o)}`; };
+const KOLP = () => ({
+  th: { k: 'th', l: 'Gambar', w: 80, wm: 62, v: o => thumbsOf(o).length, h: o => { const t = thumbsOf(o); return t[0] ? `<div class="tth"><img src="${t[0]}" alt="" loading="lazy"></div>` : `<div class="tth kos" title="Belum ada gambar — tempel screenshot di detail order">${ic('image')}</div>`; } },
+  dl: { k: 'dl', l: 'Batas kirim', w: 130, wm: 96, v: o => pd(o.deadline)?.getTime() ?? 9e15, h: o => `${dlb(o)}<div class="muted sm">${fD(o.deadline)}</div>` },
+  ak: { k: 'ak', l: 'Akun Pemesan', w: 150, wm: 120, v: o => String(o.username || '').trim(), h: o => o.username ? `<div class="wr">${esc(o.username)}</div>` : '<span class="muted sm">—</span>' },
+  no: { k: 'no', l: 'No. Pesanan', w: 150, wm: 112, v: o => o.no5 || '', h: noHTML },
+  item: { k: 'item', l: 'Item & nama desain', w: 430, wm: 240, v: o => itemsOf(o.no).reduce((a, i) => a + (num(i.jumlah) || 1), 0), h: o => itemRingkas(o) + itemCatatan(o) },
+  fl: { k: 'fl', l: 'File', w: 78, wm: 64, v: o => liveFiles(o).length, h: o => { const fl = liveFiles(o).length; return fl ? `<span class="ok">${ic('file')}</span><span class="sm"> ${fl}</span>` : '<span class="muted sm">—</span>'; } },
+  st: { k: 'st', l: 'Status', w: 140, wm: 116, v: o => Object.keys(STAT).indexOf(o.status), h: o => `${sbg(o.status)}${o.cekShopee === 'AUTO' && o.status === 'KIRIM' ? '<div class="muted sm" title="Tidak ada lagi di export Shopee terbaru">otomatis</div>' : ''}` },
+  ly: { k: 'ly', l: 'Layout', w: 142, wm: 130, h: o => tombolLayout(o) }
+});
+/* HP: satu order = satu baris kartu, tidak perlu geser ke samping */
+function hpBaris(o, g) {
+  const cls = g ? (g.on ? 'pl' : g.ok ? '' : 'no') : dlInfo(o).row;
+  return `<div class="hpr ${cls}" data-act="${g ? 'gabpilih' : 'open'}" data-no="${esc(o.no)}"><div>${noHTML(o)}</div><div class="rg">${g ? `<input type="checkbox" class="gbk" aria-label="Pilih ${esc(o.no5)}" ${g.on ? 'checked' : ''} ${g.ok ? '' : 'disabled'}>` : sbg(o.status)}<div class="sm" style="margin-top:5px">${dlb(o)}</div></div>
+    <div class="w">${itemRingkas(o)}${itemCatatan(o)}</div><div class="ft"><span class="muted sm">${esc(o.username || '')}</span>${g ? `<span class="kt">${g.ket}</span>` : bolehLayout() ? tombolLayout(o) : ''}</div></div>`;
+}
+/* ---------- mode Gabung order ---------- */
+function gabCek(o) {
+  const G = grupLayout(o);
+  if (ST.gab.has(o.no)) return { on: 1, ok: 1, ket: '<b class="acc">Digabung</b>' };
+  if (!ST.gabK) return { ok: 1, ket: fileLayout(o).length ? 'Sudah ada layout' : [...G.keys()].map(LAYORD.labelK).map(esc).join(', ') };
+  if (G.has(ST.gabK)) return { ok: 1, ket: fileLayout(o, ST.gabK).length ? 'Bisa, sudah ada layout' : 'Bisa digabung' };
+  const b = ST.gabK.split('_')[0];
+  return { ok: 0, ket: [...G.keys()].some(k => k.split('_')[0] === b) ? 'Potong berbeda' : 'Bahan berbeda' };
+}
+function gabBody() {
+  if (!ST.loaded) return;
+  for (const no of ST.gab) { const o = ST.orders[no]; if (!o || !grupLayout(o).has(ST.gabK) || grupLayout(o).ulang) ST.gab.delete(no); }
+  if (!ST.gab.size) ST.gabK = '';
+  const C = new Map(), arr = VW.produksi.list().filter(o => { const G = grupLayout(o); if (!G.size || G.ulang) return false; C.set(o.no, gabCek(o)); return true; }).sort((a, b) => C.get(b.no).ok - C.get(a.no).ok);
+  const max = 400, K = KOLP();
+  if (!arr.length) $('#plist').innerHTML = '<div class="empty">Tidak ada order stiker yang belum dicetak di filter ini.</div>';
+  else if (RT.mob()) $('#plist').innerHTML = `<div class="hpl">${arr.slice(0, max).map(o => hpBaris(o, C.get(o.no))).join('')}</div>`;
+  else $('#plist').innerHTML = RT.html('gabung', [{ k: 'ck', l: 'Pilih', w: 64, wm: 60, h: o => { const c = C.get(o.no); return `<input type="checkbox" class="gbk" aria-label="Pilih ${esc(o.no5)}" ${c.on ? 'checked' : ''} ${c.ok ? '' : 'disabled'}>`; } }, K.dl, K.ak, K.no, K.item, K.st, { k: 'kt', l: 'Keterangan', w: 160, wm: 130, h: o => `<span class="kt">${C.get(o.no).ket}</span>` }], arr, { max, cls: 'tb', tr: o => { const c = C.get(o.no); return `class="${c.on ? 'pl' : c.ok ? '' : 'no'}" data-act="gabpilih" data-no="${esc(o.no)}"`; } });
+  const P = [...ST.gab].map(no => ST.orders[no]), it = P.map(o => grupLayout(o).get(ST.gabK)), n = LAYORD.lembar(it.flat()), p = it.reduce((a, x) => a + LAYORD.lembar(x), 0), pcs = it.flat().reduce((a, i) => a + LAYORD.jml(i), 0);
+  $('#gbar').innerHTML = `<div class="gbar" role="status"><div class="gi">${P.length ? `<b>${P.length} order dipilih · ${esc(LAYORD.labelK(ST.gabK))} · ${pcs} pcs</b><span>${P.length < 2 ? 'Pilih minimal 2 order dengan bahan dan potong yang sama.' : n && p ? `Perkiraan ${n} lembar 32×48 cm${p > n ? `, bila terpisah ${p} lembar` : ''}.` : 'Ada ukuran yang belum terbaca. Isi ukurannya di Layout Stiker.'}</span>` : '<b>Pilih order yang mau digabung</b><span>Bahan dan jenis potongnya harus sama.</span>'}</div><button class="btn sec" data-act="gabmode">Batal</button><button class="btn" data-act="gabbuka" ${P.length > 1 ? '' : 'disabled'}>Layout gabungan</button></div>`;
+  RT.fit();
+}
+function gabMode() { ST.gab = ST.gab ? null : new Set(); ST.gabK = ''; go('produksi'); }
+async function gabPilih(no) {
+  const o = ST.orders[no]; if (!o || !ST.gab || !gabCek(o).ok) return;
+  if (ST.gab.has(no)) { ST.gab.delete(no); if (!ST.gab.size) ST.gabK = ''; }
+  else { if (!ST.gab.size) { const k = await pilihK(o, grupLayout(o)); if (!k) return VW.produksi.body(); ST.gabK = k; } ST.gab.add(no); }
+  VW.produksi.body();
+}
+/* pesanan lain yang memegang salinan lembar gabungan yang sama */
+const temanGab = gab => Object.values(ST.orders).map(o => ({ o, f: liveFiles(o).find(f => { const L = LAYORD.info(f); return L && L.gab === gab; }) })).filter(x => x.f);
+/* cetak file layout: semua pesanan di lembar itu ikut bertanda, dan hanya item yang ada di layout itu yang ditandai sudah cetak */
+async function tandaiLayout(L) {
+  const T = temanGab(L.gab).filter(x => !x.f.printedAt), at = new Date().toISOString(), gagal = [];
+  T.forEach(({ o, f }) => { ST.orders[o.no] = { ...ST.orders[o.no], files: JSON.stringify(filesOf(ST.orders[o.no]).map(x => x.id === f.id ? { ...x, printedAt: at, printedBy: SES.nama } : x)) }; });
+  reindex(); refresh();
+  for (const { o, f } of T) { try { merge(await api('fileMark', { no: o.no, id: f.id })); } catch (e) { gagal.push(o.no5); } }
+  const ks = T.flatMap(({ o, f }) => itemsOf(o.no).filter(i => !i.tglCetak && LAYORD.kunci(i) === L.k && !(i.createdAt && f.at && i.createdAt > f.at)).map(i => i.kunci));
+  if (ks.length) await setCetak(ks, true);
+  refresh();
+  if (gagal.length) toast('Gagal menandai file: ' + gagal.join(', '), 1);
+}
+async function hapusLayout(L, f) {
+  const T = temanGab(L.gab), n = T.length;
+  if (!await dlg({ title: n > 1 ? `Hapus layout gabungan dari ${n} pesanan?` : 'Hapus layout?', msg: n > 1 ? 'Lembar ini dipakai bersama: ' + T.map(x => x.o.no5).join(', ') + '. Semuanya perlu dilayout lagi.' : f.name, ok: 'Hapus', danger: true })) return;
+  try {
+    for (const x of T) merge(await api('deleteFile', { no: x.o.no, id: x.f.id }));
+    const kos = T.map(x => ST.orders[x.o.no]).filter(o => o.status === 'SIAP' && !liveFiles(o).length).map(o => ({ no: o.no, status: 'PROSES' }));
+    if (kos.length) await patch(kos, [], 'layout dihapus'); else refresh();
+    toast('Layout dihapus');
+  } catch (e) { toast(e.message, 1); sync(true); }
+}
+/* kembali dari Layout Stiker */
+function dariLayout() {
+  const u = new URLSearchParams(location.search), no = u.get('buka'), v = LAYORD.ambilUsai();
+  if (no) { history.replaceState(null, '', location.pathname); if (ST.orders[no]) openOrder(no); }
+  if (v && v.nos && Date.now() - v.at < 120000) toast(v.nos.length > 1 ? `Layout tersimpan di ${v.nos.length} pesanan` : `Layout tersimpan di pesanan ${v.nos[0]}`);
+}
 
 /* ---------------- PELANGGAN (khusus order manual / WA) ----------------
    Dibentuk otomatis dari order manual: patokan No. WA (tanpa WA = nama pemesan).
@@ -2012,7 +2174,7 @@ function detHTML(o) {
       <div style="display:flex;gap:16px;flex-wrap:wrap">${isWAo(o) || RKG.tunggu(o) ? '<button class="lnk0" data-act="additem">+ Tambah item</button>' : ''}${isWAo(o) ? '' : '<button class="lnk0" data-act="addtb" title="Pesanan ekstra yang dibayar di luar marketplace tapi dikirim bersama order ini">+ Tambahan di luar marketplace</button>'}</div>
       <div id="dPay">${payHTML(o)}</div>
       ${isWAo(o) ? `<div id="dKirim">${kirimHTML(o)}</div>` : ''}
-      <div><div class="fhd2"><span class="lab">File cetak</span><button class="lnk0" data-act="pickfile">+ Upload file</button></div>
+      <div><div class="fhd2"><span class="lab">File cetak</span><span style="display:flex;gap:14px;align-items:center"><span id="dLay">${detLayout(o)}</span><button class="lnk0" data-act="pickfile">+ Upload file</button></span></div>
         <div id="dFiles" class="dropz">${filesHTML(o, true)}</div></div>
       ${o.catatanPembeli ? `<div class="note sm"><b>Catatan pembeli:</b> ${esc(o.catatanPembeli)}</div>` : ''}
       <label class="lab" style="display:flex;flex-direction:column;gap:6px">Catatan internal<input data-of="catatan" class="cin" value="${esc(o.catatan || '')}" placeholder="mis. tunggu file, revisi warna"></label>
@@ -2028,6 +2190,7 @@ function detHTML(o) {
     </div></div>
     <div class="dsave" id="dSave" hidden><span>Ada perubahan yang belum disimpan</span><button class="btn" data-act="dsimpan">${ic('check')}Simpan</button></div>`;
 }
+const detLayout = o => bolehLayout() && grupLayout(o).size ? tombolLayout(o) : '';
 function detInfo(o) {
   const tk = (ST.cfg.toko || []).concat(['WA/Offline']), lg = langganan(o), d = dlInfo(o);
   return `${d.c ? `<span class="badge ${d.c} dl2">${esc(d.t)} · ${fD(o.deadline)}</span>` : `<span class="muted">Batas kirim ${fD(o.deadline)}</span>`}
@@ -2083,17 +2246,18 @@ const fDT = iso => { const d = new Date(iso); return isNaN(d) ? '' : fD(nowStr(d
 /* baris file cetak: 4 keadaan — belum dicetak / sudah dicetak, PDF-gambar / CDR */
 function filesHTML(o, del) {
   const fs = filesOf(o);
-  if (!fs.length) return '<div class="muted sm fnone">Belum ada file cetak. Klik Upload file atau seret file ke sini.</div>';
+  if (!fs.length) return '<div class="muted sm fnone">Belum ada file cetak. Buat lewat tombol Layout, atau seret file ke sini.</div>';
   return fs.map(f => {
     const e = ext(f.name), pr = PRINTABLE.includes(e), done = !!f.printedAt, a = `data-no="${esc(o.no)}" data-id="${esc(f.id)}"`;
     if (f.dihapus) return `<div class="fch gone"><div class="fnm"><b>${esc(f.name)}</b><small>dihapus otomatis setelah order dikirim</small></div></div>`;
+    const L = LAYORD.info(f), tm = L ? temanGab(L.gab).filter(x => x.o.no !== o.no).map(x => x.o.no5) : [];
     const when = done ? `<small>${fDT(f.printedAt)}${f.printedBy ? ' · ' + esc(f.printedBy) : ''}</small>` : '';
     let btn;
     if (pr && !done) btn = `<button class="btn fb" data-act="fprint" ${a}>Cetak</button><button class="btn sec fb lime" data-act="fdl" ${a}>Download</button>`;
     else if (pr) btn = `<div class="pbtn"><button class="btn sec fb lime" data-act="fprint" ${a} title="Sudah dicetak — klik untuk cetak lagi"><span class=mi>check</span> Cetak</button>${when}</div><button class="btn sec fb lime" data-act="fdl" ${a}>Download</button>`;
     else if (!done) btn = `<button class="btn sec fb dis" disabled title="File ${esc(e.toUpperCase())} dicetak dari CorelDraw — klik Download">Cetak</button><button class="btn fb" data-act="fdl" ${a} title="Download lalu cetak dari CorelDraw">Download</button>`;
     else btn = `<div class="pbtn"><span class="fb okb sp"><span class=mi>check</span> Sudah dicetak</span>${when}</div><button class="btn sec fb lime" data-act="fdl" ${a}>Download</button>`;
-    return `<div class="fch${done ? ' done' : ''}"><div class="fnm"><b title="${esc(f.name)}">${esc(f.name)}</b><small>${esc(e.toUpperCase())}${f.size ? ' · ' + mb(+f.size) : ''}${pr ? '' : ' · cetak lewat CorelDraw'} · upload ${esc(f.by || '')}, ${fDT(f.at)}</small></div>
+    return `<div class="fch${done ? ' done' : ''}"><div class="fnm"><b title="${esc(f.name)}">${esc(f.name)}</b><small>${esc(e.toUpperCase())}${f.size ? ' · ' + mb(+f.size) : ''}${pr ? '' : ' · cetak lewat CorelDraw'} · ${L ? 'dari Layout Stiker oleh' : 'upload'} ${esc(f.by || '')}, ${fDT(f.at)}</small>${tm.length ? `<small class="gb">Gabungan dengan ${esc(tm.join(', '))}</small>` : ''}</div>
       ${btn}${del ? `<button class="x fx" data-act="fdel" ${a} title="Hapus file"><span class=mi>close</span></button>` : ''}</div>`;
   }).join('');
 }
@@ -2109,6 +2273,7 @@ function detRefresh() {
   $('#dCek') && ($('#dCek').innerHTML = cekHTML(o));
   $('#dSteps') && ($('#dSteps').innerHTML = detSteps(o));
   $('#dFiles') && ($('#dFiles').innerHTML = filesHTML(o, true));
+  $('#dLay') && ($('#dLay').innerHTML = detLayout(o));
   $('#dFt') && ($('#dFt').innerHTML = detFoot(o));
   $('#dPay') && ($('#dPay').innerHTML = payHTML(o));
   const ae = document.activeElement;
@@ -3172,6 +3337,7 @@ async function uploadFiles(no, files) {
 async function tandaiCetakFile(no, id) {
   const o = ST.orders[no]; if (!o) return;
   const fs = filesOf(o), f = fs.find(x => x.id === id); if (!f) return;
+  { const L = LAYORD.info(f); if (L) return tandaiLayout(L); }
   f.printedAt = new Date().toISOString(); f.printedBy = SES.nama;
   ST.orders[no] = { ...o, files: JSON.stringify(fs) }; reindex(); refresh();
   try { merge(await api('fileMark', { no, id })); }
@@ -3205,7 +3371,7 @@ async function cetakFile(no, id) {
   /* sudah pernah dicetak: tanya dulu sebelum file diambil */
   if (f.printedAt && !await dlg({ title: 'Yakin cetak lagi?', ok: 'Ya, cetak lagi', html: `<div class="ubm"><b>${esc(f.name)}</b>\n<span style="color:#ffc247">Desain ini sudah dicetak ${fDT(f.printedAt)}${f.printedBy ? ' oleh ' + esc(f.printedBy) : ''}.</span>\n\nBenar mau mencetak lagi?</div>` })) return;
   let v; try { v = await ambilFile(id); } catch (err) { return toast('Gagal mengambil file: ' + err.message, 1); }
-  const ok = await dlg({ title: 'Siap mencetak', html: `<div class="ubm"><b>${esc(f.name)}</b>\n\nDi jendela cetak, pastikan:\n• Ukuran kertas: <b>A3</b>\n• Skala: <b>Ukuran sebenarnya / Actual size (100%)</b> — bukan "Fit to page"\n• Margin: <b>None / Tidak ada</b></div>`, ok: f.printedAt ? 'Cetak ulang' : 'Buka & Cetak' });
+  const ok = await dlg({ title: 'Siap mencetak', html: `<div class="ubm"><b>${esc(f.name)}</b>${(L => { const t = L ? temanGab(L.gab) : []; return t.length > 1 ? `\n<span class="acc">Lembar gabungan: cukup dicetak sekali untuk ${esc(t.map(x => x.o.no5).join(', '))}.</span>` : ''; })(LAYORD.info(f))}\n\nDi jendela cetak, pastikan:\n• Ukuran kertas: <b>${LAYORD.info(f) ? 'sama dengan layout (biasanya 32×48 cm)' : 'A3'}</b>\n• Skala: <b>Ukuran sebenarnya / Actual size (100%)</b> — bukan "Fit to page"\n• Margin: <b>None / Tidak ada</b></div>`, ok: f.printedAt ? 'Cetak ulang' : 'Buka & Cetak' });
   if (!ok) return;
   if (e === 'pdf') {
     const w = window.open(v.url, '_blank');
@@ -3233,6 +3399,7 @@ async function unduhFile(no, id) {
 }
 async function hapusFile(no, id) {
   const f = fileOf(no, id); if (!f) return;
+  { const L = LAYORD.info(f); if (L) return hapusLayout(L, f); }
   if (!await dlg({ title: 'Hapus file?', msg: f.name, ok: 'Hapus', danger: true })) return;
   try { const j = await api('deleteFile', { no, id }); merge(j); refresh(); toast('File dihapus'); } catch (e) { toast(e.message, 1); }
 }
@@ -3247,7 +3414,12 @@ const ACT = {
   open: (b, e) => { e.preventDefault(); openOrder(b.dataset.no); },
   close: () => tutupMd(),
   copy: b => salin(b.dataset.t),
-  fst: b => { ST.f.st = b.dataset.v; VW.produksi.body(); },
+  fst: b => { ST.f.st = b.dataset.v; ST.f.dl = ''; VW.produksi.body(); },
+  layout: b => bukaLayout([b.dataset.no]),
+  gabmode: () => gabMode(),
+  gabpilih: b => gabPilih(b.dataset.no),
+  gabbuka: () => ST.gab && ST.gab.size > 1 && bukaLayout([...ST.gab], ST.gabK),
+  fdlq: b => { ST.f.dl = ST.f.dl === b.dataset.v ? '' : b.dataset.v; if (ST.f.dl) ST.f.st = 'AKTIF'; VW.produksi.body(); },
   fbh: b => { ST.f.bahan = b.dataset.v; VW.produksi.body(); },
   csv: () => csvOrders(VW.produksi.list(), `rekap-order-${nowStr().slice(0, 10)}.csv`),
   lapcsv: () => csvOrders(VW.laporan.data(), `rekap-order-${ST.lap.bulan}.csv`),
@@ -3324,7 +3496,7 @@ const ACT = {
   setupsave: () => { const u = $('#sApi').value.trim(); if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)) return toast('URL harus dari script.google.com dan berakhiran /exec', 1); CONF.api = u; CONF.demo = false; LS.set('api', u); LS.set('demo', false); boot(); },
   demo: () => { CONF.demo = true; LS.set('demo', true); boot(); },
   /* menu Order Manual */
-  fsrc: b => { if (ST.f.src === b.dataset.v) return; ST.f.src = b.dataset.v; LS.set('src', ST.f.src); go('produksi'); },
+  fsrc: b => { if (ST.f.src === b.dataset.v) return; ST.gab = null; ST.gabK = ''; ST.f.dl = ''; ST.f.src = b.dataset.v; LS.set('src', ST.f.src); go('produksi'); },
   fmst: b => { ST.f.mst = b.dataset.v; VW.produksi.body(); },
   dsimpan: () => simpanDetail(),
   dbuang: () => { BUANG = true; },
@@ -3404,6 +3576,7 @@ async function start() {
   legacyHide();
   startTimers();
   dariKaosCustom();
+  dariLayout();
 }
 function boot() {
   if (window.POSBAR) POSBAR.mount({ active: 'rekap', replace: '#hd', id: 'hd', tools: ['#sync', '#btnRef', '#btnTheme'] });

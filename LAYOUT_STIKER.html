@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="id" data-theme="dark"><head>
-<!-- Layout Stiker v1.3: menu Potong (jarak & tanda potong) di rel kiri, tombol Tengah dihapus (susunan selalu di tengah), Putar 90° tampil di panel Desain. v1.2: Kolom × Baris di kartu desain. (v1.1: Susunan & Putar masuk panel Desain, nama file sebelum unduh) -->
+<!-- Layout Stiker v1.4 (29 Des 2026): terhubung Rekap Order. Dibuka dari tombol Layout, data pesanan terisi, hasil PDF tersimpan di no. pesanan; bisa gabungan. v1.3: menu Potong (jarak & tanda potong) di rel kiri, tombol Tengah dihapus (susunan selalu di tengah), Putar 90° tampil di panel Desain. v1.2: Kolom × Baris di kartu desain. (v1.1: Susunan & Putar masuk panel Desain, nama file sebelum unduh) -->
 <script src="akses.js" data-app="app_layout"></script>
-<script src="posbar.js?v=20261228a"></script><meta charset="utf-8">
+<script src="posbar.js?v=20261228a"></script><script src="order-server.js?v=1"></script><script src="layout-order.js?v=1"></script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Layout Stiker</title>
 <link rel="manifest" href="manifest.json">
@@ -118,13 +118,35 @@ header#tb{padding:6px 14px;padding-top:6px;min-height:0}
 .mbox .bt{display:flex;gap:8px;justify-content:flex-end}
 .dg2{grid-template-columns:1fr 1fr}.dg2 .fi{opacity:.75}.dg2.on .fi{opacity:1;border-color:rgba(212,255,63,.45)}
 .rail .ver{text-align:center;color:var(--muted);font-size:10px;font-weight:700;opacity:.7}
+/* v1.4: pesanan dari Rekap Order */
+body:not(.job) .oj{display:none!important}
+.oj.ib{text-decoration:none}
+#bsv{height:46px;padding:0 16px;font:700 15px Barlow,sans-serif;white-space:nowrap}
+.job #bpdf{background:transparent;color:var(--text);border-color:var(--line);box-shadow:none}
+.oc{flex:none;border:1px solid rgba(212,255,63,.4);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:8px;background:rgba(212,255,63,.04)}
+.oc.on{border-color:var(--acc);background:rgba(212,255,63,.12)}
+.oh{display:flex;align-items:baseline;gap:4px 8px;flex-wrap:wrap}.oh b{font:700 22px/1 "Barlow Condensed",sans-serif;letter-spacing:.04em}
+.oh span{color:var(--muted);font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.od{font-size:14px;font-weight:600;line-height:1.35}.od em{font-style:normal;color:var(--mid)}
+.oc .ib.pl{width:100%;height:42px;gap:8px;font:700 14px Barlow,sans-serif}
+.oc:not(.isi) .ib.pl{border:2px dashed rgba(212,255,63,.55);color:var(--acc);background:rgba(212,255,63,.06)}
+.job #drop,.job #prs,.job .dc [data-a=bm],.job .dc [data-a=cps]{display:none}
+.job .pn[data-pn=d]>*{flex-shrink:0}.job .pn[data-pn=d]>#dl{order:-1;margin-top:0;min-height:170px;flex:1 1 auto}.job .pn[data-pn=d]{overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#555 transparent}.job label.fi[title^='Sisa margin']{width:118px!important}.job label.fi[title^='Sisa margin']>.ico{display:none}
+.job .oc .dc{padding:8px;gap:6px}.job .oc .dn{font-size:14px}.job .oc .dg{gap:4px}.job .oc .dg .fi{padding:0 6px;gap:3px}.job .oc .dg .fi .ico{display:none}.job .oc .dg .stp{display:none}
+.seg button:disabled{opacity:.3;cursor:not-allowed}
+.mbox .tx{font-size:15px;line-height:1.5}.mbox .tx ul{margin:8px 0 0;padding-left:20px}.mbox h3{margin:0;font:700 22px/1.15 "Barlow Condensed",sans-serif}
+.mbox .bt .ib{min-height:44px;padding:0 16px;font:700 15px Barlow,sans-serif}
+.pgb{height:8px;border-radius:8px;background:var(--line);overflow:hidden}.pgb i{display:block;height:100%;width:0;background:var(--acc);transition:width .25s}
+@media(max-width:860px){#bsv{flex:1 1 100%;order:9}}
 </style></head><body>
 <header id="tb">
+ <a class="ib oj" id="bbk" href="rekap-order-custom.html" title="Kembali ke Rekap Order" aria-label="Kembali ke Rekap Order"></a>
  <div class="chips"><span class="chip" title="Total stiker"><span id="i1"></span><b id="c1">0</b><em>pcs</em></span><span class="chip" title="Jumlah lembar"><span id="i2"></span><b id="c2">0</b><em>lembar</em></span><span class="chip" title="Area cetak terpakai"><span id="i3"></span><b id="c3">0%</b><em>terpakai</em></span><span class="chip" title="Ukuran stiker per pcs (desain aktif)"><span id="i4"></span><b id="c4">-</b></span><button class="ib sm" id="wbtn" title="Peringatan" aria-label="Peringatan" style="display:none"></button></div>
  <span class="sp"></span>
  <span class="pg"><button class="ib sm" id="pv" title="Lembar sebelumnya" aria-label="Lembar sebelumnya"></button><span id="pn">-</span><button class="ib sm" id="nx" title="Lembar berikutnya" aria-label="Lembar berikutnya"></button></span>
  <button class="ib" id="bpng" title="Unduh PNG lembar ini (300 DPI)" aria-label="Unduh PNG"></button>
  <button class="ib pri" id="bpdf" title="Unduh PDF siap cetak (semua lembar)" aria-label="Unduh PDF"></button>
+ <button class="ib pri oj" id="bsv" disabled>Simpan ke Pesanan</button>
  <div id="wpop"></div>
 </header>
 <div class="wrap">
@@ -168,6 +190,8 @@ header#tb{padding:6px 14px;padding-top:6px;min-height:0}
  </div>
 </section>
 <div class="mdl" id="nmw"><div class="mbox sb"><div class="cap"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5z"/><path d="M14 2v6h6"/></svg>Nama file</div><label class="fi"><input type="text" id="nmi" maxlength="80" spellcheck="false"><span class="ext" id="nme"></span></label><div class="bt"><button class="ib" id="nmx">Batal</button><button class="ib pri" id="nmo">Unduh</button></div></div></div>
+<div class="mdl" id="tyw"><div class="mbox sb" role="dialog" aria-modal="true"><h3 id="tyt"></h3><div class="tx" id="tym"></div><div class="pgb" id="typ" hidden><i></i></div><div class="bt" id="tyb"><button class="ib" id="tyx">Batal</button><button class="ib pri" id="tyo">OK</button></div></div></div>
+<input type="file" id="ofile" multiple accept="image/png,image/jpeg,image/webp" hidden>
 <main><div id="stage"><canvas id="cv"></canvas><div id="empty"><span id="emi"></span></div><div id="busy"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.2-8.56"/></svg></div></div></main>
 </div>
 <script>
@@ -189,7 +213,7 @@ ICO.turn='<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="
 const RAIL=[['d','imgp','Desain'],['k','file','Kertas'],['j','corner','Potong']];
 ICO.pack='<rect width="8" height="8" x="3" y="3" rx="1"/><rect width="10" height="5" x="12" y="3" rx="1"/><rect width="5" height="10" x="3" y="12" rx="1"/><rect width="13" height="10" x="9" y="12" rx="1"/>';ICO.rst='<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>';ICO.rowg='<path d="M3 5h18"/><path d="M3 12h18"/><path d="M3 19h18"/><rect width="4" height="4" x="4" y="6" rx=".5"/><rect width="4" height="4" x="10" y="6" rx=".5"/><rect width="6" height="4" x="4" y="13" rx=".5"/>';
 const MODES=[['auto','rowg','Otomatis','Otomatis per baris: tiap desain punya baris sendiri (mudah dipotong per baris)'],['pack','pack','Padat','Padat: susunan paling hemat, posisi stiker bisa campur'],['grid','grid','Grid','Grid kolom × baris (desain pertama)'],['row','rowm','Ulang baris','Ulang baris: pola baris pertama diulang sampai lembar penuh']];
-$('rail').innerHTML=RAIL.map(r=>'<button class="ib'+(r[0]==='d'?' on':'')+'" data-tab="'+r[0]+'" title="'+(r[0]==='j'?'Jarak & tanda potong':r[2])+'" aria-label="'+r[2]+'">'+IC(r[1])+'<span>'+r[2]+'</span></button>').join('')+'<div class="sep"></div><button class="ib" id="rst" title="Kembalikan pengaturan dan ukuran semua desain ke awal" aria-label="Default">'+IC('rst')+'<span>Default</span></button><div class="ver" title="Layout Stiker versi 1.3">v1.3</div>';
+$('rail').innerHTML=RAIL.map(r=>'<button class="ib'+(r[0]==='d'?' on':'')+'" data-tab="'+r[0]+'" title="'+(r[0]==='j'?'Jarak & tanda potong':r[2])+'" aria-label="'+r[2]+'">'+IC(r[1])+'<span>'+r[2]+'</span></button>').join('')+'<div class="sep"></div><button class="ib" id="rst" title="Kembalikan pengaturan dan ukuran semua desain ke awal" aria-label="Default">'+IC('rst')+'<span>Default</span></button><div class="ver" title="Layout Stiker versi 1.4">v1.4</div>';
 $('mseg').innerHTML=MODES.map(m=>'<button data-mode="'+m[0]+'" title="'+m[3]+'">'+IC(m[1])+'<span>'+m[2]+'</span></button>').join('');
 $('mseg').onclick=e=>{const m=e.target.closest('[data-mode]');if(!m)return;ST.mode=m.dataset.mode;sync();store();drawList();later()};
 const openTab=t=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('on',x.dataset.tab===t));document.querySelectorAll('.pn').forEach(p=>p.classList.toggle('on',p.dataset.pn===t));redraw()};
@@ -205,7 +229,14 @@ let presets=[{n:'Label 6×4',w:6,h:4}],DS=[],SH=[],cur=0,seq=1,act=null,G=null,N
 const BP=[{n:'Joran 4,3×22',w:4.3,h:22,joran:1}];
 try{const j=JSON.parse(localStorage.getItem('stk_st2')||'null');if(j){Object.assign(ST,j);if(ST.markL===.25)ST.markL=.1}const p=JSON.parse(localStorage.getItem('stk_pr')||'null');if(Array.isArray(p))presets=p}catch(e){}
 ST.center=true;
-const store=()=>{try{localStorage.setItem('stk_st2',JSON.stringify(ST));localStorage.setItem('stk_pr',JSON.stringify(presets))}catch(e){}};
+/* ---------- v1.4: pesanan dari Rekap Order (dititipkan lewat layout-order.js) ---------- */
+const LO=window.LAYORD;let JOB=null,JI=[],SAVED=false,ofk=null;
+(function(){if(!LO||!/[?&]pesanan=1/.test(location.search)||!(window.POSBAR&&POSBAR.cred()))return;const j=LO.ambil();
+ if(!j||j.v!==1||!j.orders||!j.orders.length||(j.u&&j.u!==POSBAR.cred().u))return;JOB=j;JOB.gab=j.orders.length>1;
+ JI=j.orders.flatMap(o=>o.items.map(i=>({...i,o,uk:LO.ukuran(i.ukuran),n:LO.jml(i)})));
+ document.body.classList.add('job');Object.assign(ST,{mode:'auto',unit:'cm',spacing:0,bleed:0,edge:0,rot:true},PAPERS.b,{paper:'b'})})();
+const simpanSet=()=>!JOB; /* setelan saat mengerjakan pesanan tidak menimpa setelan pribadi */
+const store=()=>{try{if(simpanSet())localStorage.setItem('stk_st2',JSON.stringify(ST));localStorage.setItem('stk_pr',JSON.stringify(presets))}catch(e){}};
 const U=()=>ST.unit==='mm'?10:1,fv=v=>+(+v*U()).toFixed(2),pv=s=>{const n=parseFloat(String(s).replace(',','.'));return isNaN(n)?NaN:n/U()};
 const effSp=()=>ST.spacing;
 /* ---------- sinkron kontrol ---------- */
@@ -231,12 +262,12 @@ function cropBmp(im){const W=im.naturalWidth,H=im.naturalHeight;let box={x:0,y:0
  const o=document.createElement('canvas');o.width=box.w;o.height=box.h;o.getContext('2d').drawImage(im,box.x,box.y,box.w,box.h,0,0,box.w,box.h);return o}
 function thumb(c){const t=document.createElement('canvas'),r=Math.min(1,104/Math.max(c.width,c.height));t.width=Math.max(1,Math.round(c.width*r));t.height=Math.max(1,Math.round(c.height*r));t.getContext('2d').drawImage(c,0,0,t.width,t.height);return t.toDataURL()}
 /* urutan desain = urutan file dipilih (penting untuk mode Ulang baris) */
-function addFiles(files){const fs=[...files].filter(f=>/^image\//.test(f.type));if(!fs.length)return;$('busy').classList.add('on');
+function addFiles(files,jk){const fs=[...files].filter(f=>/^image\//.test(f.type));if(!fs.length)return;$('busy').classList.add('on');
  Promise.all(fs.map(f=>new Promise(res=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const bmp=cropBmp(im);URL.revokeObjectURL(u);const w=defP?defP.w:6,h=defP?defP.h:w*bmp.height/bmp.width;res({name:f.name.replace(/\.[^.]+$/,''),bmp,pw:bmp.width,ph:bmp.height,w,h,lock:false,qty:'',rot:'a',th:thumb(bmp)})};im.onerror=()=>{URL.revokeObjectURL(u);res(null)};im.src=u})))
- .then(r=>{r.filter(Boolean).forEach(o=>{const d={id:seq++,...o};DS.push(d);act=d.id});drawList();later()})}
+ .then(r=>{r=r.filter(Boolean);const bg=JOB&&bagi(r,jk);r.forEach((o,n)=>{const d={id:seq++,...o};if(JOB)pasang(d,bg[n]);DS.push(d);act=d.id});if(JOB)rapi();drawList();later()})}
 $('file').onchange=e=>{addFiles(e.target.files);e.target.value=''};
 ['dragover','dragenter'].forEach(t=>document.addEventListener(t,e=>{e.preventDefault();$('drop').classList.add('on')}));['dragleave','drop'].forEach(t=>document.addEventListener(t,e=>{e.preventDefault();$('drop').classList.remove('on')}));
-document.addEventListener('drop',e=>{if(e.dataTransfer&&e.dataTransfer.files)addFiles(e.dataTransfer.files)});
+document.addEventListener('drop',e=>{const c=e.target.closest&&e.target.closest('.oc');document.querySelectorAll('.oc.on').forEach(x=>x.classList.remove('on'));if(e.dataTransfer&&e.dataTransfer.files)addFiles(e.dataTransfer.files,c&&c.dataset.jk)});
 
 /* ---------- kartu desain ---------- */
 const dpiOf=d=>{const fw=d.w+2*ST.bleed;return d.pw/(fw/2.54)};
@@ -249,12 +280,24 @@ function setCR(d,k,v,el){const pos=el.selectionStart;ST[k==='c'?'cols':'rows']=v
   const n=document.querySelector('.dc[data-id="'+d.id+'"] [data-k="'+k+'"]');if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}
   const o=document.querySelector('.dc[data-id="'+d.id+'"] [data-k="'+(k==='c'?'r':'c')+'"]');if(o)o.value=k==='c'?ST.rows:ST.cols}
  else sync();store();later()}
+/* daftar desain: biasa = berurutan; mode pesanan = dikelompokkan di bawah kartu pesanannya */
+function daftar(kartu){if(!JOB)return DS.map(kartu).join('');
+ return JI.map(i=>{const L=DS.filter(d=>d.jk===i.kunci);return'<div class="oc'+(L.length?' isi':'')+'" data-jk="'+esc(i.kunci)+'"><div class="oh"><b>'+esc(i.o.no5)+'</b><span>'+esc(i.o.username||'')+(i.label?' · '+esc(i.label):'')+'</span></div><div class="od">'+(i.uk?esc(LO.fmtUk(i.uk)):'<em>Ukuran belum terbaca, isi sendiri</em>')+' · '+i.n+' pcs'+(JOB.gab?'':' · '+esc(LO.labelK(JOB.k)))+(i.uk||!i.variasi?'':'<br><small style="color:var(--muted)">'+esc(i.variasi)+'</small>')+'</div>'+L.map(kartu).join('')+'<button class="ib pl" data-up="'+esc(i.kunci)+'">'+IC(L.length?'imgp':'up')+(L.length?'Tambah desain lain':'Pilih / seret gambar')+'</button></div>'}).join('')}
+/* gambar baru masuk ke pesanan yang dipilih; tanpa pilihan = pesanan pertama yang belum punya gambar */
+/* beberapa gambar sekaligus: yang nama filenya memuat kode pesanan langsung ke pesanannya, sisanya dibagi urut ke pesanan yang belum punya gambar */
+function bagi(r,jk){const kos=JI.map(i=>i.kunci).filter(k=>!DS.some(d=>d.jk===k)),pk=new Set(),H=r.map(o=>{const i=JI.find(i=>!pk.has(i.kunci)&&o.name.toUpperCase().indexOf(i.o.no5.toUpperCase())>=0);if(i)pk.add(i.kunci);return i&&i.kunci});
+ const A=[jk].concat(kos).filter((k,n,a)=>k&&!pk.has(k)&&a.indexOf(k)===n);return H.map(k=>k||A.shift()||jk)}
+function pasang(d,jk){const i=JI.find(x=>x.kunci===jk)||JI.find(x=>!DS.some(q=>q.jk===x.kunci))||JI.find(x=>x.kunci===(DS.find(q=>q.id===act)||{}).jk)||JI[0];
+ d.jk=i.kunci;ukur(d,i);const L=DS.filter(q=>q.jk===i.kunci).concat(d);d.jq=1;
+ if(L.every(q=>q.jq))L.forEach((q,n)=>{q.qty=String(Math.floor(i.n/L.length)+(n<i.n%L.length?1:0))});else d.qty=''+Math.max(1,i.n-L.reduce((a,q)=>a+(q===d?0:parseInt(q.qty)||0),0))}
+function ukur(d,i){if(!i.uk){d.w=6;d.h=6*d.ph/d.pw;d.bl=1;return}let w=i.uk.w,h=i.uk.h;const a=d.pw/d.ph;if(Math.abs(Math.log(a/(h/w)))<Math.abs(Math.log(a/(w/h)))-1e-6)[w,h]=[h,w];d.w=w;d.h=h;d.lock=false}
+const rapi=()=>{DS=DS.map((d,n)=>[JI.findIndex(i=>i.kunci===d.jk),n,d]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2])};
 function drawList(){const src=CP&&DS.find(x=>x.id===CP);if(CP&&!src)CP=null;
- $('dl').innerHTML=(src?'<div class="cpb">'+IC('cps')+'<span>Salin <b>'+fv(src.w)+' × '+fv(src.h)+' '+ST.unit+'</b> ke desain yang dicentang</span><span class="sp"></span><button class="ib sm" data-cp="all">Semua</button><button class="ib sm pri" data-cp="ok">Terapkan'+(CPS.size?' ('+CPS.size+')':'')+'</button><button class="ib sm" data-cp="x" aria-label="Batal">✕</button></div>':'')+DS.map(d=>'<div class="dc'+(d.id===act?' act':'')+(src&&d!==src?' pick'+(CPS.has(d.id)?' ck':''):'')+'" data-id="'+d.id+'">'+(src&&d!==src?'<span class="ckb" style="position:absolute;margin:-4px 0 0 -4px">'+(CPS.has(d.id)?IC('ok'):'')+'</span>':'')+'<img alt="" src="'+d.th+'"'+TR(d)+'><div class="dn" title="'+esc(d.name)+'"><span class="n">'+esc(d.name)+'</span><span class="cn" id="cn'+d.id+'"></span><span id="dpi'+d.id+'" style="margin-left:auto">'+dpiBadge(d)+'</span></div><span class="rw" style="gap:4px"><button class="ib sm" data-a="dup" title="+ Ukuran: gambar yang sama dengan ukuran lain" aria-label="Tambah ukuran">'+IC('dup')+'</button><button class="ib sm" data-a="cps" title="Salin ukuran ini ke desain lain" aria-label="Salin ukuran">'+IC('cps')+'</button><button class="ib sm" data-a="bm" title="Simpan ukuran sebagai preset" aria-label="Simpan preset">'+IC('bm')+'</button><button class="ib sm" data-a="del" title="Hapus desain" aria-label="Hapus desain">'+IC('trash')+'</button></span>'
- +'<div class="dg"><label class="fi" title="Lebar ('+ST.unit+')">'+IC('w')+'<span class="lb">L</span><input type="text" inputmode="decimal" data-k="w" value="'+fv(d.w)+'"></label><button class="ib sm'+(d.lock?' on':'')+'" data-a="lock" title="Kunci rasio gambar" aria-label="Kunci rasio">'+IC(d.lock?'lock':'unlock')+'</button><label class="fi" title="Tinggi ('+ST.unit+')">'+IC('h')+'<span class="lb">T</span><input type="text" inputmode="decimal" data-k="h" value="'+fv(d.h)+'"></label><label class="fi" title="Jumlah pcs (kosong = isi penuh lembar)">'+IC('box')+'<span class="lb">Jml</span><input type="text" inputmode="numeric" data-k="q" placeholder="∞" value="'+esc(d.qty)+'"></label></div>'+cr(d)+'</div>').join('');
+ $('dl').innerHTML=(src?'<div class="cpb">'+IC('cps')+'<span>Salin <b>'+fv(src.w)+' × '+fv(src.h)+' '+ST.unit+'</b> ke desain yang dicentang</span><span class="sp"></span><button class="ib sm" data-cp="all">Semua</button><button class="ib sm pri" data-cp="ok">Terapkan'+(CPS.size?' ('+CPS.size+')':'')+'</button><button class="ib sm" data-cp="x" aria-label="Batal">✕</button></div>':'')+daftar(d=>'<div class="dc'+(d.id===act?' act':'')+(src&&d!==src?' pick'+(CPS.has(d.id)?' ck':''):'')+'" data-id="'+d.id+'">'+(src&&d!==src?'<span class="ckb" style="position:absolute;margin:-4px 0 0 -4px">'+(CPS.has(d.id)?IC('ok'):'')+'</span>':'')+'<img alt="" src="'+d.th+'"'+TR(d)+'><div class="dn" title="'+esc(d.name)+'"><span class="n">'+esc(d.name)+'</span><span class="cn" id="cn'+d.id+'"></span><span id="dpi'+d.id+'" style="margin-left:auto">'+dpiBadge(d)+'</span></div><span class="rw" style="gap:4px"><button class="ib sm" data-a="dup" title="+ Ukuran: gambar yang sama dengan ukuran lain" aria-label="Tambah ukuran">'+IC('dup')+'</button><button class="ib sm" data-a="cps" title="Salin ukuran ini ke desain lain" aria-label="Salin ukuran">'+IC('cps')+'</button><button class="ib sm" data-a="bm" title="Simpan ukuran sebagai preset" aria-label="Simpan preset">'+IC('bm')+'</button><button class="ib sm" data-a="del" title="Hapus desain" aria-label="Hapus desain">'+IC('trash')+'</button></span>'
+ +'<div class="dg"><label class="fi" title="Lebar ('+ST.unit+')">'+IC('w')+'<span class="lb">L</span><input type="text" inputmode="decimal" data-k="w" value="'+fv(d.w)+'"></label><button class="ib sm'+(d.lock?' on':'')+'" data-a="lock" title="Kunci rasio gambar" aria-label="Kunci rasio">'+IC(d.lock?'lock':'unlock')+'</button><label class="fi" title="Tinggi ('+ST.unit+')">'+IC('h')+'<span class="lb">T</span><input type="text" inputmode="decimal" data-k="h" value="'+fv(d.h)+'"></label><label class="fi" title="Jumlah pcs (kosong = isi penuh lembar)">'+IC('box')+'<span class="lb">Jml</span><input type="text" inputmode="numeric" data-k="q" placeholder="∞" value="'+esc(d.qty)+'"></label></div>'+(JOB?'':cr(d))+'</div>');
  const pk=p=>defP&&defP.w===p.w&&defP.h===p.h?' on':'';
  $('prs').innerHTML=IC('bm')+BP.map((p,i)=>'<span class="chp bi'+pk(p)+'" data-b="'+i+'" title="Pakai '+esc(p.n)+' untuk desain aktif dan semua gambar yang diunggah berikutnya (gambar ditarik pas, jarak 0, mode Ulang baris). Klik lagi untuk mematikan." style="padding-right:11px">'+esc(p.n)+'</span>').join('')+presets.map((p,i)=>'<span class="chp'+pk(p)+'" data-p="'+i+'" title="Pakai ukuran ini untuk desain aktif dan gambar yang diunggah berikutnya. Klik lagi untuk mematikan.">'+esc(p.n)+'<i data-x="'+i+'" title="Hapus preset">✕</i></span>').join('');
- $('empty').style.display=DS.length?'none':'flex';fillCounts();drawRot()}
+ $('empty').style.display=DS.length?'none':'flex';if(JOB)$('bsv').disabled=!DS.length;fillCounts();drawRot()}
 function drawRot(){const L=$('rl');if(!L)return;const QS=[['a','Auto'],['0','0°'],['1','90°'],['2','180°'],['3','270°']];
  L.innerHTML=DS.length?DS.map(d=>'<div class="rq-r" data-id="'+d.id+'"><span class="tw"><img alt="" src="'+d.th+'"'+TR(d)+'></span><span class="n" title="'+esc(d.name)+'">'+esc(d.name)+'<br><small style="color:var(--muted);font-weight:600">'+fv(d.w)+' × '+fv(d.h)+' '+ST.unit+'</small></span><div class="seg rq">'+QS.map(q=>'<button data-q="'+q[0]+'" class="'+(String(d.rot==null?'a':d.rot)===q[0]?'on':'')+'">'+q[1]+'</button>').join('')+'</div></div>').join(''):'<div style="color:var(--muted);font-size:13px">Belum ada desain.</div>';
  const all=DS.length&&DS.every(d=>String(d.rot==null?'a':d.rot)===String(DS[0].rot==null?'a':DS[0].rot))?String(DS[0].rot==null?'a':DS[0].rot):null;
@@ -262,7 +305,7 @@ function drawRot(){const L=$('rl');if(!L)return;const QS=[['a','Auto'],['0','0°
 const setRot=(d,v)=>{d.rot=v==='a'?'a':+v};
 const DEF={paper:'b',pw:32,ph:48,aw:30,ah:46,unit:'cm',spacing:0,bleed:0,edge:0,rot:true,center:true,marks:'in',markL:.1,mode:'auto',cols:5,rows:11,crop:'ab',cropM:.5};
 $('rst').onclick=()=>{if(!confirm('Kembalikan ke awal?\n\n• Pengaturan kertas, susunan, tanda potong ke default\n• Ukuran semua desain kembali seperti saat diunggah (lebar 6 cm)\n\nDesain, preset simpanan dan catatan packing tetap ada.'))return;
- Object.assign(ST,DEF);defP=null;CP=null;CPS.clear();DS.forEach(d=>{d.w=6;d.h=6*d.ph/d.pw;d.lock=false;d.rot='a';d.qty=''});cur=0;sync();store();drawList();later()};
+ Object.assign(ST,DEF);defP=null;CP=null;CPS.clear();DS.forEach(d=>{d.w=6;d.h=6*d.ph/d.pw;d.lock=false;d.rot='a';d.qty=''});if(JOB){const L=DS;DS=[];L.forEach(d=>{pasang(d,d.jk);DS.push(d)});rapi()}cur=0;sync();store();drawList();later()};
 $('rl').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;const d=DS.find(x=>x.id==b.closest('.rq-r').dataset.id);if(!d)return;setRot(d,b.dataset.q);drawList();later()});
 $('rall').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b||!DS.length)return;DS.forEach(d=>setRot(d,b.dataset.q));drawList();later()});
 function updChip(){const ad=DS.find(x=>x.id===act)||DS[0];$('c4').textContent=ad?fv(ad.w)+' × '+fv(ad.h)+' '+ST.unit:'-'}
@@ -270,16 +313,18 @@ function fillCounts(){DS.forEach(d=>{const e=$('cn'+d.id);if(!e)return;const n=S
 $('dl').addEventListener('click',e=>{const cb=e.target.closest('[data-cp]');
  if(cb){const k=cb.dataset.cp;if(k==='x'){CP=null;CPS.clear()}else if(k==='all'){const all=DS.every(x=>x.id===CP||CPS.has(x.id));CPS=new Set(all?[]:DS.filter(x=>x.id!==CP).map(x=>x.id))}
   else{const sd=DS.find(x=>x.id===CP);if(sd&&CPS.size){DS.forEach(x=>{if(CPS.has(x.id)){x.w=sd.w;x.h=sd.h;x.lock=sd.lock;x.rot=sd.rot}});later()}CP=null;CPS.clear()}drawList();return}
+ const up=e.target.closest('[data-up]');if(up){ofk=up.dataset.up;$('ofile').click();return}
  const c=e.target.closest('.dc');if(!c)return;
  if(CP&&c.dataset.id!=CP&&!e.target.closest('input')){const id=+c.dataset.id;CPS.has(id)?CPS.delete(id):CPS.add(id);drawList();return}const d=DS.find(x=>x.id==c.dataset.id);if(!d)return;const a=e.target.closest('[data-a]');
  if(a){const k=a.dataset.a;if(k==='del'){DS=DS.filter(x=>x!==d);if(act===d.id)act=DS.length?DS[DS.length-1].id:null;drawList();later();return}
   if(k==='cps'){if(DS.length<2)return;CP=CP===d.id?null:d.id;CPS.clear();drawList();return}
-  if(k==='dup'){const n={...d,id:seq++,qty:''};DS.splice(DS.indexOf(d)+1,0,n);act=n.id;drawList();later();setTimeout(()=>{const i=document.querySelector('.dc[data-id="'+n.id+'"] [data-k=w]');if(i){i.focus();i.select();i.closest('.dc').scrollIntoView({block:'nearest'})}},30);return}
+  if(k==='dup'){const n={...d,id:seq++,qty:JOB?'1':'',jq:0};DS.splice(DS.indexOf(d)+1,0,n);act=n.id;drawList();later();setTimeout(()=>{const i=document.querySelector('.dc[data-id="'+n.id+'"] [data-k=w]');if(i){i.focus();i.select();i.closest('.dc').scrollIntoView({block:'nearest'})}},30);return}
   if(k==='lock'){d.lock=!d.lock;if(d.lock){d.h=d.w*d.ph/d.pw}drawList();later();return}
   if(k==='bm'){const n=prompt('Nama preset ukuran:',(d.name||'Stiker').slice(0,24));if(n){presets.push({n:n.trim(),w:d.w,h:d.h});store();drawList()}return}}
  if(act!==d.id){act=d.id;document.querySelectorAll('.dc').forEach(x=>x.classList.toggle('act',x===c));updChip()}});
 $('dl').addEventListener('input',e=>{const i=e.target;if(!i.dataset.k)return;const c=i.closest('.dc'),d=DS.find(x=>x.id==c.dataset.id);if(!d)return;act=d.id;const k=i.dataset.k;
- if(k==='q'){d.qty=i.value.replace(/\D/g,'');if(i.value!==d.qty)i.value=d.qty}
+ if(k==='w'||k==='h')d.bl=0;
+ if(k==='q'){d.jq=0;d.qty=i.value.replace(/\D/g,'');if(i.value!==d.qty)i.value=d.qty}
  else if(k==='c'||k==='r'){const t=i.value.replace(/\D/g,'');if(i.value!==t)i.value=t;const n=parseInt(t);if(!(n>=1))return;setCR(d,k,Math.min(n,200),i);return}
  else{const n=pv(i.value);if(!(n>0))return;if(k==='w'){d.w=n;if(d.lock){d.h=n*d.ph/d.pw;c.querySelector('[data-k=h]').value=fv(d.h)}}else{d.h=n;if(d.lock){d.w=n*d.pw/d.ph;c.querySelector('[data-k=w]').value=fv(d.w)}}$('dpi'+d.id).innerHTML=dpiBadge(d)}
  later()});
@@ -378,6 +423,8 @@ function draw(ctx,k,sh,prev){const PW=ST.pw,PH=ST.ph,g=G||layout();ctx.save();ct
   ctx.strokeStyle='#e00000';ctx.lineWidth=t;ctx.stroke(paths);ctx.restore()}
  if(NOTE.trim()){const mt=(PH-ST.ah)/2,fs=Math.min(.42,mt*.55);if(fs>=.15){const n=SH.length,i=SH.indexOf(sh),t=NOTE.trim()+(n>1&&i>=0?'   —   Lembar '+(i+1)+'/'+n:'');
   ctx.save();ctx.fillStyle='#000';ctx.font='600 '+(fs*k)+'px Barlow, Arial, sans-serif';ctx.textBaseline='middle';ctx.fillText(t,(PW-ST.aw)/2*k,mt/2*k,ST.aw*k);ctx.restore()}}
+ if(JOB&&JOB.gab){const mt=(PW-ST.aw)/2,fs=Math.min(.36,mt*.5),R={};sh.items.forEach(i=>{const j=JI.find(x=>x.kunci===i.d.jk);if(!j)return;const o=R[j.o.no]||(R[j.o.no]={t:j.o.no5,a:1e9,b:-1e9});o.a=Math.min(o.a,i.y);o.b=Math.max(o.b,i.y+i.h)});
+  if(fs>=.12)Object.values(R).forEach(o=>{ctx.save();ctx.translate(mt/2*k,(oy+(o.a+o.b)/2)*k);ctx.rotate(-Math.PI/2);ctx.fillStyle='#000';ctx.font='700 '+(fs*k)+'px Barlow, Arial, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(o.t,0,0,(o.b-o.a)*k);ctx.restore()})}
  if(ST.marks==='reg'){const x0=ox+sh.bb.x0+b,y0=oy+sh.bb.y0+b,x1=ox+sh.bb.x1-b,y1=oy+sh.bb.y1-b;ctx.save();ctx.scale(k,k);ctx.strokeStyle='#000';ctx.lineWidth=Math.max(.05,prev?1.2/k:0);ctx.beginPath();
   [[x0,y0,1,1],[x1,y0,-1,1],[x0,y1,1,-1],[x1,y1,-1,-1]].forEach(([cx,cy,sx,sy])=>{const px=cx-sx*(REGO+b),py=cy-sy*(REGO+b);ctx.moveTo(px+sx*REGA,py);ctx.lineTo(px,py);ctx.lineTo(px,py+sy*REGA)});ctx.stroke();ctx.restore()}
  ctx.restore()}
@@ -391,6 +438,7 @@ function update(){const L=layout();SH=L.sheets;if(cur>=SH.length)cur=Math.max(0,
  const ad=DS.find(x=>x.id===act)||DS[0];$('c4').textContent=ad?fv(ad.w)+' × '+fv(ad.h)+' '+ST.unit:'-';$('c1').textContent=tot;$('c2').textContent=SH.length;$('c3').textContent=eff.toFixed(0)+'%';
  const W=[];L.errs.forEach(d=>W.push(['b',d.name+': ukuran terlalu besar untuk area cetak.']));L.msgs.forEach(m=>W.push(['m',m]));
  DS.forEach(d=>{if(dpiOf(d)<200)W.push(['m',d.name.slice(0,24)+': resolusi rendah ('+Math.round(dpiOf(d))+' dpi), hasil cetak bisa pecah.'])});
+ if(JOB)DS.forEach(d=>{const t=Math.max(d.w/d.h/(d.pw/d.ph),d.pw/d.ph/(d.w/d.h))-1;if(t>.05)W.push(['m',d.name.slice(0,24)+': bentuk gambar beda dengan ukuran pesanan, gambar tertarik '+Math.round(t*100)+'%.'])});
  const wb=$('wbtn');wb.style.display=W.length?'':'none';wb.className='ib sm'+(W.length?(W.some(w=>w[0]==='b')?' bad':' has'):'');wb.innerHTML=IC('warn')+(W.length?'<b>'+W.length+'</b>':'');
  $('wpop').innerHTML=W.map(w=>'<div class="'+w[0]+'">'+esc(w[1])+'</div>').join('');if(!W.length)$('wpop').classList.remove('on');
  $('pn').textContent=SH.length?(cur+1)+' / '+SH.length:'-';$('pv').disabled=cur<=0;$('nx').disabled=cur>=SH.length-1;$('bpng').disabled=$('bpdf').disabled=!SH.length;
@@ -408,7 +456,7 @@ function askName(def,ext){return new Promise(res=>{const w=$('nmw'),i=$('nmi');i
  const done=v=>{w.classList.remove('on');$('nmo').onclick=$('nmx').onclick=w.onclick=i.onkeydown=null;res(v)};
  $('nmo').onclick=()=>{const v=cleanNm(i.value);if(!v){i.focus();return}lastNm=v;done(v)};$('nmx').onclick=()=>done(null);w.onclick=e=>{if(e.target===w)done(null)};
  i.onkeydown=e=>{if(e.key==='Enter')$('nmo').click();else if(e.key==='Escape')done(null)}})}
-const defNm=()=>lastNm||'Layout-Stiker_'+stamp();
+const defNm=()=>lastNm||(JOB?namaJob(1):'Layout-Stiker_'+stamp());
 $('bpng').onclick=async()=>{if(!SH.length)return;const nm=await askName(defNm()+(SH.length>1?'_lembar'+(cur+1):''),'.png');if(!nm)return;if(SH.length>1)lastNm=nm.replace(/_lembar\d+$/,'');$('busy').classList.add('on');try{const c=renderSheet(SH[cur]);dl(await blobOf(c,'image/png'),nm+'.png')}finally{$('busy').classList.remove('on')}};
 function buildPDF(pages,wcm,hcm){const enc=new TextEncoder(),parts=[],offs=[];let len=0;const push=b=>{if(typeof b==='string')b=enc.encode(b);parts.push(b);len+=b.length};
  const W=(wcm/2.54*72).toFixed(2),H=(hcm/2.54*72).toFixed(2),n=pages.length,obj=(i,fn)=>{offs[i]=len;push(i+' 0 obj\n');fn();push('\nendobj\n')};
@@ -419,8 +467,81 @@ function buildPDF(pages,wcm,hcm){const enc=new TextEncoder(),parts=[],offs=[];le
   obj(im,()=>{push('<</Type/XObject/Subtype/Image/Width '+p.w+'/Height '+p.h+'/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length '+p.bytes.length+'>>\nstream\n');push(p.bytes);push('\nendstream')})});
  const xo=len,N=3*n+3;push('xref\n0 '+N+'\n0000000000 65535 f \n');for(let i=1;i<N;i++)push(String(offs[i]).padStart(10,'0')+' 00000 n \n');
  push('trailer\n<</Size '+N+'/Root 1 0 R>>\nstartxref\n'+xo+'\n%%EOF');return new Blob(parts,{type:'application/pdf'})}
-async function makePDF(){const pages=[];for(const sh of SH){const c=renderSheet(sh),b=await blobOf(c,'image/jpeg',.95);pages.push({w:c.width,h:c.height,bytes:new Uint8Array(await b.arrayBuffer())})}return buildPDF(pages,ST.pw,ST.ph)}
+async function makePDF(mutu){const pages=[];for(const sh of SH){const c=renderSheet(sh),b=await blobOf(c,'image/jpeg',mutu||.95);pages.push({w:c.width,h:c.height,bytes:new Uint8Array(await b.arrayBuffer())})}return buildPDF(pages,ST.pw,ST.ph)}
 $('bpdf').onclick=async()=>{if(!SH.length)return;const nm=await askName(defNm(),'.pdf');if(!nm)return;$('busy').classList.add('on');try{dl(await makePDF(),nm+'.pdf')}finally{$('busy').classList.remove('on')}};
+
+/* ---------- v1.4: simpan ke no. pesanan ---------- */
+const cadNm=()=>{const d=DS.find(x=>x.jk===(JI[0]||{}).kunci);return d?d.name.slice(0,40):''};
+const namaJob=rev=>LO.nama(JOB.orders,JOB.k,cadNm(),rev);
+function tanya(t,h,ok,batal){return new Promise(res=>{const w=$('tyw');$('tyt').textContent=t;$('tym').innerHTML=h;$('typ').hidden=true;$('tyb').style.display='';$('tyo').textContent=ok||'OK';$('tyx').textContent=batal||'Batal';$('tyx').style.display=batal===null?'none':'';w.classList.add('on');
+ const done=v=>{w.classList.remove('on');$('tyo').onclick=$('tyx').onclick=null;res(v)};$('tyo').onclick=()=>done(true);$('tyx').onclick=()=>done(false);setTimeout(()=>$('tyo').focus(),30)})}
+const proses=(t,p)=>{$('tyw').classList.add('on');$('tyt').textContent='Menyimpan ke pesanan';$('tym').textContent=t;$('tyb').style.display='none';$('typ').hidden=false;$('typ').firstElementChild.style.width=p+'%'};
+async function kirim(url,action,data,ka){const c=POSBAR.cred();if(!c)throw new Error('Sesi login habis. Masuk lagi ke Positif POS di tab lain, lalu coba simpan lagi.');let x;
+ try{x=await fetch(url,{method:'POST',keepalive:!!ka,body:JSON.stringify({...data,action,auth:{user:c.u,tok:c.t}})})}catch(e){throw new Error('Tidak bisa terhubung ke server. Cek internet.')}
+ if(!x.ok)throw new Error('Server error '+x.status);let j;try{j=await x.json()}catch(e){throw new Error('Balasan server tidak valid. Coba lagi.')}
+ if(!j.ok)throw new Error(String(j.error||'Gagal').replace(/^(AUTH|AKSES)\s*/,''));return j}
+const rk=(a,d)=>kirim(ORDER_SERVER.url+'/rekap',a,d),fl=(a,d,ka)=>kirim(ORDER_SERVER.file,a,d,ka);
+const b64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=()=>rej(new Error('PDF tidak bisa dibaca'));r.readAsDataURL(b)});
+const MAKS=30*1048576;
+/* yang perlu dicek sebelum disimpan */
+function periksa(){const W=[];JI.forEach(i=>{const L=DS.filter(d=>d.jk===i.kunci),n=SH.reduce((a,s)=>a+s.items.filter(x=>x.d.jk===i.kunci).length,0);if(!L.length)return;
+  if(n!==i.n)W.push(i.o.no5+': pesanan '+i.n+' pcs, di layout '+n+' pcs');
+  if(!i.uk){if(L.some(d=>d.bl))W.push(i.o.no5+': ukuran belum diisi (masih '+fv(L[0].w)+' × '+fv(L[0].h)+' '+ST.unit+')')}
+  else if(L.some(d=>{const a=Math.abs(d.w-i.uk.w)<.02&&Math.abs(d.h-i.uk.h)<.02,b=Math.abs(d.h-i.uk.w)<.02&&Math.abs(d.w-i.uk.h)<.02;return!a&&!b}))W.push(i.o.no5+': ukuran di layout beda dengan pesanan ('+LO.fmtUk(i.uk)+')')});
+ return W}
+/* data terbaru dari server: status, file, dan perubahan item sejak layout dibuka */
+async function segarkan(){const j=await rk('pull',{since:JOB.since||''}),M=new Map((j.orders||[]).map(o=>[o.no,o])),W=[];
+ JOB.orders.concat(JOB.lain||[]).forEach(o=>{const n=M.get(o.no);if(n){o.status=n.status;o.files=n.files||'[]'}});
+ const kena=new Set(JOB.orders.map(o=>o.no)),gb=new Set(JOB.orders.flatMap(o=>lama(o)).map(f=>LO.info(f).gab));
+ M.forEach(o=>{if(!kena.has(o.no)&&!(JOB.lain||[]).some(x=>x.no===o.no)&&LO.hidup(o).some(f=>{const L=LO.info(f);return L&&gb.has(L.gab)}))JOB.lain.push({no:o.no,no5:o.no5,status:o.status,files:o.files||'[]'})});
+ (j.items||[]).forEach(n=>{const i=JI.find(x=>x.kunci===n.kunci);if(!i)return;if(n.hapus)W.push(i.o.no5+': item ini sudah dihapus atau diganti di Rekap Order');else if(LO.jml(n)!==i.n||String(n.ukuran||'')!==i.ukuran||LO.kunci(n)!==JOB.k)W.push(i.o.no5+': data item berubah di Rekap Order menjadi '+LO.jml(n)+'× '+(n.ukuran||'-')+' '+LO.labelK(LO.kunci(n)))});
+ return W}
+/* layout lama yang belum dicetak untuk bahan & potong yang sama */
+const lama=o=>LO.hidup(o).filter(f=>{const L=LO.info(f);return L&&L.k===JOB.k&&!f.printedAt});
+let KERJA=null; /* unggahan yang belum tuntas, supaya "coba lagi" tidak mengunggah dobel */
+async function simpanJob(){if(!JOB||!SH.length||SAVED)return;const li=l=>'<ul>'+l.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
+ update();const kos=JI.filter(i=>!DS.some(d=>d.jk===i.kunci));
+ if(kos.length){await tanya('Gambar belum lengkap','Pesanan ini belum ada gambarnya:'+li([...new Set(kos.map(i=>i.o.no5+' · '+(i.uk?LO.fmtUk(i.uk):i.variasi)+' · '+i.n+' pcs'))]),'Mengerti',null);return}
+ const er=layout().errs;if(er.length){await tanya('Belum bisa disimpan','Ukuran ini tidak muat di area cetak:'+li(er.map(d=>d.name)),'Mengerti',null);return}
+ const W=periksa();if(W.length&&!await tanya('Cek dulu sebelum disimpan',li(W),'Tetap simpan'))return;
+ try{
+  proses('Mengecek pesanan terbaru…',4);const U=await segarkan();$('tyw').classList.remove('on');
+  const tutup=JOB.orders.filter(o=>o.status==='KIRIM'||o.status==='BATAL');
+  if(tutup.length){await tanya('Pesanan sudah ditutup','Tidak bisa disimpan karena sudah dikirim atau dibatalkan:'+li(tutup.map(o=>o.no5)),'Mengerti',null);return}
+  if(U.length&&!await tanya('Pesanan berubah sejak layout dibuka',li(U),'Tetap simpan'))return;
+  const Q=KERJA&&KERJA.gab,kel=new Set(JOB.orders.flatMap(o=>lama(o)).map(f=>LO.info(f).gab).filter(g=>g!==Q)),tmn=(JOB.lain||[]).filter(o=>LO.hidup(o).some(f=>{const L=LO.info(f);return L&&kel.has(L.gab)&&!f.printedAt}));
+  if(tmn.length&&!await tanya('Ada di layout gabungan lain','Layout gabungan lama juga berisi pesanan '+esc(tmn.map(o=>o.no5).join(', '))+'. Supaya tidak tercetak dobel, lembar gabungan lama dihapus dan pesanan itu perlu dilayout lagi.','Lanjut'))return;
+  const rev=1+Math.max(0,...JOB.orders.map(o=>new Set(LO.berkas(o).map(f=>[f,LO.info(f)]).filter(x=>x[1]&&x[1].k===JOB.k&&x[0].printedAt).map(x=>x[1].gab)).size));
+  $('nmo').textContent='Simpan';const nm=await askName(lastNm||namaJob(rev),'.pdf');$('nmo').textContent='Unduh';if(!nm)return;
+  proses('Membuat PDF '+SH.length+' lembar…',10);await new Promise(z=>setTimeout(z,60));
+  let pdf=null;for(const m of [.95,.9,.82]){pdf=await makePDF(m);if(pdf.size<=MAKS)break}
+  if(pdf.size>MAKS){$('tyw').classList.remove('on');await tanya('File terlalu besar','PDF '+(pdf.size/1048576).toFixed(0)+' MB, batasnya 30 MB. Kurangi jumlah order per layout, atau unduh PDF lalu bagi dua.','Mengerti',null);return}
+  const sidik=nm+'|'+pdf.size+'|'+SH.length;if(!KERJA||KERJA.sidik!==sidik)KERJA={sidik,gab:Date.now().toString(36)+Math.random().toString(36).slice(2,6),ok:new Set()};
+  const data=await b64(pdf),mm=LO.mime({gab:KERJA.gab,k:JOB.k,nos:JOB.orders.map(o=>o.no)}),T=JOB.orders.filter(o=>!KERJA.ok.has(o.no)),tot=JOB.orders.length;
+  for(const o of T){proses(tot>1?'Mengunggah ke '+o.no5+' ('+(KERJA.ok.size+1)+' dari '+tot+')…':'Mengunggah ke '+o.no5+'… '+(pdf.size/1048576).toFixed(1)+' MB',15+KERJA.ok.size/tot*70);
+   const f=await fl('fileSimpan',{name:(nm.indexOf(o.no5)===0?'':o.no5+' - ')+nm+'.pdf',mime:'application/pdf',data});
+   const j=await rk('upload',{no:o.no,file:{id:f.id,name:nm+'.pdf',mime:mm,size:f.size||pdf.size}});const n=(j.orders||[])[0];if(n){o.status=n.status;o.files=n.files}KERJA.ok.add(o.no)}
+  /* layout baru sudah aman: baru sekarang layout lama yang belum dicetak dibuang */
+  proses('Merapikan layout lama…',90);const G=KERJA.gab,sisa=[],bg=[];
+  const gabLama=new Set(JOB.orders.flatMap(o=>lama(o)).map(f=>LO.info(f).gab).filter(g=>g!==G));
+  for(const o of JOB.orders.concat(JOB.lain||[]))for(const f of LO.hidup(o)){const L=LO.info(f);if(!L||!gabLama.has(L.gab)||f.printedAt)continue;
+   try{const j=await rk('deleteFile',{no:o.no,id:f.id});const n=(j.orders||[])[0];if(n){o.status=n.status;o.files=n.files}if(j.buangDrive)bg.push(f.id)}catch(e){sisa.push(o.no5+': '+f.name)}}
+  if(bg.length)fl('fileBuang',{ids:bg},1).catch(()=>{});
+  const O=[],I=[];(JOB.lain||[]).forEach(o=>{if(o.status==='SIAP'&&!LO.hidup(o).length)O.push({no:o.no,status:'PROSES'})});
+  if(JOB.ulang)JOB.orders.forEach(o=>O.push({no:o.no,status:'SIAP'}));
+  JI.forEach(i=>{const p={kunci:i.kunci,no:i.o.no};if(!i.namaDesain){const d=DS.find(x=>x.jk===i.kunci);p.namaDesain=LO.namaItem(i.o,i,d&&d.name.slice(0,40))}if(JOB.ulang){p.tglCetak='';p.dicetakOleh=''}if(Object.keys(p).length>2)I.push(p)});
+  let cat='';if(O.length||I.length)try{await rk('save',{orders:O,items:I,mode:'patch',aksi:'layout stiker'+(JOB.ulang?' ulang':''),ref:JOB.orders.map(o=>o.no).join(',')})}catch(e){cat='Layout tersimpan, tapi nama desain/status gagal diperbarui: '+e.message}
+  SAVED=true;LO.lupa();LO.usai({at:Date.now(),nos:JOB.orders.map(o=>o.no5)});proses('Selesai',100);
+  if(sisa.length||cat){$('tyw').classList.remove('on');await tanya('Layout tersimpan, ada yang perlu dicek',(cat?esc(cat):'')+(sisa.length?'Layout lama ini gagal dihapus. Hapus manual di detail order supaya tidak tercetak dobel:'+li(sisa):''),'Ke Rekap Order',null)}
+  location.href='rekap-order-custom.html?buka='+encodeURIComponent(JOB.orders[0].no)
+ }catch(e){$('tyw').classList.remove('on');const n=KERJA?KERJA.ok.size:0;await tanya('Gagal menyimpan',esc(e.message)+(n&&n<JOB.orders.length?'<br><br>Sudah masuk ke '+n+' dari '+JOB.orders.length+' pesanan. Tekan Simpan lagi untuk melanjutkan sisanya.':'<br><br>Layout masih ada di layar ini. Coba simpan lagi.'),'Mengerti',null)}}
+if(JOB){const o0=JOB.orders[0];$('bbk').innerHTML=IC('l')+'<span>Rekap</span>';$('bsv').textContent=JOB.gab?'Simpan ke '+JOB.orders.length+' Pesanan':'Simpan ke Pesanan '+o0.no5;$('bsv').onclick=simpanJob;
+ const pcs=JI.reduce((a,i)=>a+i.n,0);NOTE=(JOB.gab?(JOB.orders.length>5?'GAB '+JOB.orders.length+' order':JOB.orders.map(o=>o.no5+' '+JI.filter(i=>i.o===o).reduce((a,i)=>a+i.n,0)).join(' · '))+' · '+LO.labelK(JOB.k):[o0.no5,o0.username,LO.labelK(JOB.k),pcs+' pcs'].filter(Boolean).join(' · ')).slice(0,80);$('note').value=NOTE;
+ document.querySelectorAll('#mseg [data-mode]').forEach(b=>{if(b.dataset.mode==='grid'||(JOB.gab&&b.dataset.mode!=='auto')){b.disabled=true;b.title=JOB.gab?'Layout gabungan memakai Otomatis supaya tiap pesanan berkumpul di barisnya sendiri':'Grid mengubah ukuran stiker, jadi dimatikan saat mengerjakan pesanan'}});
+ $('ofile').onchange=e=>{const f=[...e.target.files];e.target.value='';addFiles(f,ofk)};
+ $('dl').addEventListener('dragover',e=>{const c=e.target.closest('.oc');document.querySelectorAll('.oc.on').forEach(x=>x!==c&&x.classList.remove('on'));if(c)c.classList.add('on')});
+ addEventListener('beforeunload',e=>{if(DS.length&&!SAVED)e.preventDefault()})}
+else if(/[?&]pesanan=1/.test(location.search))history.replaceState(null,'',location.pathname);
 
 /* ---------- awal ---------- */
 sync();drawList();update();
