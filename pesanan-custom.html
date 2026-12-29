@@ -1090,6 +1090,17 @@ html[data-theme="light"] .login img{filter:none}
 .pvh{flex-wrap:wrap;gap:8px}.pvh .btn:not(.icon){padding:8px 11px;font-size:14px}
 .sxlunas[hidden]{display:none}
 .sxlunas{width:100%;justify-content:center;margin-top:8px}
+/* ===== Kaos Custom v2.0: pengiriman & resi 10x15 ===== */
+.modal .box.krm{width:min(620px,100%)}
+.krm .kg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.krm .kg .full{grid-column:1/-1}
+.krm textarea{min-height:76px;resize:vertical}.krm .kb{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.krm .kb .kl{font-size:12.5px;color:var(--muted);width:100%}
+.krm .kft{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:16px}
+.krm .krs{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.krm .krs .row{flex-wrap:nowrap;align-items:flex-end}
+.krwrap{display:flex;flex-direction:column}.krwrap .oc{border-bottom-left-radius:0;border-bottom-right-radius:0}
+.krbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 14px;border:1px solid var(--line);border-top:0;border-radius:0 0 18px 18px;background:var(--card2)}
+.krbar .kal{flex:1;min-width:140px;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:560px){.krm .kg{grid-template-columns:1fr}.krbar .kal{flex-basis:100%}}
 html[data-theme="light"] .kpc .kst small.hi{color:#8a5800}html[data-theme="light"] .kpc .kst small.tl{color:#b3261e}
 </style>
 </head>
@@ -1434,7 +1445,7 @@ function demoApi(action, d) {
       const out = list.map(o => {
         o = clone(o); delete o._base;
         const old = o.id && db.orders.find(x => x.id === o.id);
-        if (old) ['alur', 'tahap', 'tahapOpsi', 'tahapLog', 'dpLanjut', 'status', 'fileDesain', 'kaosPolos', 'rejFix'].forEach(k => { if (old[k] !== undefined) o[k] = clone(old[k]); else delete o[k]; });
+        if (old) ['alur', 'tahap', 'tahapOpsi', 'tahapLog', 'dpLanjut', 'status', 'fileDesain', 'kaosPolos', 'rejFix', 'kirim'].forEach(k => { if (old[k] !== undefined) o[k] = clone(old[k]); else delete o[k]; });
         if (!o.id) o.id = uid('o');
         if (!o.no) o.no = demoNextNo(db, o.tglOrder);
         o.diubah = new Date().toISOString(); o.diubahOleh = S.user.nama; o.diubahData = o.diubah; o.diubahDataOleh = S.user.nama; demoSummary(o);
@@ -1451,6 +1462,12 @@ function demoApi(action, d) {
       if (d.rejFixAdd) o.rejFix = (o.rejFix || []).concat([Object.assign({}, d.rejFixAdd, { oleh: S.user.nama, t: new Date().toISOString() })]);
       if (d.rejFixDel) o.rejFix = (o.rejFix || []).filter(x => x.t !== d.rejFixDel);
       demoSave(db); return { ok: true, order: strip(o) }; }
+    case 'setKirim': { const o = db.orders.find(x => x.id === d.id); if (!o) return { ok: false, error: 'Order tidak ditemukan' };
+      const k = o.kirim = Object.assign({}, o.kirim, d.kirim || {}), t = new Date().toISOString(); let c = null;
+      if (d.cetak) { k.resiAt = t; k.resiBy = S.user.nama; k.resiN = num(k.resiN) + 1; }
+      if (d.noResi != null) { k.noResi = d.noResi; k.noResiAt = t; k.noResiBy = S.user.nama; if (d.noResi && ['Siap Ambil', 'Diambil Sebagian'].indexOf(o.status) > -1) { o.tahapLog = (o.tahapLog || []).concat([{ dari: 'kirim', ke: 'selesai', maju: true, oleh: S.user.nama, t, rej: 0, ket: 'Dikirim ' + (k.kurir || '') + ' · resi ' + d.noResi }]); o.tahap = 'selesai'; o.status = 'Selesai'; } }
+      if (k.serah === 'KIRIM' && k.alamat) { c = db.customers.find(x => x.id === (o.pelanggan || {}).custId) || null; if (c) c.kirim = { nama: k.nama, hp: k.hp, alamat: k.alamat, kurir: k.kurir }; }
+      demoSave(db); return { ok: true, order: strip(o), customer: c }; }
     case 'arsip': return { ok: true, orders: [] };
     case 'deleteOrder': db.orders = db.orders.filter(o => o.id !== d.id); demoSave(db); return { ok: true };
     case 'saveCustomer': { const c = clone(d.customer); if (!c.id) c.id = uid('c'); const i = db.customers.findIndex(x => x.id === c.id); if (i > -1) db.customers[i] = c; else db.customers.push(c); demoSave(db); return { ok: true, customer: c }; }
@@ -1475,6 +1492,8 @@ function stripPrices(o, keepTelp) {
   const c = clone(o); c.adaDP = !!o.adaDP || (o.pembayaran || []).some(p => num(p.nominal) > 0) || num(o.dibayar) > 0; // status DP tetap terbaca tanpa nominal
   delete c.pembayaran; delete c.total; delete c.dibayar; delete c.sisa; delete c.diskon;
   if (c.pelanggan && !keepTelp) delete c.pelanggan.telp;
+  c.belumLunas = o.total != null ? num(o.sisa) > 0 : !!o.belumLunas; // tanda saja, tanpa nominal
+  if (!keepTelp) { delete c.kirim; delete c.belumLunas; }
   (c.items || []).forEach(it => (it.rows || []).forEach(r => { delete r.harga; delete r.manual; delete r.hNormal; delete r.agenPct; }));
   return c;
 }
@@ -1538,7 +1557,7 @@ async function logout() {
   setTimeout(() => { location.href = 'index.html'; }, 250);
 }
 /* ---------- simpan data terakhir di perangkat (IndexedDB) supaya langsung tampil ---------- */
-const WRITE_ACTS = ['fileDesain', 'uploadFile', 'setTahap', 'saveOrder', 'saveOrders', 'deleteOrder', 'saveCustomer', 'deleteCustomer', 'saveMaster'];
+const WRITE_ACTS = ['setKirim', 'fileDesain', 'uploadFile', 'setTahap', 'saveOrder', 'saveOrders', 'deleteOrder', 'saveCustomer', 'deleteCustomer', 'saveMaster'];
 const IDB = { p: null,
   db() { return this.p || (this.p = new Promise((res, rej) => { try { const q = indexedDB.open('positif-pesanan', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); } catch (e) { rej(e); } })); },
   run(mode, f) { return Promise.race([this.db().then(db => new Promise(res => { const t = db.transaction('kv', mode), q = f(t.objectStore('kv')); t.oncomplete = () => res(q && q.result); t.onerror = t.onabort = () => res(null); })), new Promise(r => setTimeout(() => r(null), 2000))]).catch(() => null); },
@@ -2282,7 +2301,7 @@ function selesaiView() {
   return `${pfh('Order selesai', 'Barang sudah jadi: menunggu diambil, diambil sebagian, atau sudah diambil / dikirim.', '')}
   ${toolbarHTML(money, wf)}
   <div class="seg" style="margin-bottom:12px">${JADI_F.map(([k, n]) => `<button class="btn ${jf === k ? 'on' : ''}" data-act="fjadi" data-v="${k}">${esc(n)} <span class="cnt">${nJ(k)}</span></button>`).join('')}</div>
-  <div class="list">${list.length ? list.map(o => orderCard(o, money)).join('') : '<div class="empty">Tidak ada order di sini.</div>'}</div>
+  <div class="list">${list.length ? list.map(o => `<div class="krwrap">${orderCard(o, money)}${kirimBar(o)}</div>`).join('') : '<div class="empty">Tidak ada order di sini.</div>'}</div>
   ${jf === 'tuntas' || q ? arsipBlock(money, true) : ''}`;
 }
 /* order Selesai + lunas yang lebih lama dari batas arsip tidak ikut dimuat; dicari lewat tombol ini */
@@ -2338,7 +2357,7 @@ function editorView() {
   return `
   ${pfhS((isNew ? 'Pesanan baru' : esc(o.no)) + `<span class="hsz" id="hdrSz">${szChips(o)}</span>`, (isNew ? '' : esc(o.pelanggan.nama || '') + (o.tglOrder ? ' · ' + esc(fmtPendek(o.tglOrder)) : '') + ' · ') + '<span id="sumBar"></span>',
     ibc('backList', 'back', 'Kembali') + (isNew ? `<label class="f" style="min-width:150px"><span>Status</span><select data-b="status">${opts(STATUS, o.status)}</select></label>` : '') +
-    ibc('preview', 'file', 'Faktur', 'data-d="faktur"') + ibc('preview', 'clipboard', 'PO', 'data-d="po"') + ibc('preview', 'archive', 'Arsip', 'data-d="arsip"') + (posHub() ? ibc('ddWa', 'wa', 'WA') : '') +
+    ibc('preview', 'file', 'Faktur', 'data-d="faktur"') + ibc('preview', 'clipboard', 'PO', 'data-d="po"') + ibc('preview', 'archive', 'Arsip', 'data-d="arsip"') + (isNew ? '' : kirimBtn(o)) + (posHub() ? ibc('ddWa', 'wa', 'WA') : '') +
     (isNew ? '' : ibc('keRekap', 'sticker', 'Stiker dll', 'title="Tambah order stiker, satin, bendera, banner, topi dll untuk pelanggan ini (dicatat di Rekap Order)"') + ibc('reorder', 'copy', 'Ulang') + ibc('delOrder', 'trash', 'Hapus', '', 'danger')) + ibc('saveOrder', 'save', 'Simpan', 'data-sv="1"', isNew || S.editDirty ? 'pri' + (isNew ? '' : ' dirty') : 'saved'))}
   <div class="sxcust">
     <input class="sxnm" data-b="pelanggan.nama" list="dl-cust" value="${esc(o.pelanggan.nama)}" placeholder="Nama customer" autocomplete="off">
@@ -2968,7 +2987,7 @@ function refreshProdParts() {
 }
 
 /* simpan tahap: semua akun lewat setTahap (hanya kolom tahap yang diubah, isi pesanan lain tidak tersentuh) */
-const PROD_KEYS = ['alur', 'tahap', 'tahapOpsi', 'tahapLog', 'status', 'dpLanjut', 'fileDesain', 'kaosPolos', 'rejFix', 'kaosPolosOleh', 'kaosPolosT'];
+const PROD_KEYS = ['alur', 'tahap', 'tahapOpsi', 'tahapLog', 'status', 'dpLanjut', 'fileDesain', 'kaosPolos', 'rejFix', 'kaosPolosOleh', 'kaosPolosT', 'kirim'];
 function syncProdFields(sv) {
   upsertLocal(S.orders, sv);
   if (S.edit && S.edit.id === sv.id) PROD_KEYS.forEach(k => { if (sv[k] === undefined) delete S.edit[k]; else S.edit[k] = clone(sv[k]); });
@@ -2988,6 +3007,115 @@ async function saveTahap(id, patch, logRow, msg) {
   } catch (e) {
     toast(/tidak dikenal|unknown|aksi|action/i.test(e.message) ? 'Server Kaos Custom belum mendukung pindah tahap untuk akun ini.' : e.message, true);
   } finally { loading(false); }
+}
+/* ===== v2.0 (29 Des 2026): PENGIRIMAN & RESI 10x15 =====
+   Data kirim disimpan lewat setKirim (Owner, Admin, Supervisor), terpisah dari tombol Simpan order. Format label sama dengan order manual Rekap Order. */
+const KURIR = ['J&T', 'J&T Cargo', 'SPX'];
+const bolehKirim = () => !!S.user && S.user.role !== 'staf';
+const orderSimpan = id => S.orders.find(x => x.id === id) || ((S.arsipHasil || {}).list || []).find(x => x.id === id) || null;
+const belumLunas = o => o.belumLunas != null ? !!o.belumLunas : orderTotals(o).sisa > 0;
+const isiPaket = o => (o.items || []).filter(it => itemQty(it) > 0 && (prodById(it.produkId) || {}).tipe !== 'bebas').map(it => itemLabel(it) + ' ' + itemQty(it) + ' ' + ((prodById(it.produkId) || {}).satuan || 'pcs')).join(', ');
+/* isian awal: data order, lalu alamat terakhir pelanggan, lalu nama & WA pelanggan */
+function kirimAwal(o) {
+  const k = o.kirim || {}, c = (custOf(o) || {}).kirim || {}, p = o.pelanggan || {};
+  const v = f => k[f] != null ? k[f] : c[f] || '';
+  return { serah: k.serah || 'AMBIL', nama: v('nama') || p.nama || '', hp: v('hp') || p.telp || '', alamat: v('alamat'), kurir: v('kurir'), berat: k.berat || '', isi: k.isi || '', ongkir: k.ongkir || 'DFOD', ongkirNominal: num(k.ongkirNominal) || '', noResi: k.noResi || '' };
+}
+function kirimBtn(o) { return bolehKirim() && o.id ? ibc('krBuka', 'local_shipping', 'Resi', `data-id="${esc(o.id)}"`, (o.kirim || {}).serah === 'KIRIM' ? 'on' : '') : ''; }
+function kirimBar(o) {
+  if (!bolehKirim()) return '';
+  const k = o.kirim || {}, id = `data-id="${esc(o.id)}"`, tuntas = jadiKey(o) === 'tuntas';
+  if (k.serah !== 'KIRIM') return tuntas ? '' : `<div class="krbar"><span class="kal">Diambil sendiri</span><button class="btn sm" data-act="krBuka" ${id} data-kirim="1">${ic('local_shipping')} Kirim lewat kurir</button></div>`;
+  return `<div class="krbar"><span class="chip">${k.ongkir === 'TOKO' ? 'Ongkir dibayar toko' : 'DFOD'}</span>${k.kurir ? `<span class="chip">${esc(k.kurir)}</span>` : ''}${k.noResi ? `<span class="chip ok">Resi ${esc(k.noResi)}</span>` : ''}
+    <span class="kal">${k.alamat ? esc((k.nama ? k.nama + ' · ' : '') + k.alamat.replace(/\s*\n\s*/g, ', ')) : 'Alamat belum diisi'}</span>
+    ${tuntas || k.noResi ? '' : `<button class="btn sm" data-act="krBuka" ${id} data-fok="resi">Isi no. resi</button>`}<button class="btn sm ${tuntas ? '' : 'pri'}" data-act="krCetak" ${id}>${ic('print')} ${k.resiAt ? 'Print ulang' : 'Print resi'}</button></div>`;
+}
+function kirimModal(fok) {
+  const f = S.kf, o = f && orderSimpan(f.id); if (!o) return;
+  const d = f.d, kr = d.serah === 'KIRIM', k = o.kirim || {}, toko = d.ongkir === 'TOKO';
+  const sg = (act, a) => `<div class="seg">${a.map(([v, n, on]) => `<button type="button" class="btn sm ${on ? 'on' : ''}" data-act="${act}" data-v="${v}">${n}</button>`).join('')}</div>`;
+  const hp = !posHub() && d.hp ? `<input value="${esc(maskHp(d.hp))}" readonly title="Nomor lengkap hanya tercetak di resi">` : `<input data-kf="hp" inputmode="tel" value="${esc(d.hp)}" autocomplete="off">`;
+  const L = KURIR.concat(d.kurir && KURIR.indexOf(d.kurir) < 0 ? [d.kurir] : []);
+  const m = modal(`<h3>Pengiriman ${esc(o.no || '')}</h3>
+    <div class="kb">${sg('krSerah', [['AMBIL', 'Diambil', !kr], ['KIRIM', 'Dikirim', kr]])}${belumLunas(o) ? '<span class="chip amber">Belum lunas</span>' : ''}</div>
+    ${kr ? `<div class="kg">
+      <label class="f"><span>Nama penerima</span><input data-kf="nama" value="${esc(d.nama)}" autocomplete="off"></label>
+      <label class="f"><span>No. HP penerima</span>${hp}</label>
+      <label class="f full"><span>Alamat lengkap</span><textarea data-kf="alamat" placeholder="Jalan, RT/RW, desa, kecamatan, kota, kode pos">${esc(d.alamat)}</textarea></label>
+      <label class="f"><span>Kurir</span><select data-kf="kurir"><option value="">Pilih kurir</option>${L.map(x => `<option ${x === d.kurir ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>
+      <label class="f"><span>Berat (kg)</span><input data-kf="berat" inputmode="decimal" value="${esc(d.berat)}" placeholder="mis. 5"></label>
+      <label class="f full"><span>Isi paket</span><input data-kf="isi" value="${esc(d.isi)}" placeholder="${esc(isiPaket(o) || 'otomatis dari rincian order')}" autocomplete="off"></label></div>
+    <div class="kb"><span class="kl">Ongkir</span>${sg('krOngkir', [['DFOD', 'DFOD · dibayar penerima', !toko], ['TOKO', 'Dibayar toko', toko]])}
+      ${toko ? `<input data-kf="ongkirNominal" type="text" inputmode="numeric" class="uang" style="width:170px" value="${d.ongkirNominal}" placeholder="Nominal (opsional)">` : ''}</div>
+    <div class="krs"><div class="row"><label class="f" style="flex:1"><span>No. resi kurir (diisi setelah paket diserahkan)</span><input id="krNo" data-kf="noResi" value="${esc(d.noResi)}" autocomplete="off"></label><button class="btn" data-act="krNoResi">Simpan resi</button></div>
+      <div class="muted small" style="margin-top:6px">${['siap', 'sebagian'].indexOf(jadiKey(o)) > -1 ? 'Setelah no. resi disimpan, order pindah ke Diambil / Dikirim.' : 'Order belum di tahap Siap diambil, jadi tahapnya tidak ikut berubah.'}${k.resiAt ? ' Label terakhir dicetak ' + esc(fmtJam(k.resiAt)) + ' · ' + esc(k.resiBy || '') + '.' : ''}</div></div>` : '<div class="muted small" style="margin-top:12px">Pelanggan mengambil sendiri, jadi tidak perlu resi.</div>'}
+    <div class="kft"><button class="btn" data-act="closeModal">Tutup</button><button class="btn ${kr ? '' : 'pri'}" data-act="krSimpan">${ic('save')} Simpan</button>${kr ? `<button class="btn pri" data-act="krPrint">${ic('print')} Print resi 10×15</button>` : ''}</div>`, 'krm');
+  m.addEventListener('input', e => { const k2 = e.target.dataset.kf; if (k2) S.kf.d[k2] = k2 === 'ongkirNominal' ? numEl(e.target) || '' : e.target.value; });
+  m.addEventListener('change', e => { if (e.target.dataset.kf === 'kurir') S.kf.d.kurir = e.target.value; });
+  if (fok) { const x = document.getElementById('krNo'); if (x) x.focus(); }
+}
+async function kirimKe(id, data) {
+  const j = await api('setKirim', Object.assign({ id }, data));
+  syncProdFields(j.order); if (j.customer) upsertLocal(S.customers, j.customer);
+  const h = (S.arsipHasil || {}).list, x = h ? h.findIndex(y => y.id === id) : -1; if (x > -1) h[x] = j.order;
+  return j.order;
+}
+const kirimErr = e => /AKSI_TIDAK|tidak dikenal/i.test(e.message) ? 'Server Kaos Custom perlu diperbarui (Code.gs v2.0).' : e.message;
+function kirimData() { const d = clone(S.kf.d); delete d.noResi; ['nama', 'hp', 'alamat', 'kurir', 'berat', 'isi'].forEach(k => { d[k] = String(d[k] || '').trim(); }); d.ongkirNominal = num(d.ongkirNominal); return d; }
+async function cetakResi() {
+  const f = S.kf, o = f && orderSimpan(f.id); if (!o) return;
+  const d = kirimData();
+  const kurang = [!d.nama && 'nama penerima', !d.hp && 'no. HP', !d.alamat && 'alamat', !d.kurir && 'kurir'].filter(Boolean);
+  if (kurang.length) { d.serah = f.d.serah = 'KIRIM'; kirimModal(); toast('Lengkapi dulu: ' + kurang.join(', ') + '.', true); return; }
+  if (belumLunas(o)) {
+    const t = hargaOk() ? '\nSisa pembayaran ' + rp(orderTotals(o).sisa) + '.' : '';
+    if (!(await ask('Order ' + (o.no || '') + ' BELUM LUNAS.' + t + '\n\nTetap print resi?', 'Tetap print'))) { kirimModal(); return; }
+  }
+  const w = window.open('', '_blank'); // dibuka dulu selagi masih dalam klik, supaya tidak diblokir
+  if (!w) { kirimModal(); toast('Popup diblokir browser. Izinkan popup untuk halaman ini lalu coba lagi.', true); return; }
+  w.document.write('<p style="font:16px Arial;padding:20px">Menyiapkan resi…</p>');
+  loading(true, 'Menyimpan data pengiriman…');
+  try { const sv = await kirimKe(o.id, { kirim: d, cetak: true }); w.document.open(); w.document.write(labelResi(sv.no || o.no, d, d.isi || isiPaket(o))); w.document.close(); closeModal(); rerenderMain(); toast('Resi ' + (o.no || '') + ' siap dicetak'); }
+  catch (e) { w.close(); kirimModal(); toast(kirimErr(e), true); }
+  finally { loading(false); }
+}
+/* label thermal 100x150 mm: sama dengan resi order manual di Rekap Order */
+function labelResi(no, k, isi) {
+  const c = NC(), logo = new URL('logo-positif.png', location.href).href;
+  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Resi ${esc(no)}</title>
+<style>
+@page{size:100mm 150mm;margin:0}
+*{box-sizing:border-box}html,body{margin:0;background:#fff;color:#000}
+body{font:12px/1.3 Arial,Helvetica,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.lb{width:100mm;height:149.5mm;padding:3mm;display:flex;flex-direction:column;gap:2mm;overflow:hidden}
+.hd{display:flex;justify-content:space-between;align-items:center;border-bottom:.6mm solid #000;padding-bottom:1.5mm}
+.hd img{height:11mm;max-width:52mm;object-fit:contain;filter:grayscale(1) contrast(1.8)}
+.hd .no{text-align:right;font-size:10px}.hd .no b{display:block;font-size:13px}
+.ong{border:.8mm solid #000;padding:1.5mm;display:flex;align-items:center;justify-content:center;gap:3mm}
+.ong b{font-size:24px}.ong span{font-size:10px;font-weight:700;line-height:1.25}
+.ong.l{border-width:.3mm;font-size:13px;font-weight:700;letter-spacing:.05em}
+.bx{border:.3mm solid #000;padding:2mm}.bx.t{border-width:.6mm}
+.k{font-size:9px;font-weight:700;letter-spacing:.08em}
+.pn{font-size:17px;font-weight:700;line-height:1.2;word-break:break-word}
+.hp{font-size:14px;font-weight:700}
+.al{font-size:12.5px;line-height:1.35;white-space:pre-line;word-break:break-word}
+.al.pj{font-size:10.5px;line-height:1.25}
+.g2{display:grid;grid-template-columns:1fr 1fr;border:.3mm solid #000}.g2>div{padding:1.5mm 2mm}.g2>div+div{border-left:.3mm solid #000}
+.g2 b{display:block;font-size:14px}
+.sm{font-size:10.5px;line-height:1.35}
+.isi{min-height:0;overflow:hidden}.lb>*{flex:none}.lb>.isi{flex:0 1 auto}
+</style></head><body><div class="lb">
+<div class="hd"><img src="${esc(logo)}" alt="Positif"><div class="no"><b>${esc(no)}</b>${esc(fmtPendek(todayISO()))}</div></div>
+${k.ongkir !== 'TOKO' ? '<div class="ong"><b>DFOD</b><span>ONGKIR DIBAYAR<br>PENERIMA</span></div>' : '<div class="ong l">ONGKIR LUNAS · NON-DFOD</div>'}
+<div class="bx t"><div class="k">PENERIMA</div><div class="pn">${esc(k.nama)}</div><div class="hp">${esc(k.hp)}</div><div class="al ${k.alamat.length > 220 ? 'pj' : ''}">${esc(k.alamat)}</div></div>
+<div class="bx sm"><div class="k">PENGIRIM</div><b>Positif Clothing</b>${c.wa ? ' · ' + esc(c.wa) : ''}${c.alamat ? `<div>${esc(c.alamat).replace(/\n/g, ', ')}</div>` : ''}</div>
+<div class="g2"><div><div class="k">KURIR</div><b>${esc(k.kurir || '-')}</b></div><div><div class="k">BERAT</div><b>${k.berat ? esc(k.berat) + ' kg' : '-'}</b></div></div>
+<div class="bx sm isi"><b>Isi paket:</b> ${esc(isi || '-')}</div>
+</div>
+<script>
+(function(){var go=false;function p(){if(go)return;go=true;setTimeout(function(){window.focus();window.print();},300);}
+var im=document.images[0];if(im&&!im.complete){im.onload=im.onerror=p;setTimeout(p,2500);}else p();})();
+<\/script></body></html>`;
 }
 function meNama() { const m = posMe(); return (m && (m.nama || m.u)) || (S.user && S.user.nama) || ''; }
 function moveTahap(o, to, rej, ket) {
@@ -3757,7 +3885,7 @@ function detailView() {
   const fk = fakturOk(), docs = (fk ? [['faktur', 'file', 'Faktur'], ['po', 'clipboard', 'PO'], ['arsip', 'archive', 'Arsip']] : [['po', 'clipboard', 'PO']]);
   const doc = 'po'; // di halaman: PO produksi; Faktur/PO/Arsip dibuka sebagai pratinjau (tombol cetak ada di dalamnya)
   return `${pfhS(esc(o.no) + ' · ' + esc((o.pelanggan || {}).nama) + `<span class="hsz">${szChips(o)}</span>`, `${belumDP(o) ? '<span class="chip amber">Belum DP</span> ' : ''}<span class="chip tah">${esc(tahapNama(o))}</span>`,
-    ibc('backList', 'back', 'Kembali') + (role === 'admin' ? docs.map(([d, i, t]) => ibc('preview', i, t, `data-d="${d}"`)).join('') + (hargaOk() && posHub() ? ibc('ddWa', 'wa', 'WA') : '') : ''))}
+    ibc('backList', 'back', 'Kembali') + (role === 'admin' ? docs.map(([d, i, t]) => ibc('preview', i, t, `data-d="${d}"`)).join('') + kirimBtn(o) + (hargaOk() && posHub() ? ibc('ddWa', 'wa', 'WA') : '') : ''))}
   ${prodCard(o)}
   ${galeriBaca(o)}
   ${kaosPolosCard(o)}
@@ -4768,6 +4896,22 @@ const ACT = {
   pickDemo: () => { S.api = ''; render(); toast('Pilih peran untuk mencoba. URL server tetap tersimpan, isi lagi kapan saja.'); },
   demo: el => demoLogin(el.dataset.r),
   closeModal: () => closeModal(),
+  krBuka: el => { const o = orderSimpan(el.dataset.id); if (!o || !bolehKirim()) return; S.kf = { id: o.id, d: kirimAwal(o) }; if (el.dataset.kirim) S.kf.d.serah = 'KIRIM'; kirimModal(el.dataset.fok); },
+  krCetak: el => { const o = orderSimpan(el.dataset.id); if (!o || !bolehKirim()) return; S.kf = { id: o.id, d: kirimAwal(o) }; cetakResi(); },
+  krPrint: () => cetakResi(),
+  krSerah: el => { S.kf.d.serah = el.dataset.v; kirimModal(); },
+  krOngkir: el => { S.kf.d.ongkir = el.dataset.v; kirimModal(); },
+  krSimpan: async () => {
+    loading(true, 'Menyimpan data pengiriman…');
+    try { await kirimKe(S.kf.id, { kirim: kirimData() }); closeModal(); rerenderMain(); toast('Data pengiriman disimpan'); }
+    catch (e) { toast(kirimErr(e), true); } finally { loading(false); }
+  },
+  krNoResi: async () => {
+    const no = String(S.kf.d.noResi || '').trim(); if (!no) { toast('No. resi masih kosong.', true); return; }
+    loading(true, 'Menyimpan no. resi…');
+    try { const o = await kirimKe(S.kf.id, { kirim: kirimData(), noResi: no }); closeModal(); rerenderMain(); toast('No. resi disimpan' + (jadiKey(o) === 'tuntas' ? '. Order pindah ke Diambil / Dikirim.' : '.')); }
+    catch (e) { toast(kirimErr(e), true); } finally { loading(false); }
+  },
   arsipCari: async () => {
     const q = S.ui.q.trim(); loading(true, 'Mencari di arsip…');
     try { const j = await api('arsip', { q }); S.arsipHasil = { q, list: j.orders || [] }; rerenderMain(); }
@@ -5158,7 +5302,7 @@ const ACT = {
     const o = normalizeOrder(clone(S.edit));
     o.id = ''; o.no = ''; o.tglOrder = todayISO(); o.tglDP = todayISO(); o.status = 'Baru'; o.pembayaran = []; o.diskon = 0;
     o.deadlineManual = false; autoDeadline(o);
-    ['tahap', 'tahapLog', 'dpLanjut', 'kaosPolos', 'kaosPolosOleh', 'kaosPolosT', 'rejFix', 'diubah', 'diubahOleh', 'diubahData', 'diubahDataOleh', 'total', 'dibayar', 'sisa'].forEach(k => delete o[k]);
+    ['tahap', 'tahapLog', 'dpLanjut', 'kaosPolos', 'kaosPolosOleh', 'kaosPolosT', 'rejFix', 'diubah', 'diubahOleh', 'diubahData', 'diubahDataOleh', 'total', 'dibayar', 'sisa', 'kirim', 'belumLunas'].forEach(k => delete o[k]);
     o.items.forEach(it => { it.id = uid('i'); it.tambahan = false; it.rows.forEach(r => { r.manual = false; }); recalcItem(o, it); });
     o.namaPunggung.forEach(n => { n.itemId = o.items[0] && o.items[0].id; });
     S.edit = o; S.editDirty = true; render(); window.scrollTo(0, 0); toast('Pesanan disalin. Ubah jumlah lalu Simpan.');
