@@ -1361,13 +1361,15 @@ const S = {
 };
 const GAS = (typeof google !== 'undefined' && google.script && google.script.run) ? google.script.run : null;
 // Link server sudah ditanam: perangkat baru langsung ke halaman login.
-const DEFAULT_API = 'https://script.google.com/macros/s/AKfycbw-FqOIohjsjl0z3xcYyAruy3oQ5oGbpXZGYp_pXlFPZ574kyfe78QNDsFY26uyM5dL/exec';
+/* v2.1 (29 Des 2026): data di Server Kaos Custom (Cloudflare). Gambar & file desain tetap di Google Drive.
+   Alamat Apps Script yang masih tersimpan di perangkat diabaikan supaya tidak ada yang tersambung ke server lama. */
+const DEFAULT_API = (/(^|\.)github\.io$/.test(location.hostname) ? 'https://kaos-server.ekowahyu64.workers.dev' : location.origin) + '/api';
 const DEFAULT_POS = 'https://positif-dev26.github.io/PositifHub/';
 (function initApi() {
   if (GAS) { S.api = 'apps-script'; return; }
   const p = new URLSearchParams(location.search);
-  if (p.get('api')) LS.set('ppc_api', p.get('api').trim());
-  S.api = LS.get('ppc_api', '') || DEFAULT_API;
+  if (LS.get('ppc_api', '')) LS.del('ppc_api');
+  S.api = DEFAULT_API;
 })();
 
 /* ---------------- UI helpers ---------------- */
@@ -1412,6 +1414,7 @@ async function post(body, url) {
 }
 async function api(action, data, ulang) {
   if (S.demo) return demoApi(action, data || {});
+  if (!GAS && (action === 'uploadImage' || action === 'uploadFile')) return unggahDrive(action, data);
   const j = await post({ action, token: S.token, data: data || {} });
   if (!j.ok && j.error === 'SESI_HABIS') {
     if (!ulang && await posConnect(true)) return api(action, data, true); // sesi dibuat ulang dari login POS
@@ -1420,6 +1423,13 @@ async function api(action, data, ulang) {
   if (!j.ok) { setSync('Gagal sinkron', true); throw new Error(j.error || 'Gagal memproses.'); }
   if (action !== 'bootstrap' && action !== 'uploadImage' && action !== 'getVer') setSync('ok');
   if (j.ver != null && WRITE_ACTS.indexOf(action) > -1) { if (j.ver === (S.ver || 0) + 1) S.ver = j.ver; snapSave(); }
+  return j;
+}
+/* gambar & file desain: minta izin ke server, lalu unggah langsung ke Google Drive lewat Apps Script */
+async function unggahDrive(action, data) {
+  const z = await api('izinUnggah', { jenis: action === 'uploadFile' ? 'file' : 'gambar' });
+  const j = await post({ action, izin: z.izin, data }, z.url);
+  if (!j.ok) throw new Error(j.error || 'Gagal mengunggah ke Google Drive.');
   return j;
 }
 function demoDB() {
@@ -2951,7 +2961,7 @@ function catatTahap(o, rej, ket, msg) {
 async function saveProd(id, data, msg) {
   loading(true);
   try { const j = await api('setProd', Object.assign({ id }, data)); syncProdFields(j.order); if (data.kaosPolos) S.kp = null; rerenderMain(); toast(msg); return true; }
-  catch (e) { toast(/tidak dikenal|AKSI/i.test(e.message) ? 'Server Kaos Custom perlu diperbarui (Code.gs terbaru).' : e.message, true); return false; }
+  catch (e) { toast(/tidak dikenal|AKSI/i.test(e.message) ? 'Server Kaos Custom perlu diperbarui.' : e.message, true); return false; }
   finally { loading(false); }
 }
 
@@ -3060,7 +3070,7 @@ async function kirimKe(id, data) {
   const h = (S.arsipHasil || {}).list, x = h ? h.findIndex(y => y.id === id) : -1; if (x > -1) h[x] = j.order;
   return j.order;
 }
-const kirimErr = e => /AKSI_TIDAK|tidak dikenal/i.test(e.message) ? 'Server Kaos Custom perlu diperbarui (Code.gs v2.0).' : e.message;
+const kirimErr = e => /AKSI_TIDAK|tidak dikenal/i.test(e.message) ? 'Server Kaos Custom perlu diperbarui.' : e.message;
 function kirimData() { const d = clone(S.kf.d); delete d.noResi; ['nama', 'hp', 'alamat', 'kurir', 'berat', 'isi'].forEach(k => { d[k] = String(d[k] || '').trim(); }); d.ongkirNominal = num(d.ongkirNominal); return d; }
 async function cetakResi() {
   const f = S.kf, o = f && orderSimpan(f.id); if (!o) return;
@@ -4589,11 +4599,9 @@ function settingsView() {
     <label class="f"><span>Link Positif POS (dipakai menu utama di atas)</span><input data-mb="toko.posUrl" value="${esc(t.posUrl || '')}" placeholder="https://username.github.io/positif/index.html"></label>
     <div class="muted small" style="margin-top:6px">Kosongkan kalau file aplikasi ini disimpan satu folder dengan Positif POS.</div>
   </div>
-  <div class="card"><h3>Server Google Sheets</h3>
-    ${GAS ? '<div class="info">Aplikasi dibuka langsung dari link Apps Script, jadi sudah tersambung ke Google Sheets. Tidak perlu mengisi URL.</div>' : `<label class="f"><span>URL Apps Script (berakhiran /exec)</span><input id="apiUrl" value="${esc(S.api)}" placeholder="https://script.google.com/macros/s/…/exec"></label>
-    <div class="row" style="margin-top:10px"><button class="btn pri" data-act="saveApi">Simpan URL</button><button class="btn" data-act="testApi">Tes koneksi</button></div>
-    <div class="muted small" style="margin-top:8px">${S.demo ? 'Sekarang Mode Coba: data hanya di browser ini. Setelah URL diisi, keluar lalu masuk dengan akun Positif POS.' : 'Tersambung ke server.'}</div>
-    <div class="muted small" style="margin-top:6px">Tombol di Positif POS bisa membuka: <code>pesanan-custom.html?api=URL_EXEC</code> supaya URL terisi otomatis.</div>
+  <div class="card"><h3>Server Kaos Custom</h3>
+    ${GAS ? '<div class="info">Aplikasi dibuka langsung dari link Apps Script, jadi sudah tersambung ke Google Sheets. Tidak perlu mengisi URL.</div>' : `<div class="muted small">Data di Cloudflare, gambar dan file desain di Google Drive. Alamat server diatur otomatis.</div>
+    <div class="row" style="margin-top:10px"><button class="btn" data-act="testApi">Tes koneksi</button></div>
     ${S.demo ? `<div class="row" style="margin-top:12px"><button class="btn danger" data-act="resetDemo">Reset data coba</button></div>` : ''}`}
   </div>
   <div class="card"><h3>Potongan agen</h3>
@@ -4888,11 +4896,6 @@ const ACT = {
   moreRail: () => { const m = document.getElementById('rmm'); if (m) m.classList.toggle('o'); },
   nav: async el => { closeDrop(); if (!(await leaveEdit())) return; S.view = el.dataset.v; S.edit = null; S.editCustomer = null; if (MASTER_VIEWS.indexOf(el.dataset.v) > -1 && !S.mEdit) S.mEdit = clone(S.master); if (el.dataset.v === 'master' || el.dataset.v === 'settings') { if (!S.mEdit) S.mEdit = clone(S.master); } H.fresh = true; render(); window.scrollTo(0, 0); },
   logout: () => logout(),
-  setApi: () => {
-    modal(`<h3>Alamat server</h3><label class="f"><span>URL Apps Script (berakhiran /exec)</span><input id="apiIn" value="${esc(S.api)}" autofocus placeholder="https://script.google.com/macros/s/…/exec"></label>
-      <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" data-act="closeModal">Batal</button><button class="btn pri" data-act="saveApiModal">Simpan</button></div>`);
-  },
-  saveApiModal: () => { const v = document.getElementById('apiIn').value.trim(); S.api = v; LS.set('ppc_api', v); closeModal(); render(); },
   pickDemo: () => { S.api = ''; render(); toast('Pilih peran untuk mencoba. URL server tetap tersimpan, isi lagi kapan saja.'); },
   demo: el => demoLogin(el.dataset.r),
   closeModal: () => closeModal(),
@@ -4915,7 +4918,7 @@ const ACT = {
   arsipCari: async () => {
     const q = S.ui.q.trim(); loading(true, 'Mencari di arsip…');
     try { const j = await api('arsip', { q }); S.arsipHasil = { q, list: j.orders || [] }; rerenderMain(); }
-    catch (e) { toast(/AKSI/i.test(e.message) ? 'Server Kaos Custom perlu diperbarui (Code.gs terbaru).' : e.message, true); }
+    catch (e) { toast(/AKSI/i.test(e.message) ? 'Server Kaos Custom perlu diperbarui.' : e.message, true); }
     finally { loading(false); }
   },
   arsipTutup: () => { S.arsipHasil = null; rerenderMain(); },
@@ -5560,9 +5563,8 @@ const ACT = {
   psAdd: () => { S.mEdit.presetUkuran.push({ nama: 'Daftar baru', ukuran: [] }); S.mDirty = true; rerenderMain(); },
   psDel: el => { S.mEdit.presetUkuran.splice(+el.dataset.i, 1); S.mDirty = true; rerenderMain(); },
   // pengaturan
-  saveApi: () => { const v = document.getElementById('apiUrl').value.trim(); S.api = v; LS.set('ppc_api', v); toast('URL disimpan' + (S.demo ? '. Keluar lalu masuk dengan akun Positif POS.' : '')); },
   testApi: async () => {
-    const v = document.getElementById('apiUrl').value.trim(); if (!v) { toast('URL kosong', true); return; }
+    const v = S.api || DEFAULT_API;
     loading(true);
     try { const j = await post({ action: 'ping' }, v); toast(j.ok ? 'Server tersambung' : 'Server menjawab tapi ada masalah', !j.ok); }
     catch (e) { toast('Tidak tersambung: ' + e.message, true); } finally { loading(false); }
@@ -5747,8 +5749,8 @@ addEventListener('popstate', async e => {
   const c = posCred(), ss = LS.get('ppc_session', null);
   if (!c) { LS.del('ppc_session'); render(); return; }               // belum masuk Positif POS
   if (!posCan(['pesanan'])) { const m = posMe(); S.posErr = 'Akun ' + ((m && m.name) || c.u) + ' tidak punya izin membuka Kaos Custom. Minta Owner mengaturnya di Positif POS > Pengaturan > Pengguna.'; LS.del('ppc_session'); render(); return; }
-  if (ss && ss.user && !ss.demo && ss.token && ss.pos === c.u) {     // sesi milik akun POS yang sama
-    S.user = ss.user; S.token = ss.token; if (ss.api) S.api = S.api || ss.api;
+  if (ss && ss.user && !ss.demo && ss.token && ss.pos === c.u && ss.api === S.api) {     // sesi milik akun POS yang sama
+    S.user = ss.user; S.token = ss.token; 
     boot(); return;
   }
   if (await posConnect()) boot();
