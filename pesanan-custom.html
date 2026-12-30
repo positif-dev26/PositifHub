@@ -2363,7 +2363,7 @@ function newItem(pid) { return { id: uid('i'), produkId: pid || '', desain: '', 
 function setProduk(it) {
   it.bahan = ''; it.bahanCelana = ''; it.addons = []; it.rows.forEach(r => { r.manual = false; });
   const p = prodById(it.produkId), tipe = it.produkId ? (p ? p.tipe : 'lg') : '';
-  if (p && p.tipe !== 'setelan' && p.tipe !== 'bebas') { const l = bahanFor(p.id).filter(b => bahanReady(p, b.nama)); if (l.length === 1) it.bahan = l[0].nama; else if (!l.length && (p.bahan || []).length === 1 && p.bahanSumber !== 'jersey') it.bahan = p.bahan[0]; }
+  if (p && p.tipe !== 'setelan' && p.tipe !== 'bebas') { const l = bahanFor(p.id).filter(b => bahanReady(p, b.nama)); if (l.length === 1) it.bahan = l[0].nama; else if (!l.length && (p.bahan || []).length === 1 && p.bahanSumber !== 'jersey' && bahanReady(p, p.bahan[0])) it.bahan = p.bahan[0]; }
   if (gridPakai(tipe)) it.rows = it.rows.filter(r => String(r.ukuran || '').trim() || num(r.qty));
   else if (!it.rows.length) it.rows.push({ ukuran: '', qty: 0, harga: 0, p: 0, l: 0, ket: '' });
 }
@@ -2501,11 +2501,11 @@ function bahanSelect(o, it, i) {
   if (!p || p.tipe === 'bebas') return `<label class="f"><span>Bahan / keterangan</span><input data-b="items.${i}.bahan" value="${esc(it.bahan)}"></label><label class="f"><span>Warna</span><input data-b="items.${i}.warna" value="${esc(it.warna)}" placeholder="opsional"></label>`;
   const top = p.tipe === 'setelan' ? prodById(p.atasan) : p;
   const sel = (useKey, path, val, label, groupLabels, legacyList) => {
-    const jer = useKey === top.id && top.bahanSumber === 'jersey', rdy = n => !jer || bahanReady(top, n), off = val && !rdy(val) ? ' (nonaktif)' : '';
+    const jer = useKey === top.id && top.bahanSumber === 'jersey', milik = useKey === top.id ? top : p, rdy = n => bahanReady(milik, n), off = val && !rdy(val) ? ' (nonaktif)' : '';
     const list = bahanFor(useKey).filter(b => rdy(b.nama));
     const jAll = jer ? Object.keys(top.hargaBahan || {}).sort((a, b) => a.localeCompare(b)) : [], jn = jAll.filter(rdy);
     let inner;
-    if (jAll.length || (jer && !list.length && bahanFor(useKey).length)) { inner = opts(jn.map(n => [n, n]), val); if (val && jn.indexOf(val) < 0) inner = `<option value="${esc(val)}" selected>${esc(val)}${off}</option>` + inner; }
+    if (jAll.length || (!list.length && bahanFor(useKey).length)) { inner = opts(jn.map(n => [n, n]), val); if (val && jn.indexOf(val) < 0) inner = `<option value="${esc(val)}" selected>${esc(val)}${off}</option>` + inner; }
     else if (list.length) {
       const groups = {};
       list.forEach(b => { const g = b.pakai[useKey]; (groups[g] = groups[g] || []).push(b); });
