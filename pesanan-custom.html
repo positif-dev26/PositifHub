@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#060606">
 <script src="tema.js?v=3"></script>
-<script src="ikon-menu.js?v=12"></script>
+<script src="ikon-menu.js?v=13"></script>
 <script src="order-menu.js?v=2"></script>
 <script src="stok-menu.js?v=2"></script>
 <title>Positif · Kaos Custom</title>
@@ -2035,7 +2035,8 @@ const POS_TABS = [
     ['Kehadiran', 'kinerja.html#hadir', () => kinWs() && kinCek()],
     ['Data karyawan', 'kinerja.html#atur', () => kinWs() && kinCek()]]],
   ['makloon', 'payments', 'Makloon', 'makloon.html', ['makloon_posisi', 'makloon_ambil']],
-  ['keuangan', 'account_balance_wallet', 'Keuangan', 'keuangan.html', 'peran:owner,admin,supervisor']
+  ['keuangan', 'account_balance_wallet', 'Keuangan', 'keuangan.html', 'peran:owner,admin,supervisor'],
+  ['harga', 'sell', 'List Harga', 'list-harga.html', ['kc_harga']]
 ];
 const subOk = x => typeof x[2] === 'function' ? x[2]() : posCan([x[2]]);
 const HUBAPPS = [['Resi Print', 'resi_print.html', 'app_resi_print'], ['Resi Video Packing', 'resi_video_packing.html', 'app_resi_video'], ['Resi Pickup Kurir', 'resi_pickup-kurir.html', 'app_resi_pickup'], ['Laporan Resi', 'laporan-resi.html', 'app_resi_laporan']];
@@ -3390,18 +3391,20 @@ async function loadHpp(force) {
     if (S.demo) S.hpp = JSON.parse(localStorage.getItem('ppc_hpp') || 'null') || { produk: {}, dtf: {} };
     else { const j = await api('getHpp', {}); S.hpp = j.hpp || { produk: {}, dtf: {} }; }
     if (hppMigrate()) {
-      if (S.demo) localStorage.setItem('ppc_hpp', JSON.stringify(S.hpp)); else await api('saveHpp', { hpp: S.hpp });
+      if (S.demo) localStorage.setItem('ppc_hpp', JSON.stringify(S.hpp)); else await kirimHpp();
       toast('Data modal sekarang disimpan per produk');
     }
     if (hppSeedBordir()) { S.hppDirty = true; toast('Harga makloon perkiraan (PDH & bordir) sudah diisi. Periksa lalu tekan Simpan modal.'); }
   } catch (e) { S.hppLoaded = false; toast('Rincian modal belum bisa dimuat: ' + (/tidak dikenal|aksi/i.test(e.message) ? 'server Kaos Custom perlu diperbarui.' : e.message), true); }
   if (S.view === 'harga') rerenderMain();
 }
+/* 30 Des 2026: hitungan menu List Harga (lh) selalu ikut versi terbaru di server, supaya tidak tertimpa dari sini */
+async function kirimHpp() { const j = await api('getHpp', {}); if (j.hpp && j.hpp.lh) S.hpp.lh = j.hpp.lh; return api('saveHpp', { hpp: S.hpp }); }
 async function saveHpp() {
   loading(true);
   try {
     if (S.demo) localStorage.setItem('ppc_hpp', JSON.stringify(S.hpp));
-    else await api('saveHpp', { hpp: S.hpp });
+    else await kirimHpp();
     S.hppDirty = false; rerenderMain(); toast('Rincian modal disimpan');
   } catch (e) { toast(e.message, true); } finally { loading(false); }
 }
@@ -5011,7 +5014,7 @@ const ACT = {
     const r = jerseyGenerate(p, S.mEdit);
     loading(true, 'Menyimpan harga jersey…');
     try {
-      if (S.demo) localStorage.setItem('ppc_hpp', JSON.stringify(S.hpp)); else await api('saveHpp', { hpp: S.hpp });
+      if (S.demo) localStorage.setItem('ppc_hpp', JSON.stringify(S.hpp)); else await kirimHpp();
       S.hppDirty = false;
       await api('saveMaster', { master: bawaReady(S.mEdit) }); S.master = clone(S.mEdit); kopSimpan(); S.mDirty = false;
       rerenderMain(); toast('Harga jersey diterapkan: ' + r.bahan + ' bahan');
@@ -5470,7 +5473,7 @@ const ACT = {
       if (isOwnerHpp()) {
         if (!S.hppLoaded) await loadHpp();
         S.mEdit.produk.filter(x => x.bahanSumber === 'jersey' && S.hpp && S.hpp.jer && S.hpp.jer[x.id]).forEach(jp => { if (jp.hargaBahan || Object.keys(S.hpp.jer[jp.id].meter || {}).length) jerseyGenerate(jp, S.mEdit); });
-        if (S.hppDirty) { if (S.demo) localStorage.setItem('ppc_hpp', JSON.stringify(S.hpp)); else await api('saveHpp', { hpp: S.hpp }); S.hppDirty = false; }
+        if (S.hppDirty) { if (S.demo) localStorage.setItem('ppc_hpp', JSON.stringify(S.hpp)); else await kirimHpp(); S.hppDirty = false; }
       }
       await api('saveMaster', { master: bawaReady(S.mEdit) }); S.master = clone(S.mEdit); kopSimpan(); S.mDirty = false; rerenderMain(); toast('Master disimpan'); }
     catch (e) { toast(e.message, true); } finally { loading(false); }
