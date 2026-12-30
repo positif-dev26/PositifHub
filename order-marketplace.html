@@ -142,7 +142,7 @@ html[data-theme="light"] #fToko .chip.on,html[data-theme="light"] #fJenis .chip.
 <div id="hd"></div>
 <main id="app" hidden>
   <div class="top">
-    <h1>Order Marketplace<span class="ver">v1.5</span></h1>
+    <h1>Order Marketplace<span class="ver">v1.6</span></h1>
     <div class="chips" id="hari">
       <button class="chip" data-h="-1">Sebelumnya</button>
       <button class="chip on" data-h="0">Kirim hari ini</button>
@@ -243,10 +243,12 @@ const WARNA_TOKO = ['#ff7a45', '#ffb347', '#ff5f8a', '#38d3e6', '#7aa8ff'];
 const CUSTOM_SKU = ['SATIN', 'BONTAK', 'VYNIL', 'VINYL', 'VISU', 'MESH', 'TOPICUSTOM', 'CUSTOM'];
 const PERAN_BOLEH = ['owner', 'admin', 'supervisor'];
 const MAKS = 200;
-/* v1.5: pesanan Pengiriman Kilat (dibuat Shopee) TIDAK dimasukkan. Yang telanjur tersimpan lewat v1.4 ditandai kurir ini dan disembunyikan saat dimuat. */
-const KILAT = 'SPX Kilat';
+/* v1.6: pesanan Pengiriman Kilat (reservasi buatan Shopee) TIDAK masuk rekap, dari file Shopee maupun BigSeller.
+   Dikenali dari No. Reservasi: 19 karakter, 6 angka tanggal lalu "AA" (nomor pesanan Shopee biasa 14 karakter). Yang telanjur tersimpan disembunyikan. */
+const noKilat = no => /^\d{6}AA[A-Z0-9]{11}$/.test(no);
+const itemKilat = r => r.kurir === 'SPX Kilat' || (r.pf === 'Shopee' && noKilat(r.no));
 const buangKilat = d => {
-  const K = {}, L = (d.rows || []).filter(r => { if (r.kurir !== KILAT) return true; const k = r.toko + '|' + r.gel, x = K[k] = K[k] || { b: new Set(), s: new Set() }; x[r.sisa ? 's' : 'b'].add(r.no); return false; });
+  const K = {}, L = (d.rows || []).filter(r => { if (!itemKilat(r)) return true; const k = r.toko + '|' + r.gel, x = K[k] = K[k] || { b: new Set(), s: new Set() }; x[r.sisa ? 's' : 'b'].add(r.no); return false; });
   if (!Object.keys(K).length) return d;
   return { ...d, rows: L, unggah: (d.unggah || []).map(u => { const x = K[u.toko + '|' + u.gel]; return x ? { ...u, baru: Math.max(0, u.baru - x.b.size), sisa: Math.max(0, (u.sisa || 0) - x.s.size) } : u; }) };
 };
@@ -513,7 +515,7 @@ const BS_TOKO = { 'shopee|positif kids': 1, 'shopee|jrsy project': 2, 'tiktok|po
 let BS = null;
 const bsLembar = wb => wb.SheetNames.find(n => { const h = (XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1 })[0] || []).map(c => String(c).trim().toLowerCase()); return h.includes('nomor pesanan') && h.includes('marketplace') && h.includes('toko marketplace'); });
 function bsBaca(ws) {
-  const raw = XLSX.utils.sheet_to_json(ws, { defval: '', raw: false }), G = {}, asing = {}; let lewat = new Set();
+  const raw = XLSX.utils.sheet_to_json(ws, { defval: '', raw: false }), G = {}, asing = {}, kilat = new Set(); let lewat = new Set();
   const kunci = v => String(v).trim().toLowerCase().replace(/\s+/g, ' ');
   raw.forEach(r0 => {
     const r = {}; for (const k in r0) r[k.trim()] = r0[k];
@@ -524,6 +526,7 @@ function bsBaca(ws) {
     const mp = kunci(g('Marketplace')).replace(/^tiktok.*/, 'tiktok'), nm = g('Toko Marketplace'), nb = g('Nama Panggilan Toko BigSeller');
     let i = BS_TOKO[mp + '|' + kunci(nm)]; if (i == null) i = BS_TOKO[mp + '|' + kunci(nb)];
     if (i == null) { const k = g('Marketplace') + ' · ' + (nm || nb || 'tanpa nama'); (asing[k] = asing[k] || new Set()).add(no); return; }
+    if (TOKO[i][1] === 'Shopee' && noKilat(no)) { kilat.add(no); return; } /* v1.6 */
     const pf = TOKO[i][1], resi = g('Nomor Resi'), sku = g('SKU'), nama = g('Nama Produk'), vr = g('Nama Variasi'), qty = Math.max(1, parseInt(g('Jumlah')) || 1);
     const dibuat = rkTgl(g('Waktu Pesanan Dibuat')), dl = rkTgl(g('Waktu Kedaluwarsa'));
     const x = G[i] = G[i] || { i, toko: TOKO[i][0], pf, rows: [], rk: [], no: new Set(), pcs: 0, cus: new Set() };
@@ -532,12 +535,12 @@ function bsBaca(ws) {
     x.rows.push({ pf, dibuat, no, resi, kurir: kurirDari(g('Nama Jasa Kirim') || g('Jasa Kirim yang Dipilih Pembeli'), resi), batas: dl, sku, nama, var: vr, qty, jenis });
     x.rk.push({ no, dl, dibuat, skuI: '', skuR: sku, nama, var: vr, qty, harga: uang(g('Harga Satuan')), total: uang(g('Total Pesanan')), note: g('Pesan dari Pembeli'), user: g('Nama Pembeli') });
   });
-  return { T: Object.values(G).sort((a, b) => a.i - b.i), asing: Object.entries(asing).map(([k, v]) => [k, v.size]), lewat: lewat.size };
+  return { T: Object.values(G).sort((a, b) => a.i - b.i), asing: Object.entries(asing).map(([k, v]) => [k, v.size]), lewat: lewat.size, kilat: kilat.size };
 }
 const bsNama = x => '<span class="bsd" style="background:' + WARNA_TOKO[x.i] + '"></span>' + esc(x.toko);
 function bsSiap(wb, fname) {
   const b = bsBaca(wb.Sheets[bsLembar(wb)]);
-  if (!b.T.length) { toast(b.asing.length ? 'Toko di file ini tidak dikenali: ' + b.asing.map(a => a[0]).join(', ') : 'Tidak ada pesanan yang perlu dikirim di file ini.', 1); return; }
+  if (!b.T.length) { toast(b.asing.length ? 'Toko di file ini tidak dikenali: ' + b.asing.map(a => a[0]).join(', ') : b.kilat ? 'File ini hanya berisi ' + nf(b.kilat) + ' pesanan kilat buatan Shopee, jadi tidak ada yang disimpan.' : 'Tidak ada pesanan yang perlu dikirim di file ini.', 1); return; }
   BS = { ...b, fname, jalan: false };
   const jp = b.T.reduce((a, x) => a + x.no.size, 0), jq = b.T.reduce((a, x) => a + x.pcs, 0), jc = b.T.reduce((a, x) => a + x.cus.size, 0);
   const w = b.T.map(x => x.rows.map(r => r.dibuat).filter(Boolean)).flat().sort();
@@ -550,6 +553,7 @@ function bsSiap(wb, fname) {
   const tak = [1, 2, 4].filter(i => !b.T.some(x => x.i === i)).map(i => TOKO[i][0]);
   if (tak.length) N.push('Tidak ada pesanan <b>' + esc(tak.join(', ')) + '</b> di file ini.');
   if (b.asing.length) N.push('Toko tidak dikenali, <b>tidak disimpan</b>: ' + b.asing.map(a => esc(a[0]) + ' (' + nf(a[1]) + ' pesanan)').join(', ') + '.');
+  if (b.kilat) N.push('<b>' + nf(b.kilat) + ' pesanan kilat</b> buatan Shopee dilewati.');
   if (b.lewat) N.push(nf(b.lewat) + ' pesanan batal/selesai/sudah dikirim dilewati.');
   if (jc) N.push('Harga order custom disensor BigSeller, isi manual di Rekap Order.');
   $('bsNote').innerHTML = N.length ? '<div class="bsw">' + N.join('<br>') + '</div>' : '';
