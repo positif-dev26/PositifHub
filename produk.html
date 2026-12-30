@@ -234,7 +234,7 @@ html[data-theme="light"] .hd4 .hrz:hover::after{background:#6b7a00}
  #pgrid[data-v=d] .kd-h{position:sticky;top:0;z-index:3;background:var(--bg)}
 }
 html[data-theme="light"] #pgrid[data-v=d] .kd-h{background-color:#d5d5cb}
-</style>
+.hbc{font-weight:600;padding:0 4px;white-space:nowrap}</style>
 <style id="edw-css">
 /* ===== Edit produk: kelompok per warna ===== */
 #edc .emb{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 10px;margin:0 0 10px;background:var(--card);padding:10px 12px;border:1px dashed var(--line);border-radius:12px}
@@ -357,7 +357,8 @@ html[data-theme="light"] .kbar.on{background:#f3ffc9!important;border-bottom-col
  <p class="muted" style="margin:0 0 8px">Setiap kombinasi warna dan ukuran menjadi satu varian dengan foto, barcode, harga, dan stok sendiri. Barcode varian baru otomatis sama dengan ID varian.</p></div>`;
  /* ---------- EDIT PRODUK: dikelompokkan per warna, ukuran di bawahnya ----------
    Foto & harga warna berlaku untuk semua ukuran di warna itu. Ukuran yang harganya diubah sendiri
-   ditandai "khusus" dan tidak ikut saat harga warna diubah. Ubah massal di atas (warna × ukuran). */
+   ditandai "khusus" dan tidak ikut saat harga warna diubah. Ubah massal di atas (warna × ukuran).
+   30 Des 2026: harga produk yang sudah ada diatur di List Harga; di sini hanya ditampilkan. */
  const ckey=c=>String(c||'').trim().replace(/\s+/g,' ').toLowerCase();
  const SZB=['xxs','xs','s','m','l','xl','xxl','xxxl','xxxxl'];
  function szRank(s){let t=String(s||'').toLowerCase();const g=/kid|anak/.test(t)?0:/dewasa/.test(t)?1:2;
@@ -372,18 +373,17 @@ html[data-theme="light"] .kbar.on{background:#f3ffc9!important;border-bottom-col
  let EDX=new Set(),EM={c:'',s:'',h:'',m:'set',q:''},EDF='';
  function emSizes(p){const m=new Map();p.variants.forEach(v=>{const k=ckey(v.size);if(k&&!m.has(k))m.set(k,v)});return[...m.entries()].sort((a,b)=>szCmp(a[1],b[1])).map(([k,v])=>[k,v.size])}
  const pEd=p=>{const G=cGroups(p),hasK=p.variants.some(v=>szRank(v.size)[0]===0),hasD=p.variants.some(v=>szRank(v.size)[0]===1);
-  return `<div><div class="form"><input value="${esc(p.name)}" onchange="updP(${p.id},'name',this.value)" aria-label="Nama produk"><input value="${esc(p.cat)}" onchange="updP(${p.id},'cat',this.value)" aria-label="Kategori"><input type="text" inputmode="numeric" data-n value="${p.price}" onchange="updP(${p.id},'price',+this.value);edRe()" aria-label="Harga dasar" title="Harga dasar"><button class="btn sec" onclick="addCol(${p.id})">+ Warna</button><button class="btn sec" onclick="printBC(${p.id})">Cetak semua label</button></div>
+  return `<div><div class="form"><input value="${esc(p.name)}" onchange="updP(${p.id},'name',this.value)" aria-label="Nama produk"><input value="${esc(p.cat)}" onchange="updP(${p.id},'cat',this.value)" aria-label="Kategori"><a class="btn sec" href="list-harga.html" title="Harga diatur di List Harga">Atur harga</a><button class="btn sec" onclick="addCol(${p.id})">+ Warna</button><button class="btn sec" onclick="printBC(${p.id})">Cetak semua label</button></div>
  <div class="scroll"><div class="emb"><b class="emt">Ubah massal</b>
   <label>Warna<select onchange="EM.c=this.value"><option value="">Semua</option>${G.map(g=>`<option value="${esc(g.k)}" ${EM.c===g.k?'selected':''}>${esc(g.name||'Tanpa warna')}</option>`).join('')}</select></label>
   <label>Ukuran<select onchange="EM.s=this.value"><option value="">Semua</option>${hasK?`<option value="@k" ${EM.s==='@k'?'selected':''}>Semua Kids</option>`:''}${hasD?`<option value="@d" ${EM.s==='@d'?'selected':''}>Semua Dewasa</option>`:''}${emSizes(p).map(([k,n])=>`<option value="${esc(k)}" ${EM.s===k?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
-  <label>Harga<input type="text" inputmode="numeric" data-n value="${esc(EM.h)}" placeholder="tidak diubah" oninput="EM.h=this.value"></label>
   <label>Stok<span class="emq"><select onchange="EM.m=this.value" aria-label="Cara ubah stok"><option value="set" ${EM.m==='set'?'selected':''}>Set</option><option value="add" ${EM.m==='add'?'selected':''}>Tambah</option></select><input type="text" inputmode="numeric" data-n value="${esc(EM.q)}" placeholder="tidak diubah" oninput="EM.q=this.value"></span></label>
   <button class="btn" onclick="emApply(${p.id})">Terapkan</button></div><div class="cgw">${G.map((g,gi)=>{const cl=EDX.has(g.k);return `<section class="cg${cl?' cl':''}">
   <div class="cgh"><label class="thumb" title="Foto warna ${esc(g.name)} (berlaku untuk semua ukuran)">${g.img?`<img src="${g.img}" alt="">`:'+ Foto'}<input type="file" accept="image/*" hidden onchange="setImgC(${p.id},${gi},this)"></label>
    <div class="cgi"><input class="cgn" data-f="gn:${esc(g.k)}" value="${esc(g.name)}" placeholder="Nama warna" onchange="renC(${p.id},${gi},this.value)" aria-label="Nama warna"><small>${g.vs.length} ukuran · total stok <b>${nf(g.st)}</b>${g.img?` · <button class="lnk" onclick="delImgC(${p.id},${gi})">Hapus foto</button>`:''}</small></div>
-   <label class="cgp"><small>Harga warna</small><input type="text" inputmode="numeric" data-n value="${g.cp||''}" placeholder="${nf(p.price)}" onchange="setCP(${p.id},${gi},+this.value||0)"></label>
+   <label class="cgp"><small>Harga warna</small><b class="hbc">${nf(g.cp||p.price)}</b></label>
    <span class="cga"><button class="btn sec" onclick="addSz(${p.id},${gi})" title="Tambah ukuran">+ Ukuran</button><button class="btn sec" onclick="printBC(${p.id},null,${gi})" title="Cetak label warna ini">${MS('print',18)}</button><button class="x" title="Hapus warna" aria-label="Hapus warna" onclick="delC(${p.id},${gi})">${MS('delete',18)}</button><button class="x" title="${cl?'Buka':'Lipat'}" aria-label="${cl?'Buka':'Lipat'}" onclick="togC(${p.id},${gi})">${MS(cl?'expand_more':'expand_less',20)}</button></span></div>
-  ${cl?'':`<div class="szr szh"><span>Ukuran</span><span>Barcode</span><span>Harga</span><span>Stok</span><span></span></div>${g.vs.map(v=>{const kh=(v.price||0)!==g.cp;return `<div class="szr"><input data-f="v${v.id}s" value="${esc(v.size)}" placeholder="Ukuran" aria-label="Ukuran" onchange="edV(${v.id},'size',this.value)"><input data-f="v${v.id}b" value="${esc(v.barcode||'')}" placeholder="${v.id}" aria-label="Barcode" onchange="setBC(${v.id},this.value)"><span class="szp${kh?' kh':''}"><input data-f="v${v.id}h" type="text" inputmode="numeric" data-n value="${v.price||''}" placeholder="${nf(g.cp||p.price)}" aria-label="Harga" onchange="edV(${v.id},'price',+this.value||0)">${kh?`<button class="khb" title="Harga khusus — klik untuk ikut harga warna" onclick="edV(${v.id},'price',${g.cp})">khusus ↺</button>`:''}</span><input data-f="v${v.id}q" type="text" inputmode="numeric" data-n value="${v.stock}" aria-label="Stok" onchange="edV(${v.id},'stock',+this.value||0)"><span class="sza"><button class="btn sec" onclick="printBC(${p.id},${v.id})" title="Cetak label">${MS('print',18)}</button><button class="x" title="Hapus ukuran" aria-label="Hapus ukuran" onclick="delV(${v.id})">${MS('delete',18)}</button></span></div>`}).join('')}`}</section>`}).join('')}</div></div></div>`};
+  ${cl?'':`<div class="szr szh"><span>Ukuran</span><span>Barcode</span><span>Harga</span><span>Stok</span><span></span></div>${g.vs.map(v=>{const kh=(v.price||0)!==g.cp;return `<div class="szr"><input data-f="v${v.id}s" value="${esc(v.size)}" placeholder="Ukuran" aria-label="Ukuran" onchange="edV(${v.id},'size',this.value)"><input data-f="v${v.id}b" value="${esc(v.barcode||'')}" placeholder="${v.id}" aria-label="Barcode" onchange="setBC(${v.id},this.value)"><span class="szp${kh?' kh':''}"><b class="hbc">${nf(v.price||p.price)}</b></span><input data-f="v${v.id}q" type="text" inputmode="numeric" data-n value="${v.stock}" aria-label="Stok" onchange="edV(${v.id},'stock',+this.value||0)"><span class="sza"><button class="btn sec" onclick="printBC(${p.id},${v.id})" title="Cetak label">${MS('print',18)}</button><button class="x" title="Hapus ukuran" aria-label="Hapus ukuran" onclick="delV(${v.id})">${MS('delete',18)}</button></span></div>`}).join('')}`}</section>`}).join('')}</div></div></div>`};
  /* render ulang popup saja, posisi scroll dan fokus isian tetap */
  function edRe(){setTimeout(()=>{const f=document.querySelector('#edc .fs'),y=f?f.scrollTop:0,a=document.activeElement,af=EDF||(a&&a.dataset?a.dataset.f:'');EDF='';
   edShow();const g=document.querySelector('#edc .fs');if(g)g.scrollTop=y;if(af){const e=[...document.querySelectorAll('#edc [data-f]')].find(x=>x.dataset.f===af);if(e){e.focus();if(e.select)e.select()}}},0)}
@@ -401,7 +401,7 @@ html[data-theme="light"] .kbar.on{background:#f3ffc9!important;border-bottom-col
  function setImgC(pid,gi,inp){const f=inp.files[0],{g}=gOf(pid,gi);if(!f||!g)return;imgSmall(f,u=>{g.vs.forEach(v=>v.img=u);save();edRe()})}
  async function delImgC(pid,gi){const{g}=gOf(pid,gi);if(!g)return;if(await askC('Hapus foto warna '+(g.name||'ini')+'?')){g.vs.forEach(v=>v.img=null);save();edRe()}}
  async function emApply(pid){const p=S.products.find(x=>x.id===pid);if(!p)return;const h=String(EM.h).replace(/\D/g,''),q=String(EM.q).replace(/\D/g,'');
-  if(h===''&&q===''){alert('Isi harga dan/atau stok yang akan diterapkan.');return}
+  if(h===''&&q===''){alert('Isi stok yang akan diterapkan.');return}
   const T=p.variants.filter(v=>(!EM.c||ckey(v.color)===EM.c)&&(!EM.s||(EM.s==='@k'?szRank(v.size)[0]===0:EM.s==='@d'?szRank(v.size)[0]===1:ckey(v.size)===EM.s)));
   if(!T.length){alert('Tidak ada ukuran yang cocok dengan pilihan warna dan ukuran.');return}
   const ds=[h!==''?'harga jadi '+rp(+h):'',q!==''?(EM.m==='add'?'stok ditambah '+nf(+q):'stok jadi '+nf(+q)):''].filter(Boolean).join(' dan ');

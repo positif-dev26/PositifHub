@@ -1351,6 +1351,8 @@ const STATUS = ['Baru', 'Desain ACC', 'Produksi', 'Siap Ambil', 'Diambil Sebagia
 const STATUS_CHIP = { 'Baru': 'blue', 'Desain ACC': 'blue', 'Produksi': 'amber', 'Siap Ambil': 'lime', 'Diambil Sebagian': 'lime', 'Selesai': '' };
 const ROLE_LABEL = { pemilik: 'Pemilik', admin: 'Admin', staf: 'Staf' };
 const MASTER_VIEWS = ['bahan', 'harga', 'ukuran', 'model', 'nota', 'settings'];
+/* 30 Des 2026: Bahan, Harga, dan Pricelist pindah ke List Harga. Menu lama hanya muncul lewat pesanan-custom.html?hargalama=1 */
+const HARGA_LAMA = new URLSearchParams(location.search).has('hargalama');
 
 /* ---------------- state ---------------- */
 const S = {
@@ -1860,7 +1862,7 @@ function autoHarga(o, it, r, M, C) {
     const al = !isSetelan && top.lp && LP_RE.test(vr) ? ((((jb ? top.hargaBahanLP : top.hargaLP) || {})[key] || {})[baris.nama] || []) : [];
     const hl = pickT(al);
     if (hl) h = hl;
-    else { const t = (p.tambahan || []).find(a => String(a.nama).toLowerCase() === vr.toLowerCase()); if (!t) return { harga: null, info: 'harga ' + vr + ' belum diisi di menu Harga' }; h += num(t.harga); }
+    else { const t = (p.tambahan || []).find(a => String(a.nama).toLowerCase() === vr.toLowerCase()); if (!t) return { harga: null, info: 'harga ' + vr + ' belum diisi di List Harga' }; h += num(t.harga); }
     info += ' · ' + vr;
   }
   if (isSetelan) {
@@ -1926,7 +1928,7 @@ function hargaTitikDasar(list, uk, jn) {
   const m = n.match(UK_RE); if (!m) return { err: 'ukuran ' + jn + ' "' + n + '" tidak ada di daftar' };
   const luas = parseFloat(m[1].replace(',', '.')) * parseFloat(m[2].replace(',', '.'));
   const ls = list.filter(x => num(x.p) && num(x.l) && num(x.harga)).map(x => ({ x, a: num(x.p) * num(x.l) })).sort((a, b) => a.a - b.a);
-  if (!ls.length) return { err: 'isi ukuran (cm) titik ' + jn + ' di menu Harga' };
+  if (!ls.length) return { err: 'isi ukuran (cm) titik ' + jn + ' di List Harga' };
   const cocok = ls.find(z => z.a >= luas - 0.01);
   if (cocok) return { harga: num(cocok.x.harga), label: n + ' (harga ' + cocok.x.nama + ')' };
   const big = ls[ls.length - 1]; return { harga: ceil500(num(big.x.harga) * luas / big.a), label: n };
@@ -2153,7 +2155,7 @@ function siapCount() { return S.orders.filter(o => jadiKey(o) === 'siap').length
 function railItems() {
   const r = S.user.role, it = [['list', 'orders', 'Pesanan']];
   if (r !== 'staf') it.push(['selesai', 'task_alt', 'Selesai']);
-  if (r === 'pemilik') it.push(['new', 'personadd', 'Baru'], '-', ['customers', 'users', 'Pelanggan'], ['bahan', 'roll', 'Bahan'], ['harga', 'tag', 'Harga'], ['ukuran', 'ruler', 'Ukuran'], ['model', 'shirt', 'Model'], ['nota', 'receipt_long', 'Nota'], '-', ['settings', 'gear', 'Atur']);
+  if (r === 'pemilik') it.push(['new', 'personadd', 'Baru'], '-', ['customers', 'users', 'Pelanggan'], ...(HARGA_LAMA ? [['bahan', 'roll', 'Bahan'], ['harga', 'tag', 'Harga']] : []), ['ukuran', 'ruler', 'Ukuran'], ['model', 'shirt', 'Model'], ['nota', 'receipt_long', 'Nota'], '-', ['settings', 'gear', 'Atur']);
   return it;
 }
 function railOn() { return ({ order: S.edit && !S.edit.id ? 'new' : S.edit && isJadi(S.edit) && bolehSelesai() ? 'selesai' : 'list', customer: 'customers' })[S.view] || S.view; }
@@ -2176,6 +2178,7 @@ function pfh(title, sub, actions) {
 }
 function ibc(act, icon, label, extra, cls) { return `<button class="ibc ${cls || ''}" data-act="${act}" ${extra || ''} title="${label}">${ic(icon)}<span>${label}</span></button>`; }
 function mainView() {
+  if (!HARGA_LAMA && (S.view === 'bahan' || S.view === 'harga' || S.view === 'pricelist')) S.view = 'list';
   switch (S.view) {
     case 'order': return S.user.role === 'pemilik' ? editorView() : detailView();
     case 'selesai': return selesaiView();
@@ -2297,7 +2300,7 @@ function listView() {
   os = S.ui.tile && TL[S.ui.tile] ? aktif.filter(TL[S.ui.tile][1]) : aktif.filter(o => tahapCocok(o, tf));
   os = urutOrder(cariOrder(os, q));
   const nT = k => aktif.filter(o => tahapCocok(o, k)).length;
-  return `${pfh('Kaos Custom', 'Order yang masih dikerjakan, dari desain sampai QC & finishing.', (role === 'pemilik' || (role === 'admin' && hargaOk()) ? ibc('plOpen', 'sell', 'Pricelist') : '') + (role === 'pemilik' ? ibc('newOrder', 'plus', 'Baru', '', 'pri') : ''))}
+  return `${pfh('Kaos Custom', 'Order yang masih dikerjakan, dari desain sampai QC & finishing.', (role === 'pemilik' || (role === 'admin' && hargaOk()) ? ibc('plOpen', 'sell', HARGA_LAMA ? 'Pricelist' : 'List Harga') : '') + (role === 'pemilik' ? ibc('newOrder', 'plus', 'Baru', '', 'pri') : ''))}
   <div class="tiles k6">${Object.keys(TL).map(k => `<button class="tile tb ${S.ui.tile === k ? 'on' : ''}" data-act="ftile" data-t="${k}"><span>${TL[k][0]}</span><b ${TL[k][2] ? `style="color:${TL[k][2]}"` : ''}>${aktif.filter(TL[k][1]).length}</b></button>`).join('')}</div>
   ${toolbarHTML(money, wf)}
   <div class="seg tahf" style="margin-bottom:12px">${TAHAP_F.filter(([k]) => k === 'semua' || k === tf || nT(k)).map(([k, n]) => `<button class="btn ${!S.ui.tile && tf === k ? 'on' : ''}" data-act="ftahap" data-v="${k}">${esc(n)} <span class="cnt">${nT(k)}</span></button>`).join('')}</div>
@@ -3197,7 +3200,7 @@ function fileDesainBox(o) {
 function dmSummary(o) {
   return o.items.map(x => [itemLabel(x), x.desain, x.warna, sablonLabel(x)].filter(Boolean).join(' · ')).join(' | ') || 'Belum diisi';
 }
-/* tambahan per baris ukuran (lengan panjang, panjang rib) vs per item (krah kancing, reflektif) — diatur di menu Harga */
+/* tambahan per baris ukuran (lengan panjang, panjang rib) vs per item (krah kancing, reflektif) — diatur di List Harga */
 /* tambahan yang saling menggantikan (mis. Reflektif 1 garis / 2 garis): hanya satu yang boleh dicentang */
 function tmbKey(n) { return String(n || '').trim().replace(/[.\s]+/g, '_'); }
 function grupTamb(n) { const m = String(n || '').match(/^\s*(reflektif)\b/i); return m ? m[1].toLowerCase() : ''; }
@@ -3726,7 +3729,7 @@ function readyCard(p) {
   return `<div class="card"><h3>Bahan ready · ${esc(p.nama)}<span class="spacer"></span>${ubah ? '<span class="chip amber">belum disimpan</span>' : ''}${own ? `<button class="btn sm pri" data-act="rdSave" data-pid="${p.id}" ${ubah ? '' : 'disabled'}>${ic('save')} Simpan</button>` : ''}</h3>
     <div class="muted small" style="margin-bottom:8px">Bahan nonaktif tidak muncul di pricelist dan pilihan pesanan baru. Harga dan pesanan lama tetap.${own ? '' : ' Hanya Owner dan Admin yang bisa mengubah.'}</div>
     <div class="brd-h"><b class="small">${akt.length} dari ${all.length} bahan ready</b><span class="spacer" style="flex:1"></span>${own && all.length > 1 ? `<button class="btn sm ghost" data-act="rdAll" data-pid="${p.id}" data-v="1">Aktifkan semua</button><button class="btn sm ghost" data-act="rdAll" data-pid="${p.id}" data-v="0">Nonaktifkan semua</button>` : ''}</div>
-    <div class="brd-l">${all.map(n => { const on = akt.indexOf(n) > -1; return `<button type="button" class="brd-s" role="switch" aria-checked="${on}" data-act="rdTog" data-pid="${p.id}" data-n="${esc(n)}" ${own ? '' : 'disabled'}><span>${esc(n)}</span><small>${on ? 'Ready' : 'Nonaktif'}</small><i></i></button>`; }).join('') || '<div class="muted small">Belum ada bahan jersey di menu Harga.</div>'}</div></div>`;
+    <div class="brd-l">${all.map(n => { const on = akt.indexOf(n) > -1; return `<button type="button" class="brd-s" role="switch" aria-checked="${on}" data-act="rdTog" data-pid="${p.id}" data-n="${esc(n)}" ${own ? '' : 'disabled'}><span>${esc(n)}</span><small>${on ? 'Ready' : 'Nonaktif'}</small><i></i></button>`; }).join('') || '<div class="muted small">Belum ada bahan jersey di List Harga.</div>'}</div></div>`;
 }
 async function rdSimpan(pid) {
   if (!bolehReady() || !(S.ui.plOff || {})[pid]) return;
@@ -4613,7 +4616,7 @@ function settingsView() {
   </div>
   <div class="card"><h3>Potongan agen</h3>
     <label class="f" style="max-width:260px"><span>Potongan agen default untuk produk baru (%)</span><input type="number" min="0" max="90" data-mb="agenPct" value="${num(M.agenPct != null ? M.agenPct : 10)}"></label>
-    <div class="muted small" style="margin-top:6px">Dipotong dari harga tiap baris ukuran (kaos + sablon + tambahan), dibulatkan ke atas Rp500. Produk yang kolom "Potongan agen" di menu Harga diisi memakai persennya sendiri.</div>
+    <div class="muted small" style="margin-top:6px">Dipotong dari harga tiap baris ukuran (kaos + sablon + tambahan), dibulatkan ke atas Rp500. Produk yang kolom "Potongan agen" di List Harga diisi memakai persennya sendiri.</div>
   </div>
   <div class="card"><h3>Pengingat deadline &amp; arsip</h3>
     <div class="grid g2"><label class="f"><span>Tandai deadline (hari sebelum)</span><input type="number" data-mb="deadlineWarnDays" value="${num(M.deadlineWarnDays)}"></label>
@@ -5063,7 +5066,7 @@ const ACT = {
     it.titik[n] = Math.max(0, num(it.titik[n]) + +el.dataset.d); if (!it.titik[n]) delete it.titik[n];
     recalcItem(o, it); markDirty(); rerenderMain();
   },
-  plOpen: () => { S.plFrom = S.view; S.view = 'pricelist'; render(); },
+  plOpen: () => { if (!HARGA_LAMA) { location.href = 'list-harga.html'; return; } S.plFrom = S.view; S.view = 'pricelist'; render(); },
   rdTog: el => { const p = prodById(el.dataset.pid), n = el.dataset.n; if (!p || !bolehReady()) return; const a = pljOff(p), on = bahanReady({ bahanOff: a }, n); (S.ui.plOff = S.ui.plOff || {})[p.id] = on ? a.concat(n) : a.filter(x => lc(x) !== lc(n)); rerenderMain(); plKeJersey(p); },
   rdAll: el => { const p = prodById(el.dataset.pid); if (!p || !bolehReady()) return; (S.ui.plOff = S.ui.plOff || {})[p.id] = el.dataset.v === '1' ? [] : pljBahan(p, S.master); rerenderMain(); plKeJersey(p); },
   rdSave: el => rdSimpan(el.dataset.pid),
@@ -5213,7 +5216,7 @@ const ACT = {
   polaAdd: el => {
     const o = S.edit, it = o.items[+el.dataset.i], p = prodById(it.produkId);
     const pb = S.master.produk.find(x => x.id === 'lain' && x.tipe === 'bebas') || S.master.produk.find(x => x.tipe === 'bebas' && !x.arsip);
-    if (!pb) { toast('Buat dulu produk tipe Bebas (ongkir, biaya lain) di menu Harga.', true); return; }
+    if (!pb) { toast('Buat dulu produk tipe Bebas (ongkir, biaya lain) di List Harga.', true); return; }
     const ni = newItem(pb.id); ni.rows = [{ ukuran: '', qty: 1, harga: num(p && p.bordirPola), p: 0, l: 0, ket: 'Pola bordir' + (it.desain ? ' – ' + it.desain : '') }];
     o.items.push(ni); markDirty(); rerenderMain(); toast('Biaya pola bordir ditambahkan ke rincian');
   },
@@ -5470,12 +5473,14 @@ const ACT = {
   mSave: async () => {
     loading(true);
     try {
-      if (isOwnerHpp()) {
+      if (!HARGA_LAMA) { /* harga, bahan, dan tingkat jumlah selalu memakai yang terbaru dari List Harga, supaya tidak tertimpa salinan lama */
+        if (!S.demo) { const f = (await api('bootstrap')).master; if (!f || !Array.isArray(f.produk)) throw new Error('Data harga terbaru tidak terbaca. Coba lagi.'); ['produk', 'bahan', 'kelasJersey', 'bahanJersey'].forEach(k => { if (f[k] !== undefined) S.mEdit[k] = f[k]; }); }
+      } else if (isOwnerHpp()) {
         if (!S.hppLoaded) await loadHpp();
         S.mEdit.produk.filter(x => x.bahanSumber === 'jersey' && S.hpp && S.hpp.jer && S.hpp.jer[x.id]).forEach(jp => { if (jp.hargaBahan || Object.keys(S.hpp.jer[jp.id].meter || {}).length) jerseyGenerate(jp, S.mEdit); });
         if (S.hppDirty) { if (S.demo) localStorage.setItem('ppc_hpp', JSON.stringify(S.hpp)); else await kirimHpp(); S.hppDirty = false; }
       }
-      await api('saveMaster', { master: bawaReady(S.mEdit) }); S.master = clone(S.mEdit); kopSimpan(); S.mDirty = false; rerenderMain(); toast('Master disimpan'); }
+      await api('saveMaster', { master: HARGA_LAMA ? bawaReady(S.mEdit) : S.mEdit }); S.master = clone(S.mEdit); kopSimpan(); S.mDirty = false; rerenderMain(); toast('Master disimpan'); }
     catch (e) { toast(e.message, true); } finally { loading(false); }
   },
   mAddBaris: el => { const p = S.mEdit.produk[+el.dataset.pi]; (p.baris = p.baris || []).push({ nama: 'Baris ' + (p.baris.length + 1), ukuran: [] }); S.mDirty = true; rerenderMain(); },
