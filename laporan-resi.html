@@ -10,6 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="posbar.js?v=20261230b"></script>
 <script src="resi-klien.js?v=1.2"></script>
+<script src="order-server.js?v=1"></script>
 <style>
 :root{--bg:#060606;--card:#0f0f0f;--card2:#141414;--text:#f4f4f2;--muted:#8f8f8a;--line:rgba(255,255,255,.1);--acc:#d4ff3f;--acc-t:#0a0a0a;--ok:#4ddf9a;--bad:#ff6b6b;--mid:#ffc247;
   --s-print:#4a90f0;--s-pack:#82ab1c;--s-pick:#c56ae0;--grid:rgba(255,255,255,.07)}
@@ -110,6 +111,21 @@ tr:hover td{background:rgba(255,255,255,.025)}
 .btn.lime{background:var(--acc);border-color:var(--acc);color:var(--acc-t)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btn.kecil{padding:6px 11px;font-size:13px;border-radius:10px}
+/* ---- v1.1: pilih & hapus paket tertinggal, no. pesanan ---- */
+.ver{font:500 13px Barlow,sans-serif;color:var(--muted);margin-left:6px;letter-spacing:0}
+.ord{font-size:12.5px;color:var(--muted);max-width:360px;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.ord b{color:var(--text);font-weight:600;cursor:pointer}.ord b:hover{color:var(--acc)}
+.klt{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:8px;background:rgba(74,144,240,.16);color:#8fbcff}
+#tbTinggal td{vertical-align:top}
+#tbTinggal .ck{width:34px;padding-right:0}
+#tbTinggal input,.pilbar input{width:20px;height:20px;accent-color:var(--acc);cursor:pointer;margin:0;display:block}
+#tbTinggal tr.pil td{background:rgba(212,255,63,.07)}
+.pilbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;min-height:38px}
+.pilbar label{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;padding:0 8px}
+.pilbar .sp{flex:1}
+.btn.garis{background:transparent;border-color:rgba(255,107,107,.5);color:var(--bad)}
+.ingat{border:1px solid rgba(255,194,71,.45);background:rgba(255,194,71,.08);color:#ffd88a;border-radius:12px;padding:9px 12px;font-size:13.5px;margin-top:12px}
+.daftar{max-height:150px;overflow:auto;margin-top:12px;padding:8px 12px;border-radius:12px;background:var(--card2);font:13px/1.7 ui-monospace,Menlo,monospace}
 @media (max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.grid2{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:560px){#rwCari{width:100%}.rwbar .chips{margin-right:0}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi .v{font-size:28px}.top h1{font-size:24px;width:100%}.rng input{width:132px}td,th{padding:6px 5px}}
 </style>
@@ -118,7 +134,7 @@ tr:hover td{background:rgba(255,255,255,.025)}
 <script>POSBAR.mount({active:'app_resi_laporan'});</script>
 <main>
   <div class="top">
-    <h1>Laporan Resi</h1>
+    <h1>Laporan Resi<span class="ver">v1.1</span></h1>
     <div class="views" id="views">
       <button class="chip on" data-v="laporan">📊 Laporan</button>
       <button class="chip" data-v="riwayat">🗂 Riwayat</button>
@@ -159,6 +175,7 @@ tr:hover td{background:rgba(255,255,255,.025)}
           <button class="chip" data-t="pickup" id="tabPick">Belum pickup<span class="badge" id="nPick">0</span></button>
         </div>
         <div class="alasan-rekap" id="alasanRekap"></div>
+        <div class="pilbar" id="pilBar" hidden></div>
         <div class="tscroll"><table id="tbTinggal"></table></div>
       </section>
     </div>
@@ -209,6 +226,7 @@ tr:hover td{background:rgba(255,255,255,.025)}
           <option value="pack">Belum packing</option>
           <option value="pick">Belum pickup</option>
           <option value="selesai">Sudah pickup</option>
+          <option value="manual">Ditandai dikirim</option>
         </select>
         <button class="chip" id="rwBtnTerhapus">🗑 Terhapus<span class="badge" id="nTerhapus">0</span></button>
       </div>
@@ -240,6 +258,22 @@ tr:hover td{background:rgba(255,255,255,.025)}
   <h3>Resi terhapus</h3>
   <div class="sub" style="font-size:13px;color:var(--muted)">Isi sheet Terhapus, terbaru di atas.</div>
   <div class="tscroll" style="max-height:60vh;margin-top:10px"><table id="tbTerhapus"></table></div>
+</div></div>
+<div class="mod" id="modBorong" hidden><div class="box">
+  <button class="x" data-tutup="modBorong" aria-label="Tutup">✕</button>
+  <h3 id="brJudul"></h3>
+  <div class="sub" style="font-size:13px;color:var(--muted)" id="brSub"></div>
+  <div class="daftar" id="brDaftar"></div>
+  <div class="ingat" id="brIngat" hidden></div>
+  <div id="brAlasanKotak"><div class="lbl">Alasan</div>
+  <div class="chips" id="brAlasan">
+    <button class="chip" data-a="Kilat, tidak dikirim">Kilat, tidak dikirim</button>
+    <button class="chip" data-a="Pesanan batal">Pesanan batal</button>
+    <button class="chip" data-a="Salah scan">Salah scan</button>
+    <button class="chip" data-a="Lainnya">Lainnya</button>
+  </div>
+  <input class="inp" id="brKet" maxlength="100" placeholder="Tulis alasannya" autocomplete="off" style="width:100%;margin-top:8px" hidden></div>
+  <div class="acts"><button class="btn" data-tutup="modBorong">Batal</button><button class="btn" id="brOk"></button></div>
 </div></div>
 <div class="mod" id="modAlasan" hidden><div class="box">
   <button class="x" data-tutup="modAlasan" aria-label="Tutup">✕</button>
@@ -306,7 +340,7 @@ async function muat() {
   // tampilkan data tersimpan dulu (langsung muncul), data terbaru diambil di belakang layar
   const c = bacaCache()[kunci];
   const adaCache = !!(c && c.data && Array.isArray(c.data.harian));
-  if (adaCache) { DATA = c.data; render(); }
+  if (adaCache) { DATA = c.data; render(); cariOrder(); }
   if (muatCtrl) muatCtrl.abort();
   const ctrl = new AbortController(); muatCtrl = ctrl;
   if (adaCache) { $('btnMuat').classList.add('muter'); $('upd').textContent += ' · memperbarui…'; }
@@ -325,6 +359,7 @@ async function muat() {
     DATA = j;
     simpanCache(kunci, j);
     render();
+    cariOrder();
   } catch (e) {
     if (muatCtrl !== ctrl) return;
     $('alertSrv').innerHTML = '<b>Gagal memuat laporan' + (adaCache ? ' terbaru' : '') + '.</b> ' + esc(e.name === 'AbortError' ? 'Server terlalu lama menjawab.' : e.message) + (adaCache ? ' Yang tampil data tersimpan terakhir.' : '') + ' Coba tekan ↻.';
@@ -394,8 +429,10 @@ function renderTinggal() {
   $('alasanRekap').hidden = !rek.length;
   const pakaiAlasan = tabTinggal === 'packing';
   const umur = j => j < 1 ? '< 1 jam' : j < 24 ? j + ' jam' : Math.floor(j / 24) + ' hari ' + (j % 24) + ' jam';
-  $('tbTinggal').innerHTML = list.length ? '<thead><tr><th>Resi</th><th>Kurir</th><th>' + (tabTinggal === 'packing' ? 'Di-print' : 'Di-packing') + '</th>' + (pakaiAlasan ? '<th>Alasan</th>' : '') + '<th class="n">Lama</th></tr></thead><tbody>' +
-    list.map(x => '<tr><td><span class="resi" data-resi="' + esc(x.resi) + '">' + esc(x.resi) + '</span></td><td>' + esc(String(x.kurir).replace(/\s*\(.*\)$/, '')) + '</td><td>' + esc(waktuPendek(x.sejak)) + '</td>' + (pakaiAlasan ? '<td><button class="alb' + (x.alasan ? '' : x.jam >= 24 ? ' perlu' : ' isi') + (x.tunggu ? ' tunggu' : '') + '" data-al="' + esc(x.resi) + '" title="' + esc(x.alasan ? 'Ubah alasan' + (x.alasanOleh ? ' · oleh ' + x.alasanOleh : '') : 'Isi alasan belum di-packing') + '">' + esc(x.alasan || (x.jam >= 24 ? 'Isi alasan!' : '+ Alasan')) + '</button></td>' : '') + '<td class="n"><span class="age' + (x.jam >= 24 ? ' lama' : '') + '">' + umur(x.jam) + '</span></td></tr>').join('') + '</tbody>'
+  const pil = pilihanKini(), bisa = bisaBorong();
+  renderPilBar(list);
+  $('tbTinggal').innerHTML = list.length ? '<thead><tr>' + (bisa ? '<th class="ck"></th>' : '') + '<th>Resi / pesanan</th><th>Kurir</th><th>' + (tabTinggal === 'packing' ? 'Di-print' : 'Di-packing') + '</th>' + (pakaiAlasan ? '<th>Alasan</th>' : '') + '<th class="n">Lama</th></tr></thead><tbody>' +
+    list.map(x => '<tr' + (bisa && pil.has(x.resi) ? ' class="pil"' : '') + '>' + (bisa ? '<td class="ck"><input type="checkbox" data-pil="' + esc(x.resi) + '" aria-label="Pilih resi ' + esc(x.resi) + '"' + (pil.has(x.resi) ? ' checked' : '') + '></td>' : '') + '<td><span class="resi" data-resi="' + esc(x.resi) + '">' + esc(x.resi) + '</span>' + barisOrder(x) + '</td><td>' + esc(String(x.kurir).replace(/\s*\(.*\)$/, '')) + '</td><td>' + esc(waktuPendek(x.sejak)) + '</td>' + (pakaiAlasan ? '<td><button class="alb' + (x.alasan ? '' : x.jam >= 24 ? ' perlu' : ' isi') + (x.tunggu ? ' tunggu' : '') + '" data-al="' + esc(x.resi) + '" title="' + esc(x.alasan ? 'Ubah alasan' + (x.alasanOleh ? ' · oleh ' + x.alasanOleh : '') : 'Isi alasan belum di-packing') + '">' + esc(x.alasan || (x.jam >= 24 ? 'Isi alasan!' : '+ Alasan')) + '</button></td>' : '') + '<td class="n"><span class="age' + (x.jam >= 24 ? ' lama' : '') + '">' + umur(x.jam) + '</span></td></tr>').join('') + '</tbody>'
     : '<tr><td class="empty">' + (tabTinggal === 'packing' ? 'Semua resi yang di-print sudah di-packing.' : 'Semua paket yang di-packing sudah di-pickup.') + '</td></tr>';
 }
 
@@ -557,6 +594,82 @@ $('alOk').addEventListener('click', async () => {
   if (DATA) { hitungRekapAlasan(DATA); renderTinggal(); }
 });
 
+// ================= v1.1: NO. PESANAN + PILIH, HAPUS, TANDAI DIKIRIM =================
+let ORD = {}, ordSiap = false, ordNo = 0;               // ORD: resi bersih -> {no, toko, kilat, barang} dari Order Marketplace
+const PIL = { packing: new Set(), pickup: new Set() };
+async function cariOrder() {
+  const d = DATA, no = ++ordNo; if (!d) return;
+  const resi = [...d.belumPacking, ...d.belumPickup].map(x => x.resi); if (!resi.length) return;
+  try {
+    const c = JSON.parse(localStorage.getItem('positif_cred') || sessionStorage.getItem('positif_cred') || 'null');
+    const r = await fetch(ORDER_SERVER.url + '/mp', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ tok: c && c.t, a: ['mpResi', { resi }] }) }), j = await r.json();
+    if (no !== ordNo || !j.ok || !j.data || !j.data.resi) return;     // gagal: daftar tetap tampil tanpa no. pesanan
+    ORD = j.data.resi; ordSiap = true; renderTinggal();
+  } catch (e) {}
+}
+// kilat: 2 = pasti (tercatat sebagai reservasi Shopee), 1 = kemungkinan (resi SPX > 24 jam, tidak ada di Order Marketplace)
+function kilatKah(x) { const o = ORD[cleanQ(x.resi)]; if (o) return o.kilat ? 2 : 0; return ordSiap && x.jam >= 24 && /^SPXID/i.test(x.resi) ? 1 : 0; }
+function barisOrder(x) {
+  if (!ordSiap) return '';
+  const o = ORD[cleanQ(x.resi)], k = kilatKah(x);
+  if (k) return '<div class="ord"><span class="klt">' + (k === 2 ? 'Pesanan kilat' : 'Kemungkinan kilat') + '</span></div>';
+  if (!o) return '<div class="ord">Tidak ada di Order Marketplace</div>';
+  const b = o.barang[0] || ['', '', 1], isi = [b[0], b[1]].filter(Boolean).join(', ') + (b[2] > 1 ? ' ×' + b[2] : '') + (o.barang.length > 1 ? ' +' + (o.barang.length - 1) + ' barang' : '');
+  return '<div class="ord" title="' + esc(o.toko + ' · ' + isi) + '"><b data-no="' + esc(o.no) + '" title="Salin no. pesanan">' + esc(o.no) + '</b> · ' + esc(o.toko) + '</div><div class="ord" title="' + esc(isi) + '">' + esc(isi) + '</div>';
+}
+function daftarTinggal() { return DATA ? (tabTinggal === 'packing' ? DATA.belumPacking : DATA.belumPickup) : []; }
+function pilihanKini() { const s = PIL[tabTinggal], ada = new Set(daftarTinggal().map(x => x.resi)); s.forEach(r => { if (!ada.has(r)) s.delete(r); }); return s; }
+function bisaBorong() { return BOLEH_HAPUS && !!(DATA && DATA.borong); }
+function renderPilBar(list) {
+  const el = $('pilBar'); el.hidden = !bisaBorong() || !list.length; if (el.hidden) { el.innerHTML = ''; return; }
+  const s = pilihanKini(), n = s.size, kl = tabTinggal === 'packing' ? list.filter(kilatKah).length : 0;
+  el.innerHTML = '<label><input type="checkbox" id="pilSemua"' + (n === list.length ? ' checked' : '') + '>' + (n ? fmtN(n) + ' dipilih' : 'Pilih semua') + '</label>' +
+    (kl ? '<button class="chip" id="pilKilat">Pilih kilat<span class="badge">' + kl + '</span></button>' : '') + '<span class="sp"></span>' +
+    (tabTinggal === 'pickup' ? '<button class="btn kecil lime" data-borong="dikirim"' + (n ? '' : ' disabled') + '>Tandai sudah dikirim</button>' : '') +
+    '<button class="btn kecil garis" data-borong="hapus"' + (n ? '' : ' disabled') + '>Hapus</button>';
+  $('pilSemua').indeterminate = n > 0 && n < list.length;
+}
+$('pilBar').addEventListener('click', e => {
+  const s = PIL[tabTinggal], L = daftarTinggal();
+  if (e.target.id === 'pilSemua') { const semua = s.size < L.length; s.clear(); if (semua) L.forEach(x => s.add(x.resi)); renderTinggal(); return; }
+  if (e.target.closest('#pilKilat')) { s.clear(); L.filter(kilatKah).forEach(x => s.add(x.resi)); renderTinggal(); return; }
+  const b = e.target.closest('[data-borong]'); if (b && s.size) bukaBorong(b.dataset.borong);
+});
+$('tbTinggal').addEventListener('change', e => { const c = e.target.closest('[data-pil]'); if (!c) return; const s = PIL[tabTinggal]; if (c.checked) s.add(c.dataset.pil); else s.delete(c.dataset.pil); c.closest('tr').classList.toggle('pil', c.checked); renderPilBar(daftarTinggal()); });
+$('tbTinggal').addEventListener('click', e => { const b = e.target.closest('[data-no]'); if (!b) return; const t = b.dataset.no; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('No. pesanan ' + t + ' disalin'), () => toast(t)); });
+
+let brAksi = '', brTab = '', brResi = [], brAl = '';
+function bukaBorong(aksi) {
+  brAksi = aksi; brTab = tabTinggal; brResi = [...pilihanKini()]; const n = fmtN(brResi.length), hapus = aksi === 'hapus', L = daftarTinggal();
+  brAl = hapus && brTab === 'packing' && brResi.every(r => kilatKah(L.find(x => x.resi === r))) ? 'Kilat, tidak dikirim' : '';
+  $('brJudul').textContent = hapus ? 'Hapus ' + n + ' resi?' : 'Tandai ' + n + ' paket sudah dikirim?';
+  $('brSub').textContent = hapus ? 'Dipindah ke Terhapus (tab Riwayat) dan masih bisa dipulihkan. Jumlah print di tanggal lamanya ikut berkurang.' : 'Keluar dari daftar belum pickup. Catatan packing tetap ada, dan angka pickup tidak bertambah. Bisa dibatalkan di tab Riwayat.';
+  $('brDaftar').innerHTML = brResi.map(r => '<div>' + esc(r) + '</div>').join('');
+  $('brIngat').hidden = !hapus || brTab !== 'pickup';
+  $('brIngat').textContent = 'Paket ini sudah di-packing. Kalau dihapus, catatan packing-nya ikut hilang dari laporan. Kalau paketnya sudah diambil kurir, pakai "Tandai sudah dikirim".';
+  $('brAlasanKotak').hidden = !hapus; $('brKet').value = '';
+  $('brOk').className = 'btn ' + (hapus ? 'merah' : 'lime'); $('brOk').textContent = hapus ? 'Hapus ' + n + ' resi' : 'Tandai dikirim';
+  setBr(); bukaMod('modBorong');
+}
+function setBr() {
+  document.querySelectorAll('#brAlasan .chip').forEach(c => c.classList.toggle('on', c.dataset.a === brAl)); $('brKet').hidden = brAl !== 'Lainnya';
+  $('brOk').disabled = brAksi === 'hapus' && (!brAl || (brAl === 'Lainnya' && $('brKet').value.trim().length < 2));
+}
+$('brAlasan').addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c) return; brAl = c.dataset.a; setBr(); if (brAl === 'Lainnya') $('brKet').focus(); });
+$('brKet').addEventListener('input', setBr);
+$('brOk').addEventListener('click', async () => {
+  if ($('brOk').disabled || !brResi.length) return;
+  const hapus = brAksi === 'hapus', alasan = brAl === 'Lainnya' ? $('brKet').value.trim() : brAl;
+  tutupMod('modBorong'); $('ld').hidden = false; $('ldTxt').textContent = hapus ? 'Menghapus resi…' : 'Menandai paket…';
+  let j;
+  try { j = await RESI.panggil(hapus ? 'hapus' : 'dikirim', { daftar: brResi, tahap: brTab, alasan }); }
+  catch (e) { $('ld').hidden = true; toast('Gagal: ' + (e.name === 'AbortError' ? 'server terlalu lama menjawab' : e.message)); return; }
+  PIL[brTab].clear(); RW = null;
+  try { localStorage.removeItem(CACHE_KEY); } catch (e) {}              // laporan tersimpan sudah tidak cocok, ambil ulang
+  await muat();
+  toast(fmtN(j.selesai) + (hapus ? ' resi dipindah ke Terhapus' : ' paket ditandai sudah dikirim') + (j.lewat ? ' · ' + fmtN(j.lewat) + ' dilewati karena statusnya sudah berubah' : ''));
+});
+
 // ================= RIWAYAT =================
 const ME = (() => { try { return JSON.parse(localStorage.getItem('positif_me') || 'null') || {}; } catch (e) { return {}; } })();
 const BOLEH_HAPUS = ['owner', 'admin'].indexOf(String(ME.role || '').toLowerCase()) >= 0;
@@ -577,7 +690,8 @@ function bangunRiwayat(rows) {
     const resi = a || (b !== 'Sudah' ? b : '') || (c !== 'Sudah' ? c : '');
     if (!resi) return;
     const p = tahap(a, r.timeA), k = tahap(b, r.timeB), u = tahap(c, r.timeC);
-    out.push({ resi, p, k, u, tanpa: (p.ada && !p.tgl) || (k.ada && !k.tgl) || (u.ada && !u.tgl), tgl: p.tgl || k.tgl || u.tgl, ms: Math.max(p.ms, k.ms, u.ms) });
+    const manual = c === 'Manual';       // ditandai sudah dikirim, memang tanpa waktu
+    out.push({ resi, p, k, u, manual, tanpa: (p.ada && !p.tgl) || (k.ada && !k.tgl) || (u.ada && !u.tgl && !manual), tgl: p.tgl || k.tgl || u.tgl, ms: Math.max(p.ms, k.ms, u.ms) });
   });
   out.sort((x, y) => y.ms - x.ms);
   return out;
@@ -626,14 +740,15 @@ function rwRender() {
     else if (rg && !q) { if (!x.tgl || x.tgl < rg[0] || x.tgl > rg[1]) return false; }
     if (st === 'pack' && !(x.p.ada && !x.k.ada)) return false;
     if (st === 'pick' && !(x.k.ada && !x.u.ada)) return false;
-    if (st === 'selesai' && !x.u.ada) return false;
+    if (st === 'selesai' && (!x.u.ada || x.manual)) return false;
+    if (st === 'manual' && !x.manual) return false;
     return true;
   });
   const tampil = list.slice(0, RW_MAKS);
   $('rwInfo').textContent = fmtN(list.length) + ' resi' + (q ? ' cocok dengan pencarian (semua tanggal)' : '') + (list.length > RW_MAKS ? ' · ditampilkan ' + RW_MAKS + ' terbaru, persempit dengan pencarian' : '') + '. Ketuk nomor resi untuk menyalin.';
   const aksi = BOLEH_HAPUS && rwSrvSiap;
   $('tbRiwayat').innerHTML = tampil.length ? '<thead><tr><th>Resi</th><th>Print</th><th>Packing</th><th>Pickup</th>' + (aksi ? '<th class="n"></th>' : '') + '</tr></thead><tbody>' +
-    tampil.map(x => '<tr><td><span class="resi" data-resi="' + esc(x.resi) + '">' + esc(x.resi) + '</span></td><td>' + selTahap(x.p) + '</td><td>' + selTahap(x.k) + '</td><td>' + selTahap(x.u) + '</td>' +
+    tampil.map(x => '<tr><td><span class="resi" data-resi="' + esc(x.resi) + '">' + esc(x.resi) + '</span></td><td>' + selTahap(x.p) + '</td><td>' + selTahap(x.k) + '</td><td>' + (x.manual ? '<span class="st">Ditandai dikirim</span>' + (BOLEH_HAPUS ? ' <button class="btn kecil" data-batal="' + esc(x.resi) + '">Batalkan</button>' : '') : selTahap(x.u)) + '</td>' +
       (aksi ? '<td class="n"><button class="del" data-hapus="' + esc(x.resi) + '" title="Hapus resi" aria-label="Hapus resi ' + esc(x.resi) + '">🗑</button></td>' : '') + '</tr>').join('') + '</tbody>'
     : '<tr><td class="empty">' + (rwPer === 'tanpa' ? 'Tidak ada resi tanpa tanggal.' : 'Tidak ada resi pada periode ini.') + '</td></tr>';
 }
@@ -689,8 +804,15 @@ $('tbTerhapus').addEventListener('click', async e => {
   tutupMod('modTerhapus');
   if (await kirimRw('pulihkan_resi', resi, '', 'Memulihkan resi ' + resi + '…')) { await rwMuat(); toast('Resi ' + resi + ' dipulihkan'); }
 });
-$('tbRiwayat').addEventListener('click', e => { const b = e.target.closest('[data-hapus]'); if (b) bukaHapus(b.dataset.hapus); });
+$('tbRiwayat').addEventListener('click', async e => {
+  const b = e.target.closest('[data-hapus]'); if (b) return bukaHapus(b.dataset.hapus);
+  const t = e.target.closest('[data-batal]'); if (!t) return;
+  $('ld').hidden = false; $('ldTxt').textContent = 'Membatalkan tanda…';
+  try { await RESI.panggil('dikirim', { daftar: [t.dataset.batal], batal: true }); try { localStorage.removeItem(CACHE_KEY); } catch (x) {} await rwMuat(); muatNanti = true; toast('Resi ' + t.dataset.batal + ' kembali ke belum pickup'); }
+  catch (x) { $('ld').hidden = true; toast('Gagal: ' + x.message); }
+});
 $('rwChips').addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c) return; rwPer = c.dataset.p; rwRender(); });
+let muatNanti = false; // laporan perlu diambil ulang saat kembali dari Riwayat
 let rwT = null; $('rwCari').addEventListener('input', () => { clearTimeout(rwT); rwT = setTimeout(rwRender, 150); });
 $('rwStatus').addEventListener('change', rwRender);
 
@@ -700,7 +822,7 @@ function setView(v) {
   $('vLaporan').hidden = v !== 'laporan'; $('vRiwayat').hidden = v !== 'riwayat';
   $('chips').hidden = v !== 'laporan'; $('rng').hidden = v !== 'laporan' || periode !== 'rentang';
   if (v === 'riwayat' && !RW) rwMuat();
-  if (v === 'laporan') render();
+  if (v === 'laporan') { if (muatNanti) { muatNanti = false; muat(); } else render(); }
 }
 $('views').addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) setView(c.dataset.v); });
 
