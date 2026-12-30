@@ -26,6 +26,7 @@ window.MENUIKON = {
   ordermp:   'storefront',            /* Order Marketplace */
   kinerja:   'badge',                 /* Kinerja */
   makloon:   'moped_package',         /* Makloon */
+  keuangan:  'account_balance_wallet', /* Keuangan (30 Des 2026) */
   dtf:       'print',                 /* Stok DTF (18 Des 2026) */
   stok:      'inventory_2',           /* grup Stok: Produk, Bahan Baku, DTF (18 Des 2026) */
   hub:       'qr_code_scanner',       /* Positif Hub (aplikasi lain) */
