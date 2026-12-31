@@ -1,7 +1,7 @@
 /* TEMA: pastikan tema.js (mode terang/gelap bersama) termuat sedini mungkin */
 (function(){if(window.POSTHEME)return;try{if(document.readyState==='loading'){document.write('<script src="tema.js?v=3"><\/script>')}else{var s=document.createElement('script');s.src='tema.js?v=3';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
 /* IKON MENU: ikon menu atas dibaca dari ikon-menu.js (satu tempat untuk semua halaman) */
-(function(){if(window.MENUIKON)return;try{if(document.readyState==='loading'){document.write('<script src="ikon-menu.js?v=14"><\/script>')}else{var s=document.createElement('script');s.src='ikon-menu.js?v=14';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
+(function(){if(window.MENUIKON)return;try{if(document.readyState==='loading'){document.write('<script src="ikon-menu.js?v=15"><\/script>')}else{var s=document.createElement('script');s.src='ikon-menu.js?v=15';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
 /* MENU ORDER v1.0: grup Order (Marketplace, Rekap Order, Kaos Custom) dibaca dari order-menu.js */
 (function(){if(window.ORDERMENU)return;try{if(document.readyState==='loading'){document.write('<script src="order-menu.js?v=2"><\/script>')}else{var s=document.createElement('script');s.src='order-menu.js?v=2';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
 /* MENU STOK v1.0 (18 Des 2026): grup Stok (Stok Produk, Stok Bahan Baku, Stok DTF) dibaca dari stok-menu.js */
@@ -250,6 +250,25 @@
   /* izin item grup Order — sama dengan kolom "boleh dibuka?" di MENU() */
   function orderOk(k) { var x = MENU().filter(function (y) { return y[0] === k; })[0]; return !!(x && x[4]); }
 
+  /* MENU RINGKAS v1.0 (uji coba): isi grup diatur di ikon-menu.js */
+  var MRK = function () { return window.MENURINGKAS && window.MENURINGKAS.on ? window.MENURINGKAS : null; };
+  function rkAda(k) {
+    if (k.indexOf('app_') === 0) return can(k);
+    var ind = { reject: 'retur', produksiK: 'produksi' }[k] || k, x = MENU().filter(function (y) { return y[0] === ind; })[0];
+    if (!x || !x[4]) return false;
+    return ind !== 'produksi' || x[5].some(function (y) { return y[3] === '' && y[1].split('#')[1] === k; });
+  }
+  function rkFile(k) { if (k === 'kinerja' || k === 'penjualan') return MENU().filter(function (y) { return y[0] === k; })[0][3]; return MRK().ITEM[k][1]; }
+  function rkCur(k, active) { if (active === 'retur' && /[?&]m=reject/.test(location.search)) active = 'reject'; return k === active; }
+  function rkNav(active) {
+    var I = MRK().ITEM;
+    return MRK().susun(rkAda).map(function (g) {
+      var on = g.n.some(function (k) { return rkCur(k, active); }) ? ' on' : '';
+      if (g.n.length === 1) { var k = g.n[0], x = I[k]; return '<a class="pb-nv' + on + '" href="' + rkFile(k) + '" title="' + x[0] + '" aria-label="' + x[0] + '">' + ic(MIK(x[3], '')) + '<span class="pb-nl">' + x[2] + '</span></a>'; }
+      return '<button class="pb-nv pb-grp' + on + '" data-pbm="r:' + g.k + '" title="' + g.nama + '" aria-label="' + g.nama + '" aria-haspopup="true">' + ic(MIK(g.ikon, '')) + '<span class="pb-nl">' + g.nama + '</span><span class="pb-grc mi">arrow_drop_down</span></button>';
+    }).join('');
+  }
+
   function html(active, o) {
     o = o || {};
     var ws = (new URLSearchParams(location.search).get('ws') || '');
@@ -282,6 +301,7 @@
     /* 16 Des 2026: menu Resi (dropdown Hub) di samping Kasir; kalau akun tanpa Kasir, Resi paling depan */
     if (HUB.some(function (h) { return can(h[2]); })) { var hc = HUB.filter(function (h) { return h[2] === active; })[0], rb = '<button class="pb-nv pb-hub' + (hc ? ' pb-grp on' : '') + '" data-pbm="hub" title="Resi" aria-label="Resi" aria-haspopup="true">' + ic(MIK('hub', 'grid')) + (hc ? '<span class="pb-nl">' + hc[0] + '</span>' : '') + '<span class="pb-grc mi">arrow_drop_down</span></button>'; var kb = nav.indexOf('href="kasir.html"'), ke = kb >= 0 ? nav.indexOf('</a>', kb) + 4 : 0; nav = nav.slice(0, ke) + rb + nav.slice(ke); }
     if (DES.some(function (h) { return can(h[2]); })) { var dc = DES.filter(function (h) { return h[2] === active; })[0]; nav += '<button class="pb-nv pb-hub' + (dc ? ' pb-grp on' : '') + '" data-pbm="des" title="Design" aria-label="Design" aria-haspopup="true">' + ic(MIK('design', 'palette')) + (dc ? '<span class="pb-nl">' + dc[0] + '</span>' : '') + '<span class="pb-grc mi">arrow_drop_down</span></button>'; }
+    if (MRK()) nav = rkNav(active);
     var m = me();
     return '<a class="pb-logo" href="index.html#beranda" title="Beranda"><img src="' + LOGO + '" alt="Positif"></a>' +
       '<nav class="pb-nav">' + nav + '</nav><span class="pb-clk" id="pbclk"></span><span class="pb-tools">' +
@@ -324,7 +344,11 @@
         var tm = e.target.closest('[data-pbt]'); if (tm) { if (o.onTheme) o.onTheme(); else if (window.POSTHEME) window.POSTHEME.toggle(); else hint('Mode terang/gelap belum tersedia di halaman ini'); return; }
         var b = e.target.closest('[data-pbm]'); if (!b) return; e.stopPropagation();
         if (menuEl && menuEl.classList.contains('on') && menuEl.dataset.k === b.dataset.pbm) { closeMenu(); return; }
-        if (b.dataset.pbm === 'g:order' && window.ORDERMENU) {
+        if (b.dataset.pbm.indexOf('r:') === 0) {
+          var rg = MRK().susun(rkAda).filter(function (x) { return x.k === b.dataset.pbm.slice(2); })[0];
+          openMenu(b, rg.isi.map(function (k) { return k === '-' ? '<hr>' : '<a href="' + rkFile(k) + '"' + (rkCur(k, o.active) ? ' class="cur"' : '') + '>' + MRK().ITEM[k][0] + '</a>'; }).join(''));
+        }
+        else if (b.dataset.pbm === 'g:order' && window.ORDERMENU) {
           openMenu(b, window.ORDERMENU.links(orderOk, o.active));
         }
         else if (b.dataset.pbm === 'g:stok' && window.STOKMENU) {
@@ -338,7 +362,12 @@
           openMenu(b, '<div class="pb-h"><b>' + esc(m.name) + '</b><span>' + (RL[m.role] || '') + ' · @' + esc(m.u) + '</span></div>' +
             '<a href="index.html?gantipin=1">' + ic('key') + 'Ganti PIN</a>' +
             (m.role === 'owner' || m.role === 'admin' || can('backup') ? '<a href="pengaturan.html">' + ic('settings') + 'Pengaturan</a>' : '') +
+            (MRK() ? '<a data-rkt="1">' + ic('light_mode') + 'Tema terang / gelap</a><a data-rkl="1">' + ic('undo') + 'Kembali ke menu lama</a>' : '') +
             '<hr><a class="dg" data-pbx="1">' + ic('logout') + 'Keluar</a>', true);
+          if (MRK()) {
+            menuEl.querySelector('[data-rkt]').onclick = function () { var th = document.getElementById('btnTheme'); if (o.onTheme) o.onTheme(); else if (window.POSTHEME) window.POSTHEME.toggle(); else if (th) th.click(); else hint('Mode terang/gelap belum tersedia di halaman ini'); };
+            menuEl.querySelector('[data-rkl]').onclick = function () { MRK().ganti('lama'); };
+          }
           menuEl.querySelector('[data-pbx]').onclick = logout;
         }
         menuEl.dataset.k = b.dataset.pbm;

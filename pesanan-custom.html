@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#060606">
 <script src="tema.js?v=3"></script>
-<script src="ikon-menu.js?v=14"></script>
+<script src="ikon-menu.js?v=15"></script>
 <script src="order-menu.js?v=2"></script>
 <script src="stok-menu.js?v=2"></script>
 <title>Positif · Kaos Custom</title>
@@ -2112,7 +2112,26 @@ function posGo(path) {
 }
 /* 16 Des 2026 — Menu Order v1.0: Marketplace, Rekap Order, Kaos Custom jadi 1 dropdown "Order"; menu Resi di samping Kasir */
 const orderOk = k => { const t = POS_TABS.find(x => x[0] === k); return !!t && posCan(t[4]); };
+/* MENU RINGKAS v1.0 (uji coba): isi grup diatur di ikon-menu.js */
+const MRK = () => window.MENURINGKAS && window.MENURINGKAS.on ? window.MENURINGKAS : null;
+const rkTab = k => POS_TABS.find(t => t[0] === ({ reject: 'retur', produksiK: 'produksi' }[k] || k));
+function rkAda(k) {
+  if (k.indexOf('app_') === 0) return posCan([k]);
+  const t = rkTab(k); if (!t || !posCan(t[4])) return false;
+  if (k === 'produksi' || k === 'produksiK') return t[5].some(x => x[1].split('#')[1] === k && subOk(x));
+  return !t[5] || t[5].some(subOk);
+}
+const rkFile = k => k === 'kinerja' ? (rkTab(k)[5].find(subOk) || [, 'kinerja.html'])[1] : k === 'penjualan' ? (posCan(['riwayat']) ? 'penjualan.html#riwayat' : 'penjualan.html#laporan') : MRK().ITEM[k][1];
+const rkAct = k => k === 'pesanan' ? 'data-act="nav" data-v="list"' : `data-act="posFile" data-f="${rkFile(k)}"`;
+function rkNav() {
+  return MRK().susun(rkAda).map(g => {
+    const on = g.n.includes('pesanan'), n = on && aktifCount() ? `<span class="bgn">${aktifCount()}</span>` : '';
+    if (g.n.length === 1) { const k = g.n[0], x = MRK().ITEM[k]; return `<button class="nv${on ? ' on' : ''}" title="${x[0]}" aria-label="${x[0]}" ${rkAct(k)}>${ic(MIK(x[3], ''))}<span class="nl">${x[2]}</span>${n}</button>`; }
+    return `<button class="nv grp${on ? ' on' : ''}" title="${g.nama}" aria-label="${g.nama}" aria-haspopup="true" data-act="ddRk" data-k="${g.k}">${ic(MIK(g.ikon, ''))}<span class="nl">${g.nama}</span><span class="grc mi">arrow_drop_down</span>${n}</button>`;
+  }).join('');
+}
 function navTabs() {
+  if (MRK()) return rkNav();
   const OM = window.ORDERMENU; let omDone = false; const SM = window.STOKMENU; let smDone = false;
   const resi = HUBAPPS.some(a => posCan([a[2]])) ? `<span class="hub"><button class="hubb" title="Resi" aria-label="Resi" aria-haspopup="true" data-act="ddHub">${ic(MIK('hub', 'grid'))}<span class=mi>arrow_drop_down</span></button></span>` : '';
   const list = POS_TABS.filter(t => posCan(t[4]) && (!t[5] || t[5].some(subOk))).map(t => {
@@ -2142,7 +2161,7 @@ function headerHTML() {
   return `<header class="top">
     ${LOGO.indexOf('data:') === 0 ? `<img class="logo" src="logo-positif.png" onerror="this.onerror=null;this.src=LOGO;this.style.filter='invert(1)'" alt="Positif" title="Beranda Positif POS" data-act="posTab" data-v="beranda">` : `<span class="logo-t" data-act="posTab" data-v="beranda"><b>+</b>POSITIF</span>`}
     <nav class="mn">${navTabs()}
-      ${DESAPPS.some(a => posCan([a[2]])) ? `<span class="hub"><button class="hubb" title="Design" aria-label="Design" aria-haspopup="true" data-act="ddDes">${ic(MIK('design', 'design_services'))}<span class=mi>arrow_drop_down</span></button></span>` : ''}
+      ${!MRK() && DESAPPS.some(a => posCan([a[2]])) ? `<span class="hub"><button class="hubb" title="Design" aria-label="Design" aria-haspopup="true" data-act="ddDes">${ic(MIK('design', 'design_services'))}<span class=mi>arrow_drop_down</span></button></span>` : ''}
     </nav>
     <span id="pclk" class="clk">${clkHTML()}</span>
     <span id="sync" title="Klik untuk memuat ulang data" data-act="syncNow" data-st="${syncSt(S.syncText, S.syncBad)}">${syncLabel(syncSt(S.syncText, S.syncBad), S.syncText)}</span>
@@ -5414,6 +5433,8 @@ const ACT = {
   nSyAdd: () => { S.mEdit.toko.syarat.push({ t: '', inv: true, po: false, rk: false }); S.mDirty = true; rerenderMain(); },
   nSyDel: el => { S.mEdit.toko.syarat.splice(+el.dataset.i, 1); S.mDirty = true; rerenderMain(); },
   nImgDel: el => { S.mEdit.toko[el.dataset.k] = el.dataset.k === 'logo' ? '' : null; S.mDirty = true; rerenderMain(); },
+  ddRk: el => dropMenu(el, MRK().susun(rkAda).find(g => g.k === el.dataset.k).isi.map(k => k === '-' ? '<hr>' : `<a href="#" ${rkAct(k)}${k === 'pesanan' ? ' class="cur"' : ''}>${MRK().ITEM[k][0]}</a>`).join('')),
+  menuLama: () => MRK().ganti('lama'),
   ddOrder: el => {
     const OM = window.ORDERMENU; if (!OM) return;
     dropMenu(el, OM.links(orderOk, 'pesanan', { href: () => '#', attr: (k, f) => k === 'pesanan' ? 'data-act="nav" data-v="list"' : `data-act="posFile" data-f="${f}"` }));
@@ -5430,6 +5451,7 @@ const ACT = {
     ${S.user.role === 'pemilik' ? `<a href="#" data-act="exportJson">${ic('down')} Unduh cadangan</a>` : ''}
     <a href="#" data-act="posFile" data-f="index.html?gantipin=1">${ic('key')} Ganti PIN</a>
     ${S.user.role === 'pemilik' ? `<a href="#" data-act="posFile" data-f="pengaturan.html">${ic('gear')} Pengaturan</a>` : ''}
+    ${MRK() ? `<a href="#" data-act="temaInfo">${ic('light_mode')} Tema terang / gelap</a><a href="#" data-act="menuLama">${ic('undo')} Kembali ke menu lama</a>` : ''}
     <hr><a href="#" data-act="logout" style="color:var(--red,#ff8a8a)">${ic('out')} Keluar</a>`),
   posRetry: async () => { if (await posConnect()) boot(); },
   temaInfo: () => { if (window.POSTHEME) POSTHEME.toggle(); else toast('Mode terang/gelap belum tersedia di halaman ini'); },

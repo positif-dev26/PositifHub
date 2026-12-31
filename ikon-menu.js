@@ -64,3 +64,92 @@ window.MENUIKON = {
     '}@media screen and (max-width:860px){' + M + R + '{min-height:44px}}';
   (document.head || document.documentElement).appendChild(s);
 })();
+
+/* =====================================================================
+   MENU RINGKAS v1.0 (31 Des 2026) — MODE UJI COBA, 7 tombol di menu atas.
+   Isi & urutan grup diatur HANYA di sini; dipakai inti.js, posbar.js, pesanan-custom.html (hak akses tetap dicek masing-masing).
+   Nyala per perangkat: buka halaman mana saja dengan ?menu=baru · kembali ke menu lama: ?menu=lama atau lewat menu akun.
+   Untuk memberlakukan ke semua perangkat: ubah BAWAAN jadi true.
+   ===================================================================== */
+(function () {
+  if (window.MENURINGKAS) return;
+  var BAWAAN = false, KUNCI = 'positif_menu_ringkas', v = null;
+  try {
+    var p = (/[?&]menu=(baru|lama)\b/.exec(location.search) || [])[1];
+    if (p) {
+      localStorage.setItem(KUNCI, p);
+      history.replaceState(history.state, '', location.pathname + location.search.replace(/([?&])menu=(baru|lama)(&|$)/, function (_, a, b, c) { return c ? a : ''; }) + location.hash);
+    }
+    v = localStorage.getItem(KUNCI);
+  } catch (e) { v = p || null; }
+  /* kunci: [nama di dropdown, file, nama pendek bila jadi tombol sendiri, kunci ikon] */
+  var ITEM = {
+    kasir: ['Kasir', 'kasir.html', 'Kasir', 'kasir'],
+    ordermp: ['Marketplace', 'order-marketplace.html', 'Marketplace', 'ordermp'],
+    rekap: ['Rekap Order', 'rekap-order-custom.html', 'Rekap', 'rekap'],
+    pesanan: ['Kaos Custom', 'pesanan-custom.html', 'Kaos Custom', 'pesanan'],
+    nota: ['Nota Langganan', 'nota-langganan.html', 'Nota', 'nota'],
+    retur: ['Retur', 'retur.html', 'Retur', 'retur'],
+    reject: ['Reject', 'retur.html?m=reject', 'Reject', 'retur'],
+    produksi: ['Produksi Jersey', 'produksi.html#produksi', 'Produksi', 'produksi'],
+    produksiK: ['Produksi Kaos', 'produksi.html#produksiK', 'Produksi', 'produksi'],
+    makloon: ['Makloon', 'makloon.html', 'Makloon', 'makloon'],
+    app_mockup: ['Mockup', 'mockup.html', 'Mockup', 'design'],
+    app_jersey: ['Layout Jersey', 'layout-jersey.html', 'Layout Jersey', 'design'],
+    app_layout: ['Layout Stiker', 'LAYOUT_STIKER.html', 'Layout Stiker', 'design'],
+    produk: ['Stok Produk', 'produk.html', 'Stok', 'produk'],
+    bahan: ['Stok Bahan Baku', 'stok-bahan-baku-v9.html', 'Bahan Baku', 'bahan'],
+    dtf: ['Stok DTF', 'dtf.html', 'Stok DTF', 'dtf'],
+    app_resi_print: ['Resi Print', 'resi_print.html', 'Resi Print', 'hub'],
+    app_resi_video: ['Resi Video Packing', 'resi_video_packing.html', 'Packing', 'hub'],
+    app_resi_pickup: ['Resi Pickup Kurir', 'resi_pickup-kurir.html', 'Pickup', 'hub'],
+    app_resi_laporan: ['Laporan Resi', 'laporan-resi.html', 'Laporan Resi', 'hub'],
+    penjualan: ['Penjualan', 'penjualan.html', 'Penjualan', 'penjualan'],
+    keuangan: ['Buku Kas', 'keuangan.html', 'Keuangan', 'keuangan'],
+    laba: ['Laba Toko', 'laba-toko.html', 'Laba Toko', 'laba'],
+    harga: ['List Harga', 'list-harga.html', 'List Harga', 'harga'],
+    kinerja: ['Kinerja', 'kinerja.html', 'Kinerja', 'kinerja']
+  };
+  /* [kunci grup, nama tombol, kunci ikon, isi]; '-' = garis pemisah */
+  var GRUP = [
+    ['kasir', 'Kasir', 'kasir', ['kasir']],
+    ['order', 'Order', 'order', ['ordermp', 'rekap', 'pesanan', 'nota', '-', 'retur', 'reject']],
+    ['produksi', 'Produksi', 'produksi', ['produksi', 'produksiK', '-', 'makloon', '-', 'app_mockup', 'app_jersey', 'app_layout']],
+    ['stok', 'Stok', 'stok', ['produk', 'bahan', 'dtf']],
+    ['resi', 'Resi', 'hub', ['app_resi_print', 'app_resi_video', 'app_resi_pickup', 'app_resi_laporan']],
+    ['uang', 'Keuangan', 'keuangan', ['penjualan', 'keuangan', 'laba', 'harga']],
+    ['kinerja', 'Kinerja', 'kinerja', ['kinerja']]
+  ];
+  /* grup yang boleh dilihat. ada(kunci) -> true/false. isi = kunci & '-' yang sudah dirapikan, n = kunci saja */
+  function susun(ada) {
+    return GRUP.map(function (g) {
+      var a = g[3].filter(function (k) { return k === '-' || ada(k); });
+      a = a.filter(function (k, i) { return k !== '-' || (i > 0 && a[i - 1] !== '-' && a.slice(i + 1).some(function (x) { return x !== '-'; })); });
+      return { k: g[0], nama: g[1], ikon: g[2], isi: a, n: a.filter(function (k) { return k !== '-'; }) };
+    }).filter(function (g) { return g.n.length; });
+  }
+  function ganti(m) { try { localStorage.setItem(KUNCI, m); } catch (e) { } location.reload(); }
+  var on = v ? v === 'baru' : BAWAAN;
+  window.MENURINGKAS = { on: on, ITEM: ITEM, susun: susun, ganti: ganti };
+  if (!on) return;
+  document.documentElement.classList.add('menu-ringkas');
+  var H = 'html.menu-ringkas body ', N = H + ':is(header>nav#nav,header.top>nav.mn,.pbar>.pb-nav)', B = N + '>:is(.nv,.pb-nv)', L = '>:is(.nl,.pb-nl)', C = '>:is(.grc,.pb-grc)';
+  var s = document.createElement('style'); s.id = 'gaya-ringkas';
+  s.textContent = '@media screen{' +
+    H + ':is(.clk .cd,.pb-clk .pb-cd,#hdrTema,#btnTheme,[data-pbt].pb-ib,.hib[data-act="temaInfo"]){display:none!important}' +
+    H + '.pb-sync:not(.off):not([data-st="off"]) .pb-st{display:none!important}' + H + '.pb-sync:not(.off):not([data-st="off"]) i{margin:0!important}' +
+    H + ':is(header,.pbar) #sync[data-st="ok"]{font-size:0!important}' +
+    H + ':is(.an,.pb-an){display:inline-block;max-width:120px;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}' +
+    '}@media screen and (min-width:861px){' +
+    N + '{gap:3px!important;margin-left:clamp(6px,1.4vw,28px)!important}' + B + '{padding:9px 8px!important;gap:6px!important}' + B + L + '{display:none!important}' +
+    '}@media screen and (min-width:1360px){' + B + L + '{display:inline!important}' +
+    '}@media screen and (min-width:861px) and (max-width:1439px){' + H + ':is(.an,.pb-an){max-width:84px}' +
+    '}@media screen and (min-width:861px) and (max-width:1039px){' + B + C + '{display:none!important}' + N + '{gap:1px!important}' +
+    '}@media screen and (max-width:860px){' + H + ':is(.accb .an,.pb-acc .pb-an){display:none!important}' +
+    N + '{gap:2px!important;padding:6px 0 0!important;margin-top:0!important}' +
+    B + '{flex:1 1 0!important;min-width:0!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;padding:6px 0!important;min-height:46px}' +
+    B + L + '{display:block!important;font-size:10.5px!important;line-height:1.1!important;margin:0!important;max-width:100%;overflow:hidden;text-overflow:ellipsis}' +
+    B + C + '{display:none!important}' + B + '>.bgn{top:-4px!important;right:2px!important}' +
+    '}';
+  (document.head || document.documentElement).appendChild(s);
+})();

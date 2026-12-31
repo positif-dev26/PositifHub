@@ -1,7 +1,7 @@
 /* TEMA: pastikan tema.js (mode terang/gelap bersama) termuat sedini mungkin */
 (function(){if(window.POSTHEME)return;try{if(document.readyState==='loading'){document.write('<script src="tema.js?v=3"><\/script>')}else{var s=document.createElement('script');s.src='tema.js?v=3';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
 /* IKON MENU: ikon menu atas dibaca dari ikon-menu.js (satu tempat untuk semua halaman) */
-(function(){if(window.MENUIKON)return;try{if(document.readyState==='loading'){document.write('<script src="ikon-menu.js?v=14"><\/script>')}else{var s=document.createElement('script');s.src='ikon-menu.js?v=14';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
+(function(){if(window.MENUIKON)return;try{if(document.readyState==='loading'){document.write('<script src="ikon-menu.js?v=15"><\/script>')}else{var s=document.createElement('script');s.src='ikon-menu.js?v=15';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
 /* MENU ORDER v1.0: grup Order (Marketplace, Rekap Order, Kaos Custom) dibaca dari order-menu.js */
 (function(){if(window.ORDERMENU)return;try{if(document.readyState==='loading'){document.write('<script src="order-menu.js?v=2"><\/script>')}else{var s=document.createElement('script');s.src='order-menu.js?v=2';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
 /* MENU STOK v1.0 (18 Des 2026): grup Stok (Stok Produk, Stok Bahan Baku, Stok DTF) dibaca dari stok-menu.js */
@@ -148,7 +148,18 @@ $('lg').src=LOGO;
 let pend=null;
 const SALES=[['riwayat','Riwayat penjualan'],['laporan','Laporan penjualan']];
 const nb=(k,l)=>{const n=k==='produksi'?lowN('jersey'):k==='produksiK'?lowN('kaos'):0;return `<button class="nv${k===tab?' on':''}" title="${l}" aria-label="${l}" onclick="tab='${k}';render()">${IC(MIK(NIK[k]||k,NI[k]))}${k==='beranda'?'':`<span class="nl">${l}</span>`}${n?'<span class="bgn">'+n+'</span>':''}</button>`};
-const navH=()=>(can('kasir')?nb('kasir','Kasir'):'')+hubR()
+/* MENU RINGKAS v1.0 (uji coba): isi grup diatur di ikon-menu.js */
+const MRK=()=>window.MENURINGKAS&&MENURINGKAS.on?MENURINGKAS:null;
+const rkTab=k=>k==='penjualan'?(SALES.find(s=>can(s[0]))||[])[0]:k==='kinerja'?(GRP.kinerja.it.find(t=>tabOk(t[0]))||[])[0]:k;
+const rkAda=k=>k.startsWith('app_')?can(k):!!rkTab(k)&&tabOk(rkTab(k));
+const rkCur=k=>k===tab||(k==='penjualan'&&SALES.some(s=>s[0]===tab))||(k==='produk'&&tab==='stok');
+const rkAct=k=>k.startsWith('app_')?`location.href='${MRK().ITEM[k][1]}'`:`go('${rkTab(k)}')`;
+const rkBg=(n,c)=>n?'<span class="bgn'+(c||'')+'">'+n+'</span>':'';
+const rkNav=()=>MRK().susun(rkAda).map(g=>{const on=g.n.some(rkCur)?' on':'',n=rkBg(g.n.reduce((s,k)=>s+grpN(k),0));
+ if(g.n.length===1){const k=g.n[0],x=MRK().ITEM[k];return `<button class="nv${on}" title="${x[0]}" aria-label="${x[0]}" onclick="${rkAct(k)}">${IC(MIK(x[3],''))}<span class="nl">${x[2]}</span>${n}</button>`}
+ return `<button class="nv grp${on}" data-g="r:${g.k}" title="${g.nama}" aria-label="${g.nama}" aria-haspopup="true" onclick="grpToggle(event,'r:${g.k}')">${IC(MIK(g.ikon,''))}<span class="nl">${g.nama}</span><span class="grc mi">arrow_drop_down</span>${n}</button>`}).join('');
+const rkIsi=g=>MRK().susun(rkAda).find(x=>'r:'+x.k===g).isi.map(k=>k==='-'?'<hr>':`<a role="menuitem" href="#" class="${rkCur(k)?'cur':''}" onclick="grpClose(0);${rkAct(k)};return false">${MRK().ITEM[k][0]}${rkBg(grpN(k),' gb')}</a>`).join('');
+const navH=()=>MRK()?rkNav():(can('kasir')?nb('kasir','Kasir'):'')+hubR()
  +(SALES.some(s=>can(s[0]))?`<button class="nv${SALES.some(s=>s[0]===tab)?' on':''}" title="Penjualan" aria-label="Penjualan" onclick="go('${SALES.find(s=>can(s[0]))[0]}')">${IC(MIK('penjualan','monitoring'))}<span class="nl">Penjualan</span></button>`:'')
  +[['@stok'],['@produksi'],['@order'],['nota','Nota Langganan'],['@retur'],['@kinerja'],['makloon','Makloon'],['keuangan','Keuangan'],['laba','Laba Toko'],['harga','List Harga']].map(t=>t[0][0]==='@'?grpB(t[0].slice(1)):tabOk(t[0])?nb(t[0],t[1]):'').join('')+hubD();
 /* menu bergrup (Produksi, Kinerja): 1 tombol + dropdown. Kalau akun hanya boleh 1 pilihan, tombol langsung membuka halaman itu. */
@@ -164,7 +175,7 @@ const grpB=g=>{const G=GRP[g],ok=G.it.filter(t=>tabOk(t[0]));if(!ok.length)retur
  return `<button class="nv grp${cur?' on':''}" data-g="${g}" title="${G.l}" aria-label="${G.l}" aria-haspopup="true" onclick="grpToggle(event,'${g}')">${IC(MIK(g,G.ic))}<span class="nl">${G.l}${cur?' · '+cur[2]:''}</span><span class="grc mi">arrow_drop_down</span>${n?'<span class="bgn">'+n+'</span>':''}</button>`};
 let grpT=null;
 function grpOpen(g,hov){if(hov&&!matchMedia('(hover:hover)').matches)return;clearTimeout(grpT);hubClose(0);ddClose(0);dsClose(0);accClose();const b=document.querySelector('.grp[data-g="'+g+'"]');if(!b)return;
- const m=mkMenu('grpmenu',GRP[g].it.filter(t=>tabOk(t[0])).map(t=>{const n=grpN(t[0]);return `<a role="menuitem" href="#" class="${t[0]===tab?'cur':''}" onclick="grpClose(0);go('${t[0]}');return false">${t[1]}${n?'<span class="bgn gb">'+n+'</span>':''}</a>`}).join(''));
+ const m=mkMenu('grpmenu',g.startsWith('r:')?rkIsi(g):GRP[g].it.filter(t=>tabOk(t[0])).map(t=>{const n=grpN(t[0]);return `<a role="menuitem" href="#" class="${t[0]===tab?'cur':''}" onclick="grpClose(0);go('${t[0]}');return false">${t[1]}${n?'<span class="bgn gb">'+n+'</span>':''}</a>`}).join(''));
  m.dataset.g=g;placeMenu(m,b)}
 function grpClose(hov){if(hov){if(!matchMedia('(hover:hover)').matches)return;clearTimeout(grpT);grpT=setTimeout(()=>grpClose(0),150);return}const m=$('grpmenu');if(m)m.classList.remove('on')}
 function grpToggle(e,g){e.stopPropagation();const m=$('grpmenu');m&&m.classList.contains('on')&&m.dataset.g===g?grpClose(0):grpOpen(g,0)}
@@ -612,6 +623,7 @@ function accFill(){const m=$('accm');if(!m)return;
  +I('key','Ganti PIN','accClose();chPin()')
  +((isAdm||can('backup'))?I('settings','Pengaturan',"accClose();go('"+(isAdm?'pengguna':'cadangan')+"')"):'')
  +(can('backup')&&SSURL?'<a class="acci" href="'+esc(SSURL)+'" target="_blank" rel="noopener" onclick="accClose()">'+IC('sheet')+'<span>Buka Google Sheet</span></a>':'')
+ +(MRK()?I('light_mode','Tema terang / gelap',"accClose();$('hdrTema').click()")+I('undo','Kembali ke menu lama',"MENURINGKAS.ganti('lama')"):'')
  +'<hr class="mhr">'+I('logout','Keluar','logout()','dg')}
 /* ---------- petugas = pengguna ---------- */
 const uAct=st=>USERS.filter(u=>u.on&&(!st||(u.p||[]).includes('prod_'+st)));
