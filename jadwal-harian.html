@@ -269,10 +269,16 @@ const IC=n=>'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">'+(ICO[n]||
 function busy(on,t){const e=$('ld'),dl=$('dlg'),par=dl&&dl.open?dl:document.body;if(on&&e.parentNode!==par)par.appendChild(e);e.classList.toggle('on',!!on);if(t)$('ldt').textContent=t}
 function toast(m,bad){const h=$('toasts'),t=document.createElement('div');t.className='toast'+(bad?' bad':'');t.innerHTML='<span>'+(bad?'!':'&#10003;')+'</span>'+esc(m);h.appendChild(t);setTimeout(()=>t.classList.add('out'),bad?4500:2600);setTimeout(()=>t.remove(),bad?5000:3100)}
 
+/* v22 (31 Des 2026): hari libur dari Gaji > Jadwal minggu ini ikut dilewati; disimpan di perangkat supaya dikenali sebelum data termuat */
+let HARIK={},TGL_PILIH=false;try{HARIK=JSON.parse(localStorage.getItem('jh_hari')||'{}')||{}}catch(e){}
+const tglLibur=s=>{const x=HARIK[s];return x&&x.l!=null?!!x.l:HARI_LIBUR.includes(new Date(s+'T00:00').getDay())};
+/* dipanggil setiap data tim masuk; true = tanggal jadwal bergeser karena libur */
+function ikutLibur(){if(!D||!D.tim)return false;const h=D.tim.hari||{};if(JSON.stringify(h)===JSON.stringify(HARIK))return false;HARIK=h;try{localStorage.setItem('jh_hari',JSON.stringify(HARIK))}catch(e){}
+ if(TGL_PILIH)return false;const t=tglAwal();if(t===TGL)return false;TGL=t;return true}
 /* hari kerja: sebelum jam pulang = hari ini, sesudahnya = hari kerja berikutnya */
-function hariKerja(dari,lewat){let s=ymd(dari);if(lewat)s=addD(s,1);while(HARI_LIBUR.includes(new Date(s+'T00:00').getDay()))s=addD(s,1);return s}
-function tglAwal(){const n=new Date(),[h,m]=JAM_SELESAI.split('.').map(Number);return hariKerja(n,n.getHours()*60+n.getMinutes()>=h*60+m||HARI_LIBUR.includes(n.getDay()))}
-function tglBerikut(s){let t=addD(s,1);while(HARI_LIBUR.includes(new Date(t+'T00:00').getDay()))t=addD(t,1);return t}
+function hariKerja(dari,lewat){let s=ymd(dari);if(lewat)s=addD(s,1);while(tglLibur(s))s=addD(s,1);return s}
+function tglAwal(){const n=new Date(),[h,m]=JAM_SELESAI.split('.').map(Number);return hariKerja(n,n.getHours()*60+n.getMinutes()>=h*60+m||tglLibur(ymd(n)))}
+function tglBerikut(s){let t=addD(s,1);while(tglLibur(t))t=addD(t,1);return t}
 /* prioritas dari deadline, dibanding tanggal jadwal */
 function priOf(dl,tgl){if(!dl)return 4;const d=String(dl).slice(0,10);if(d<tgl)return 0;if(d===tgl)return 1;if(d===tglBerikut(tgl))return 2;if(d<=addD(tgl,3))return 3;return 4}
 
@@ -287,7 +293,7 @@ async function ambilTim(c){const from=new Date();from.setDate(from.getDate()-8);
  if(!j.ok&&/tidak dikenal/i.test(j.error||''))return ambilTimLama(c);
  if(!j.ok)throw new Error(/AKUN_BELUM/.test(j.error||'')?'akun belum ditautkan ke karyawan':(j.error||'gagal'));
  const d=j.data||{},kar=(d.kar||[]).filter(k=>k&&k.nama);if(!kar.length)throw new Error('daftar karyawan kosong');
- return{hrd:+d.hrd||0,list:kar.map(k=>({id:k.id,nama:String(k.nama).trim(),posisi:String(k.posisi||'').trim(),cek:Array.isArray(k.cek)?k.cek:[],jam:k.jam&&typeof k.jam==='object'?k.jam:{},jobdesk:String(k.jobdesk||''),jahit:k.jahit&&typeof k.jahit==='object'?k.jahit:null})),akt:Array.isArray(d.akt)?d.akt:[],me:d.me||{},libur:d.libur||{},kirim:d.kirim||{},prod:d.prod||null,
+ return{hrd:+d.hrd||0,list:kar.map(k=>({id:k.id,nama:String(k.nama).trim(),posisi:String(k.posisi||'').trim(),cek:Array.isArray(k.cek)?k.cek:[],jam:k.jam&&typeof k.jam==='object'?k.jam:{},jobdesk:String(k.jobdesk||''),jahit:k.jahit&&typeof k.jahit==='object'?k.jahit:null})),akt:Array.isArray(d.akt)?d.akt:[],me:d.me||{},libur:d.libur||{},kirim:d.kirim||{},prod:d.prod||null,hari:d.hari||{},
   ...(Array.isArray(d.jobs)?{jobs:d.jobs,tj:d.tj||[],sop:d.sop||[]}:{}),...(d.terbit?{terbit:d.terbit}:{})}}
 /* server HRD lama (belum v10): daftar karyawan lewat 'load' */
 async function ambilTimLama(c){if(STAF)throw new Error('server HRD belum diperbarui');const from=new Date();from.setDate(from.getDate()-7);
@@ -1012,7 +1018,7 @@ function render(){if(!J)return;CARDS=[];TLX={};const h=J.hit,b=tglBerikut(tglAwa
   +'<div class="chs noprint" style="margin-bottom:12px"><button class="chp'+(VW==='orang'?' on':'')+'" onclick="VW=\'orang\';render()">Per orang</button><button class="chp'+(VW==='order'?' on':'')+'" onclick="VW=\'order\';render()">Order mendesak</button></div>'
   +(VW==='order'?'<div class="card ord">'+ordH()+'</div>':'<div class="grid">'+J.tim.map((k,i)=>orangH(k,i)).join('')+orangH(J.kdw)+orangH(J.ked)+(J.spv&&(J.spv.rutin.length||J.spv.tugas.length||(J.tanpa||[]).length)?orangH(J.spv):'')+(ownV().tugas.length?orangH(ownV()):'')+'</div>')
   +'<p class="muted sm">Tampil dulu dari data yang tersimpan di perangkat ini, lalu diperbarui otomatis (hanya bagian yang berubah). Urutan: telat → hari itu → besoknya → lusa. Pembagian ke orang dengan peran sama dibuat merata; Supervisor bisa menambah atau menunjuk petugas. <span style="opacity:.5">· Jadwal Harian v'+JH_VERSI+'</span></p>'}
-function pilihTgl(t){TGL=t;J=susun(D,TGL);render();if(STAF&&!terbitOf(t))muat()}
+function pilihTgl(t){TGL_PILIH=true;TGL=t;J=susun(D,TGL);render();if(STAF&&!terbitOf(t))muat()}
 
 function teksWA(){const L=['*JADWAL HARIAN — '+fTgl(J.tgl)+'*','Workshop Wonodadi · '+JAM_MULAI+'–'+JAM_SELESAI,''];
  J.tim.concat([J.kdw,J.ked],J.spv?[J.spv]:[]).forEach(k=>{if(k.libur){L.push('*'+k.nama+'* — TIDAK MASUK (tugas dialihkan)','');return}const U=k.tugas.filter(t=>t.pri<4),R=rutinOf(k).filter(r=>r[0]||SISTEM_R(r));L.push('*'+k.nama+'* ('+k.posisi+')');
@@ -1064,7 +1070,7 @@ async function sumberStaf(c,C){let tim;try{tim=await ambilTim(c)}catch(e){return
  return{src:L,lewati:['rekap','kaos','resi','bahan','retur'].filter(k=>!L.some(x=>x[0]===k))}}
 function saringKaos(DD){if(STAF&&SARING&&Array.isArray(DD.kaos))DD.kaos=DD.kaos.filter(o=>o&&SARING.includes(tahapKaos(o)||''));return DD}
 async function muat(ulang){const c=window.POSBAR&&POSBAR.cred();if(!c){if(window.POSBAR)POSBAR.block();return}if(MEMUAT)return;MEMUAT=true;
- if(!CACHE){CACHE=await IDB.get(CK());if(CACHE){D=saringKaos(dariCache(CACHE));ERR={};J=susun(D,TGL);render()}}
+ if(!CACHE){CACHE=await IDB.get(CK());if(CACHE){D=saringKaos(dariCache(CACHE));ERR={};ikutLibur();J=susun(D,TGL);render()}}
  const awal=!CACHE;progres(awal,0.06);if(!awal){SEGAR=false;setSync('Menyinkronkan…')}
  const C=CACHE||{},E={};
  let SRC0=null,lewati=[];
@@ -1074,10 +1080,10 @@ async function muat(ulang){const c=window.POSBAR&&POSBAR.cred();if(!c){if(window
  const H=await Promise.allSettled(SRC.map(x=>x[1]));const N={...C};
  SRC.forEach(([k],i)=>{if(H[i].status==='fulfilled')N[k]=H[i].value;else E[k]=H[i].reason.message});
  N.at=new Date().toISOString();CACHE=N;IDB.set(CK(),N);
- ERR=E;D=saringKaos(dariCache(N));lewati.forEach(k=>{if(k==='rekap')D.rekap=null;else if(k==='kaos')D.kaos=[];else if(k==='resi')D.resi=null;else if(k==='bahan')D.bahan=null});SEGAR=true;MEMUAT=false;setSync('');try{POSBAR.setSync(!Object.keys(E).some(k=>!(STAF&&k==='retur')))}catch(x){}J=susun(D,TGL);const Y0=YATIM.slice();render();progres(awal,1);
+ ERR=E;D=saringKaos(dariCache(N));lewati.forEach(k=>{if(k==='rekap')D.rekap=null;else if(k==='kaos')D.kaos=[];else if(k==='resi')D.resi=null;else if(k==='bahan')D.bahan=null});SEGAR=true;MEMUAT=false;setSync('');const GSR=ikutLibur();try{POSBAR.setSync(!Object.keys(E).some(k=>!(STAF&&k==='retur')))}catch(x){}J=susun(D,TGL);const Y0=YATIM.slice();render();progres(awal,1);
  autoKirim();tutupYatim(Y0);terbitUlangOtomatis();
  try{if(!STAF){const s=susun(D,tglAwal()).hit;localStorage.setItem('jh_ringkas',JSON.stringify({at:new Date().toISOString(),tgl:tglAwal(),...s}))}}catch(e){}
- if(ulang)toast('Jadwal diperbarui')}
+ if(GSR&&STAF&&!terbitOf(TGL))setTimeout(muat,0);if(ulang)toast('Jadwal diperbarui')}
 /* layar mulai ala Mac (pertama kali) atau garis tipis di atas (pembaruan) */
 let _pt=null;function progres(awal,f){const bx=$('boot'),bb=$('bootbar'),tl=$('tline');clearTimeout(_pt);
  if(awal){bx.classList.add('on');bx.classList.remove('out');bb.style.width=Math.round(f*100)+'%';if(f>=1)_pt=setTimeout(()=>{bx.classList.add('out');_pt=setTimeout(()=>bx.classList.remove('on','out'),460)},350)}
