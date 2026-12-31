@@ -66,16 +66,16 @@ window.MENUIKON = {
 })();
 
 /* =====================================================================
-   MENU RINGKAS v1.1 (31 Des 2026) — MODE UJI COBA, 7 tombol di menu atas.
+   MENU RINGKAS v1.2 (31 Des 2026) — berlaku untuk semua akun, 7 tombol di menu atas.
    v1.1: menu atas abu tua, baris kedua (pita) abu lebih gelap berisi tombol pilihan halaman, submenu kiri seragam pola Buku Kas
    dengan nomor versi di bawahnya, jam dihapus, tombol muat ulang & akun sama tinggi. Pengaturan tiap halaman: HAL di bawah.
    Isi & urutan grup diatur HANYA di sini; dipakai inti.js, posbar.js, pesanan-custom.html (hak akses tetap dicek masing-masing).
-   Nyala per perangkat: buka halaman mana saja dengan ?menu=baru · kembali ke menu lama: ?menu=lama atau lewat menu akun.
-   Untuk memberlakukan ke semua perangkat: ubah BAWAAN jadi true.
+   v1.2: jadi bawaan di semua perangkat (BAWAAN = true). Kembali ke menu lama per perangkat: ?menu=lama atau lewat menu akun; ?menu=baru untuk balik lagi.
+   Mengembalikan semua perangkat ke menu lama: ubah BAWAAN jadi false.
    ===================================================================== */
 (function () {
   if (window.MENURINGKAS) return;
-  var BAWAAN = false, KUNCI = 'positif_menu_ringkas', v = null;
+  var BAWAAN = true, KUNCI = 'positif_menu_ringkas', v = null;
   try {
     var p = (/[?&]menu=(baru|lama)\b/.exec(location.search) || [])[1];
     if (p) {
@@ -218,6 +218,7 @@ window.MENUIKON = {
       (S ? S + '{position:fixed!important;top:66px!important;left:0!important;right:0!important;bottom:auto!important;width:auto!important;max-width:none!important;height:' + P + 'px!important;min-height:0!important;box-sizing:border-box!important;margin:0!important;padding:0 24px 0 112px!important;display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:12px!important;background:#131416!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.1)!important;border-radius:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;z-index:26!important}' +
         'html.menu-ringkas[data-theme="light"] body :is(' + I[1] + '){background:#ebebe7!important;border-bottom-color:rgba(0,0,0,.1)!important}' +
         'html.menu-ringkas.tanpa-sub body :is(' + I[1] + '){padding-left:24px!important}' +
+        S + ':not(:has(*)){display:none!important}' + /* baris kosong (mis. Staf): judul pita yang tampil */
         S + '>*{flex-shrink:0;margin-top:0!important;margin-bottom:0!important}' +
         S + ' :is(h1,.pt){font:700 26px/1 "Barlow Condensed",Impact,sans-serif!important;margin:0!important;white-space:nowrap;position:static!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important}' +
         S + ':has(>.segx) .pt{display:none}' + S + '>.srch{margin-left:auto!important;width:260px;min-width:0}' +
