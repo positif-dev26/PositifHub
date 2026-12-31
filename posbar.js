@@ -1,7 +1,7 @@
 /* TEMA: pastikan tema.js (mode terang/gelap bersama) termuat sedini mungkin */
 (function(){if(window.POSTHEME)return;try{if(document.readyState==='loading'){document.write('<script src="tema.js?v=3"><\/script>')}else{var s=document.createElement('script');s.src='tema.js?v=3';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
 /* IKON MENU: ikon menu atas dibaca dari ikon-menu.js (satu tempat untuk semua halaman) */
-(function(){if(window.MENUIKON)return;try{if(document.readyState==='loading'){document.write('<script src="ikon-menu.js?v=15"><\/script>')}else{var s=document.createElement('script');s.src='ikon-menu.js?v=15';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
+(function(){if(window.MENUIKON)return;try{if(document.readyState==='loading'){document.write('<script src="ikon-menu.js?v=16"><\/script>')}else{var s=document.createElement('script');s.src='ikon-menu.js?v=16';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
 /* MENU ORDER v1.0: grup Order (Marketplace, Rekap Order, Kaos Custom) dibaca dari order-menu.js */
 (function(){if(window.ORDERMENU)return;try{if(document.readyState==='loading'){document.write('<script src="order-menu.js?v=2"><\/script>')}else{var s=document.createElement('script');s.src='order-menu.js?v=2';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
 /* MENU STOK v1.0 (18 Des 2026): grup Stok (Stok Produk, Stok Bahan Baku, Stok DTF) dibaca dari stok-menu.js */
@@ -359,7 +359,7 @@
         else if (b.dataset.pbm === 'hub') openMenu(b, HUB.filter(function (h) { return can(h[2]); }).map(function (h) { return '<a href="' + h[1] + '"' + (h[2] === o.active ? ' class="cur"' : '') + '>' + h[0] + '</a>'; }).join(''));
         else {
           var m = me(), RL = { admin: 'Admin', supervisor: 'Supervisor', staf: 'Staf' };
-          openMenu(b, '<div class="pb-h"><b>' + esc(m.name) + '</b><span>' + (RL[m.role] || '') + ' · @' + esc(m.u) + '</span></div>' +
+          openMenu(b, '<div class="pb-h"><b>' + esc(m.name) + '</b><span>' + (RL[m.role] || '') + ' · @' + esc(m.u) + '</span>' + (MRK() && MRK().versi ? '<span style="display:block">' + MRK().versi + '</span>' : '') + '</div>' +
             '<a href="index.html?gantipin=1">' + ic('key') + 'Ganti PIN</a>' +
             (m.role === 'owner' || m.role === 'admin' || can('backup') ? '<a href="pengaturan.html">' + ic('settings') + 'Pengaturan</a>' : '') +
             (MRK() ? '<a data-rkt="1">' + ic('light_mode') + 'Tema terang / gelap</a><a data-rkl="1">' + ic('undo') + 'Kembali ke menu lama</a>' : '') +

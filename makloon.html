@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
-<script src="posbar.js?v=20261231b"></script>
+<script src="posbar.js?v=20261231c"></script>
 <script src="popback.js?v=20261203b"></script>
 <style>
 :root{--bg:#070707;--card:#0f0f0f;--line:#232323;--tx:#ececec;--mu:#8f8f8a;--ac:#d4ff3f;--ok:#4ddf9a;--bl:#4da3ff;--or:#ffb020;--rd:#ff6b6b}
@@ -231,6 +231,8 @@ tr.jov td{box-shadow:inset 0 2px 0 var(--ac)}
 .rkt tbody tr.bd td{background:rgba(255,176,32,.10)}.rkt tr.sum td{border-top:2px solid var(--line);border-bottom:0;font-weight:700;font-size:15px}.rkt td{font-size:15px}
 .rkt tr.kl{cursor:pointer}.rkt tr.kl:hover td{background:#141414}
 @media(max-width:640px){.tkt,.tkt tbody{display:block}.tkt tr.hd{display:none}.tkt tr{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:8px 0;border-bottom:1px solid var(--line)}.tkt td{border:0;padding:2px}.tkt td:first-child{grid-column:1/3}.tkt td.num{text-align:left}.tkt input[type=number]{width:100%}.tkt td[data-l]:before{content:attr(data-l);display:block;font-size:11px;color:var(--mu)}}
+/* v1.9 — Menu Ringkas: tombol muat ulang & jam di dalam halaman tidak perlu lagi (sudah ada di menu atas) */
+html.menu-ringkas .hd2>:is(.ib[title="Muat ulang"],.mu){display:none}
 </style>
 </head>
 <body>
@@ -327,7 +329,7 @@ async function load(){if(BGN)return toast('Masih menyimpan ke server, tunggu seb
   try{var d=await api({act:'load'});simpanCache(JSON.parse(JSON.stringify(d)));D=prep(d);SYNC=0;try{POSBAR.setSyncing(0)}catch(e){}pilihAwal();render()}
   catch(e){SYNC=0;try{POSBAR.setSyncing(0)}catch(e){}if(D&&!D.staf){render();toast('Gagal memperbarui: '+e.message,1)}
     else $('app').innerHTML='<div class="card" style="margin-top:20px"><h2>Makloon</h2><p class="bad">'+esc(e.message)+'</p>'+(/Owner|izin/.test(e.message)?'<p class="mu">Akses menu Makloon diatur Owner di Pengaturan → Peran (grup Makloon).</p>':'')+'<button class="btn" onclick="load()">Coba lagi</button></div>'}}
-var MENU=[['tagihan','receipt_long','Tagihan','Tagihan'],['posisi','local_shipping','Barang di Makloon','Di Makloon'],['rekap','calculate','Rekap makloon','Rekap'],['riwayat','history','Riwayat bayar','Riwayat'],['kasbon','account_balance_wallet','Kasbon','Kasbon'],['bahan','inventory_2','Bahan Baku','Bahan'],'-',['master','category','Master','Master'],['atur','tune','Atur makloon','Atur']];
+var MENU=[['tagihan','receipt_long','Tagihan','Tagihan'],['posisi','local_shipping','Barang di Makloon','Di Makloon'],['rekap','calculate','Rekap makloon','Rekap'],['riwayat','history','Riwayat bayar','Riwayat'],['kasbon','account_balance_wallet','Kasbon','Kasbon'],['bahan','inventory_2','Bahan Baku','Bahan'],'-',['master','category','Master','Master'],['atur','settings','Atur makloon','Atur']];
 /* v1.8: Admin berizin "Tagihan & Rekap" memakai tampilan yang sama, tanpa bagian khusus Owner */
 function menuBoleh(){if(!D.adm)return MENU;var A=D.akses||{};return MENU.filter(function(t){return t[0]==='tagihan'||t[0]==='rekap'||(t[0]==='posisi'&&A.posisi)||(t[0]==='bahan'&&A.ambil)})}
 function admKunci(d){if(!D||!D.adm)return;d.querySelectorAll('option[value="+"]').forEach(function(o){o.remove()});
@@ -342,7 +344,7 @@ function render(){if(!D)return;if(D.staf){renderStaf();return}if(D.adm&&!menuBol
   $('app').innerHTML='<div class="shell">'+rail+'<div class="content">'+h+'</div></div>';admKunci($('app'));sbar()}
 /* ---------------- TAGIHAN: rincian per tanggal ---------------- */
 var rpk=function(n){n=+n||0;return n>=1e6?(n/1e6).toLocaleString('id-ID',{maximumFractionDigits:1})+' jt':n>=1e3?Math.round(n/1e3)+' rb':nf(n)};
-function mkKartu(L,fn,cur){if(cur===undefined)cur=SEL;return '<div class="chips mkc">'+L.map(function(m){var r=ringkas(m.id);return '<button class="chip'+(m.id===cur?' on':'')+'" onclick="'+fn+'(\''+m.id+'\')"><b>'+esc(m.name)+'</b>'+(r.tot?'<span>'+rpk(r.tot)+'</span>':'')+(r.kosong?'<i class="dot" title="'+r.kosong+' baris belum ada harga"></i>':'')+'</button>'}).join('')+'</div>'
+function mkKartu(L,fn,cur){if(cur===undefined)cur=SEL;return '<div class="chips mkc"><div class="segx">'+L.map(function(m){var r=ringkas(m.id);return '<button class="chip'+(m.id===cur?' on':'')+'" onclick="'+fn+'(\''+m.id+'\')"><b>'+esc(m.name)+'</b>'+(r.tot?'<span>'+rpk(r.tot)+'</span>':'')+(r.kosong?'<i class="dot" title="'+r.kosong+' baris belum ada harga"></i>':'')+'</button>'}).join('')+'</div></div>'
    +(L.length?'':'<div class="card mu">Belum ada makloon. Tambahkan di menu Produksi → Pengaturan → Makloon.</div>')}
 function pilihMk(id){SEL=id;DARI='';SAMPAI='';CHK={};render()}
 function setPer(m){var B=baris(SEL),un=B.filter(function(x){return !x.lunas}),rg=rangeJadwal(SEL);TGL_ON=false;CHK={};
@@ -866,7 +868,7 @@ function rkBeda(n){return n?'<div class="warn" style="font-size:12px">'+(n>0?nf(
 function rkBaris(L){return RK.mk?rkData(RK.mk):L.map(function(m){return Object.assign({n:m.name,u:'',mk:m.id},rkJml(rkData(m.id)))})}
 function vRekap(L){if(RK.mk&&!L.some(function(m){return m.id===RK.mk}))RK.mk='';var A=rkBaris(L),T=rkJml(A),one=!!RK.mk;
   var chip=function(t,on,o){return '<button class="chip'+(on?' on':'')+'" onclick="rkSet('+esc(JSON.stringify(o))+')">'+t+'</button>'};
-  return '<div class="chips mkc">'+chip('<b>Semua makloon</b>',!one,{mk:''})+L.map(function(m){return chip('<b>'+esc(m.name)+'</b>',RK.mk===m.id,{mk:m.id})}).join('')+'</div>'
+  return '<div class="chips mkc"><div class="segx">'+chip('<b>Semua makloon</b>',!one,{mk:''})+L.map(function(m){return chip('<b>'+esc(m.name)+'</b>',RK.mk===m.id,{mk:m.id})}).join('')+'</div></div>'
    +'<div class="chips">'+chip('7 hari',RK.m==='7',{m:'7'})+chip('1 bulan',RK.m==='30',{m:'30'})+chip('Semua',RK.m==='all',{m:'all'})+chip('<span class=mi>calendar_month</span>Pilih tanggal',RK.m==='x',{m:'x'})+'</div>'
    +(RK.m==='x'?'<div class="row" style="margin:-2px 0 12px"><input type="date" value="'+RK.d1+'" onchange="rkSet({d1:this.value})"><span class="mu">s/d</span><input type="date" value="'+RK.d2+'" onchange="rkSet({d2:this.value})"></div>':'')
    +'<div class="card"><div class="row tgh"><h2 style="font-size:24px">'+esc(one?mkN(RK.mk):'Semua makloon')+' <span class="mu" style="font:500 14px Barlow,sans-serif">'+rkTgl()+'</span></h2><span class="sp"></span><button class="ib" title="Cetak rekap" onclick="rkCetak()"><span class=mi>print</span></button><button class="ib" title="Salin rekap sebagai gambar (tempel di WA)" onclick="rkSalin()"><span class=mi>content_copy</span></button></div>'

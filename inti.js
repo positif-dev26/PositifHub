@@ -1,7 +1,7 @@
 /* TEMA: pastikan tema.js (mode terang/gelap bersama) termuat sedini mungkin */
 (function(){if(window.POSTHEME)return;try{if(document.readyState==='loading'){document.write('<script src="tema.js?v=3"><\/script>')}else{var s=document.createElement('script');s.src='tema.js?v=3';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
 /* IKON MENU: ikon menu atas dibaca dari ikon-menu.js (satu tempat untuk semua halaman) */
-(function(){if(window.MENUIKON)return;try{if(document.readyState==='loading'){document.write('<script src="ikon-menu.js?v=15"><\/script>')}else{var s=document.createElement('script');s.src='ikon-menu.js?v=15';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
+(function(){if(window.MENUIKON)return;try{if(document.readyState==='loading'){document.write('<script src="ikon-menu.js?v=16"><\/script>')}else{var s=document.createElement('script');s.src='ikon-menu.js?v=16';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
 /* MENU ORDER v1.0: grup Order (Marketplace, Rekap Order, Kaos Custom) dibaca dari order-menu.js */
 (function(){if(window.ORDERMENU)return;try{if(document.readyState==='loading'){document.write('<script src="order-menu.js?v=2"><\/script>')}else{var s=document.createElement('script');s.src='order-menu.js?v=2';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
 /* MENU STOK v1.0 (18 Des 2026): grup Stok (Stok Produk, Stok Bahan Baku, Stok DTF) dibaca dari stok-menu.js */
@@ -618,7 +618,7 @@ function chPin(){const d=document.createElement('div');d.className='modal on';d.
   try{await api('changePin',o,n);if(!TOK){PIN=n;const c=getCred();if(c)putCred(c.u,n,!!localStorage.getItem('positif_cred'))}WEAK=false;cl();toast('PIN diganti.');accFill()}catch(x){e.textContent=x.message}}}
 function accFill(){const m=$('accm');if(!m)return;
  const I=(ic,l,fn,cls)=>'<button class="acci'+(cls?' '+cls:'')+'" onclick="'+fn+'">'+IC(ic)+'<span>'+l+'</span></button>';
- m.innerHTML='<div class="acch"><b>'+esc(ME)+'</b><span>'+(RL[ROLE]||'')+' · @'+esc(USR)+'</span></div>'
+ m.innerHTML='<div class="acch"><b>'+esc(ME)+'</b><span>'+(RL[ROLE]||'')+' · @'+esc(USR)+'</span>'+(MRK()&&MRK().versi?'<span style="display:block">'+MRK().versi+'</span>':'')+'</div>'
  +(WEAK?'<div class="accw">PIN masih bawaan (123456). Segera ganti.</div>':'')
  +I('key','Ganti PIN','accClose();chPin()')
  +((isAdm||can('backup'))?I('settings','Pengaturan',"accClose();go('"+(isAdm?'pengguna':'cadangan')+"')"):'')

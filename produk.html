@@ -348,7 +348,7 @@ html[data-theme="light"] .kbar.on{background:#f3ffc9!important;border-bottom-col
 <div id="plabels"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.6/JsBarcode.all.min.js"></script>
 <script>window.PAGE_TABS=["produk", "stok"];window.PAGE_HOME="produk";</script>
-<script src="inti.js?v=20261231b"></script>
+<script src="inti.js?v=20261231c"></script>
 <script src="popback.js?v=20261203b"></script>
 <script>
 /* ---------- PRODUK & VARIAN ---------- */
@@ -452,7 +452,7 @@ function pkHead(){return '<div class="kd-h" role="row">'+PKC.map(([k,t,r],i)=>{c
 /* ---------- MENU PRODUK (gabungan Produk + Stok Produk) ----------
    Sub menu kiri (HP: bawah): Stok · Katalog · Barcode · Riwayat · Atur */
 let psub='stok';
-const PSUB=[['stok','Stok','box','Stok produk'],['katalog','Katalog','playing_cards','Katalog produk'],['barcode','Barcode','barcode','Cetak barcode'],['riwayat','Riwayat','history','Riwayat stok'],['atur','Atur','sliders','Pengaturan stok']];
+const PSUB=[['stok','Stok','box','Stok produk'],['katalog','Katalog','playing_cards','Katalog produk'],['barcode','Barcode','barcode','Cetak barcode'],['riwayat','Riwayat','history','Riwayat stok'],['atur','Atur','settings','Pengaturan stok']];
 const psOk=k=>k==='katalog'?(can('produk_edit')||can('harga_edit')):k==='barcode'?(can('produk_edit')||can('stok_ubah')):k==='atur'?can('pengaturan'):(can('stok_ubah')||can('stok_lihat')||can('kasir')||can('produk_edit'));
 function vProduk(){if(window.PSUB_REQ){psub=window.PSUB_REQ;window.PSUB_REQ=''}if(!psOk(psub))psub=(PSUB.find(x=>psOk(x[0]))||['stok'])[0];
  $('view').classList.toggle('fit',psub==='katalog'&&innerWidth>860);sdmClose();rlHide();
@@ -529,9 +529,10 @@ function stokNow(){
  SCN=Object.keys(cm).sort((a,b)=>a==='Lainnya'?1:b==='Lainnya'?-1:a.localeCompare(b,'id'));
  if(sc!=='Semua'&&!SCN.includes(sc))sc='Semua';
  const cchip=(n,i,t,u)=>`<button class="chp ${sc===n?'on':''}" onclick="sc=${i<0?"'Semua'":'SCN['+i+']'};stokNow()">${esc(t)}<b>${nf(u)}</b></button>`;
- $('pbody').innerHTML=`<div class="sk2"><div class="pfh"><h1 class="pt">Stok produk</h1><input id="sq" class="srch" placeholder="Cari produk atau varian" value="${esc(sq)}" oninput="sq=this.value;stokFill()" autocomplete="off"></div>
+ const JNS=cchip('Semua',-1,'Semua jenis',tr.reduce((a,x)=>a+x.v.stock,0))+SCN.map((n,i)=>cchip(n,i,n,cm[n])).join(''),RK=!!(MRK()&&matchMedia('(min-width:861px)').matches);
+ $('pbody').innerHTML=`<div class="sk2"><div class="pfh"><h1 class="pt">Stok produk</h1>${RK?`<div class="segx">${JNS}</div>`:''}<input id="sq" class="srch" placeholder="Cari produk atau varian" value="${esc(sq)}" oninput="sq=this.value;stokFill()" autocomplete="off"></div>
  <div class="bar chr">${chip('all','Semua',tr.length)}${chip('low','Menipis',lo)}${chip('out','Habis',ou)}${chip('ok','Aman',ok)}${cp?'<span class="chsep"></span>'+chip('prod','Sedang diproduksi',np,'cprod')+chip('krit','Kritis tanpa restok',nk,'ckrit'):''}</div>
- <div class="bar chr">${cchip('Semua',-1,'Semua jenis',tr.reduce((a,x)=>a+x.v.stock,0))}${SCN.map((n,i)=>cchip(n,i,n,cm[n])).join('')}</div></div>
+ ${RK?'':`<div class="bar chr">${JNS}</div>`}</div>
  <div class="sk4" id="sk4"><div class="sk4h"><div class="rh"><h2>Stok per varian</h2><span class="muted" id="skn"></span></div>${cp?'<div class="lg4" aria-label="Warna tahapan produksi">'+PST.map(([k,l,c])=>'<span><i style="background:'+c+'"></i>'+l+'</span>').join('')+'</div>':''}</div><div class="hd4" id="hd4"></div><div class="sk4b" id="sbs"></div></div>`;
  stokFill()}
 /* ---------- Stok (PC): lebar kolom bisa digeser, judul kolom bisa diurut (urut berlaku di dalam tiap kartu produk) ---------- */
