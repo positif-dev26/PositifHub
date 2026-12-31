@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#060606">
 <script src="tema.js?v=3"></script>
-<script src="ikon-menu.js?v=19"></script>
+<script src="ikon-menu.js?v=20"></script>
 <script src="order-menu.js?v=2"></script>
 <script src="stok-menu.js?v=2"></script>
 <title>Positif · Kaos Custom</title>
@@ -2319,14 +2319,14 @@ function listView() {
     belum: ['Belum DP', o => belumDP(o), 'var(--warn)'],
     late: ['Terlambat', o => !belumDP(o) && orderFlags(o).late, 'var(--bad)'], today: ['Deadline hari ini', o => !belumDP(o) && orderFlags(o).d === 0, 'var(--warn)'], besok: ['Besok', o => !belumDP(o) && orderFlags(o).d === 1, ''],
     desain: ['Perlu desain', o => tahapKey(o) === 'desain', 'var(--blue)'], prod: ['Produksi', o => !belumDP(o) && tahapKey(o) !== 'desain', ''],
-    rej: ['Reject belum diganti', o => rejOpen(o) > 0, 'var(--bad)']
+    rej: ['Belum diganti', o => rejOpen(o) > 0, 'var(--bad)']
   };
   const tf = TAHAP_F.some(x => x[0] === S.ui.tahap) ? S.ui.tahap : 'semua';
   os = S.ui.tile && TL[S.ui.tile] ? aktif.filter(TL[S.ui.tile][1]) : aktif.filter(o => tahapCocok(o, tf));
   os = urutOrder(cariOrder(os, q));
   const nT = k => aktif.filter(o => tahapCocok(o, k)).length;
   return `${pfh('Kaos Custom', 'Order yang masih dikerjakan, dari desain sampai QC & finishing.', (role === 'pemilik' || (role === 'admin' && hargaOk()) ? ibc('plOpen', 'sell', HARGA_LAMA ? 'Pricelist' : 'List Harga') : '') + (role === 'pemilik' ? ibc('newOrder', 'plus', 'Baru', '', 'pri') : ''), wsfHTML(wf))}
-  <div class="tiles k6">${Object.keys(TL).map(k => `<button class="tile tb ${S.ui.tile === k ? 'on' : ''}" data-act="ftile" data-t="${k}"><span>${TL[k][0]}</span><b ${TL[k][2] ? `style="color:${TL[k][2]}"` : ''}>${aktif.filter(TL[k][1]).length}</b></button>`).join('')}</div>
+  <div class="tiles k6">${Object.keys(TL).map(k => `<button class="tile tb ${S.ui.tile === k ? 'on' : ''}" data-act="ftile" data-t="${k}"${k === 'rej' ? ' title="Reject belum diganti"' : ''}><span>${TL[k][0]}</span><b ${TL[k][2] ? `style="color:${TL[k][2]}"` : ''}>${aktif.filter(TL[k][1]).length}</b></button>`).join('')}</div>
   ${toolbarHTML(money, wf)}
   <div class="seg tahf" style="margin-bottom:12px">${TAHAP_F.filter(([k]) => k === 'semua' || k === tf || nT(k)).map(([k, n]) => `<button class="btn ${!S.ui.tile && tf === k ? 'on' : ''}" data-act="ftahap" data-v="${k}">${esc(n)} <span class="cnt">${nT(k)}</span></button>`).join('')}</div>
   <div class="list">${os.length ? os.map(o => orderCard(o, money)).join('') : '<div class="empty">Belum ada pesanan di filter ini.</div>'}</div>
