@@ -147,7 +147,7 @@ window.MENUIKON = {
     'rekap-order-custom': ['Rekap Order', '.srcrow,#pbody>.tbar', '2.2'],
     'order-marketplace': ['Order Marketplace', '#app>.top', '1.7'],
     'nota-langganan': ['Nota Langganan', '#custBar', '2.1'],
-    'retur': [/[?&]m=reject/.test(location.search) ? 'Reject' : 'Retur', '#view>.ph1,#view>.ph1:not(:has(input,button))+.chs', '5.2'],
+    'retur': [/[?&]m=reject/.test(location.search) ? 'Reject' : 'Retur', '#view>.ph1,#view>.ph1:not(:has(input,button))+.chs', '5.3'],
     'makloon': ['Makloon', '.content>.mkc', '1.9'],
     'keuangan': ['Keuangan', '#app>.atas', '1.2'],
     'laba-toko': ['Laba Toko', '#app>.atas', '1.0'],
