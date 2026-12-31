@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#060606">
 <script src="tema.js?v=3"></script>
-<script src="ikon-menu.js?v=18"></script>
+<script src="ikon-menu.js?v=19"></script>
 <script src="order-menu.js?v=2"></script>
 <script src="stok-menu.js?v=2"></script>
 <title>Positif · Kaos Custom</title>
@@ -427,10 +427,11 @@ nav.mn .grp{gap:4px}nav.mn .grp .grc{font-size:10px;opacity:.75}
 .nimg{margin-top:12px}.nimg img{height:48px;max-width:160px;object-fit:contain;background:#fff;border-radius:8px;padding:4px}.nimg0{height:48px;min-width:80px;border:1px dashed var(--line);border-radius:8px;display:grid;place-items:center;color:var(--muted);font-size:12px;padding:0 10px}
 @media (max-width:1100px){.ngrid{grid-template-columns:minmax(0,1fr)}.nprev{position:static}.npv .page{zoom:.42}}
 /* ===== Kaos Custom: tahap produksi ===== */
-.tiles.k6{grid-template-columns:repeat(6,minmax(0,1fr))}
+/* v2.3: 7 filter jumlah selalu 1 baris; layar sempit digeser ke samping */
+.tiles.k6{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(112px,1fr);gap:10px;overflow-x:auto;scrollbar-width:none}.tiles.k6::-webkit-scrollbar{display:none}.tiles.k6 .tile{padding:10px 12px;border-radius:16px}.tiles.k6 .tile span{white-space:nowrap}
 .tile.tb{cursor:pointer;text-align:left;color:var(--text);font:inherit}
 .tile.tb.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
-@media (max-width:900px){.tiles.k6{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:900px){.tiles.k6{grid-auto-columns:minmax(104px,max-content)}}
 @media (max-width:480px){.tiles.k6{gap:8px}.tiles.k6 .tile{padding:9px 10px}.tiles.k6 .tile b{font-size:28px}.tiles.k6 .tile span{font-size:12px}}
 .kpc{min-width:0;max-width:min(100%,calc(100vw - 20px));contain:inline-size}
 @media (max-width:560px){.kbtn .btn.pri{flex:1 1 100%}.kbtn .btn{flex:1}}
@@ -2193,7 +2194,9 @@ function render() {
   afterRender();
   histSync(_y);
 }
-function pfh(title, sub, actions) {
+function pfh(title, sub, actions, awal) {
+  /* v2.3: di Menu Ringkas judul & keterangan disembunyikan, 'awal' (mis. pilihan workshop) jadi isi baris abu */
+  if (awal && MRK()) return `<div class="pfh">${awal}${actions ? `<div class="ibrow">${actions}</div>` : ''}</div>`;
   return `<div class="pfh"><div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${actions ? `<div class="ibrow">${actions}</div>` : ''}</div>`;
 }
 function ibc(act, icon, label, extra, cls) { return `<button class="ibc ${cls || ''}" data-act="${act}" ${extra || ''} title="${label}">${ic(icon)}<span>${label}</span></button>`; }
@@ -2297,12 +2300,14 @@ function urutOrder(os) {
   };
   return os.sort(sorters[S.ui.sort] || sorters.baru);
 }
+function wsfHTML(wf) {
+  return `<div class="seg wsf" style="margin-bottom:8px">${wsFilterKunci() ? `<span class="chip">${ic('factory')} ${esc(wsLabel(wf))}</span>` : [['semua', 'Semua workshop'], ...WS_PROD].map(([k, n]) => `<button class="btn ${wf === k ? 'on' : ''}" data-act="fws" data-v="${k}">${k === 'semua' ? n : ic('factory') + ' ' + n}</button>`).join('')}</div>`;
+}
 function toolbarHTML(money, wf) {
   return `<div class="toolbar">
     <div class="search">${ic('search')}<input data-ui="q" value="${esc(S.ui.q)}" placeholder="Cari nama, nomor nota, desain, bahan…"></div>
     <select data-ui="sort" style="width:auto">${[['baru', 'Terbaru'], ['deadline', 'Deadline terdekat'], ['lama', 'Terlama'], ['nama', 'Nama A-Z']].concat(money ? [['sisa', 'Sisa bayar terbesar']] : []).map(([v, t]) => `<option value="${v}" ${S.ui.sort === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
-  </div>
-  <div class="seg wsf" style="margin-bottom:8px">${wsFilterKunci() ? `<span class="chip">${ic('factory')} ${esc(wsLabel(wf))}</span>` : [['semua', 'Semua workshop'], ...WS_PROD].map(([k, n]) => `<button class="btn ${wf === k ? 'on' : ''}" data-act="fws" data-v="${k}">${k === 'semua' ? n : ic('factory') + ' ' + n}</button>`).join('')}</div>`;
+  </div>${MRK() ? '' : wsfHTML(wf)}`;
 }
 function listView() {
   const role = S.user.role, money = role !== 'staf' && hargaOk();
@@ -2320,7 +2325,7 @@ function listView() {
   os = S.ui.tile && TL[S.ui.tile] ? aktif.filter(TL[S.ui.tile][1]) : aktif.filter(o => tahapCocok(o, tf));
   os = urutOrder(cariOrder(os, q));
   const nT = k => aktif.filter(o => tahapCocok(o, k)).length;
-  return `${pfh('Kaos Custom', 'Order yang masih dikerjakan, dari desain sampai QC & finishing.', (role === 'pemilik' || (role === 'admin' && hargaOk()) ? ibc('plOpen', 'sell', HARGA_LAMA ? 'Pricelist' : 'List Harga') : '') + (role === 'pemilik' ? ibc('newOrder', 'plus', 'Baru', '', 'pri') : ''))}
+  return `${pfh('Kaos Custom', 'Order yang masih dikerjakan, dari desain sampai QC & finishing.', (role === 'pemilik' || (role === 'admin' && hargaOk()) ? ibc('plOpen', 'sell', HARGA_LAMA ? 'Pricelist' : 'List Harga') : '') + (role === 'pemilik' ? ibc('newOrder', 'plus', 'Baru', '', 'pri') : ''), wsfHTML(wf))}
   <div class="tiles k6">${Object.keys(TL).map(k => `<button class="tile tb ${S.ui.tile === k ? 'on' : ''}" data-act="ftile" data-t="${k}"><span>${TL[k][0]}</span><b ${TL[k][2] ? `style="color:${TL[k][2]}"` : ''}>${aktif.filter(TL[k][1]).length}</b></button>`).join('')}</div>
   ${toolbarHTML(money, wf)}
   <div class="seg tahf" style="margin-bottom:12px">${TAHAP_F.filter(([k]) => k === 'semua' || k === tf || nT(k)).map(([k, n]) => `<button class="btn ${!S.ui.tile && tf === k ? 'on' : ''}" data-act="ftahap" data-v="${k}">${esc(n)} <span class="cnt">${nT(k)}</span></button>`).join('')}</div>
@@ -2336,7 +2341,7 @@ function selesaiView() {
   const jf = JADI_F.some(x => x[0] === S.ui.jadi) ? S.ui.jadi : 'siap';
   const nJ = k => os.filter(o => jadiKey(o) === k).length;
   const list = urutOrder(cariOrder(os.filter(o => jadiKey(o) === jf), q));
-  return `${pfh('Order selesai', 'Barang sudah jadi: menunggu diambil, diambil sebagian, atau sudah diambil / dikirim.', '')}
+  return `${pfh('Order selesai', 'Barang sudah jadi: menunggu diambil, diambil sebagian, atau sudah diambil / dikirim.', '', wsfHTML(wf))}
   ${toolbarHTML(money, wf)}
   <div class="seg" style="margin-bottom:12px">${JADI_F.map(([k, n]) => `<button class="btn ${jf === k ? 'on' : ''}" data-act="fjadi" data-v="${k}">${esc(n)} <span class="cnt">${nJ(k)}</span></button>`).join('')}</div>
   <div class="list">${list.length ? list.map(o => `<div class="krwrap">${orderCard(o, money)}${kirimBar(o)}</div>`).join('') : '<div class="empty">Tidak ada order di sini.</div>'}</div>
