@@ -233,6 +233,7 @@ window.MENUIKON = {
       R + ' .smenu{display:flex!important;flex-direction:column!important;gap:6px!important}' +
       RB + '{position:relative!important;flex:none!important;width:62px!important;height:58px!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:5px!important;border:1px solid transparent!important;border-radius:14px!important;background:none!important;box-shadow:none!important;color:#8f8f8a!important;font:600 11.5px/1 Barlow,sans-serif!important;text-align:center;text-decoration:none;white-space:nowrap}' +
       RB + '[hidden]{display:none!important}' +
+      body + 'nav#tabs>.ti.ti{white-space:normal!important;line-height:1.1!important;overflow-wrap:normal}' +
       RB + ' span:not(.ms):not(.mi):not(.bgn):not(.bd):not(.bg){font:inherit!important;color:inherit!important;letter-spacing:0!important;line-height:1!important;margin:0!important;max-width:60px;overflow:hidden;text-overflow:ellipsis}' +
       RB + ' :is(.ms,.mi,svg){font-size:23px!important;width:23px!important;height:23px!important;margin:0!important;color:inherit!important;flex:none}' + RB + ' .ico.ms{display:block}' +
       RB + ':hover{color:#f4f4f2!important;border-color:rgba(212,255,63,.4)!important}' + 'html.menu-ringkas[data-theme="light"] body :is(nav#rail,nav.rail,aside.rail,nav#tabs,.prod>.ptabs.rl,.shell>.side) :is(button,a.ti):not(.on):hover{color:#1b1b1a!important}' +
