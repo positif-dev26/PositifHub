@@ -1,7 +1,7 @@
 /* TEMA: pastikan tema.js (mode terang/gelap bersama) termuat sedini mungkin */
 (function(){if(window.POSTHEME)return;try{if(document.readyState==='loading'){document.write('<script src="tema.js?v=3"><\/script>')}else{var s=document.createElement('script');s.src='tema.js?v=3';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
 /* IKON MENU: ikon menu atas dibaca dari ikon-menu.js (satu tempat untuk semua halaman) */
-(function(){if(window.MENUIKON)return;try{if(document.readyState==='loading'){document.write('<script src="ikon-menu.js?v=13"><\/script>')}else{var s=document.createElement('script');s.src='ikon-menu.js?v=13';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
+(function(){if(window.MENUIKON)return;try{if(document.readyState==='loading'){document.write('<script src="ikon-menu.js?v=14"><\/script>')}else{var s=document.createElement('script');s.src='ikon-menu.js?v=14';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
 /* MENU ORDER v1.0: grup Order (Marketplace, Rekap Order, Kaos Custom) dibaca dari order-menu.js */
 (function(){if(window.ORDERMENU)return;try{if(document.readyState==='loading'){document.write('<script src="order-menu.js?v=2"><\/script>')}else{var s=document.createElement('script');s.src='order-menu.js?v=2';(document.head||document.documentElement).appendChild(s)}}catch(e){}})();
 /* MENU STOK v1.0 (18 Des 2026): grup Stok (Stok Produk, Stok Bahan Baku, Stok DTF) dibaca dari stok-menu.js */
@@ -119,6 +119,7 @@
       ['kinerja', 'users', 'Kinerja', kin.length ? kin[0][1] : 'kinerja.html', kin.length > 0],
       ['makloon', 'payments', 'Makloon', 'makloon.html', !!me() && (me().role === 'owner' || can('makloon_posisi') || can('makloon_ambil'))], /* non-Owner: sub menu sesuai izin */
       ['keuangan', 'account_balance_wallet', 'Keuangan', 'keuangan.html', !!me() && ['owner', 'admin', 'supervisor'].indexOf(me().role) >= 0], /* 30 Des 2026: buku kas & laporan */
+      ['laba', 'query_stats', 'Laba Toko', 'laba-toko.html', !!me() && me().role === 'owner'], /* 31 Des 2026: Laba Toko v1.0, khusus Owner */
       ['harga', 'sell', 'List Harga', 'list-harga.html', !!me() && can('kc_harga')] /* 30 Des 2026: List Harga v1.0 */
     ];
   }
