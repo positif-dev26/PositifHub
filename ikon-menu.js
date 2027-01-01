@@ -153,7 +153,7 @@ window.MENUIKON = {
     'laba-toko': ['Laba Toko', '#app>.atas', '1.0'],
     'list-harga': ['List Harga', '#app>.atas', '1.7'],
     'kinerja': ['Kinerja', '#v>.wst', '2.15'],
-    'stok-bahan-baku-v9': ['Stok Bahan Baku', '.app>header', '17.0'],
+    'stok-bahan-baku-v9': ['Stok Bahan Baku', '.app>header', '17.1'],
     'dtf': ['Stok DTF', '#app .fbar', '1.8'],
     'laporan-resi': ['Laporan Resi', 'main>.top', '1.1'],
     'resi_print': ['Resi Print', '', '1.0'],
