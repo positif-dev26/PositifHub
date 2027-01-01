@@ -231,6 +231,7 @@ html[data-theme="light"] #tabs .ti.on{background:transparent;color:#4d5a00}
  body.plbr main{display:block!important}body.plbr .noprint,body.plbr .seg,body.plbr #hd{display:none!important}
  body.plbr .card{background:#fff;border:0;color:#000}body.plbr table.lbr td,body.plbr table.lbr th{border-top:1px solid #999;color:#000}body.plbr .mu{color:#444}
  .slip{display:block;break-after:page;font:12pt/1.4 Barlow,Arial,sans-serif;color:#000;padding:10mm}
+ body.slpr .lay{display:none!important}body.slpr .slip{padding:12mm;-webkit-box-decoration-break:clone;box-decoration-break:clone}body.slpr .slip:last-child{break-after:auto}body.slpr .slip tr{break-inside:avoid}
  .slip h2{font-size:20pt}.slip table td,.slip table th{border-top:1px solid #999;color:#000;padding:4px 6px}
 }
 .phd{display:flex;align-items:center;gap:10px;margin:0 0 12px}.phd h1{font-size:26px;margin:0}.phd .sp{flex:1}
@@ -418,6 +419,7 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
        karyawan punya Workshop dan Unit (mis. Tim Jahit Wonodadi). v3: server HRD terpisah.
    v6: Owner mengubah Peraturan Kerja & Jobdesk dari menu Peraturan; tanda "Menyimpan…" + notifikasi berhasil; simpan karyawan lebih cepat.
    v5: buka cepat (data terakhir disimpan di perangkat, barang produksi diambil terpisah), layar penuh, nama menu "Kinerja".
+   Kinerja v2.14 (1 Jan 2027): Kedawung — minggu berikutnya selalu ada di pilihan tanggal (setoran & kasbon sesudah Kamis sore bisa langsung dicatat); cetak slip tanpa tulisan tanggal & alamat situs dari browser.
    Kinerja v2.13 (1 Jan 2027): khusus Kedawung — Rincian jahit di Daftar gaji (setoran per tanggal Sabtu–Kamis, isi sendiri atau ambil dari setor jahit HP), menu Tarif jahit (jenis ikut Master Makloon, harga sendiri),
        kasbon, uang makan dari absen di bawah total setoran, tim = satu baris & satu slip. Server tidak berubah.
    Kinerja v2.12 (31 Des 2026): Daftar gaji kembali memakai tabel lengkap (ketuk nama = rincian di bawah barisnya); tab workshop lebih besar dengan blok lime, sejajar dengan pilihan minggu & tombol Atur,
@@ -1247,7 +1249,7 @@ function totalWsH(t,n){if(!WS)return '';var g=GT[RW];
   if(g.loading)return '';var lain=(D.gudang||[]).filter(function(x){return String(x.id)!==WS}),tot=t,parts=['<b>'+esc(gN(WS))+'</b> '+rp(t)+' <span class="mu">(dihitung sekarang)</span>'];
   lain.forEach(function(x){var r=(g.L||[]).filter(function(y){return y.ws===String(x.id)})[0];if(r){tot+=r.total;parts.push('<b>'+esc(wsN(x.name))+'</b> '+rp(r.total)+' <span class="mu">('+(r.status==='final'?'final':'draf tersimpan')+')</span>')}else parts.push('<b>'+esc(wsN(x.name))+'</b> <span class="mu">belum disimpan</span>')});
   return '<div class="mu" style="font-size:13px">Semua workshop <b style="color:var(--tx)">'+rp(tot)+'</b> · '+parts.slice(1).join(' · ')+'</div>'}
-function weeks(){var s=new Set();var w=ymd(satOf(new Date()));s.add(w);s.add(addD(w,-7));if(RW)s.add(RW);(D.gaji||[]).forEach(function(g){s.add(g.id)});return [...s].sort().reverse()}
+function weeks(){var s=new Set();var w=ymd(satOf(new Date()));s.add(w);s.add(addD(w,-7));if(rjOn())s.add(addD(w,7));if(RW)s.add(RW);(D.gaji||[]).forEach(function(g){s.add(g.id)});return [...s].sort().reverse()}
 /* minggu gaji bawaan: minggu lalu; kalau Jumat libur dan hari kerja terakhir minggu ini sudah tiba (mis. Kedawung, ambil absen Kamis sore) → minggu ini */
 function mingguBawaan(){var w=ymd(satOf(new Date())),last=-1,now=(new Date().getDay()+1)%7;for(var i=0;i<7;i++)if(isHK(addD(w,i)))last=i;
   return last>=0&&last<6&&now>=last?w:addD(w,-7)}
@@ -1619,7 +1621,7 @@ function gjAmbil(w){var siap=function(g){g=g||{id:w,status:'',data:{}};g.data=g.
 function rjFinSetelah(){return (D.gaji||[]).some(function(g){return g.id>RW&&g.status==='final'&&!g.lama})}
 function ksBuka(kid){var k=D.K[kid];if(!k||RG.status==='final')return;if(rjFinSetelah())return toast('Gaji minggu sesudahnya sudah dikunci. Catat kasbon di minggu yang terbaru.',1);mgPakai(RW,function(){ksGambar(k)})}
 function ksM(k){return sisMg(k)==='borongan'?timBor(k):[k]}
-function ksGambar(k){var M=ksM(k),A=(ksD().add||[]),id={};M.forEach(function(m){id[m.id]=m.nama});var hr=ymd(new Date()),L=A.filter(function(a){return id[a.k]});if(hr<RW||hr>addD(RW,6))hr=mgAkhir(RW);
+function ksGambar(k){var M=ksM(k),A=(ksD().add||[]),id={};M.forEach(function(m){id[m.id]=m.nama});var hr=ymd(new Date()),L=A.filter(function(a){return id[a.k]});if(hr<RW)hr=RW;else if(hr>addD(RW,6))hr=mgAkhir(RW);
   var d=$('dlg');d.innerHTML='<h3>Kasbon · '+esc(M.map(function(m){return m.nama}).join(' & '))+'</h3>'
    +'<div class="fsec"><b>Kasbon baru</b></div><div class="g2"><label class="f">Nama<select id="ks_k">'+M.map(function(m){return '<option value="'+m.id+'">'+esc(m.nama)+'</option>'}).join('')+'</select></label><label class="f">Jumlah'+rpInput('ks_rp',0)+'</label><label class="f">Tanggal<input type="date" id="ks_d" value="'+hr+'" min="'+RW+'" max="'+addD(RW,6)+'"></label><label class="f">Keterangan<input id="ks_c" maxlength="80" placeholder="opsional"></label></div>'
    +'<button class="btn" style="margin-top:10px" onclick="ksTambah(\''+k.id+'\')"><span class=mi>add</span> Tambah kasbon</button>'
@@ -1742,7 +1744,9 @@ function borongan(k,w){if(rjOn())return rjBor(k);var M=timBor(k),unit=k.unit||k.
   var items=Object.keys(G).map(function(x){var o=G[x];o.jml=o.q*o.tarif;tot+=o.jml;return o});
   return{kepala:M[0].id===k.id,M:M,unit:unit,items:items,total:tot,tanpa:tanpa,pcs:items.reduce(function(s,o){return s+o.q},0)}}
 
-function cetak(){$('slips').innerHTML=gjDaftar().map(slipHtml).join('');setTimeout(function(){window.print()},100)}
+/* v2.14: tanpa margin halaman, browser tidak menulis tanggal, judul, dan alamat situs di tepi kertas (jarak tepi diganti padding slip) */
+function cetak(){$('slips').innerHTML=gjDaftar().map(slipHtml).join('');var e=$('slpg');if(!e){e=document.createElement('style');e.id='slpg';document.head.appendChild(e)}e.textContent='@page{size:A4;margin:0}';document.body.classList.add('slpr');
+  addEventListener('afterprint',function(){e.textContent='';document.body.classList.remove('slpr')},{once:true});setTimeout(function(){window.print()},100)}
 /* v1.2: slip satu karyawan (dipakai Cetak semua, Lihat, dan Copy gambar) */
 function slipHtml(k){return mgPakai(RW,function(){return slipHtml0(k)})}
 function slipCk(x,c,nm){return (x&&x.log&&x.log[0]&&x.log[0].d?'<h3 style="margin-top:10px">Ceklok'+(nm?' '+esc(nm):'')+'</h3><table class="slipck"><tr><th>Hari</th><th>Masuk</th><th>Pulang</th><th>Jam</th>'+(c.makanOn===false?'':'<th>Makan</th>')+'</tr>'+x.log.filter(function(l){return l.tanda!=='libur'||l.lib}).map(function(l){var tg=HRP[new Date(l.d+'T00:00').getDay()]+' '+(+l.d.slice(8)),J=function(t){return t?String(t).replace(':','.'):'–'};
