@@ -419,6 +419,7 @@ html[data-theme="light"] tr:first-child:not(:has(> td)) > th:where(:not(.ia th):
        karyawan punya Workshop dan Unit (mis. Tim Jahit Wonodadi). v3: server HRD terpisah.
    v6: Owner mengubah Peraturan Kerja & Jobdesk dari menu Peraturan; tanda "Menyimpan…" + notifikasi berhasil; simpan karyawan lebih cepat.
    v5: buka cepat (data terakhir disimpan di perangkat, barang produksi diambil terpisah), layar penuh, nama menu "Kinerja".
+   Kinerja v2.15 (1 Jan 2027): Kedawung — uang makan disetel per sistem di Aturan gaji (bawaan: Borongan aktif, Harian mati), dihitung dari ceklok; saklar di Daftar gaji hanya untuk minggu itu.
    Kinerja v2.14 (1 Jan 2027): Kedawung — minggu berikutnya selalu ada di pilihan tanggal (setoran & kasbon sesudah Kamis sore bisa langsung dicatat); cetak slip tanpa tulisan tanggal & alamat situs dari browser.
    Kinerja v2.13 (1 Jan 2027): khusus Kedawung — Rincian jahit di Daftar gaji (setoran per tanggal Sabtu–Kamis, isi sendiri atau ambil dari setor jahit HP), menu Tarif jahit (jenis ikut Master Makloon, harga sendiri),
        kasbon, uang makan dari absen di bawah total setoran, tim = satu baris & satu slip. Server tidak berubah.
@@ -495,7 +496,12 @@ var MGC=0; /* D.cfg asli selama hitungan satu minggu berjalan */
 function mgStd(w){var c=MGC||D.cfg,o=Object.assign({},c);(c.lama||[]).slice().sort(function(a,b){return a.sampai<b.sampai?1:-1}).forEach(function(e){if(w<e.sampai)Object.assign(o,e.a)});return o}
 function mgKunci(w){return RG&&RG.id===w&&RG.status==='final'&&RG.data&&RG.data.aturan?RG.data.aturan:null}
 function mgAtur(w){return RG&&RG.id===w&&RG.data&&RG.data.atur||{}}
-function mgCfg(w){var s=mgStd(w),k=mgKunci(w);return k?Object.assign(s,k):mgGabung(s,mgAtur(w).cfg)}
+function mgCfg(w){var s=mgStd(w),k=mgKunci(w),c=k?Object.assign(s,k):mgGabung(s,mgAtur(w).cfg);return umBaru(w)?Object.assign({},c,{makanOn:true}):c}
+/* v2.15: Kedawung — uang makan per sistem: cfg.tarif['*m'] = {b: borongan, h: harian}; RG.data.mkb = {kid: 0|1} khusus minggu itu. Gaji yang dikunci sebelum v2.15 (tanpa mkb) tetap memakai aturan lama. */
+function umBaru(w){return rjOn()&&!(RG&&RG.id===w&&RG.status==='final'&&!(RG.data||{}).mkb)}
+function umSetel(c){return Object.assign({b:1,h:0},(c.tarif||{})['*m'])}
+function umKar(id,w){var g=RG&&RG.id===w&&RG.data,m=g&&g.mkb,k=D.K[id]||{id:id},sv=g&&RG.status==='final'&&(g.nilai||{})[id],t;if(m&&m[id]!=null)return !!m[id];t=sv&&sv.sis||(g?sisMg(k):mgKar(k,w).sistem||mgCfgM(w).sistemUpah);return !!umSetel(mgCfgM(w))[t==='borongan'?'b':'h']}
+function umHitung(){if(CKD&&CKD.w===RW&&CKD.raw&&Object.keys(CKD.raw).length)RG.data.ck=ckSemua(RW)}
 /* tunjangan hadir digabung per hari, jadi yang tidak diubah tetap ikut standar */
 function mgGabung(s,a){return a?Object.assign({},s,a,a.hadir?{hadir:Object.assign({},s.hadir,a.hadir)}:{}):s}
 function mgPakai(w,fn){if(MGC||!w||!D||!D.cfg)return fn();var b=D.cfg,c=mgCfg(w);MGC=b;D.cfg=c;try{return fn()}finally{D.cfg=b;MGC=0}}
@@ -503,7 +509,7 @@ var mgTgl=function(day){return MGC?D.cfg:mgCfg(ymd(satOf(new Date(day+'T00:00'))
 /* upah & sistem karyawan menurut standar minggu itu */
 function mgKar(k,w){var c=MGC||D.cfg,v=[+k.upah||0,k.sistem||'',(c.makanKar||{})[k.id]===0?0:1];(c.lama||[]).slice().sort(function(a,b){return a.sampai<b.sampai?1:-1}).forEach(function(e){var x=w<e.sampai&&e.k&&e.k[k.id];if(x)[0,1,2].forEach(function(n){if(x[n]!=null)v[n]=x[n]})});return {upah:+v[0]||0,sistem:v[1]||'',makan:v[2]!==0}}
 /* v2.12: karyawan ini dapat uang makan di minggu itu? */
-function mgMakan(k,w){return mgCfgM(w).makanOn!==false&&mgKar(k,w).makan}
+function mgMakan(k,w){if(umBaru(w))return umKar(k.id,w);return mgCfgM(w).makanOn!==false&&mgKar(k,w).makan}
 function mgCfgM(w){return MGC?D.cfg:mgCfg(w)}
 function mgUpah(k,w){var x=(mgAtur(w).upah||{})[k.id];return x!=null?+x||0:mgKar(k,w).upah}
 var isHK=function(day){var x=hariK(day);return x&&x.l!=null?!x.l:hkBiasa(day)};
@@ -1306,7 +1312,9 @@ function gjTabel(V){if(!V.length)return '<div class="card mu">Belum ada karyawan
 /* kolom Makan: Kedawung punya sakelar per karyawan */
 function gjMakan(k,b,fin,KD){var on=mgMakan(k,RW),t=on?rp(b.mk):'<span class="mu">tidak dapat</span>';if(!KD||fin||k.off)return '<td>'+t+'</td>';
   return '<td onclick="event.stopPropagation()"><label class="gjsw gmk"><input type="checkbox" role="switch"'+(on?' checked':'')+' aria-label="Uang makan '+esc(k.nama)+'" onchange="gjMakanSet(\''+k.id+'\',this.checked)"><span class="gjtg"></span><span>'+t+'</span></label></td>'}
-async function gjMakanSet(kid,on){var w=RW;await gjKirim();var r=await run('aturSimpan',{mulai:w,upah:[{id:kid,makan:on?1:0}]},'Uang makan '+D.K[kid].nama+(on?' dinyalakan':' dimatikan')+' mulai '+fdl(w));
+async function gjMakanSet(kid,on){var w=RW;
+  if(rjOn()){if(!RG||!RG.data||RG.status==='final')return;var m=RG.data.mkb=RG.data.mkb||{};delete m[kid];if(mgMakan({id:kid},w)!==on)m[kid]=on?1:0;umHitung();gjAuto();render();toast('✓ Uang makan '+D.K[kid].nama+(on?' dinyalakan':' dimatikan')+' untuk minggu ini');return}
+  await gjKirim();var r=await run('aturSimpan',{mulai:w,upah:[{id:kid,makan:on?1:0}]},'Uang makan '+D.K[kid].nama+(on?' dinyalakan':' dimatikan')+' mulai '+fdl(w));
   if(r&&r.cfg){D.cfg=r.cfg;simpanCache();if(RW===w&&RG&&RG.data&&CKD&&CKD.raw){RG.data.ck=ckSemua(w);gjAuto()}}render()}
 function gjTg(kid){RD=RD===kid?'':kid;render()}
 function gjKotak(k,x,fin){return (x&&x.log&&x.log.length&&x.log[0].d?'<div class="gjh">'+x.log.filter(function(l){return l.tanda!=='libur'||l.lib}).map(function(l){var bisa=!fin&&!k.off;return '<div class="gjc '+gjKelas(l)+'"'+(bisa?' onclick="ckBuka(\''+k.id+'\',\''+l.d+'\',\'owner\')" role="button" tabindex="0" title="Ketuk untuk mengoreksi"':'')+'><small>'+HRP[new Date(l.d+'T00:00').getDay()].slice(0,3)+' '+(+l.d.slice(8))+'</small>'+gjTeks(l)+'</div>'}).join('')+'</div>':'')}
@@ -1366,7 +1374,7 @@ function gjTotal(){return mgPakai(RW,function(){var G=RG.data,t=0,K=gjDaftar();K
 var GJA={t:0,p:Promise.resolve()};
 function gjTanda(x,c){var e=$('gjst');if(e){e.textContent=x;e.className=c||'mu'}}
 function gjAuto(){if(!RG||!RG.data||!D.me.gaji||RG.loading||RG.status==='final')return;RG.dirty=1;clearTimeout(GJA.t);GJA.t=setTimeout(gjKirim,700)}
-function gjKirim(){clearTimeout(GJA.t);var g=RG;if(!g||!g.dirty||!g.data||g.status==='final'||g.id!==RW)return GJA.p;g.dirty=0;delete g.data.aturan;var T=gjTotal(),w=g.id;g.data.total=T.t;g.data.n=T.n;delete GT[w];var d=JSON.parse(JSON.stringify(g.data));gjTanda('Menyimpan…');
+function gjKirim(){clearTimeout(GJA.t);var g=RG;if(g&&g.data&&g.status!=='final'&&rjOn())g.data.mkb=g.data.mkb||{};if(!g||!g.dirty||!g.data||g.status==='final'||g.id!==RW)return GJA.p;g.dirty=0;delete g.data.aturan;var T=gjTotal(),w=g.id;g.data.total=T.t;g.data.n=T.n;delete GT[w];var d=JSON.parse(JSON.stringify(g.data));gjTanda('Menyimpan…');
   GJA.p=GJA.p.then(function(){return kj('gajiSave',{week:w,status:'draf',data:d})}).then(function(){if(!(D.gaji||[]).some(function(z){return z.id===w&&!z.lama}))(D.gaji=D.gaji||[]).push({id:w,status:'draf'});if(!g.dirty)gjTanda('Tersimpan otomatis ✓')},function(e){g.dirty=1;gjTanda('Belum tersimpan','bad');toast('Belum tersimpan: '+e.message,1)});return GJA.p}
 addEventListener('beforeunload',function(e){if(RG&&RG.dirty){gjKirim();e.preventDefault();e.returnValue=''}});
 function gjMinggu(w){if(!w||w===RW)return;gjKirim();RW=CW=w;RG=null;CKD=null;RD='';GF='';render()}
@@ -1407,7 +1415,7 @@ function ckHari(kid,day,R){var raw=((CKD&&CKD.raw[kid])||{})[day]||[],kr=((CKD&&
   if(c.makanMode==='jam'){o.dapat=o.jam>=(+c.makanJam||6.5);o.um=o.dapat?(+c.makanRp||0):0}
   /* v1.6: penuh = datang ≤ batas telat & jam kerja ≥ jam penuh; setengah = datang lewat batas telat tapi pulang ≥ jam pulang (Jumat: jam pulang Jumat); pulang lebih awal = tidak dapat */
   else{var pen=fri?c.jumPenuh:c.penuh,pul=fri?jumPulMnt(c):mnt(c.jamPulang||'16:00'),penuh=!o.telat&&(o.jam>=pen||mnt(o.pulang)>=pul),umT=umTel(c),lewat=mnt(o.masuk)>mnt(c.jamMasuk||'08:00')+umT,sth=o.telat&&!lewat&&mnt(o.pulang)>=pul;if(o.telat&&lewat)o.umWhy='telat > '+umT+' mnt';o.dapat=penuh||sth;o.mk=penuh?'penuh':sth?'setengah':'';o.um=penuh?(+c.makan||0):sth?(+c.makan||0)/2:0}
-  if(c.makanOn===false||!mgKar({id:kid},ymd(satOf(new Date(day+'T00:00')))).makan){o.um=0;o.dapat=false;o.mk='';o.umWhy='';o.umMati=1}
+  if(!mgMakan({id:kid},ymd(satOf(new Date(day+'T00:00'))))){o.um=0;o.dapat=false;o.mk='';o.umWhy='';o.umMati=1}
   return o}
 /* satu minggu satu karyawan → bentuk lama {hadir, jam, makan, telat, log} supaya hitungan nilai & gaji tetap sama */
 /* v1.8: batas uang makan setengah = jam masuk + N menit (bawaan 15) */
@@ -1586,7 +1594,7 @@ function rjT(){return (D.cfg.tarif||{})['*j']||(RW?(mgStd(RW).tarif||{})['*j']:n
 function rjHarga(j,g){return +((rjT().h[j]||{})[g])||0}
 function rjNama(j,n){var x=rjT().L.filter(function(o){return o.i===j})[0];return x?x.n:(n||'(jenis dihapus)')}
 /* yang bukan tarif jahit: kategori POS lama (dipakai workshop lain) */
-function tarifKat(t){var o={};Object.keys(t||{}).forEach(function(k){if(k!=='*j')o[k]=t[k]});return o}
+function tarifKat(t){var o={};Object.keys(t||{}).forEach(function(k){if(k.charAt(0)!=='*')o[k]=t[k]});return o}
 function rjBor(k){var M=timBor(k),id={},tot=0,G={},tanpa=[];M.forEach(function(m){id[m.id]=1});
   var R=((RG&&RG.data&&RG.data.rj)||[]).filter(function(r){return id[r.k]}).map(function(r){var t=rjHarga(r.j,r.g),n=rjNama(r.j,r.n)+' '+rjG(r.g);if(!t&&tanpa.indexOf(n)<0)tanpa.push(n);tot+=r.q*t;
     var z=r.j+r.g,o=G[z]=G[z]||{nama:n,cat:'',q:0,tarif:t,jml:0};o.q+=r.q;o.jml+=r.q*t;return {d:r.d,j:r.j,g:r.g,n:n,q:r.q,tarif:t,jml:r.q*t,c:r.c||''}})
@@ -1727,14 +1735,14 @@ function vTarif(){if(!TRJ)trjMulai();if(!(MKJ&&MKJ.ok)&&!TRJ.cob){TRJ.cob=1;mkMu
    +'<div class="row" style="margin-top:14px"><label class="f">Berlaku mulai minggu<select onchange="TRJ.m=this.value">'+o+'</select></label><span class="sp"></span><button class="btn pri" id="trjs" onclick="trjSimpan(this)"'+(TRJ.ubah?'':' disabled')+'>Simpan</button></div></div>'}
 function trjIsi(j,g,e){(TRJ.h[j]=TRJ.h[j]||{})[g]=rpv(e);TRJ.ubah=1;var b=$('trjs');if(b)b.disabled=false}
 async function trjSimpan(btn){var h={},L=trjL().filter(function(x){var v=TRJ.h[x.i]||{},a=+v.a||0,d=+v.d||0;if(!a&&!d)return false;h[x.i]={a:a,d:d};return true}).map(function(x){return {i:x.i,n:x.n}}),m=document.querySelector('.trj select').value;
-  await gjKirim();var r=await run('aturSimpan',{mulai:m,cfg:{tarif:Object.assign({},tarifKat(D.cfg.tarif),{'*j':{L:L,h:h}})}},'Tarif jahit berlaku mulai '+fdl(m),btn);
+  await gjKirim();var r=await run('aturSimpan',{mulai:m,cfg:{tarif:Object.assign({},D.cfg.tarif,{'*j':{L:L,h:h}})}},'Tarif jahit berlaku mulai '+fdl(m),btn);
   if(r&&r.cfg){D.cfg=r.cfg;simpanCache();TRJ=null;RG=null;render()}}
 
 /* ---- upah: per jam atau borongan ---- */
 function sistemOf(k){return k.sistem||D.cfg.sistemUpah||'jam'}
 /* v2.9: pilihan Harian / Borongan khusus minggu yang dibuka (Kedawung), disimpan di data gaji minggu itu; kosong = ikut setelan karyawan */
 function sisMg(k){var s=RG&&RG.data&&RG.data.sis;return (s&&s[k.id])||(RW?mgKar(k,RW).sistem:k.sistem)||D.cfg.sistemUpah||'jam'}
-function sisSet(kid,v){if(!RG||!RG.data||RG.status==='final')return;(RG.data.sis=RG.data.sis||{})[kid]=v;gjAuto();render()}
+function sisSet(kid,v){if(!RG||!RG.data||RG.status==='final')return;(RG.data.sis=RG.data.sis||{})[kid]=v;if(rjOn()){if(RG.data.mkb)delete RG.data.mkb[kid];umHitung()}gjAuto();render()}
 function tarifOf(cat){var t=D.cfg.tarif||{},k=String(cat||'').toLowerCase().trim();return t[k]!=null?+t[k]:(+D.cfg.tarifDef||0)}
 function timBor(k){var M=k.unit?D.kar.filter(function(x){return x.unit===k.unit&&sisMg(x)==='borongan'}):[k];return M.length?M.sort(function(a,b){return (a.urut-b.urut)||String(a.nama).localeCompare(String(b.nama))}):[k]}
 /* setoran jahit yang disetujui di minggu itu (menurut tanggal disetujui) × tarif kategori; satu tim = satu upah, dicatat di anggota pertama */
@@ -2355,7 +2363,7 @@ function mgMulaiOpt(){var kini=ymd(satOf(new Date())),f=(D.gaji||[]).filter(func
 function mgRiwayat(){var L=(D.cfg.lama||[]).map(function(e){return e.sampai}).sort().reverse(),kini=ymd(satOf(new Date()));if(!L.length)return '';
   return '<div class="mu" style="font-size:13px;margin-top:8px">'+(L[0]>kini?'<b class="warn">Angka di halaman ini baru berlaku mulai '+fdl(L[0])+'.</b> ':'')+'Perubahan tercatat: '+L.slice(0,6).map(function(w){return 'mulai '+fdl(w)}).join(' · ')+'</div>'}
 /* daftar isian: [kunci, nama, jenis] sesuai cara hitung workshop */
-function mgIsian(c){var L=[];if(ckKdw())L.push(['makanOn','Uang makan','sw']);if(c.makanMode==='jam')L.push(['makanRp','Uang makan per hari','rp']);else L.push(['makan','Uang makan per hari','rp']);
+function mgIsian(c){var L=[];if(c.makanMode==='jam')L.push(['makanRp','Uang makan per hari','rp']);else L.push(['makan','Uang makan per hari','rp']);
   if(c.tunjOn!==false)L.push(['h6','Tunjangan hadir 6 hari','rp'],['h5','Tunjangan hadir 5 hari','rp'],['h4','Tunjangan hadir 4 hari','rp'],['telatMaks','Telat lebih dari (×) = hangus','n'],['tlM','Tiap tingkat telat (menit)','n'],['tlP1','Potongan telat tingkat 1','rp'],['tlP2','Potongan telat tingkat 2','rp']);
   if(!rjOn()&&D.kar.some(function(k){return sisMg(k)==='borongan'}))L.push(['tarifDef','Tarif borongan kategori lain (per pcs)','rp'],['tarif','Tarif per kategori (satu baris: kategori = Rp/pcs)','tx']);return L}
 var mgTarif=function(t){return Object.keys(tarifKat(t)).map(function(k){return k+' = '+t[k]}).join('\n')};
@@ -2504,7 +2512,7 @@ function aturGaji(){var c=D.cfg,jm=c.makanMode==='jam',a=aturan(),pt=Object.keys
    +'<tr data-k="rlib"><td><b>Libur</b></td><td colspan="'+(jm?4:5)+'"><span data-k="libur"></span></td></tr></table></div>'
    +'<div class="gjsg" style="margin-top:12px">'
    +'<div><small>Uang makan per hari</small><b>'+(jm?dv('c_mr','r',rpInput('c_mr',c.makanRp!=null?c.makanRp:7500)):dv('c_makan','r',rpInput('c_makan',c.makan)))+'</b></div>'
-   +(ckKdw()?'<div><small>Status uang makan</small><b>'+dv('c_mon','s','<select id="c_mon"><option value="1"'+(c.makanOn!==false?' selected':'')+'>Berlaku</option><option value="0"'+(c.makanOn===false?' selected':'')+'>Dimatikan</option></select>')+'</b></div>':'')
+   +(ckKdw()?[['c_mb','Borongan','b'],['c_mh','Harian','h']].map(function(z){var on=umSetel(c)[z[2]];return '<div><small>Uang makan '+z[1]+'</small><b>'+dv(z[0],'s','<select id="'+z[0]+'"><option value="1"'+(on?' selected':'')+'>Aktif</option><option value="0"'+(on?'':' selected')+'>Tidak aktif</option></select>')+'</b></div>'}).join(''):'')
    +'<div><small>Istirahat</small><b>'+dv('c_ist','i','<input id="c_ist" value="'+esc(c.istirahat||'')+'" placeholder="12:00-13:00, kosong = tanpa">')+'</b></div>'
    +'<div><small>Jam dihitung mulai</small><b>'+dv('c_jd','s','<select id="c_jd"><option value="jadwal"'+(c.jamDari==='jadwal'?' selected':'')+'>Jam masuk tetap</option><option value="scan"'+(c.jamDari!=='jadwal'?' selected':'')+'>Scan masuk</option></select>')+'</b></div>'
    +'<div><small>Pembulatan jam</small><b>'+dv('c_bl','s','<select id="c_bl">'+[[0,'Tanpa pembulatan'],[15,'Ke bawah per 15 menit'],[30,'Ke bawah per 30 menit'],[60,'Ke bawah per jam']].map(function(z){return '<option value="'+z[0]+'"'+((+c.bulat||0)===z[0]?' selected':'')+'>'+z[1]+'</option>'}).join('')+'</select>')+'</b></div>'
@@ -2564,7 +2572,7 @@ function gjRingkas(){if(!$('gjf'))return;var V=function(id){var e=$(id);return e
 /* contoh hitungan memakai isian di layar (belum disimpan); uang makan dianggap penuh tiap hari masuk */
 function gjContoh(){var o=$('gx_o');if(!o)return;var v=function(id){return rpv($(id))};
   var kid=($('gx_k')||{}).value,k=kid&&D.K[kid],ue=kid&&document.querySelector('.gju[data-k="'+kid+'"]'),u=ue?rpv(ue):k&&+k.upah?+k.upah:v('c_upah'),hd=Math.min(7,v('gx_h')),jam=v('gx_j'),tl=v('gx_t');
-  var sk=$('c_skor')&&$('c_skor').checked,on=$('c_tj')&&$('c_tj').checked,hg=tl>v('c_telat'),pok=Math.round(jam*u),mk=$('c_mon')&&$('c_mon').value==='0'?0:hd*(D.cfg.makanMode==='jam'?v('c_mr'):v('c_makan')),tj=!on||hg?0:Math.max(0,v('h'+Math.min(6,hd))-tl*v('tl_p1')),tot=pok+mk+tj;
+  var sk=$('c_skor')&&$('c_skor').checked,on=$('c_tj')&&$('c_tj').checked,hg=tl>v('c_telat'),pok=Math.round(jam*u),mk=$('c_mh')&&$('c_mh').value==='0'?0:hd*(D.cfg.makanMode==='jam'?v('c_mr'):v('c_makan')),tj=!on||hg?0:Math.max(0,v('h'+Math.min(6,hd))-tl*v('tl_p1')),tot=pok+mk+tj;
   o.innerHTML='<div class="gjrw"><span>Upah '+nf(jam)+' jam × '+rp(u)+'</span><b>'+rp(pok)+'</b></div><div class="gjrw"><span>Uang makan '+hd+' hari × '+rp(D.cfg.makanMode==='jam'?v('c_mr'):v('c_makan'))+'</span><b>'+rp(mk)+'</b></div>'
    +'<div class="gjrw"><span>Tunjangan kehadiran '+hd+' hari'+(hg&&on?' (hangus: telat '+tl+'×)':'')+'</span><b>'+rp(tj)+'</b></div><div class="gjrw gjtot"><span>Total diterima</span><b>'+rp(tot)+'</b></div>'
    +(u?'':'<div class="warn" style="font-size:12px;margin-top:6px">Upah per jam karyawan ini belum diisi.</div>')}
@@ -2679,11 +2687,12 @@ function cfgPayload(){var poin={},bad='';$('cp').value.split('\n').forEach(funct
   var tarif={},btf='';$('c_tarif').value.split('\n').forEach(function(l){if(!l.trim())return;var m=l.split('=');var k=(m[0]||'').trim().toLowerCase(),v=parseFloat(String(m[1]||'').replace(/\./g,'').replace(',','.'));if(k&&v>=0)tarif[k]=v;else btf=l});
   if(btf){toast('Baris tarif tidak valid: '+btf,1);return null}
   if((D.cfg.tarif||{})['*j'])tarif['*j']=D.cfg.tarif['*j'];
+  if($('c_mb'))tarif['*m']={b:+$('c_mb').value,h:+$('c_mh').value};
   var hk=[...document.querySelectorAll('#c_hk input:checked')].map(function(e){return +e.value});if(!hk.length){toast('Pilih minimal satu hari kerja',1);return null}
   var p={poin:poin,batas:$('c_batas').value,makan:N('c_makan'),penuh:+$('c_penuh').value||0,setengah:+$('c_setengah').value,jumBatas:$('c_jumBatas').value,jumPenuh:+$('c_jumPenuh').value,jumSetengah:+$('c_jumSetengah').value,
     hadir:{6:N('h6'),5:N('h5'),4:N('h4')},kerja:{A:N('kA'),B:N('kB'),C:N('kC'),D:N('kD')},telatMaks:+$('c_telat').value,hasilB:+$('a_hB').value,hasilC:+$('a_hC').value,mutuB:+$('a_mB').value,mutuC:+$('a_mC').value,jobB:+$('a_jB').value,jobC:+$('a_jC').value,ujiMulai:$('a_uM').value,ujiMinggu:+$('a_uN').value||0,targetUnit:tu,
     hariKerja:hk,jamMasuk:$('c_jm').value,jamPulang:$('c_jp').value,jamDari:$('c_jd').value,bulat:+$('c_bl').value||0,istirahat:$('c_ist').value.trim(),upahDef:N('c_upah'),targetDef:+$('c_tgt').value||0,
-    sistemUpah:$('c_sis').value,tarif:tarif,tarifDef:N('c_td'),makanJam:+$('c_mj').value||0,makanRp:N('c_mr'),makanOn:$('c_mon')?$('c_mon').value!=='0':D.cfg.makanOn!==false,tunjOn:$('c_tj').checked,korAjuan:$('c_ka').checked,skorOn:$('c_skor').checked};
+    sistemUpah:$('c_sis').value,tarif:tarif,tarifDef:N('c_td'),makanJam:+$('c_mj').value||0,makanRp:N('c_mr'),makanOn:rjOn()||D.cfg.makanOn!==false,tunjOn:$('c_tj').checked,korAjuan:$('c_ka').checked,skorOn:$('c_skor').checked};
   if($('tl_m')){p.tlM=Math.max(1,Math.min(60,Math.round(+$('tl_m').value||15)));p.tlP1=N('tl_p1');p.tlP2=N('tl_p2')}
   if($('sp_d1')){var d5=function(id){return Math.max(0,Math.min(6,Math.round((+$(id).value||0)*2)/2))};p.spDenda={1:d5('sp_d1'),2:d5('sp_d2'),3:d5('sp_d3')};p.spBulan=Math.max(1,Math.min(6,Math.round(+$('sp_bl').value||2)))}
   if($('c_umT'))p.umTelat=Math.max(0,Math.min(120,Math.round(+$('c_umT').value||0)));
