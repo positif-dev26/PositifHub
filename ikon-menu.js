@@ -160,7 +160,7 @@ window.MENUIKON = {
     'resi_video_packing': ['Resi Video Packing', '', '1.1'],
     'resi_pickup-kurir': ['Resi Pickup Kurir', '', '1.0'],
     'mockup': ['Mockup', '', '1.4'],
-    'layout-jersey': ['Layout Jersey', '#tb', '7.4'],
+    'layout-jersey': ['Layout Jersey', '#tb', '7.5'],
     'LAYOUT_STIKER': ['Layout Stiker', '#tb', '1.4']
   };
   var hal = (location.pathname.split('/').pop() || 'index.html').replace(/\.html$/, ''), I = HAL[hal];
